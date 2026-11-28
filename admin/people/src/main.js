@@ -17,7 +17,7 @@ let S = {
   view: "roster",          // roster | person | person-new | workspaces | terms | invites | changes
   // 一定要有初始值：載入失敗之後再 render 一次不能整頁空白。
   people: [], terms: [], changes: [],
-  filter: { term: null, team: "", q: "" }, // term 為 null 表示「這一屆」（wsListHTML 自己找 current）；q 是找名字
+  filter: { term: null, team: "", q: "" }, // term 為 null 表示「這一屆」（rosterHTML 自己找 current）；q 是找名字
   afterEnd: null,                          // 結束這一屆之後名單最上面那一段 { term, kept: [profile_id…] }
   person: null, personDraft: null, remove: null, newDraft: null,
   workspaces: [], wsSel: null, members: [], wsDraft: null, grp: null,
@@ -57,7 +57,7 @@ function render() {
   else if (S.view === "terms") { body = UI.termsHTML(S.terms, S.people, S.user.id, isPres(), S.msg, S.busy, S.termDraft, S.end); tab = "terms"; }
   else if (S.view === "person-new") body = UI.personNewHTML(S.terms, S.msg, S.busy, S.newDraft);
   else if (S.view === "person" && S.person) body = UI.personEditHTML(S.person, S.terms, S.user.id, isPres(), S.msg, S.busy, S.personDraft, S.people, S.remove, S.personEmail, S.workspaces, S.personFounder);
-  else body = UI.wsListHTML(S.people, S.terms, S.user.id, isPres(), S.msg, S.busy, filter, S.workspaces, S.afterEnd, S.bulk);
+  else body = UI.rosterHTML(S.people, S.terms, S.user.id, isPres(), S.msg, S.busy, filter, S.workspaces, S.afterEnd, S.bulk);
   UI.railBefore(el); el.innerHTML = UI.shellHTML(nav, UI.railHTML("people", tab, S.me, { feedback: S.fbNew }), body); UI.railAfter(el);
   UI.afterRender(S, el);
 }

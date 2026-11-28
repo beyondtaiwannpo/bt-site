@@ -268,6 +268,13 @@ test("純函式：貼上解析、下一屆代號", () => {
   assert.equal(nextTermId("x"), "");
 });
 
+// 2026-11-28 a3f081c 改名的時候把名單頁那一行也換成 wsListHTML，名單分頁整頁空白（「0 人・名單共 0 人」）。守著。
+test("★ 名單分頁畫的是 rosterHTML，不是工作區那張名單", () => {
+  const src = readFileSync("admin/people/src/main.js", "utf8");
+  assert.match(src, /else body = UI\.rosterHTML\(S\.people, S\.terms,/);
+  assert.doesNotMatch(src, /UI\.wsListHTML\(S\.people/);
+});
+
 test("★ 主程式：升成 Co-President 先問一次；刪人要名字打一樣；結束這一屆要代號打一樣；自己永遠在留下的名單裡", () => {
   const src = readFileSync("admin/people/src/main.js", "utf8");
   // 2026-11-06 自動儲存：那幾步從 person-save 那顆鈕搬到 savePerson()，升 Co-President 改成掛在職級旁的錨上問，確認從 person-promote 進來。
