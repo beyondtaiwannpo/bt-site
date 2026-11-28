@@ -260,8 +260,11 @@ test("★ 校友頁分頁只有 Co-President 看得到", () => {
 // 核可完要回得了申請表。少了分頁列就只能重新載入整頁，
 // 而 Paul 就是要一個一個按核可的人。
 test("★ 校友頁整頁畫得出側欄（核可完回得去資源）", () => {
-  const h = shellHTML("", railHTML("site", "stories", { role: "cadre", board: "president", team: "", name: "王平" }), alumniStoriesHTML([ROW], "", false));
+  // 2026-11-28：Senior 不再是萬能鑰匙，資源庫那一頁要某個 team「改」以上才有；校友故事照舊只看 senior。
+  const me = { role: "cadre", board: "president", team: "", name: "王平" };
+  const h = shellHTML("", railHTML("site", "stories", { ...me, ws: { "res:Curriculum Team": "edit" } }), alumniStoriesHTML([ROW], "", false));
   assert.match(h, /data-act="tab" data-t="res"/);
+  assert.doesNotMatch(shellHTML("", railHTML("site", "stories", me), alumniStoriesHTML([ROW], "", false)), /data-t="res"/, "沒被派進任何 team 的 Co-President 沒有資源庫那一頁");
   assert.match(h, /class="area-tab on" href="#stories"/);
 });
 

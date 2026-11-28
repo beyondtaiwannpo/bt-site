@@ -30,7 +30,7 @@ const newFx = () => ({ mode: "edit", menuAt: null, filter: "", logicOpen: new Se
 S.fx = newFx();
 
 const root = () => document.getElementById("bt-root");
-const canEnter = () => !!UI.rcLevel(S.me) || !!(S.me && S.me.senior) || !!(S.boot && (S.boot.can_view || (S.boot.events || []).length));
+const canEnter = () => !!UI.rcLevel(S.me) || !!(S.boot && (S.boot.can_view || (S.boot.events || []).length));
 const people = () => (S.boot && S.boot.people) || [];
 
 function body() {

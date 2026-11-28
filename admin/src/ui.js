@@ -734,14 +734,14 @@ export function mpFind(people, q) {
 }
 // ── 一次加好幾個人（2026-10-24，Paul：「一次很難加好幾個人」）────────────────────────
 // 這幾支純函式是底下 membersAreaHTML 的零件（候選人、篩選、勾選、一批復原）。四份一模一樣（測試逐字比對）。
-// people：[{ id, name_zh, name_en, board_role, team, internal }]。已經在工作區裡的人與在 Senior 裡（internal，本來就有一切）的人不列。
+// people：[{ id, name_zh, name_en, board_role, team }]。已經在工作區裡的人不列。
 // pk = { q, teams: [team…], ticked: [id…], level }。ns 是這一塊在頁面上的前綴（同一頁可以有兩塊，例如 Workspaces 的右欄與新增表單）。
 export const PK_TEAMS = ["Curriculum Team", "Mentorship Team", "Marketing Team", "Sponsorship Team", "Internship Team", "Community Relations Team"];
 export function pkTeamsOf(p) { return String(p && p.team || "").split(/[,、;；]/).map(s => s.trim()).filter(Boolean); }
-// all = true 的時候 Senior 裡的人也列（會議的出席名單要勾得到他們；工作區那種「本來就有」的才不列）。
-export function pkCandidates(people, inIds, all) {
+// 2027-01-28 起每個人都一樣（Senior 不再是萬能鑰匙），沒有「本來就有」所以不列的人。all 留著是舊的呼叫還會傳，不再有作用。
+export function pkCandidates(people, inIds) {
   const inWs = new Set(inIds || []);
-  return (people || []).filter(p => p && p.id && !inWs.has(p.id) && (all || !p.internal));
+  return (people || []).filter(p => p && p.id && !inWs.has(p.id));
 }
 // 找名字是「包含」不是「等於」，中英都找；team chip 勾了幾個就是「其中任何一個」。
 export function pkShown(cands, pk) {
@@ -793,29 +793,25 @@ export const RANK_TAG = { president: "CP", senior_adviser: "SA", director: "DR",
 export const rankTag = board => `<span class="rk" title="${esc(boardName(board))}">${RANK_TAG[board] || "AS"}</span>`;
 // ── 一張名單（2026-11-28，Paul：「can we just make it into one page… when I press that people, it's gonna pop on in the middle」）──
 // 取代左右兩欄（在裡面的／還沒在裡面的）、上面那排「下一次加人要開的」、下面那張「誰開了哪幾樣」。九份一模一樣（測試逐字比對）。
-// 每一位幹部一行：在裡面的寫等級，不在裡面的字是灰的，一樣點得到。在 Senior 裡的人排最上面寫「全部（Senior）」，不能改（2027-01-27 起不看職級）。
+// 每一位幹部一行：在裡面的寫等級，不在裡面的字是灰的，一樣點得到。每個人都一樣能改，包括 Co-President（2027-01-28，Paul：「I want everyone to be the same」）。
 // 每一行前面一個勾；勾好幾個人，上面那一排一次改。
 //   mode "one"（一格，例如我的護照、某一個 team 的申請）：每一行一個下拉（沒有・看・改・管），改了就存。
 //   mode "many"（整個工作區，好幾樣）：每一行寫「12 樣裡有 8 樣」，點名字或「改」，畫面中間跳出那個人每一樣的等級（wsDialogHTML）。
 // a = { rows（workspace_members 的形狀；many 的時候每一列帶 has：{ 格子 id: 等級 }）, people（幹部名單 { id, name_zh, name_en, board_role, team }）,
 //       pk = { q, teams, sel, blevel }, busy, meId, mode, n（many：這個工作區有幾樣）, acts: { level, bulk, open, cleanup }, canCleanup }
 export const LEVELS4 = ["none", "view", "edit", "manage"];
+// 回一個陣列：在裡面的排前面，同一組照名字。
 export function wsListRows(people, rows) {
-  // 2027-01-27：「全部」那一列是在 Senior 裡的人（people 每一位帶 internal），職級不算。
-  const senior = x => !!x.internal;
-  const by = new Map(), redundant = [];
-  for (const p of people || []) if (p && p.id) by.set(p.id, { id: p.id, name_zh: p.name_zh, name_en: p.name_en, board_role: p.board_role, team: p.team || "", internal: !!p.internal, level: null, has: null });
+  const by = new Map();
+  for (const p of people || []) if (p && p.id) by.set(p.id, { id: p.id, name_zh: p.name_zh, name_en: p.name_en, board_role: p.board_role, team: p.team || "", level: null, has: null });
   for (const r of rows || []) {
     if (!r || !r.user_id) continue;
-    const x = by.get(r.user_id) || { id: r.user_id, name_zh: r.name_zh, name_en: r.name_en, board_role: r.board_role, team: r.team || "", internal: false, level: null, has: null };
+    const x = by.get(r.user_id) || { id: r.user_id, name_zh: r.name_zh, name_en: r.name_en, board_role: r.board_role, team: r.team || "", level: null, has: null };
     if (!x.level) { x.level = r.level || null; x.has = r.has || null; }
-    if (senior(x) && !redundant.includes(x.id)) redundant.push(x.id);
     by.set(r.user_id, x);
   }
-  const all = [...by.values()], byName = (x, y) => mpName(x).localeCompare(mpName(y));
-  return { seniors: all.filter(x => senior(x)).sort(byName),
-           plain: all.filter(x => !senior(x)).sort((x, y) => (x.level ? 0 : 1) - (y.level ? 0 : 1) || byName(x, y)),
-           redundant };
+  const byName = (x, y) => mpName(x).localeCompare(mpName(y));
+  return [...by.values()].sort((x, y) => (x.level ? 0 : 1) - (y.level ? 0 : 1) || byName(x, y));
 }
 // 「全部改成」那一排與每一列的下拉共用：四顆（或 many 對話框裡多一顆「不動」）。
 export const levelOptions = (cur, withKeep) => (withKeep ? [""] : []).concat(LEVELS4)
@@ -825,15 +821,14 @@ export function wsListHTML(ns, a) {
   const pk = Object.assign({ q: "", teams: [], sel: [], blevel: "edit" }, o.pk || {});
   const dis = o.busy ? " disabled" : "";
   const L = wsListRows(o.people, o.rows);
-  const shown = pkShown(L.plain, pk), shownSen = pkShown(L.seniors, pk);
-  const sel = new Set(pk.sel || []), picked = L.plain.filter(x => sel.has(x.id)).map(x => x.id);
-  const nIn = L.seniors.length + L.plain.filter(x => x.level).length, nAll = L.seniors.length + L.plain.length;
+  const shown = pkShown(L, pk);
+  const sel = new Set(pk.sel || []), picked = L.filter(x => sel.has(x.id)).map(x => x.id);
+  const nIn = L.filter(x => x.level).length, nAll = L.length;
   const short = t => t.replace(/\s*Team$/i, "");
   const teamsHTML = p => pkTeamsOf(p).map(t => `<span class="mini">${esc(short(t))}</span>`).join(" ");
-  const teamsHere = PK_TEAMS.filter(t => L.plain.some(p => pkTeamsOf(p).includes(t)));
+  const teamsHere = PK_TEAMS.filter(t => L.some(p => pkTeamsOf(p).includes(t)));
   const chip = t => `<button type="button" class="chip sm${pk.teams.includes(t) ? " on" : ""}" data-act="pk-team" data-ns="${esc(ns)}" data-team="${esc(t)}" aria-pressed="${pk.teams.includes(t) ? "true" : "false"}"${dis}>${esc(short(t))}</button>`;
   const you = x => x.id === o.meId ? `<span class="mini">${T("mp.you")}</span>` : "";
-  const seniorRow = x => `<div class="ma-row byrank">${nameBlock(x)}${rankTag(x.board_role)}${you(x)}<span class="mini">${T("grid.byRank")}</span><span class="sp"></span><span class="mini">${esc(T("rl.lv.manage"))}</span></div>`;
   const box = x => `<input type="checkbox" class="ma-sel" data-act="pk-sel" data-ns="${esc(ns)}" value="${esc(x.id)}" aria-label="${esc(T("ma.selOne", { name: mpName(x) }))}"${sel.has(x.id) ? " checked" : ""}${dis}>`;
   const sum = x => !x.level ? T("rl.out") : T("rl.sum", { n: Object.keys(x.has || {}).length, m: o.n || 0, level: T("rl.lv." + x.level) });
   const row = x => many
@@ -846,14 +841,12 @@ export function wsListHTML(ns, a) {
       ? `<button type="button" class="btn sm" data-act="${esc(acts.open)}" data-ids="${esc(picked.join(","))}"${o.busy || !picked.length ? " disabled" : ""}>${T("rl.editN", { n: picked.length })}</button>`
       : `<select id="${esc(ns)}-blevel" data-act="pk-blevel" data-ns="${esc(ns)}" aria-label="${esc(T("rl.bulkLevel"))}"${dis}>${levelOptions(pk.blevel)}</select>
         <button type="button" class="btn sm" data-act="${esc(acts.bulk)}" data-op="level" data-ns="${esc(ns)}"${o.busy || !picked.length ? " disabled" : ""}>${T("rl.setN", { n: picked.length })}</button>`}</div>`;
-  const items = shownSen.map(seniorRow).concat(shown.map(row));
-  const foot = L.redundant.length && acts.cleanup && o.canCleanup
-    ? `<div class="ma-foot mini">${T("ma.redundant", { n: L.redundant.length })} <button type="button" class="lnk" data-act="${esc(acts.cleanup)}" data-ids="${esc(L.redundant.join(","))}"${dis}>${T("ma.cleanup", { n: L.redundant.length })}</button></div>` : "";
+  const items = shown.map(row);
   return `<div class="ro picker" data-ns="${esc(ns)}"><section class="ma-col"><div class="ma-head">
       <div class="ma-title">${T("rl.title", { n: nIn, m: nAll })}${items.length !== nAll ? `<span class="mini"> ${T("ma.shown", { n: items.length })}</span>` : ""}</div>
       <input id="${esc(ns)}-q" class="ma-find" value="${esc(pk.q || "")}" placeholder="${esc(T("pk.findPh"))}" autocomplete="off" data-act="pk-q" data-ns="${esc(ns)}"${dis}>
       ${teamsHere.length ? `<div class="ma-chips">${teamsHere.map(chip).join("")}</div>` : ""}${tools}</div>
-    <div class="ma-list">${items.length ? items.join("") : `<div class="ma-empty mini">${T("pk.noneShown")}</div>`}</div>${foot}</section></div>`;
+    <div class="ma-list">${items.length ? items.join("") : `<div class="ma-empty mini">${T("pk.noneShown")}</div>`}</div></section></div>`;
 }
 export function membersAreaHTML(ns, a) {
   const o = a || {};
@@ -873,16 +866,9 @@ export function membersAreaHTML(ns, a) {
       items: picked.filter(hit).map(p => `<div class="ma-row">${nameBlock(p)}${rankTag(p.board_role)}${teamsHTML(p)}<span class="sp"></span><button type="button" class="lnk" data-act="pk-untick" data-ns="${esc(ns)}" data-id="${esc(p.id)}"${dis}>${T("ma.untick")}</button></div>`),
       empty: T("ma.willAddNone") };
   } else {
-    // 一個人只畫一列（Paul 2026-10-24 看到同一級的人有的灰的有的有下拉）：在 Senior 裡的人一律一列「全部（Senior）」，
-    // 就算 assignments 裡還留著他的指派也不畫成可以改的那種；那些多餘的指派底下給一條「清掉」。其他人同一個 id 只留第一筆。
-    // 2027-01-27 起看「在不在 Senior」（people 每一位帶 internal），不看職級。
-    const seniorIds = new Set(people.filter(p => p.internal).map(p => p.id));
-    const seniors = people.filter(p => seniorIds.has(p.id))
-      .concat(rows.filter(r => seniorIds.has(r.user_id) && !people.some(p => p.id === r.user_id)).map(r => ({ id: r.user_id, name_zh: r.name_zh, name_en: r.name_en, board_role: r.board_role })));
+    // 一個人只畫一列（Paul 2026-10-24 看到同一級的人有的灰的有的有下拉）：同一個 id 只留第一筆。每個人都能改（2027-01-28）。
     const seen = new Set();
-    const plain = rows.filter(r => !seniorIds.has(r.user_id) && !seen.has(r.user_id) && seen.add(r.user_id));
-    const redundant = rows.filter(r => seniorIds.has(r.user_id));
-    const seniorRow = p => `<div class="ma-row byrank">${nameBlock(p)}${rankTag(p.board_role)}<span class="mini">${T("grid.byRank")}</span>${p.id === o.meId ? `<span class="mini">${T("mp.you")}</span>` : ""}<span class="sp"></span><span class="mini">${esc(T("level.manage"))}</span></div>`;
+    const plain = rows.filter(r => !seen.has(r.user_id) && seen.add(r.user_id));
     // 左欄的列不印 team（Paul 定的形狀：名字・職級標・等級・移出），欄位窄的時候才放得下。
     // 2026-12-27：有 acts.bulk 的地方，每一列前面一個勾，勾起來的人可以一次改等級或一次移出。
     const selSet = new Set(pk.sel || []);
@@ -890,7 +876,7 @@ export function membersAreaHTML(ns, a) {
     const row = r => `<div class="ma-row${selSet.has(r.user_id) ? " on" : ""}">${selBox(r)}${nameBlock(r)}${rankTag(r.board_role)}${r.user_id === o.meId ? `<span class="mini">${T("mp.you")}</span>` : ""}<span class="sp"></span>
         <select data-act="${esc(o.acts.level)}" data-id="${esc(r.user_id)}"${dis}>${["view", "edit", "manage"].map(l => `<option value="${l}"${r.level === l ? " selected" : ""}>${esc(T("level." + l))}</option>`).join("")}</select>
         <button type="button" class="lnk" data-act="${esc(o.acts.remove)}" data-id="${esc(r.user_id)}"${dis}>${T("mp.remove")}</button></div>`;
-    const nPeople = seniors.length + plain.length;
+    const nPeople = plain.length;
     const shownPlain = plain.filter(hit), nSel = plain.filter(r => selSet.has(r.user_id)).length;
     const bulk = o.acts.bulk && plain.length ? `<div class="ma-tools ma-bulk"><button type="button" class="lnk" data-act="pk-selall" data-ns="${esc(ns)}" data-ids="${esc(shownPlain.map(r => r.user_id).join(","))}"${o.busy || !shownPlain.length ? " disabled" : ""}>${T("pk.tickAll")}</button>
         <button type="button" class="lnk" data-act="pk-selnone" data-ns="${esc(ns)}"${o.busy || !nSel ? " disabled" : ""}>${T("pk.untick")}</button><span class="sp"></span>
@@ -898,10 +884,7 @@ export function membersAreaHTML(ns, a) {
         <button type="button" class="btn sm" data-act="${esc(o.acts.bulk)}" data-op="level" data-ns="${esc(ns)}"${o.busy || !nSel ? " disabled" : ""}>${T("ma.setN", { n: nSel })}</button>
         <button type="button" class="btn ghost sm" data-act="${esc(o.acts.bulk)}" data-op="remove" data-ns="${esc(ns)}"${o.busy || !nSel ? " disabled" : ""}>${T("ma.removeN", { n: nSel })}</button></div>` : "";
     left = { n: nPeople, title: T("ma.in", { n: nPeople }), tools: bulk,
-      items: seniors.filter(hit).map(seniorRow).concat(plain.filter(hit).map(row)), empty: T("ma.inNone"),
-      foot: redundant.length && o.acts.cleanup && o.canCleanup
-        ? `<div class="ma-foot mini">${T("ma.redundant", { n: redundant.length })} <button type="button" class="lnk" data-act="${esc(o.acts.cleanup)}" data-ids="${esc(redundant.map(r => r.user_id).join(","))}"${dis}>${T("ma.cleanup", { n: redundant.length })}</button></div>`
-        : "" };
+      items: plain.filter(hit).map(row), empty: T("ma.inNone") };
   }
   // 右欄
   // o.extra（2027-01-25）：右欄每一列 team 那個位置改畫別的。整個工作區用它寫「少哪幾樣」（Paul 2026-11-28 看不懂為什麼大家都在右欄）。
@@ -1232,7 +1215,7 @@ const rqSoonTag = (r, today) => today && !["published", "withdrawn"].includes(rq
 // 送單的表單加「我送過的」。d 是草稿（null 就是空白表單），mine 是我的單，cadres 是幹部名單（選負責人、印名字），today 判斷 7 天。
 // 需求單一頁兩面（2026-11-13 Paul：「Request for Marketing」與「Marketing's queue」並排兩行很亂）。
 // 每一位幹部都看得到「送單與我送的」；被派進需求工作區的人（與 senior）多一面「Marketing 的待辦」，數字是還在跑的單。
-export const rqQueueOk = me => senior(me) || !!wsLevel(me, "custom:marketing-requests");
+export const rqQueueOk = me => !!wsLevel(me, "custom:marketing-requests");
 export function rqSwitchHTML(view, me, rows) {
   if (!rqQueueOk(me)) return "";
   const open = (rows || []).filter(r => RQ_OPEN.includes(rqStatus(r.status))).length;
@@ -1867,7 +1850,7 @@ export const evTicketFacts = t => { const c = Number(t && t.capacity) || 0, n = 
 export const evTicketFull = t => { const c = Number(t && t.capacity) || 0; return c > 0 && (Number(t && t.taken) || 0) >= c; };
 // 誰看得到「從紀錄裡找人」：Co-President、Senior Adviser、紀錄工作區裡的人（跟資料庫的 rc_can_view 同一條）。
 // 這只決定畫不畫那一格；讀不到名錄的人就算自己去叫，資料庫回的也是空的。
-export const evCanPickPeople = me => !!me && (senior(me) || !!wsLevel(me, "custom:records"));
+export const evCanPickPeople = me => !!me && !!wsLevel(me, "custom:records");
 
 // ── 從紀錄挑講者（2027-01-03，2027-01-03-people-network.sql）──
 // rc_find_people() 多回三樣：labels（["speaker", "student:past"…]，:past 是現在不是了）、card（個人檔案裡的領域、職稱、單位、照片，沒有檔案是 null）、
@@ -1921,7 +1904,7 @@ export function evSpeakerUnpick(draft) {
 //   3. 他送出之後，一顆「照他填的更新這一位」：領域、單位、照片帶過來，名字不動。
 // 只有管得了紀錄的人看得到這幾塊（跟資料庫的 rc_can_manage 同一條：Co-President、Senior Adviser，或紀錄工作區「改」以上）。
 // 叫的都是 Records 原本的函式，門沒有變，沒有遷移檔。還在念高中的學員照舊開不了個人連結（資料庫擋，回 minor_no_link）。
-export const evCanManagePeople = me => !!me && (senior(me) || ["edit", "manage"].includes(wsLevel(me, "custom:records")));
+export const evCanManagePeople = me => !!me && ["edit", "manage"].includes(wsLevel(me, "custom:records"));
 // 一個人在紀錄裡的那一頁（2026-11-25 Paul：「it doesn't take me directly to the people. Like I still have to go to records and then find people」）。
 // 講者那一行、找到的每一個人、剛帶入的那一句後面都有這一條，一點就到，不用自己去紀錄裡找。
 export const evPersonHref = id => withLang("/admin/records/#people/" + encodeURIComponent(id || ""));
@@ -2438,10 +2421,10 @@ export function eventProjectHTML(e, projects, me, busy) {
 export const mtWhen = d => { if (!d) return ""; const x = new Date(d); if (isNaN(x)) return ""; const p = n => String(n).padStart(2, "0"); return `${x.getFullYear()}-${p(x.getMonth() + 1)}-${p(x.getDate())} ${p(x.getHours())}:${p(x.getMinutes())}`; };
 const mtLocal = d => { if (!d) return ""; const x = new Date(d); if (isNaN(x)) return ""; const p = n => String(n).padStart(2, "0"); return `${x.getFullYear()}-${p(x.getMonth() + 1)}-${p(x.getDate())}T${p(x.getHours())}:${p(x.getMinutes())}`; };
 export const mtScope = s => s === "board" ? T("mt.board") : String(s || "").replace(/\s*Team$/i, "");
-// 我能排哪些範圍：senior 全部；其他人是自己在那個 team 是「改」以上的 team（2026-12-25 起，跟 can_schedule 同一條）。
-export function mtScopes(me, teams) {
-  if (senior(me)) return ["board"].concat(teams && teams.length ? teams : TEAM_LABELS);
-  return Object.entries((me && me.ws) || {}).filter(([id, lv]) => id.startsWith("res:") && ["edit", "manage"].includes(lv)).map(([id]) => id.slice(4));
+// 我能排哪些範圍：整個 BT 的會只有 senior；team 的會是自己在那個 team 是「改」以上（2027-01-28 起 senior 也一樣，跟 can_schedule 同一條）。
+export function mtScopes(me) {
+  const mine = Object.entries((me && me.ws) || {}).filter(([id, lv]) => id.startsWith("res:") && ["edit", "manage"].includes(lv)).map(([id]) => id.slice(4));
+  return senior(me) ? ["board"].concat(mine) : mine;
 }
 // meetings：[{ id, scope, title, starts_at, ends_at, agenda, doc_url, attendees: [{ user_id, status }] }]
 // 會議清單的搜尋：標題、議程、範圍、日期都算（2026-11-11）。純函式，test/meetings.test.mjs 有測。

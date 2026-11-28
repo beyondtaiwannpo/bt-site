@@ -69,9 +69,11 @@ test("★ Paul 2026-11-24：Co-President 與 Senior Adviser 不在每個 team �
   assert.equal(isLeadership("Co-President"), true); assert.equal(isLeadership("Founder"), true); assert.equal(isLeadership("Adviser, Curriculum Team"), false);
   assert.ok(leadRank("Founder") < leadRank("Co-President · 2026-27") && leadRank("Co-President") < leadRank("Senior Adviser"));
   const P = title => ({ title });
-  assert.equal(leadHeading([P("Co-President · 2026-27"), P("Senior Adviser · 2026-27")], "en"), "Co-Presidents and Senior Advisers");
-  assert.equal(leadHeading([P("Founder"), P("Co-President"), P("Senior Adviser")], "en"), "Founders, Co-Presidents and Senior Advisers");
-  assert.equal(leadHeading([P("Co-President"), P("Senior Adviser")], "zh"), "Co-President 與 Senior Adviser");
+  assert.equal(leadHeading([P("Co-President · 2026-27"), P("Senior Adviser · 2026-27")], "en"), "President and Senior Advisers");
+  // 同一屆兩位以上才是 Co-President（Paul 2026-11-28）。
+  assert.equal(leadHeading([{ id: "a", title: "Co-President · 2026-27" }, { id: "b", title: "President · 2026-27" }, P("Senior Adviser · 2026-27")], "en"), "Co-Presidents and Senior Advisers");
+  assert.equal(leadHeading([P("Founder"), P("Co-President"), P("Senior Adviser")], "en"), "Founders, President and Senior Advisers");
+  assert.equal(leadHeading([P("Co-President"), P("Senior Adviser")], "zh"), "President 與 Senior Adviser");
   assert.equal(leadHeading([], "en"), "");
 });
 

@@ -101,7 +101,10 @@ test("編輯頁講清楚介紹是公開的（那是搜尋引擎唯一看得到�
 // 申請在 /admin/ 首頁，從分組列過去。
 test("資源分頁是這一組的第一個分頁，當前的那一個有標記", () => {
   // 2026-11-27：資源庫只畫給改得動的人，一般幹部（tabsHTML 的 false）沒有。
-  assert.match(M.tabsHTML("res", true), /class="rail-item on" href="#res" data-act="tab" data-t="res"/);
+  // 2026-11-28：Co-President（tabsHTML 的 true）沒被派進任何 team 也沒有（Senior 不再是萬能鑰匙）；當前那一個有標記拿團隊頁看。
+  assert.doesNotMatch(M.tabsHTML("res", true), /data-t="res"/);
+  assert.doesNotMatch(M.tabsHTML("res", false), /data-t="res"/);
+  assert.match(M.tabsHTML("team", true), /class="rail-item on" href="#team" data-act="tab" data-t="team"/);
   assert.ok(!M.tabsHTML("res", false).includes('data-t="team"'), "一般幹部看不到團隊頁那個分頁");
   // 2026-11-27 第二版：資源庫在改得動的那個 team 底下；「對外網站」那一行只給被派進對外網站（custom:website）的人。
   const ed = { role: "cadre", board: "member", team: "", name: "王平", ws: { ...DAY, "res:Curriculum Team": "edit" } };

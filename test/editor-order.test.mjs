@@ -18,7 +18,8 @@ import * as PE from "../admin/people/src/ui.js";
 
 const read = p => readFileSync(new URL("../" + p, import.meta.url), "utf8");
 for (const M of [SITE, RC, PA, PE]) M.setLang("zh");
-const PRES = { id: "u1", role: "cadre", board: "president", team: "Marketing Team", name: "P", senior: true, pres: true, ws: {} };
+// 2026-11-28：Senior 不再是萬能鑰匙，改得動歷史之路與 BT 島要被派進對外網站。
+const PRES = { id: "u1", role: "cadre", board: "president", team: "Marketing Team", name: "P", senior: true, pres: true, ws: { "custom:website": "edit" } };
 const at = (h, s) => { const i = h.indexOf(s); assert.ok(i >= 0, `找不到 ${s}`); return i; };
 
 test("★ 歷史之路的一站：這一站 → 照片 → 上線；狀態寫在標題旁邊；新的一站只有內容", () => {
@@ -110,11 +111,13 @@ test("★ 申請表與報名表的編輯頁：題目一個分頁；「設定」�
   assert.match(read("admin/src/main.js"), /function readForm\(\) \{\s*const val = id => \{ const el = document\.getElementById\(id\)/);
 });
 
-test("★ 一個人的編輯頁：姓名在職級前面；頁面中間沒有第二顆「回名單」", () => {
+test("★ 一個人的編輯頁：姓名在這一屆的職位前面；職級那一格拿掉了；頁面中間沒有第二顆「回名單」", () => {
   const terms = [{ id: "2026-27", status: "current" }];
   const p = { person_id: "p1", profile_id: "u2", role: "cadre", board_role: "member", name_zh: "王小明", name_en: "Ming", team: "Marketing Team", positions: [], workspaces: [] };
   const h = PE.personEditHTML(p, terms, "u1", true, "", false, null, [p], null, "a@example.com", []);
-  assert.ok(at(h, 'id="pk-zh"') < at(h, 'id="pk-role"') && at(h, 'id="pk-role"') < at(h, 'id="pk-term"'), "姓名 → 職級 → 這一屆的職位");
+  // 2026-11-28：職級由這一屆的職位決定（資料庫算），編輯頁不再有職級下拉。
+  assert.ok(at(h, 'id="pk-zh"') < at(h, 'id="pk-term"'), "姓名 → 這一屆的職位");
+  assert.doesNotMatch(h, /id="pk-role"/, "職級下拉拿掉了");
   assert.equal(h.split('data-act="roster-back"').length - 1, 1, "只剩頁首那一顆");
   assert.match(h, /class="autosave" data-for="person-save"/);
 });

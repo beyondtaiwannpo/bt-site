@@ -306,14 +306,14 @@ export function mpFind(people, q) {
 }
 // ── 一次加好幾個人（2026-10-24，Paul：「一次很難加好幾個人」）────────────────────────
 // 這幾支純函式是底下 membersAreaHTML 的零件（候選人、篩選、勾選、一批復原）。四份一模一樣（測試逐字比對）。
-// people：[{ id, name_zh, name_en, board_role, team, internal }]。已經在工作區裡的人與在 Senior 裡（internal，本來就有一切）的人不列。
+// people：[{ id, name_zh, name_en, board_role, team }]。已經在工作區裡的人不列。
 // pk = { q, teams: [team…], ticked: [id…], level }。ns 是這一塊在頁面上的前綴（同一頁可以有兩塊，例如 Workspaces 的右欄與新增表單）。
 export const PK_TEAMS = ["Curriculum Team", "Mentorship Team", "Marketing Team", "Sponsorship Team", "Internship Team", "Community Relations Team"];
 export function pkTeamsOf(p) { return String(p && p.team || "").split(/[,、;；]/).map(s => s.trim()).filter(Boolean); }
-// all = true 的時候 Senior 裡的人也列（會議的出席名單要勾得到他們；工作區那種「本來就有」的才不列）。
-export function pkCandidates(people, inIds, all) {
+// 2027-01-28 起每個人都一樣（Senior 不再是萬能鑰匙），沒有「本來就有」所以不列的人。all 留著是舊的呼叫還會傳，不再有作用。
+export function pkCandidates(people, inIds) {
   const inWs = new Set(inIds || []);
-  return (people || []).filter(p => p && p.id && !inWs.has(p.id) && (all || !p.internal));
+  return (people || []).filter(p => p && p.id && !inWs.has(p.id));
 }
 // 找名字是「包含」不是「等於」，中英都找；team chip 勾了幾個就是「其中任何一個」。
 export function pkShown(cands, pk) {
@@ -365,29 +365,25 @@ export const RANK_TAG = { president: "CP", senior_adviser: "SA", director: "DR",
 export const rankTag = board => `<span class="rk" title="${esc(boardName(board))}">${RANK_TAG[board] || "AS"}</span>`;
 // ── 一張名單（2026-11-28，Paul：「can we just make it into one page… when I press that people, it's gonna pop on in the middle」）──
 // 取代左右兩欄（在裡面的／還沒在裡面的）、上面那排「下一次加人要開的」、下面那張「誰開了哪幾樣」。九份一模一樣（測試逐字比對）。
-// 每一位幹部一行：在裡面的寫等級，不在裡面的字是灰的，一樣點得到。在 Senior 裡的人排最上面寫「全部（Senior）」，不能改（2027-01-27 起不看職級）。
+// 每一位幹部一行：在裡面的寫等級，不在裡面的字是灰的，一樣點得到。每個人都一樣能改，包括 Co-President（2027-01-28，Paul：「I want everyone to be the same」）。
 // 每一行前面一個勾；勾好幾個人，上面那一排一次改。
 //   mode "one"（一格，例如我的護照、某一個 team 的申請）：每一行一個下拉（沒有・看・改・管），改了就存。
 //   mode "many"（整個工作區，好幾樣）：每一行寫「12 樣裡有 8 樣」，點名字或「改」，畫面中間跳出那個人每一樣的等級（wsDialogHTML）。
 // a = { rows（workspace_members 的形狀；many 的時候每一列帶 has：{ 格子 id: 等級 }）, people（幹部名單 { id, name_zh, name_en, board_role, team }）,
 //       pk = { q, teams, sel, blevel }, busy, meId, mode, n（many：這個工作區有幾樣）, acts: { level, bulk, open, cleanup }, canCleanup }
 export const LEVELS4 = ["none", "view", "edit", "manage"];
+// 回一個陣列：在裡面的排前面，同一組照名字。
 export function wsListRows(people, rows) {
-  // 2027-01-27：「全部」那一列是在 Senior 裡的人（people 每一位帶 internal），職級不算。
-  const senior = x => !!x.internal;
-  const by = new Map(), redundant = [];
-  for (const p of people || []) if (p && p.id) by.set(p.id, { id: p.id, name_zh: p.name_zh, name_en: p.name_en, board_role: p.board_role, team: p.team || "", internal: !!p.internal, level: null, has: null });
+  const by = new Map();
+  for (const p of people || []) if (p && p.id) by.set(p.id, { id: p.id, name_zh: p.name_zh, name_en: p.name_en, board_role: p.board_role, team: p.team || "", level: null, has: null });
   for (const r of rows || []) {
     if (!r || !r.user_id) continue;
-    const x = by.get(r.user_id) || { id: r.user_id, name_zh: r.name_zh, name_en: r.name_en, board_role: r.board_role, team: r.team || "", internal: false, level: null, has: null };
+    const x = by.get(r.user_id) || { id: r.user_id, name_zh: r.name_zh, name_en: r.name_en, board_role: r.board_role, team: r.team || "", level: null, has: null };
     if (!x.level) { x.level = r.level || null; x.has = r.has || null; }
-    if (senior(x) && !redundant.includes(x.id)) redundant.push(x.id);
     by.set(r.user_id, x);
   }
-  const all = [...by.values()], byName = (x, y) => mpName(x).localeCompare(mpName(y));
-  return { seniors: all.filter(x => senior(x)).sort(byName),
-           plain: all.filter(x => !senior(x)).sort((x, y) => (x.level ? 0 : 1) - (y.level ? 0 : 1) || byName(x, y)),
-           redundant };
+  const byName = (x, y) => mpName(x).localeCompare(mpName(y));
+  return [...by.values()].sort((x, y) => (x.level ? 0 : 1) - (y.level ? 0 : 1) || byName(x, y));
 }
 // 「全部改成」那一排與每一列的下拉共用：四顆（或 many 對話框裡多一顆「不動」）。
 export const levelOptions = (cur, withKeep) => (withKeep ? [""] : []).concat(LEVELS4)
@@ -397,15 +393,14 @@ export function wsListHTML(ns, a) {
   const pk = Object.assign({ q: "", teams: [], sel: [], blevel: "edit" }, o.pk || {});
   const dis = o.busy ? " disabled" : "";
   const L = wsListRows(o.people, o.rows);
-  const shown = pkShown(L.plain, pk), shownSen = pkShown(L.seniors, pk);
-  const sel = new Set(pk.sel || []), picked = L.plain.filter(x => sel.has(x.id)).map(x => x.id);
-  const nIn = L.seniors.length + L.plain.filter(x => x.level).length, nAll = L.seniors.length + L.plain.length;
+  const shown = pkShown(L, pk);
+  const sel = new Set(pk.sel || []), picked = L.filter(x => sel.has(x.id)).map(x => x.id);
+  const nIn = L.filter(x => x.level).length, nAll = L.length;
   const short = t => t.replace(/\s*Team$/i, "");
   const teamsHTML = p => pkTeamsOf(p).map(t => `<span class="mini">${esc(short(t))}</span>`).join(" ");
-  const teamsHere = PK_TEAMS.filter(t => L.plain.some(p => pkTeamsOf(p).includes(t)));
+  const teamsHere = PK_TEAMS.filter(t => L.some(p => pkTeamsOf(p).includes(t)));
   const chip = t => `<button type="button" class="chip sm${pk.teams.includes(t) ? " on" : ""}" data-act="pk-team" data-ns="${esc(ns)}" data-team="${esc(t)}" aria-pressed="${pk.teams.includes(t) ? "true" : "false"}"${dis}>${esc(short(t))}</button>`;
   const you = x => x.id === o.meId ? `<span class="mini">${T("mp.you")}</span>` : "";
-  const seniorRow = x => `<div class="ma-row byrank">${nameBlock(x)}${rankTag(x.board_role)}${you(x)}<span class="mini">${T("grid.byRank")}</span><span class="sp"></span><span class="mini">${esc(T("rl.lv.manage"))}</span></div>`;
   const box = x => `<input type="checkbox" class="ma-sel" data-act="pk-sel" data-ns="${esc(ns)}" value="${esc(x.id)}" aria-label="${esc(T("ma.selOne", { name: mpName(x) }))}"${sel.has(x.id) ? " checked" : ""}${dis}>`;
   const sum = x => !x.level ? T("rl.out") : T("rl.sum", { n: Object.keys(x.has || {}).length, m: o.n || 0, level: T("rl.lv." + x.level) });
   const row = x => many
@@ -418,14 +413,12 @@ export function wsListHTML(ns, a) {
       ? `<button type="button" class="btn sm" data-act="${esc(acts.open)}" data-ids="${esc(picked.join(","))}"${o.busy || !picked.length ? " disabled" : ""}>${T("rl.editN", { n: picked.length })}</button>`
       : `<select id="${esc(ns)}-blevel" data-act="pk-blevel" data-ns="${esc(ns)}" aria-label="${esc(T("rl.bulkLevel"))}"${dis}>${levelOptions(pk.blevel)}</select>
         <button type="button" class="btn sm" data-act="${esc(acts.bulk)}" data-op="level" data-ns="${esc(ns)}"${o.busy || !picked.length ? " disabled" : ""}>${T("rl.setN", { n: picked.length })}</button>`}</div>`;
-  const items = shownSen.map(seniorRow).concat(shown.map(row));
-  const foot = L.redundant.length && acts.cleanup && o.canCleanup
-    ? `<div class="ma-foot mini">${T("ma.redundant", { n: L.redundant.length })} <button type="button" class="lnk" data-act="${esc(acts.cleanup)}" data-ids="${esc(L.redundant.join(","))}"${dis}>${T("ma.cleanup", { n: L.redundant.length })}</button></div>` : "";
+  const items = shown.map(row);
   return `<div class="ro picker" data-ns="${esc(ns)}"><section class="ma-col"><div class="ma-head">
       <div class="ma-title">${T("rl.title", { n: nIn, m: nAll })}${items.length !== nAll ? `<span class="mini"> ${T("ma.shown", { n: items.length })}</span>` : ""}</div>
       <input id="${esc(ns)}-q" class="ma-find" value="${esc(pk.q || "")}" placeholder="${esc(T("pk.findPh"))}" autocomplete="off" data-act="pk-q" data-ns="${esc(ns)}"${dis}>
       ${teamsHere.length ? `<div class="ma-chips">${teamsHere.map(chip).join("")}</div>` : ""}${tools}</div>
-    <div class="ma-list">${items.length ? items.join("") : `<div class="ma-empty mini">${T("pk.noneShown")}</div>`}</div>${foot}</section></div>`;
+    <div class="ma-list">${items.length ? items.join("") : `<div class="ma-empty mini">${T("pk.noneShown")}</div>`}</div></section></div>`;
 }
 export function membersAreaHTML(ns, a) {
   const o = a || {};
@@ -445,16 +438,9 @@ export function membersAreaHTML(ns, a) {
       items: picked.filter(hit).map(p => `<div class="ma-row">${nameBlock(p)}${rankTag(p.board_role)}${teamsHTML(p)}<span class="sp"></span><button type="button" class="lnk" data-act="pk-untick" data-ns="${esc(ns)}" data-id="${esc(p.id)}"${dis}>${T("ma.untick")}</button></div>`),
       empty: T("ma.willAddNone") };
   } else {
-    // 一個人只畫一列（Paul 2026-10-24 看到同一級的人有的灰的有的有下拉）：在 Senior 裡的人一律一列「全部（Senior）」，
-    // 就算 assignments 裡還留著他的指派也不畫成可以改的那種；那些多餘的指派底下給一條「清掉」。其他人同一個 id 只留第一筆。
-    // 2027-01-27 起看「在不在 Senior」（people 每一位帶 internal），不看職級。
-    const seniorIds = new Set(people.filter(p => p.internal).map(p => p.id));
-    const seniors = people.filter(p => seniorIds.has(p.id))
-      .concat(rows.filter(r => seniorIds.has(r.user_id) && !people.some(p => p.id === r.user_id)).map(r => ({ id: r.user_id, name_zh: r.name_zh, name_en: r.name_en, board_role: r.board_role })));
+    // 一個人只畫一列（Paul 2026-10-24 看到同一級的人有的灰的有的有下拉）：同一個 id 只留第一筆。每個人都能改（2027-01-28）。
     const seen = new Set();
-    const plain = rows.filter(r => !seniorIds.has(r.user_id) && !seen.has(r.user_id) && seen.add(r.user_id));
-    const redundant = rows.filter(r => seniorIds.has(r.user_id));
-    const seniorRow = p => `<div class="ma-row byrank">${nameBlock(p)}${rankTag(p.board_role)}<span class="mini">${T("grid.byRank")}</span>${p.id === o.meId ? `<span class="mini">${T("mp.you")}</span>` : ""}<span class="sp"></span><span class="mini">${esc(T("level.manage"))}</span></div>`;
+    const plain = rows.filter(r => !seen.has(r.user_id) && seen.add(r.user_id));
     // 左欄的列不印 team（Paul 定的形狀：名字・職級標・等級・移出），欄位窄的時候才放得下。
     // 2026-12-27：有 acts.bulk 的地方，每一列前面一個勾，勾起來的人可以一次改等級或一次移出。
     const selSet = new Set(pk.sel || []);
@@ -462,7 +448,7 @@ export function membersAreaHTML(ns, a) {
     const row = r => `<div class="ma-row${selSet.has(r.user_id) ? " on" : ""}">${selBox(r)}${nameBlock(r)}${rankTag(r.board_role)}${r.user_id === o.meId ? `<span class="mini">${T("mp.you")}</span>` : ""}<span class="sp"></span>
         <select data-act="${esc(o.acts.level)}" data-id="${esc(r.user_id)}"${dis}>${["view", "edit", "manage"].map(l => `<option value="${l}"${r.level === l ? " selected" : ""}>${esc(T("level." + l))}</option>`).join("")}</select>
         <button type="button" class="lnk" data-act="${esc(o.acts.remove)}" data-id="${esc(r.user_id)}"${dis}>${T("mp.remove")}</button></div>`;
-    const nPeople = seniors.length + plain.length;
+    const nPeople = plain.length;
     const shownPlain = plain.filter(hit), nSel = plain.filter(r => selSet.has(r.user_id)).length;
     const bulk = o.acts.bulk && plain.length ? `<div class="ma-tools ma-bulk"><button type="button" class="lnk" data-act="pk-selall" data-ns="${esc(ns)}" data-ids="${esc(shownPlain.map(r => r.user_id).join(","))}"${o.busy || !shownPlain.length ? " disabled" : ""}>${T("pk.tickAll")}</button>
         <button type="button" class="lnk" data-act="pk-selnone" data-ns="${esc(ns)}"${o.busy || !nSel ? " disabled" : ""}>${T("pk.untick")}</button><span class="sp"></span>
@@ -470,10 +456,7 @@ export function membersAreaHTML(ns, a) {
         <button type="button" class="btn sm" data-act="${esc(o.acts.bulk)}" data-op="level" data-ns="${esc(ns)}"${o.busy || !nSel ? " disabled" : ""}>${T("ma.setN", { n: nSel })}</button>
         <button type="button" class="btn ghost sm" data-act="${esc(o.acts.bulk)}" data-op="remove" data-ns="${esc(ns)}"${o.busy || !nSel ? " disabled" : ""}>${T("ma.removeN", { n: nSel })}</button></div>` : "";
     left = { n: nPeople, title: T("ma.in", { n: nPeople }), tools: bulk,
-      items: seniors.filter(hit).map(seniorRow).concat(plain.filter(hit).map(row)), empty: T("ma.inNone"),
-      foot: redundant.length && o.acts.cleanup && o.canCleanup
-        ? `<div class="ma-foot mini">${T("ma.redundant", { n: redundant.length })} <button type="button" class="lnk" data-act="${esc(o.acts.cleanup)}" data-ids="${esc(redundant.map(r => r.user_id).join(","))}"${dis}>${T("ma.cleanup", { n: redundant.length })}</button></div>`
-        : "" };
+      items: plain.filter(hit).map(row), empty: T("ma.inNone") };
   }
   // 右欄
   // o.extra（2027-01-25）：右欄每一列 team 那個位置改畫別的。整個工作區用它寫「少哪幾樣」（Paul 2026-11-28 看不懂為什麼大家都在右欄）。
@@ -644,22 +627,22 @@ export function parseTeams(raw) {
 // ═══════════════════════════════════════════════════════════════════════
 // 職級與指派（2026-10-24，權限重新設計批 2）。設計：docs/2026-10-23-權限重新設計.md。
 // 畫面上一律叫「職級」，四個值顯示成 Associate / Director / Senior Adviser / Co-President；
-// board_role 與 member 這兩個字只留在程式與文件裡。label 與 hint 是字典的鍵，畫的時候才 T()。
+// board_role 與 member 這兩個字只留在程式與文件裡。label 是字典的鍵，畫的時候才 T()。
 // 每一顆按鈕背後都是資料庫的一支函式，門在那裡；這裡少畫一顆不是安全機制。
 // ═══════════════════════════════════════════════════════════════════════
 // 2026-10-28 五級，順序就是下拉與名單的順序：Co-President、Senior Adviser、Director、Adviser、Associate。
 export const BOARD_ROLES = [
-  { v: "president",      label: "board.president", hint: "role.president.hint" },
-  { v: "senior_adviser", label: "board.senior",    hint: "role.senior.hint" },
-  { v: "director",       label: "board.director",  hint: "role.director.hint" },
-  { v: "adviser",        label: "board.adviser",   hint: "role.adviser.hint" },
-  { v: "member",         label: "board.member",    hint: "role.member.hint" },
+  { v: "president",      label: "board.president" },
+  { v: "senior_adviser", label: "board.senior" },
+  { v: "director",       label: "board.director" },
+  { v: "adviser",        label: "board.adviser" },
+  { v: "member",         label: "board.member" },
 ];
 export const boardLabel = v => T((BOARD_ROLES.find(r => r.v === v) || BOARD_ROLES.find(r => r.v === "member")).label);
 export const rankOrder = v => { const i = BOARD_ROLES.findIndex(r => r.v === v); return i < 0 ? BOARD_ROLES.length : i; };
 // 推標題用的固定標籤：title_en 永遠是英文、title_zh 永遠是中文那一句，**不看現在畫面是哪一種語言**
 //（不然中文畫面存出來的 title_en 會是「顧問, X」）。
-const RANK_EN = { president: "Co-President", senior_adviser: "Senior Adviser", director: "Director", adviser: "Adviser", member: "Associate" };
+const RANK_EN = { president: "President", senior_adviser: "Senior Adviser", director: "Director", adviser: "Adviser", member: "Associate" };
 const rankZh = v => { const r = BOARD_ROLES.find(x => x.v === v); return r ? T({ zh: STRINGS[r.label].zh, en: STRINGS[r.label].zh }) : ""; };
 // 職位下拉（Paul 2026-10-24：「不要用打的，給一個下拉列我們的職級」）。
 // 存的 title_en / title_zh 從職級標籤加 team 推出來：「Director, Curriculum Team」，沒有 team 就只有「Director」。
@@ -678,12 +661,15 @@ export function deriveTitle(rank, team) {
 export function rankOfTitle(title_en, team) {
   const s = String(title_en || "").trim().toLowerCase();
   if (!s) return "";
+  // 2027-01-28 以前存的是「Co-President」，之後存「President」；兩種都是 president（團隊頁照那一屆有幾位決定印哪一個）。
+  if (s === "co-president") return "president";
   for (const r of RANK_CHOICES) if (deriveTitle(r, team).title_en.toLowerCase() === s) return r;
   return "custom";
 }
 // 貼一整屆的第三欄可以是職級名（Director、Co-President…）或自訂文字。
 export function rankByName(s) {
   const q = String(s || "").trim().toLowerCase();
+  if (q === "co-president") return "president"; // 舊的叫法也認得，存成 President，團隊頁照人數印
   return RANK_CHOICES.find(r => RANK_EN[r].toLowerCase() === q || rankZh(r).toLowerCase() === q) || "";
 }
 // 職位那一格的下拉。sel 是 RANK_CHOICES 之一、"custom" 或空字串。
@@ -725,11 +711,8 @@ export function accessGridHTML(p, workspaces, busy, people) {
   const dis = busy ? " disabled" : "";
   const have = Object.fromEntries((Array.isArray(p.workspaces) ? p.workspaces : []).map(w => [w.id, w.level]));
   const list = (workspaces || []).filter(w => w.active !== false).length ? workspaces : defaultWorkspaces();
-  // 2027-01-27：在 Senior 裡的人每一格都是「全部」，只有 Senior 那一格自己改得動（移出 Senior 要在這裡）。
-  const bySenior = inSenior(p);
-  const sel = w => bySenior && w.id !== "custom:internal"
-    ? `<select class="byrank" disabled aria-label="${esc(wsCellLabel(w))}"><option selected>${T("grid.byRank")}</option></select>`
-    : `<select data-act="grid-level" data-id="${esc(p.profile_id)}" data-ws="${esc(w.id)}" aria-label="${esc(wsCellLabel(w))}"${dis}>${
+  // 2027-01-28：每個人每一格都能改，Senior 裡的人也一樣（Senior 不再是萬能鑰匙）。
+  const sel = w => `<select data-act="grid-level" data-id="${esc(p.profile_id)}" data-ws="${esc(w.id)}" aria-label="${esc(wsCellLabel(w))}"${dis}>${
         ["", ...LEVELS].map(l => `<option value="${l}"${(have[w.id] || "") === l ? " selected" : ""}>${l ? esc(levelLabel(l)) : esc(T("grid.none"))}</option>`).join("")}</select>`;
   const cell = w => `<div class="gcell"><a class="glabel" href="${withLang(wsCellHref(w))}">${esc(wsCellLabel(w))}</a>${sel(w)}</div>`;
   const rows = wsRows(list, TEAMS, people).filter(r => r.cells.length);
@@ -1034,17 +1017,11 @@ export function rosterHTML(people, terms, meId, isPres, msg, busy, filter, works
                  const title = positionTitle(x);
                  const teamShown = x.team && !title.toLowerCase().endsWith(String(x.team).toLowerCase());
                  return `<div class="pos-line">${esc(title)}${teamShown ? `<span class="mini"> · ${esc(x.team)}</span>` : !x.team && isOrgWide(r) ? `<span class="mini"> · ${T("pe.allTeams")}</span>` : ""}</div>`; }).join("")
-               // 唯一的提醒是每人一句：這一屆**沒有任何一筆**職位對得上他的職級（例如職級 Co-President、職位只有 Associate）。
-               + (hasAccount(p) && p.role === "cadre" && !positionsFor(p, pos.term).some(x => rankOfTitle(x.title_en, x.team) === (p.board_role || "member"))
-                   ? `<div class="mini"><span class="tag warn" title="${esc(T("ro.noRankPositionHint"))}">${T("ro.noRankPosition")}</span></div>` : "")
                : lastPos ? `<span class="mini">${esc(positionTitle(lastPos))}・${esc(lastPos.term)}</span>` : `<span class="mini">${T("ro.noPosition")}</span>`}${
         hasAccount(p) && p.role === "cadre" && !parseTeams(p.team).length
           ? `<div style="margin-top:6px"><select data-act="row-team" data-id="${esc(p.profile_id)}" aria-label="${esc(T("ro.setTeam"))}"${dis}><option value="">${T("ro.setTeam")}</option>${
               TEAMS.map(t => `<option value="${esc(t)}">${esc(t.replace(/\s*Team$/i, ""))}</option>`).join("")}</select></div>` : ""}</td>
-      <td>${hasAccount(p) && p.role === "cadre" && inSenior(p)
-          // 在 Senior 裡的人本來就有一切（2027-01-27 起不看職級）：只印一顆「全部（Senior）」。
-          ? `<span class="tag open">${T("grid.byRank")}</span>`
-          : ws.length ? ws.map(w => `<span class="tag">${esc(wsName(w.id, workspaces))}・${esc(levelLabel(w.level))}</span>`).join(" ") : `<span class="mini">${hasAccount(p) && p.role === "cadre" ? T("ro.noWs") : ""}</span>`}</td>
+      <td>${ws.length ? ws.map(w => `<span class="tag">${esc(wsName(w.id, workspaces))}・${esc(levelLabel(w.level))}</span>`).join(" ") : `<span class="mini">${hasAccount(p) && p.role === "cadre" ? T("ro.noWs") : ""}</span>`}</td>
       <td class="t-act"><button class="btn quiet sm" data-act="person-edit" data-id="${esc(p.person_id)}"${dis}>${T("ro.edit")}</button></td>
     </tr>`;
   };
@@ -1142,12 +1119,7 @@ export function personEditHTML(p, terms, meId, isPres, msg, busy, draft, people,
     <input type="checkbox" name="team" value="${esc(t)}"${picked.includes(t) ? " checked" : ""}${dis}>
     <span>${esc(t.replace(/\s*Team$/i, ""))}</span></label>`;
   const lede = !hasAccount(p) ? T("pe.ledeNoAccount") : cadre ? T("pe.lede", { role: esc(boardLabel(p.board_role)) }) : T("pe.ledeOther", { role: esc(ROLE_NAME[p.role] ? T(ROLE_NAME[p.role]) : p.role) });
-  // 2026-11-06 自動儲存：職級一選就存。選到 Co-President 要先確認（main.js 把那一行「真的要？」掛在這個看不見的錨上，
-  // 因為 mountAsk 要一個 data-act 的元素才知道掛哪裡，而下拉選單不能藏起來）。
-  const rankSec = cadre ? sectionHTML(T("pe.rank"), `<label><i>${T("pe.rank")}</i><select id="pk-role" name="board_role"${self || !isPres ? " disabled" : dis}>
-      ${BOARD_ROLES.map(r => `<option value="${r.v}"${v.board_role === r.v ? " selected" : ""}>${esc(T(r.label))}（${esc(T(r.hint))}）</option>`).join("")}
-    </select><span data-act="person-promote" data-id="${esc(p.person_id)}" hidden></span></label>
-    ${self ? `<div class="mini" style="margin:-6px 0 14px">${T("pe.selfNote")}</div>` : !isPres ? `<div class="mini" style="margin:-6px 0 14px">${T("pe.presOnly")}</div>` : `<div class="mini" style="margin:-6px 0 14px">${T("pe.rankNote")}</div>`}`) : "";
+  // 2027-01-28：沒有「職級」那一格了，職級就是這一屆的職位（資料庫照職位寫，見 2027-01-28-positions-are-ranks.sql）。
   // 註冊用的 email（2026-10-26）：唯讀，一顆複製。只在這一頁，名單表格上不印。email 是 person_email() 回的，
   // undefined 表示還在載或載不到，null 表示沒有帳號。
   const emailLine = !hasAccount(p) ? `<div class="mini">${T("pe.email")}${T("punct.colon")}${T("ro.noAccount")}</div>`
@@ -1177,14 +1149,14 @@ export function personEditHTML(p, terms, meId, isPres, msg, busy, draft, people,
       (terms || []).map(t => `<option value="${esc(t.id)}"${termId === t.id ? " selected" : ""}>${esc(t.id)}${t.status === "current" ? T("ro.curMark") : ""}</option>`).join("")}</select></label>
     ${rows.length ? rows.map(posRow).join("") : `<div class="mini" style="margin-bottom:10px">${T("pe.posNone", { term: esc(termId) })}</div>`}
     <div class="row"><button class="btn ghost sm" data-act="position-row-add"${dis}>${T("pe.posAdd")}</button></div>
-    <div class="mini">${T("pe.posDerived")} ${T("pe.posNote", { term: esc(termId) })}</div>${
+    <div class="mini">${T("pe.posDerived")} ${T("pe.posNote", { term: esc(termId) })}</div>
+    <div class="mini" style="margin-top:6px">${T("pe.posDefaults")}</div>${
     otherTerms.length ? `<div class="mini" style="margin-top:8px">${T("pe.history")}${esc(otherTerms.map(t => `${t}: ${positionsLine(p, t)}`).join(T("punct.list")))}</div>` : ""}`);
   const teamSec = cadre ? sectionHTML(T("pe.teams"), `<div class="tgrid">${TEAMS.map(box).join("")}${extra.map(t => box(t)).join("")}</div>
     <div class="mini" style="margin-top:8px">${T("pe.teamsNote")}</div>`) : "";
   // 存取（2026-10-23 批 2）：可以直接改的一張格子，不再是唯讀標籤加「去工作區那一頁改」。
   const wsSec = cadre ? sectionHTML(T("pe.ws"),
-      (inSenior(p) ? `<div class="note">${T("pe.wsSenior")}</div>` : "")
-      + accessGridHTML(p, workspaces, busy, people)
+      accessGridHTML(p, workspaces, busy, people)
       + `<div class="mini" style="margin-top:8px">${T("pe.wsNote")}${ws.length ? "" : " " + T("pe.noWs")}</div>`,
     { hint: T("auto.hint") }) : "";
   const dupSec = dups.length ? sectionHTML(T("pe.dup"), `<div class="note">${T("pe.dupNote")}</div>${
@@ -1228,7 +1200,7 @@ export function personEditHTML(p, terms, meId, isPres, msg, busy, draft, people,
     //   account 帳號      創辦人、可能重複、邀請回來、刪除紀錄、從平台移除
     // 沒選到的只是藏起來：main.js 的 readPersonForm() 是照 id 讀的。
     + RAIL.pageTabsHTML("pe-person", [
-        { key: "profile", label: T("petab.profile"), body: `<div data-autosave="person-save" data-id="${esc(p.person_id)}">` + nameSec + rankSec + posSec + teamSec + `</div>`
+        { key: "profile", label: T("petab.profile"), body: `<div data-autosave="person-save" data-id="${esc(p.person_id)}">` + nameSec + posSec + teamSec + `</div>`
           + `<div class="form-foot" style="margin-bottom:28px">
       ${autosaveHint("person-save")}
     </div>` },
@@ -1268,11 +1240,8 @@ export function personNewHTML(terms, msg, busy, draft) {
 
 // 工作區：左邊清單、右邊這個工作區裡有誰、底下加人。sel 是選中的工作區 id，members 是 workspace_members(sel)。
 // draft = { pk（右欄多選加人的狀態）, npk（新增表單那一塊的）, team, slug, title_zh, title_en, owner }。canCreate 是能不能新增工作區（Co-President 與 Senior Adviser）。
-// internal：在 Senior（custom:internal）裡，本來就有一切（2027-01-27 起只看這個，不看職級）。roster 的 workspaces 帶得到。
-export const inSenior = p => (Array.isArray(p && p.workspaces) ? p.workspaces : []).some(w => w && w.id === "custom:internal");
-export function pkPeopleOf(cadres) { return (cadres || []).map(p => ({ id: p.profile_id, name_zh: p.name_zh, name_en: p.name_en, board_role: p.board_role, team: p.team, internal: inSenior(p) })); }
+export function pkPeopleOf(cadres) { return (cadres || []).map(p => ({ id: p.profile_id, name_zh: p.name_zh, name_en: p.name_en, board_role: p.board_role, team: p.team })); }
 // Senior 那一格（與 Senior 那一整塊）自己的名單不能把 Senior 裡的人畫成「全部」，不然沒有人移得出去。
-const plainPeople = people => (people || []).map(p => ({ ...p, internal: false }));
 export function workspacesHTML(workspaces, sel, members, people, msg, busy, draft, canCreate, grp) {
   const list = (workspaces || []).filter(w => w.active !== false);
   const d = draft || {};
@@ -1304,7 +1273,7 @@ export function workspacesHTML(workspaces, sel, members, people, msg, busy, draf
   const right = !w ? "" : `
     <h2>${esc(wsCellLabel(w))}<span class="hint">${esc(wsTeamOf(w, people) || T("ws.board"))}・${esc(w.id)}${ownerName ? T("ws.owner", { name: esc(ownerName) }) : ""}</span></h2>
     <div class="note">${T("ws.levels")} ${T("ws.addNote")}</div>
-    ${wsListHTML("ws", { rows: members || [], people: w.id === "custom:internal" ? plainPeople(pkPeople) : pkPeople, pk: d.pk, busy, mode: "one", acts: { level: "ws-level", bulk: "ws-bulk", cleanup: "ws-cleanup" }, canCleanup: !!canCreate })}`;
+    ${wsListHTML("ws", { rows: members || [], people: pkPeople, pk: d.pk, busy, mode: "one", acts: { level: "ws-level", bulk: "ws-bulk", cleanup: "ws-cleanup" }, canCleanup: !!canCreate })}`;
   // 新增工作區（2026-10-23 批 2）：一張表單做完，名稱、擁有人、代號（從英文名稱自動算）、一開始就放進去的人各自一個等級。
   // 2026-11-11 Paul：又收回摺疊，放在最上面（一直開著放在最底下，清單長了看不到，也很干擾）。填到一半重畫後還開著。
   // main.js 的 ws-create 先建工作區，再把勾起來的人一個一個派進去。
@@ -1330,7 +1299,7 @@ export function workspacesHTML(workspaces, sel, members, people, msg, busy, draf
     + create
     + `<section class="section">${w ? "" : `<p class="mini">${T("ws.pickOne")}</p>`}${left}</section>`
     + (w ? `<section class="section" id="ws-panel">${right}</section>` : "")
-    + (isGroupSel(sel) ? `<section class="section" id="ws-panel">${wsGroupHTML(sel.slice(6), wsGroupCells(list, sel.slice(6), people), grp, sel.slice(6) === SENIOR ? plainPeople(pkPeople) : pkPeople, d, busy)}</section>` : "");
+    + (isGroupSel(sel) ? `<section class="section" id="ws-panel">${wsGroupHTML(sel.slice(6), wsGroupCells(list, sel.slice(6), people), grp, pkPeople, d, busy)}</section>` : "");
 }
 
 // ── 整個工作區（2026-12-27）────────────────────────────────────────

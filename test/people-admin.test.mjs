@@ -98,14 +98,14 @@ test("★ 變動紀錄：指派、刪人、換屆都翻成人話，刪了帳號�
   assert.match(changesHTML([], PEOPLE, ""), /還沒有任何變動/);
 });
 
-test("★ 改一個人：自己的職級關著；Senior Adviser 改不了職級與名字；沒帳號的人沒有職級、有發碼與刪紀錄", () => {
+// 2026-11-28：職級那一格（pk-role）拿掉了，職級由這一屆的職位算（資料庫算）；升 Co-President 先問的那一步也一起拿掉。
+test("★ 改一個人：沒有職級下拉（職級跟著這一屆的職位）；Senior Adviser 改不了名字；沒帳號的人有發碼與刪紀錄", () => {
   const me = personEditHTML(PEOPLE[0], TERMS, ME, true, "", false, null, PEOPLE, null);
-  assert.match(me, /<select id="pk-role" name="board_role" disabled>/);
-  assert.match(me, /不能自我降級/);
+  assert.doesNotMatch(me, /id="pk-role"|不能自我降級/, "自己那一頁也沒有職級下拉，就沒有自我降級這回事");
   assert.doesNotMatch(me, /data-act="member-remove"/, "不能刪自己");
   const other = personEditHTML(PEOPLE[1], TERMS, ME, true, "", false, null, PEOPLE, null);
-  assert.match(other, /<select id="pk-role" name="board_role">/);
-  assert.match(other, /value="director" selected/);
+  assert.doesNotMatch(other, /id="pk-role"|data-act="person-promote"/, "沒有職級下拉、沒有升級確認的錨");
+  assert.match(other, /<select id="pk-rank-0" data-act="pos-rank">[\s\S]*?<option value="director" selected>Director<\/option>/, "職位那一格照這一屆的職位選 Director");
   assert.match(other, /value="senior_adviser"/);
   assert.match(other, /value="Curriculum Team" checked/);
   assert.match(other, /id="pk-ten-0" name="title_en_0" value="Director, Curriculum Team"/, "這一屆的職位帶進表單");
@@ -113,12 +113,11 @@ test("★ 改一個人：自己的職級關著；Senior Adviser 改不了職級�
   assert.match(other, /data-act="position-delete" data-id="p2" data-term="2026-27" data-team="Curriculum Team"/);
   assert.match(other, /歷屆：/);
   assert.match(other, /data-act="member-remove" data-id="p2"/);
-  // 2026-11-06 自動儲存：職級、名字、職位、team 標籤在 data-autosave="person-save" 容器裡，改了就存；「存起來」鈕沒有了。
-  // 屆別下拉標 data-noauto（換屆別是換表單看哪一屆，不是改資料）；升 Co-President 的確認掛在職級旁那個看不見的錨上。
+  // 2026-11-06 自動儲存：名字、職位、team 標籤在 data-autosave="person-save" 容器裡，改了就存；「存起來」鈕沒有了。
+  // 屆別下拉標 data-noauto（換屆別是換表單看哪一屆，不是改資料）。
   assert.match(other, /<div data-autosave="person-save" data-id="p2">/); assert.doesNotMatch(other, /data-act="person-save"/);
   assert.match(other, /<span class="autosave" data-for="person-save">/);
   assert.match(other, /<select id="pk-term" data-act="person-term" data-noauto="1">/);
-  assert.match(other, /<select id="pk-role" name="board_role">/); assert.match(other, /<span data-act="person-promote" data-id="p2" hidden><\/span>/);
   assert.match(other, /<input id="pk-zh" name="name_zh" value="小安">/);
   const autoBox = other.slice(other.indexOf('data-autosave="person-save"'), other.indexOf('class="table grid"'));
   assert.doesNotMatch(autoBox.slice(autoBox.lastIndexOf("</div>")), /data-autosave/, "存取格不在自動儲存的容器裡（它本來就一格一格送）");
@@ -130,7 +129,7 @@ test("★ 改一個人：自己的職級關著；Senior Adviser 改不了職級�
   assert.match(grid, /data-ws="passport"/); assert.match(grid, /data-ws="intern-passport"/);
   assert.doesNotMatch(other, /data-act="tab" data-t="workspaces"/, "不再叫人去工作區那一頁改");
   const sa = personEditHTML(PEOPLE[1], TERMS, ME, false, "", false, null, PEOPLE, null);
-  assert.match(sa, /<select id="pk-role" name="board_role" disabled>/);
+  assert.doesNotMatch(sa, /id="pk-role"/);
   assert.match(sa, /<input id="pk-zh" name="name_zh" value="小安" disabled>/);
   assert.doesNotMatch(sa, /data-act="member-remove"/);
   assert.match(sa, /id="pk-ten-0"/, "職位 Senior Adviser 改得了");
@@ -153,7 +152,9 @@ test("★ 刪除成員是兩步：第二步列出會刪掉的東西、要把名�
 
 test("存檔被擋之後剛填的東西要留在畫面上，換屆別表單換成那一屆的職位", () => {
   const h = personEditHTML(PEOPLE[1], TERMS, ME, true, "存不起來：x", false, { board_role: "president", team: "Marketing Team", rows: [{ orig: "Curriculum Team", title_zh: "", title_en: "Boss", team: "Curriculum Team" }, { orig: null, title_zh: "", title_en: "", team: "" }] }, PEOPLE, null);
-  assert.match(h, /value="president" selected/);
+  // 2026-11-28：沒有職級下拉了，草稿裡的 board_role 不畫；剛填的職位「Boss」對不上任何一級，職位那一格是「自訂」。
+  assert.doesNotMatch(h, /id="pk-role"/);
+  assert.match(h, /<select id="pk-rank-0" data-act="pos-rank">[\s\S]*?<option value="custom" selected>/);
   assert.match(h, /value="Marketing Team" checked/);
   assert.doesNotMatch(h, /value="Curriculum Team" checked/);
   assert.match(h, /id="pk-ten-0" name="title_en_0" value="Boss"/);
@@ -189,11 +190,14 @@ test("★ 工作區：上面清單、下面一張名單（每一位幹部一行�
   assert.ok(h.indexOf('<details class="fold rc-fold" id="ws-new">') < h.indexOf('class="wsgrid"'), "新增工作區在清單上面，收著");
   assert.match(h, /class="wsgrid"/); assert.doesNotMatch(h, /cols-slim/);
   assert.ok(h.indexOf('class="wsgrid"') < h.indexOf('id="ws-panel"'), "成員在清單下面");
-  assert.match(area, /在這個工作區 2 人・名單共 3 人/, "王平在 Senior 加小安；Mei 不在裡面但列著");
+  assert.match(area, /在這個工作區 1 人・名單共 3 人/, "只有被派的小安；王平在 Senior 也不算（2026-11-28 每個人都一樣）；Mei 不在裡面但列著");
+  assert.doesNotMatch(area, /byrank|全部（Senior）/, "在 Senior 裡的人不再鎖成一列");
+  assert.match(area, /<div class="ma-row ro-row out">[\s\S]*?data-act="ws-level" data-id="11111111-1111-1111-1111-111111111111"[^>]*><option value="none" selected>沒有/, "王平沒被派，跟 Mei 一樣是「沒有」，選得到");
   assert.doesNotMatch(area, /ws-cleanup/, "沒有多餘的指派就沒有清掉");
   const dup = workspacesHTML(ws, "apps:Curriculum Team", members.concat([{ user_id: ME, name_zh: "王平", name_en: "Paul", board_role: "president", level: "manage" }]), PEOPLE, "", false, null, true);
-  assert.equal((dup.slice(dup.indexOf('id="ws-panel"')).match(/王平/g) || []).length, 1, "在 Senior 裡的人有指派也只畫一列");
-  assert.match(dup, /data-act="ws-cleanup" data-ids="11111111-1111-1111-1111-111111111111"/);
+  assert.equal((dup.slice(dup.indexOf('id="ws-panel"')).match(/value="11111111-1111-1111-1111-111111111111"/g) || []).length, 1, "王平有指派就是一列");
+  assert.match(dup, /data-act="ws-level" data-id="11111111-1111-1111-1111-111111111111"[^>]*>[\s\S]*?<option value="manage" selected>管/, "在 Senior 裡的人照他的指派寫等級，改得動");
+  assert.doesNotMatch(dup, /ws-cleanup/, "沒有「多餘的指派」這回事");
   assert.match(area, /<input id="ws-q" class="ma-find" value="" placeholder="打名字，中英都可以" autocomplete="off" data-act="pk-q" data-ns="ws">/);
   assert.match(area, /<div class="ma-row ro-row out"><input type="checkbox" class="ma-sel" data-act="pk-sel" data-ns="ws" value="33333333-3333-3333-3333-333333333333"[\s\S]*?<span class="nm"><b>Mei<\/b><span class="nm-en"><\/span><\/span><span class="rk" title="Associate">AS<\/span><span class="mini">Marketing<\/span> <span class="mini">Internship<\/span>[\s\S]*?<option value="none" selected>沒有/, "Mei 不在裡面，字淡、勾得到、下拉是沒有");
   assert.doesNotMatch(area, /畢業的/, "校友派不了");
@@ -276,13 +280,15 @@ test("★ 名單分頁畫的是 rosterHTML，不是工作區那張名單", () =>
   assert.doesNotMatch(src, /UI\.wsListHTML\(S\.people/);
 });
 
-test("★ 主程式：升成 Co-President 先問一次；刪人要名字打一樣；結束這一屆要代號打一樣；自己永遠在留下的名單裡", () => {
+test("★ 主程式：存職位不再問升級、不再寫職級；職級或存取變了整頁重畫；刪人要名字打一樣；結束這一屆要代號打一樣；自己永遠在留下的名單裡", () => {
   const src = readFileSync("admin/people/src/main.js", "utf8");
-  // 2026-11-06 自動儲存：那幾步從 person-save 那顆鈕搬到 savePerson()，升 Co-President 改成掛在職級旁的錨上問，確認從 person-promote 進來。
+  // 2026-11-06 自動儲存：那幾步從 person-save 那顆鈕搬到 savePerson()。
+  // 2026-11-28：職級由這一屆的職位算（資料庫算），savePerson 不再收 confirmed、不再叫 setBoardRole，升 Co-President 那一問（person-promote）拿掉。
   const save = src.slice(src.indexOf("async function savePerson"), src.indexOf("async function syncPerson"));
-  assert.match(save, /\(f\.board_role === "president" \|\| f\.board_role === "senior_adviser"\) && !UI\.inSenior\(p\) && !confirmed/, "改成 Co-President 或 Senior Adviser（會自動進 Senior）要先問一次（inline confirm）；本來就在 Senior 的不問");
-  assert.match(save, /if \(roleChanged && S\.person && UI\.inSenior\(S\.person\) !== UI\.inSenior\(p\)\) render\(\);/, "改完職級進了 Senior，存取那一格整頁重畫");
-  assert.match(save, /S\.ask = \{ act: "person-promote"/); assert.match(src, /act === "person-promote"[\s\S]*b\.dataset\.confirmed !== "1"/);
+  assert.match(src, /async function savePerson\(p, box\) \{/, "savePerson 不收 confirmed");
+  assert.doesNotMatch(save, /setBoardRole|confirmed|inSenior/, "存檔不寫職級、不問升級");
+  assert.doesNotMatch(src, /person-promote|confirm\.promote/, "升級確認整條拿掉");
+  assert.match(save, /const accessOf = x => JSON\.stringify\(\[x\.board_role \|\| "", \(x\.workspaces \|\| \[\]\)\.map\(w => w\.id \+ ":" \+ w\.level\)\.sort\(\)\]\);\s*if \(posOps\.length && S\.person && accessOf\(S\.person\) !== accessOf\(p\)\) render\(\);/, "存了職位之後職級或工作區變了，整頁重畫");
   assert.match(save, /done\.length \? T\("msg\.partial"/, "一半成功一半失敗要講出哪一半");
   const rm = src.slice(src.indexOf('act === "member-remove-go"'), src.indexOf('act === "person-merge"'));
   assert.match(rm, /typed !== b\.dataset\.name/);
@@ -361,8 +367,10 @@ test("★ 同一屆好幾個職位：名單接成一句、改一個人一列一�
   assert.equal(positionsLine(two, "2026-27"), "Adviser, Sponsorship Team · Associate, Curriculum Team");
   const roster = rosterHTML([two], TERMS, ME, true, "", false, null);
   // 2026-10-24：名單裡一筆職位一行，不再用「 · 」接成一句（職級是左邊那一欄，職位是字，分開看）。positionsLine 留給歷屆那一行。
-  // 職位的字已經含 team，後面不再接一次 team；每一筆都不標（兼職位是正常的）。他的職級是 Director，而兩筆職位都不是 Director，所以底下一句「沒有這個職級的職位」。
-  assert.match(roster, /<div class="pos-line">Adviser, Sponsorship Team<\/div><div class="pos-line">Associate, Curriculum Team<\/div><div class="mini"><span class="tag warn"[^>]*>沒有這個職級的職位<\/span><\/div>/);
+  // 職位的字已經含 team，後面不再接一次 team；每一筆都不標（兼職位是正常的）。
+  // 2026-11-28 起職級就是從這一屆的職位算的（資料庫算），「沒有這個職級的職位」那一句拿掉了。
+  assert.match(roster, /<div class="pos-line">Adviser, Sponsorship Team<\/div><div class="pos-line">Associate, Curriculum Team<\/div>/);
+  assert.doesNotMatch(roster, /沒有這個職級的職位/);
   assert.doesNotMatch(roster, /Sponsorship Team<span class="mini"> Sponsorship Team/, "team 不重複印");
   assert.doesNotMatch(roster, /director@example\.com/, "名單表格上不印 email");
   const h = personEditHTML(two, TERMS, ME, true, "", false, null, [two], null, "director@example.com");
@@ -411,22 +419,23 @@ test("結束這一屆之後：留下的人一列一顆「改」，有收起來�
   assert.equal(afterEndHTML(null, PEOPLE, false), "");
 });
 
-test("★ 主程式：存取格改了就送、送反向的那一筆當復原；存了 Director 的職位問一句配兩個工作區；工作區有自己的網址", () => {
+test("★ 主程式：存取格改了就送、送反向的那一筆當復原；存了 Director 的職位不再問配兩個工作區（資料庫自己勾預設）；工作區有自己的網址", () => {
   const src = readFileSync("admin/people/src/main.js", "utf8");
   const grid = src.slice(src.indexOf('dataset.act === "grid-level"'), src.indexOf('dataset.act === "row-team"'));
   assert.match(grid, /D\.unassign\(id, ws\)/); assert.match(grid, /D\.assign\(id, ws, lv\)/);
   assert.match(grid, /S\.undo = /, "存取格要有復原");
-  assert.match(src, /T\("pe\.grantBoth"/, "Director 職位存完要問配兩個工作區");
-  assert.doesNotMatch(src.slice(src.indexOf("const dirTeam"), src.indexOf("undo = { label: T(\"pe.grantBoth\"")), /await D\.assign/, "配工作區不能自動送，要等他按");
-  assert.match(src.slice(src.indexOf("undo = { label: T(\"pe.grantBoth\""), src.indexOf("await syncPerson(p.person_id, f, savedRows)")), /fn: async \(\) => \{[\s\S]*await D\.assign\(pid, "res:" \+ dirTeam, "manage"\); await D\.assign\(pid, "apps", "edit"\)/, "按了那顆鈕才送兩筆：那個 team 的資源管、整個申請改（2026-10-30）");
-  assert.match(src.slice(src.indexOf("await syncPerson(p.person_id, f, savedRows)")), /UI\.toast\(T\("msg\.personSaved"[^\n]*, undo\)/, "存好的 toast 帶那顆鈕");
+  // 2026-11-28：職位帶的預設工作區由資料庫自己勾（2027-01-28-positions-are-ranks.sql），畫面不再問一句、不再有那顆鈕。
+  assert.doesNotMatch(src, /pe\.grantBoth|const dirTeam/, "Director 職位存完不再問配兩個工作區");
+  const save = src.slice(src.indexOf("async function savePerson"), src.indexOf("async function syncPerson"));
+  assert.doesNotMatch(save, /D\.assign\(/, "存職位不從畫面送指派");
+  assert.match(save, /UI\.toast\(T\("msg\.personSaved", \{[^\n]*\}\)\);/, "存好的 toast 不帶按鈕");
   assert.match(src, /"#ws=" \+ encodeURIComponent/); assert.match(src, /"#person=" \+ encodeURIComponent/);
   assert.match(src, /key\.startsWith\("ws="\)/); assert.match(src, /key\.startsWith\("person="\)/);
 });
 
 // 2026-10-24 Paul：「不要用打的，給一個下拉列我們的職級」。標題從職級加 team 推出來；對不上的既有紀錄是「自訂」，文字不丟。
 test("★ 職位下拉：四級有 team 沒 team 推出來的字；既有紀錄對得上就選那一級、對不上是自訂；貼一整屆認職級名", () => {
-  const want = { president: "Co-President", senior_adviser: "Senior Adviser", director: "Director", adviser: "Adviser", member: "Associate" };
+  const want = { president: "President", senior_adviser: "Senior Adviser", director: "Director", adviser: "Adviser", member: "Associate" };
   const wantZh = { ...want, adviser: "顧問" };
   // Paul 2026-10-24：Co-President 與 Senior Adviser 不綁 team，推出來的字只有職級；其他三級接「, team」。
   const orgWide = ["president", "senior_adviser"];
@@ -440,7 +449,7 @@ test("★ 職位下拉：四級有 team 沒 team 推出來的字；既有紀錄�
   assert.equal(rankOfTitle("Co-President", "Sponsorship Team"), "president", "舊紀錄帶著 team 也認得出是 Co-President");
   assert.equal(rankOfTitle("Co-President, Sponsorship Team", "Sponsorship Team"), "custom", "舊的「Co-President, Team」照存的印，不改");
   const pasted = pasteParse("王平, Paul Wang, Co-President, Sponsorship Team\n小安, Ann, Director, Curriculum Team");
-  assert.deepEqual(pasted.rows.map(x => [x.title_en, x.team]), [["Co-President", ""], ["Director, Curriculum Team", "Curriculum Team"]], "貼一整屆：這兩級忽略 team 那一欄");
+  assert.deepEqual(pasted.rows.map(x => [x.title_en, x.team]), [["President", ""], ["Director, Curriculum Team", "Curriculum Team"]], "貼一整屆：這兩級忽略 team 那一欄");
   assert.equal(rankOfTitle("Director, Curriculum Team", "Marketing Team"), "custom", "team 對不上就不是那一級");
   assert.equal(rankOfTitle("Head of Fun", ""), "custom");
   assert.equal(rankOfTitle("", ""), "");
@@ -463,7 +472,7 @@ test("★ 職位下拉：四級有 team 沒 team 推出來的字；既有紀錄�
 });
 
 // 2026-10-28：Adviser 職級。遷移檔有五個值、set_board_role 收 adviser、is_senior 不含 adviser；/team/ 組內 Director、Adviser、Associate。
-test("★ Adviser：遷移檔與 10-24 同步成五個值、is_senior 不變；名單照職級排；Director 職位的那顆鈕不給 Adviser；/team/ 組內順序", async () => {
+test("★ Adviser：遷移檔與 10-24 同步成五個值、is_senior 不變；名單照職級排；配兩個工作區那顆鈕沒有了；/team/ 組內順序", async () => {
   const mig = readFileSync("supabase/migrations/2026-10-28-adviser-rank.sql", "utf8");
   assert.match(mig, /check \(board_role in \('member', 'adviser', 'director', 'senior_adviser', 'president'\)\)/);
   assert.match(mig, /if p_role not in \('member', 'adviser', 'director', 'senior_adviser', 'president'\)/);
@@ -484,7 +493,7 @@ test("★ Adviser：遷移檔與 10-24 同步成五個值、is_senior 不變；�
   assert.match(edit, /<option value="adviser" selected>顧問/);
   assert.match(edit, /<select id="pk-rank-0"[^>]*>[\s\S]*?<option value="adviser" selected>/, "既有的「Adviser, Sponsorship Team」對得回 Adviser 那一級");
   const src = readFileSync("admin/people/src/main.js", "utf8");
-  assert.match(src, /const dirTeam = f\.board_role === "director" \?/, "配兩個工作區那顆鈕只給 Director");
+  assert.doesNotMatch(src, /const dirTeam/, "配兩個工作區那顆鈕 2026-11-28 拿掉了（資料庫照職位自己勾預設），Adviser 與 Director 都沒有");
   const { rankWeight } = await import("../team/src/ui.js");
   assert.deepEqual(["Associate, X · 2026-27", "Adviser, X · 2026-27", "Director, X · 2026-27"].sort((a, b) => rankWeight(a) - rankWeight(b)), ["Director, X · 2026-27", "Adviser, X · 2026-27", "Associate, X · 2026-27"]);
 });
@@ -564,21 +573,21 @@ test("★ 邀請信的遷移檔：六欄、兩張表的 kind 收 invite、六支
   assert.match(readFileSync("scripts/db/smoke.sh", "utf8"), /invite_wrong_email/, "smoke 有 email 綁定的破壞測試");
 });
 
-// Paul 2026-10-24：Co-President 與 Senior Adviser 的職位不綁 team（表單鎖住印「全部 team」）；存取格對這兩級印「全部（職級）」；
-// 工作區成員清單把這兩級置頂標「依職級」、沒有下拉與移出。
-test("★ 不綁 team 的兩級：表單 team 鎖住、名單印「全部 team」；在 Senior 裡的人存取格鎖住（Senior 那一格除外）、成員清單置頂「全部（Senior）」", async () => {
+// Paul 2026-10-24：Co-President 與 Senior Adviser 的職位不綁 team（表單鎖住印「全部 team」）。
+// 2026-11-28（Paul：「everyone is the same」）：在 Senior 裡的人存取格不再鎖住，每一格照常改得動；工作區成員清單也不再置頂鎖住。
+test("★ 不綁 team 的兩級：表單 team 鎖住、名單印「全部 team」；在 Senior 裡的人存取格每一格照常改、成員清單跟大家一樣（2026-11-28）", async () => {
   const { isOrgWide, ORG_WIDE } = await import("../admin/people/src/ui.js");
   assert.deepEqual(ORG_WIDE, ["president", "senior_adviser"]); assert.equal(isOrgWide("adviser"), false, "Adviser 綁 team");
   const pres = personEditHTML(PEOPLE[0], TERMS, ME, true, "", false, null, PEOPLE, null, undefined, []);
   assert.match(pres, /<select id="pk-pteam-0" disabled data-orgwide="1"><option value="" selected>全部 team<\/option><\/select>/, "Co-President 那一列 team 鎖住");
-  assert.match(pres, /<select class="byrank" disabled[^>]*><option selected>全部（Senior）<\/option><\/select>/, "存取格每一格印全部（Senior）");
+  assert.doesNotMatch(pres, /class="byrank"|全部（Senior）|本來就看得到、改得動每一個工作區/, "在 Senior 裡也不鎖存取格、沒有那一句");
+  assert.match(pres, /data-act="grid-level" data-id="11111111-1111-1111-1111-111111111111" data-ws="apps"/, "在 Senior 裡的人每一格都有下拉");
   const wsl = [{ id: "custom:internal", kind: "custom", title_zh: "Internal", active: true }, { id: "apps", kind: "apps", title_zh: "申請", active: true }];
   const presW = personEditHTML(PEOPLE[0], TERMS, ME, true, "", false, null, PEOPLE, null, undefined, wsl);
-  assert.deepEqual([...presW.matchAll(/data-act="grid-level" data-id="[^"]+" data-ws="([^"]+)"/g)].map(m => m[1]), ["custom:internal"], "只有 Senior 那一格改得動（移出 Senior 在這裡）");
-  // 2027-01-27：職級是 Co-President 但不在 Senior，每一格照常改得動，也沒有那一句說明。
+  assert.deepEqual([...presW.matchAll(/data-act="grid-level" data-id="[^"]+" data-ws="([^"]+)"/g)].map(m => m[1]).sort(), ["apps", "custom:internal"], "Senior 那一格與申請都改得動");
+  // 職級是 Co-President 但不在 Senior：一樣每一格照常改得動。
   const out = personEditHTML({ ...PEOPLE[0], workspaces: [] }, TERMS, ME, true, "", false, null, PEOPLE, null, undefined, []);
-  assert.doesNotMatch(out, /class="byrank"/); assert.match(out, /data-act="grid-level"/); assert.doesNotMatch(out, /本來就看得到、改得動每一個工作區/);
-  assert.match(pres, /本來就看得到、改得動每一個工作區/, "那一句說明留著");
+  assert.doesNotMatch(out, /class="byrank"/); assert.match(out, /data-act="grid-level"/);
   const dir = personEditHTML(PEOPLE[1], TERMS, ME, true, "", false, null, PEOPLE, null, undefined, []);
   assert.match(dir, /<select id="pk-pteam-0">/); assert.match(dir, /data-act="grid-level"/);
   const ro = rosterHTML(PEOPLE, TERMS, ME, true, "", false, null, []);
@@ -588,11 +597,10 @@ test("★ 不綁 team 的兩級：表單 team 鎖住、名單印「全部 team�
   assert.doesNotMatch(ro, /class="alt"/, "名單不再用同一行的 alt");
   const ws = [{ id: "apps:Curriculum Team", kind: "apps", title_zh: "Curriculum Team 的申請", active: true }];
   const h = workspacesHTML(ws, "apps:Curriculum Team", [{ user_id: PEOPLE[2].profile_id, name_zh: "", name_en: "Mei", board_role: "member", level: "view" }], PEOPLE, "", false, null, true);
-  const lead = h.indexOf('class="ma-row byrank"'), mei = h.indexOf('data-act="ws-level"');
-  assert.ok(lead > 0 && lead < mei, "在 Senior 裡的人置頂");
-  assert.match(h, /<div class="ma-row byrank"><span class="nm"><b>王平<\/b><span class="nm-en">Paul<\/span><\/span><span class="rk" title="Co-President">CP<\/span><span class="mini">全部（Senior）/);
-  assert.doesNotMatch(h.slice(lead, mei), /ws-unassign|ws-level/, "Senior 那一列沒有下拉與移出");
-  // Senior 那一格自己的名單：裡面的人照常一行一個下拉，才移得出去。
+  assert.doesNotMatch(h, /class="ma-row byrank"|全部（Senior）/, "在 Senior 裡的人不再置頂鎖住");
+  const mei = h.indexOf('data-act="ws-level" data-id="33333333'), paul = h.indexOf('data-act="ws-level" data-id="11111111');
+  assert.ok(mei > 0 && paul > mei, "有指派的 Mei 排前面，沒被派的王平在後面，一樣有下拉");
+  // Senior 那一格自己的名單：裡面的人照常一行一個下拉，移得出去。
   const sen = workspacesHTML([{ id: "custom:internal", kind: "custom", title_zh: "Internal", active: true }], "custom:internal", [{ user_id: ME, name_zh: "王平", name_en: "Paul", board_role: "president", level: "manage" }], PEOPLE, "", false, null, true);
   assert.doesNotMatch(sen, /class="ma-row byrank"/);
   assert.match(sen, /<select class="ro-lv" data-act="ws-level" data-id="11111111-1111-1111-1111-111111111111"[^>]*>[\s\S]*?<option value="manage" selected>/);
@@ -601,16 +609,15 @@ test("★ 不綁 team 的兩級：表單 team 鎖住、名單印「全部 team�
 });
 
 // Paul 2026-10-24 的規矩：一個概念改了，畫它的每一個面同一筆一起改。這裡一面一條。
-test("★ 依職級的每一個面：名單工作區欄、team 篩選、側欄那一行、職級與職位分開、對不上的標出來", () => {
+test("★ 依職級的每一個面：名單工作區欄（照實印，2026-11-28）、team 篩選、側欄那一行、職級與職位分開、對不上不再標", () => {
   const pres = { ...PEOPLE[0], workspaces: [{ id: "custom:internal", level: "manage" }, { id: "apps:Community Relations Team", level: "manage" }], team: "Sponsorship Team" };
   const h = rosterHTML([pres, PEOPLE[1], PEOPLE[2]], TERMS, ME, true, "", false, { open: true }, []);   // 2026-11-25：team 的 chip 收在篩選裡，按開才印
-  // 面：名單的工作區欄。先「全部（職級）」，明寫的指派淡掉留著（不藏，藏了就沒人會去清），而且不再印「沒有被派進任何工作區」。
+  // 面：名單的工作區欄。2026-11-28（Paul：「everyone is the same」）起在 Senior 裡的人也照實印他被派的每一格，沒有「全部（Senior）」那個徽章。
   const presRow = h.slice(h.indexOf("<tbody>"), h.indexOf("</tr>", h.indexOf("<tbody>")));
-  // 2026-11-03：靠職級的人只印徽章，不再印劃掉的舊指派。
-  assert.match(presRow, /<span class="tag open">全部（Senior）<\/span><\/td>/);
-  // 2027-01-27：不在 Senior 的 Co-President 在名單上照實印他被派的格子。
+  assert.doesNotMatch(presRow, /全部（Senior）/);
+  assert.match(presRow, /<span class="tag">internal・管<\/span> <span class="tag">Community Relations Team 的申請・管<\/span><\/td>/, "在 Senior 裡的人照實印他的兩格");
   const outRow = rosterHTML([{ ...PEOPLE[0], workspaces: [{ id: "apps", level: "view" }] }], TERMS, ME, true, "", false, null, []);
-  assert.doesNotMatch(outRow, /全部（Senior）/);
+  assert.doesNotMatch(outRow, /全部（Senior）/); assert.match(outRow, /申請（表單與審核）・看/);
   assert.doesNotMatch(presRow, /tag off/, "名單不印劃掉的指派");
   assert.doesNotMatch(presRow, /沒有被派進任何工作區/);
     // 面：team 的篩選 chip。Co-President 勾了 Sponsorship 標籤、但職位沒有 team，不算在 Sponsorship 底下（跟 /team/ 的領導組一致）。
@@ -621,24 +628,23 @@ test("★ 依職級的每一個面：名單工作區欄、team 篩選、側欄�
   // 面：職級與職位分開畫，但兼職位是正常的（Paul 2026-10-24：「我是 president 也是 Sponsorship 的 associate」），每一筆都不標。
   const multi = { ...PEOPLE[0], positions: [{ term: "2026-27", title_en: "Co-President", team: "" }, { term: "2026-27", title_en: "Associate, Sponsorship Team", team: "Sponsorship Team" }] };
   const m = rosterHTML([multi], TERMS, ME, true, "", false, null, []);
-  assert.match(m, /<td><span class="tag open">Co-President<\/span><\/td>/, "職級欄是 Co-President");
+  assert.match(m, /<td><span class="tag open">President<\/span><\/td>/, "職級欄是 President");
   assert.match(m, /<div class="pos-line">Co-President<span class="mini"> · 全部 team<\/span><\/div><div class="pos-line">Associate, Sponsorship Team<\/div>/, "兩筆各一行（不折行），team 不重複印");
   assert.match(readFileSync("admin/admin.css", "utf8"), /\.pos-line\{white-space:nowrap\}/, "一筆職位不折成兩行");
   assert.doesNotMatch(m, /tag warn/, "Co-President 兼 Associate 不標任何東西");
   // 職位寫 Senior Adviser、職級是 Co-President：只是印出來，也不標（領導那兩級互相不算衝突）。
   const sa = rosterHTML([{ ...PEOPLE[0], positions: [{ term: "2026-27", title_en: "Senior Adviser", team: "" }, { term: "2026-27", title_en: "Co-President", team: "" }] }], TERMS, ME, true, "", false, null, []);
   assert.doesNotMatch(sa, /tag warn/);
-  // 唯一的提醒：這一屆沒有任何一筆職位對得上職級，每人一句、只一句。
+  // 2026-11-28：職級就是從這一屆的職位算的（資料庫算），職位對不上職級這回事不存在了，「沒有這個職級的職位」那一句拿掉。
   const none = { ...PEOPLE[0], positions: [{ term: "2026-27", title_en: "Associate, Sponsorship Team", team: "Sponsorship Team" }, { term: "2026-27", title_en: "Adviser, Marketing Team", team: "Marketing Team" }] };
-  const n = rosterHTML([none], TERMS, ME, true, "", false, null, []);
-  assert.equal((n.match(/沒有這個職級的職位/g) || []).length, 1);
-  assert.doesNotMatch(rosterHTML([PEOPLE[1]], TERMS, ME, true, "", false, null, []), /沒有這個職級的職位/, "Director 有 Director 的職位，不提醒");
+  assert.doesNotMatch(rosterHTML([none], TERMS, ME, true, "", false, null, []), /沒有這個職級的職位|tag warn/);
+  assert.doesNotMatch(rosterHTML([PEOPLE[1]], TERMS, ME, true, "", false, null, []), /沒有這個職級的職位/);
   assert.doesNotMatch(m, /跟職級不同/, "舊的那顆標籤不在了");
   // 面：屆別「誰留下」的清單印的是職級徽章，不是職位，所以不受影響；確認還在。
   const t = termsHTML(TERMS, [PEOPLE[0], PEOPLE[1]], ME, true, "", false, null, { step: 2, next: {}, keep: [] });
   assert.match(t, /Co-President/); assert.match(t, /Director/);
   // 面：邀請表單「他會是」是職級的字，跟職位分開。
-  assert.match(invitesPageHTML([], [], TERMS, "", false, { who: "cadre:president" }, null, true), /<option value="cadre:president" selected>幹部：Co-President/);
+  assert.match(invitesPageHTML([], [], TERMS, "", false, { who: "cadre:president" }, null, true), /<option value="cadre:president" selected>幹部：President/);
 });
 
 // 2026-10-24 工作區照 team 分組：存取格一列一個 team、Workspaces 左邊分組、「加一個專案或營隊」先選 team。
@@ -655,7 +661,7 @@ test("★ 存取格照 team 分組：整個 BT 一列放幹部護照、Internshi
   assert.doesNotMatch(intern, /申請（表單與審核）/, "team 那一列沒有申請了");
   assert.match(intern, /data-ws="intern-passport"[^>]*><option value="">無<\/option><option value="view">看<\/option><option value="edit" selected>改/);
   assert.equal((g.match(/data-act="grid-level"/g) || []).length, 9, "九個工作區九個下拉");
-  for (const s of ["看：讀得到", "玩護照是身分帶來的", "時間看板沒有指派"]) assert.match(g, new RegExp(s));
+  for (const s of ["看：只能看", "玩護照是身分帶來的", "時間看板沒有指派"]) assert.match(g, new RegExp(s));
   assert.equal(defaultWorkspaces().length, 9);
   // 自訂的掛在它的 team 那一列（靠擁有人的 team）。
   const ws = defaultWorkspaces().concat([{ id: "custom:camp", kind: "custom", title_en: "Winter camp", owner: PEOPLE[1].profile_id, active: true }]);

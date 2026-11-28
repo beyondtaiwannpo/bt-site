@@ -83,7 +83,10 @@ test("報名類型的名字照語言、報了幾個、滿了沒；誰看得到�
   assert.equal(F.evTicketFacts(TICKETS[0]), "已報名 3 / 20 人"); assert.equal(F.evTicketFacts(TICKETS[1]), "已報名 0 人");
   assert.equal(F.evTicketFull(TICKETS[2]), true); assert.equal(F.evTicketFull(TICKETS[0]), false); assert.equal(F.evTicketFull(TICKETS[1]), false, "不限名額的不會滿");
   assert.equal(F.evCanPickPeople(EDITOR), false, "只是這場活動「改」的人讀不到名錄，那一格不畫");
-  assert.equal(F.evCanPickPeople(RECORDS), true); assert.equal(F.evCanPickPeople(SENIOR), true); assert.equal(F.evCanPickPeople(null), false);
+  assert.equal(F.evCanPickPeople(RECORDS), true); assert.equal(F.evCanPickPeople(null), false);
+  // 2026-11-28（Paul：「everyone is the same」）：Senior 不再是萬能鑰匙，Co-President 也要被派進紀錄才讀得到名錄。
+  assert.equal(F.evCanPickPeople(SENIOR), false, "沒被派進紀錄的 Co-President 沒有那一格");
+  assert.equal(F.evCanPickPeople({ ...SENIOR, ws: { "custom:records": "view" } }), true);
 });
 
 // ── 2. 後台的畫面 ──────────────────────────────────────────────────────
@@ -481,7 +484,9 @@ test("★ 講者與紀錄：管得了紀錄的人才看得到；新的人加進�
   const LINKED = { id: "s1", person_id: "p1", display_name: "Annie", subject: "CS", school: "UCLA", photo_url: null, consent: true };
   const TYPED = { id: "s2", person_id: null, display_name: "小安", subject: "", school: "台灣大學", photo_url: null, consent: false };
   // 誰看得到：跟資料庫的 rc_can_manage 同一條
-  assert.equal(F.evCanManagePeople(SENIOR), true); assert.equal(F.evCanManagePeople({ ...ASSOC, ws: { "custom:records": "edit" } }), true); assert.equal(F.evCanManagePeople({ ...ASSOC, ws: { "custom:records": "manage" } }), true);
+  assert.equal(F.evCanManagePeople(SENIOR), false, "2026-11-28：沒被派進紀錄的 Co-President 也沒有（只看 custom:records 那一格）");
+  assert.equal(F.evCanManagePeople({ ...SENIOR, ws: { "custom:records": "edit" } }), true);
+  assert.equal(F.evCanManagePeople({ ...ASSOC, ws: { "custom:records": "edit" } }), true); assert.equal(F.evCanManagePeople({ ...ASSOC, ws: { "custom:records": "manage" } }), true);
   assert.equal(F.evCanManagePeople(RECORDS), false, "紀錄只有「看」的人找得到人，但加不了人、開不了連結"); assert.equal(F.evCanManagePeople(EDITOR), false); assert.equal(F.evCanManagePeople(null), false);
   assert.match(read("supabase/migrations/2026-12-25-access-model.sql"), /create or replace function public\.rc_can_manage\(\)[\s\S]{0,200}is_senior\(\) or coalesce\(public\.ws_my_level\('custom:records'\) in \('edit', 'manage'\), false\)/);
   for (const st of [undefined, "loading", { link: null, profile: {} }]) { assert.equal(F.evSpeakerLinkHTML(LINKED, st, false, false), "", "管不了紀錄的人整塊不畫"); assert.equal(F.evSpeakerLinkHTML(TYPED, st, false, false), ""); }

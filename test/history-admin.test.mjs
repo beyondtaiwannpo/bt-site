@@ -39,8 +39,10 @@ test("★ 側欄四份都有「歷史之路」，在「對外網站」那一行�
   }
 });
 
-test("誰能編：senior 與 Marketing「改」以上的人；「看」的人與別的 team 不行（2026-12-25 起，畫面用，門在資料庫）", () => {
-  assert.ok(SITE.hiCanEdit(PRES)); assert.ok(SITE.hiCanEdit(MKT));
+test("誰能編：Marketing「改」以上或對外網站「改」以上的人；senior 沒被派不行（2026-11-28）；「看」的人與別的 team 不行（畫面用，門在資料庫）", () => {
+  assert.ok(!SITE.hiCanEdit(PRES), "Senior 不再是萬能鑰匙，沒被派的 Co-President 改不了");
+  assert.ok(SITE.hiCanEdit({ ...PRES, ws: { "custom:website": "edit" } }), "被派進對外網站的 Co-President 改得了");
+  assert.ok(SITE.hiCanEdit(MKT));
   assert.ok(SITE.hiCanEdit(MKT_EDIT)); assert.ok(!SITE.hiCanEdit({ ...MKT_EDIT, ws: { "res:Marketing Team": "view" } })); assert.ok(!SITE.hiCanEdit(ASSOC)); assert.ok(!SITE.hiCanEdit(null));
   assert.equal(SITE.HI_WS, "res:Marketing Team");
 });

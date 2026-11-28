@@ -27,12 +27,14 @@ test("team 是「改」就排得了會、開得了活動（跟 can_schedule、cr
   assert.match(main, /function evTeams\(\)[\s\S]{0,400}\["edit", "manage"\]\.includes\(lv\)/, "開活動的 team 下拉：改以上");
 });
 
-test("「誰在這裡」：那一區是「管」的人才有，錢那一格 Senior Adviser 沒有（跟 assign() 同一條）", () => {
-  assert.equal(RAIL.canManageWs(PRES, "custom:money"), true);
+test("「誰在這裡」：那一區是「管」的人才有；Senior 不再是萬能鑰匙，沒被派進去的 Co-President 也沒有（2026-11-28 everyone is the same）", () => {
+  assert.equal(RAIL.canManageWs(PRES, "custom:money"), false, "Senior 沒被派進錢就管不了錢");
+  assert.equal(RAIL.canManageWs({ ...PRES, ws: { "custom:money": "manage" } }, "custom:money"), true);
   assert.equal(RAIL.canManageWs(SA, "custom:money"), false);
   assert.equal(RAIL.canManageWs({ ...base, ws: { "custom:money": "manage" } }, "custom:money"), true);
   assert.equal(RAIL.canManageWs({ ...base, ws: { "custom:money": "edit" } }, "custom:money"), false);
-  assert.equal(RAIL.canManageWs(SA, "custom:records"), true);
+  assert.equal(RAIL.canManageWs(SA, "custom:records"), false, "Senior Adviser 沒被派進紀錄就管不了");
+  assert.equal(RAIL.canManageWs({ ...SA, ws: { "custom:records": "manage" } }, "custom:records"), true);
   assert.equal(RAIL.canManageWs(ED, "res:Curriculum Team"), false);
   assert.equal(RAIL.canManageWs({ ...base, ws: { "res:Curriculum Team": "manage" } }, "res:Curriculum Team"), true);
   assert.equal(RAIL.canManageWs({ role: "student", ws: { "custom:records": "manage" } }, "custom:records"), false);
@@ -52,7 +54,10 @@ test("每一區的分頁列：「管」的人多一顆「誰在這裡」連到 /
   assert.equal(RAIL.showPeopleHere(PRES, "custom:money"), false); assert.equal(RAIL.showPeopleHere(SA, "custom:records"), false);
   assert.equal(RAIL.showPeopleHere({ ...base, ws: { "custom:money": "manage" } }, "custom:money"), true);
   assert.equal(RAIL.showPeopleHere({ ...base, ws: { "custom:money": "edit" } }, "custom:money"), false);
-  assert.equal(RAIL.canManageWs(PRES, "custom:money"), true, "門沒有變，只是那一條連結不畫");
+  const presMoney = { ...PRES, ws: { finance: "edit", "custom:money": "manage" } };
+  assert.equal(RAIL.canManageWs(presMoney, "custom:money"), true, "被派成「管」的 Co-President 門是開的");
+  assert.equal(RAIL.showPeopleHere(presMoney, "custom:money"), false, "只是那一條連結不畫");
+  assert.doesNotMatch(RAIL.areaTabsHTML("finance", "overview", presMoney, "zh"), /area-people|#members=/);
   assert.doesNotMatch(RAIL.areaTabsHTML("finance", "overview", SA, "zh"), /area-people/, "Senior Adviser 派不了人進錢");
   // 只有一頁、但有「誰在這裡」的區也要畫出那一排
   const tpl = RAIL.areaTabsHTML("forms", "mtemplates", { ...base, ws: { "custom:meeting-templates": "manage" } }, "zh");
@@ -74,7 +79,7 @@ test("人的那一張卡：錢有一格、活動不畫成格子而是列一行�
   assert.doesNotMatch(h, /data-ws="custom:event-camp"/);
   assert.match(h, /也在這幾場活動：<a href="\/admin\/\?lang=zh#events\/camp">冬令營<\/a>（改）/);
   assert.match(h, />活動、會議、資源</);
-  assert.match(h, /職位是 Director 不再算數/, "2027-01-27：錢不再認職位");
+  assert.match(h, /Senior 與 Director 都一樣要派/, "2027-01-28：錢只認那一格");
   assert.equal(PE.wsCellHref({ id: "custom:money" }), "/admin/finance/#overview");
 });
 

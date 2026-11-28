@@ -346,7 +346,6 @@ function keepEvDraft() {
 }
 function evTeams() {
   if (!S.me) return [];
-  if (S.me.senior) return (S.teams && S.teams.length ? S.teams : UI.TEAM_LABELS);
   // 2026-12-25：team 是「改」就開得了這個 team 的活動（create_event 同一條）。
   return Object.entries(S.me.ws || {}).filter(([id, lv]) => id.startsWith("res:") && ["edit", "manage"].includes(lv)).map(([id]) => id.slice(4));
 }

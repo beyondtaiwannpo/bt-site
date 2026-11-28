@@ -5935,6 +5935,62 @@ if echo "${rk2}" | grep -q "OVERALL.*PASS" && ! echo "${rk2}" | grep -q "|FAIL";
 chk "重跑第 1 步會把職級是那兩級、被移出去的人再放回 Senior（遷移檔開頭寫了）" "1" "select count(*) from public.assignments where workspace_id='custom:internal' and user_id = '${RKN}'"
 psql -d "${DB}" -q -c "delete from public.role_changes where target in ('${RKP}','${RKS}','${RKN}'); delete from public.assignments where user_id in ('${RKP}','${RKS}','${RKN}'); delete from public.profiles where id in ('${RKP}','${RKS}','${RKN}'); delete from auth.users where id in ('${RKP}','${RKS}','${RKN}');" >/dev/null 2>&1 || true
 chk "（收尾）假的三個人拿掉了" "0" "select count(*) from public.profiles where id in ('${RKP}','${RKS}','${RKN}')"
+echo "── 職位就是職級，每個人都能勾（2027-01-28-positions-are-ranks.sql）──"
+# Paul 2026-11-28：「senior advisor is just the same as director, associate. It's just their default was different… I want everyone to be the same」。
+PRM=supabase/migrations/2027-01-28-positions-are-ranks.sql
+PRA=7d7d0000-0000-0000-0000-000000000001; PRD=7d7d0000-0000-0000-0000-000000000002; PRS=7d7d0000-0000-0000-0000-000000000003; PRX=7d7d0000-0000-0000-0000-000000000004
+psql -d "${DB}" -q -v ON_ERROR_STOP=1 <<SQL
+insert into auth.users (id,email) values ('${PRA}','pr-as@example.com'), ('${PRD}','pr-dr@example.com'), ('${PRS}','pr-sa@example.com'), ('${PRX}','pr-pres@example.com');
+insert into public.profiles (id,name_zh,name_en,team,role,board_role) values
+  ('${PRA}','組員','Assoc','Mentorship Team','cadre','member'),
+  ('${PRD}','組長','Dir','Curriculum Team','cadre','member'),
+  ('${PRS}','顧問二','Adv Two','','cadre','member'),
+  ('${PRX}','會長','Pres','','cadre','member');
+insert into public.people (name_en, kind, profile_id) select p.name_en, 'member', p.id from public.profiles p
+  where p.id in ('${PRA}','${PRD}','${PRS}','${PRX}') and not exists (select 1 from public.people pe where pe.profile_id = p.id);
+insert into public.terms (id, title_zh, title_en, starts_on, ends_on, status) values ('2098-99','往屆','Past term','2098-08-01','2099-07-31','ended') on conflict (id) do nothing;
+SQL
+CUR=$(psql -d "${DB}" -X -A -t -q -c "select id from public.terms where status = 'current'" | tr -d ' \n')
+PRPOL=$(psql -d "${DB}" -X -A -t -q -c "select count(*) from pg_policies where schemaname = 'public'" | tr -d ' \n')
+pr1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${PRM}" 2>&1 || true)
+if echo "${pr1}" | grep -q "OVERALL.*PASS" && ! echo "${pr1}" | grep -q "|FAIL"; then echo "  ok   職位那支驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 職位那支驗收表："; echo "${pr1}" | head -16; fail=$((fail+1)); fi
+chk "沒有任何一條 RLS 政策多出來或少掉" "${PRPOL}" "select count(*) from pg_policies where schemaname = 'public'"
+chk "★ 跑之前在 Senior 裡的人，每一個工作區都是「管」" "0" "select count(*) from public.workspaces w where not exists (select 1 from public.assignments a where a.user_id='${PAUL}' and a.workspace_id=w.id and a.level='manage')"
+chkas "${PAUL}" "★ Senior 不再是萬能鑰匙：把 Paul 從錢移出，他就看不到錢" "f" "select public.unassign('${PAUL}','custom:money'); select public.can_view_finance()::text::char(1)"
+chkas "${PAUL}" "加回去就又看得到" "t" "select public.assign('${PAUL}','custom:money','manage'); select public.can_view_finance()::text::char(1)"
+chkas "${PRD}" "★ Director 的職位：職級變 director，自己 team 每一個工作區「管」" "director|0" "insert into public.positions (person_id, term_id, title_zh, title_en, team) select id, '${CUR}', 'Director, Curriculum Team', 'Director, Curriculum Team', 'Curriculum Team' from public.people where profile_id='${PRD}'; select (select board_role from public.profiles where id='${PRD}')||'|'||(select count(*) from public.workspaces w where w.active and w.team='Curriculum Team' and not exists (select 1 from public.assignments a where a.user_id='${PRD}' and a.workspace_id=w.id and a.level='manage'))"
+chkas "${PRA}" "★ Associate 的職位：自己 team 的 team 頁「改」（申請那一格有開著的話也是），別的 team 沒有" "member|edit|0" "insert into public.positions (person_id, term_id, title_zh, title_en, team) select id, '${CUR}', 'Associate, Mentorship Team', 'Associate, Mentorship Team', 'Mentorship Team' from public.people where profile_id='${PRA}'; select (select board_role from public.profiles where id='${PRA}')||'|'||coalesce((select level from public.assignments where user_id='${PRA}' and workspace_id='res:Mentorship Team'),'none')||'|'||(select count(*) from public.assignments where user_id='${PRA}' and workspace_id like '%Curriculum%')"
+chkas "${PRA}" "Associate 改得動自己 team 的東西（開得了活動那一道門）" "t" "select public.can_edit('res:Mentorship Team')::text::char(1)"
+chkas "${PRS}" "★ Senior Adviser 的職位：職級變 senior_adviser、Senior「管」，有人事權" "senior_adviser|manage|t" "insert into public.positions (person_id, term_id, title_zh, title_en, team) select id, '${CUR}', 'Senior Adviser', 'Senior Adviser', null from public.people where profile_id='${PRS}'; select (select board_role from public.profiles where id='${PRS}')||'|'||(select level from public.assignments where user_id='${PRS}' and workspace_id='custom:internal')||'|'||public.is_senior()::text::char(1)"
+chkas "${PRS}" "Senior Adviser 光在 Senior 不會看得到錢" "f" "select public.can_view_finance()::text::char(1)"
+chkas "${PAUL}" "★ Senior 裡的人也能派進別的工作區、再移出（不再回 by_senior）" "view|t" "select public.assign('${PRS}','apps','view')||'|'||public.unassign('${PRS}','apps')::text::char(1)"
+chkas "${PRX}" "★ President 的職位：職級變 president、每一個工作區都是「管」" "president|0" "insert into public.positions (person_id, term_id, title_zh, title_en, team) select id, '${CUR}', 'President', 'President', null from public.people where profile_id='${PRX}'; select (select board_role from public.profiles where id='${PRX}')||'|'||(select count(*) from public.workspaces w where w.active and not exists (select 1 from public.assignments a where a.user_id='${PRX}' and a.workspace_id=w.id and a.level='manage'))"
+chkas "${PAUL}" "Co-President 也能從某一個工作區移出" "none" "select public.unassign('${PRX}','custom:venues'); select coalesce((select level from public.assignments where user_id='${PRX}' and workspace_id='custom:venues'),'none')"
+chkas "${PRD}" "★ 新開的工作區：開的人、這一屆的 President、那個 team 的 Director 都是「管」" "manage|manage|manage" "select public.create_project('Curriculum Team','pr-smoke','測試專案','Smoke project'); select (select level from public.assignments where user_id='${PRD}' and workspace_id='project:pr-smoke')||'|'||(select level from public.assignments where user_id='${PRX}' and workspace_id='project:pr-smoke')||'|'||(select level from public.assignments where user_id='${PAUL}' and workspace_id='project:pr-smoke')"
+chkas "${PRA}" "★ 往屆的 President 職位不帶任何預設、不改這一屆的職級" "member|0" "insert into public.positions (person_id, term_id, title_zh, title_en, team) select id, '2098-99', 'President', 'President', null from public.people where profile_id='${PRA}'; select (select board_role from public.profiles where id='${PRA}')||'|'||(select count(*) from public.assignments where user_id='${PRA}' and workspace_id='custom:internal')"
+chkas "${PAUL}" "★ 刪掉 Director 的職位：職級回 member，已經有的格子不會被收走" "member|manage" "delete from public.positions where person_id = (select id from public.people where profile_id='${PRD}'); select (select board_role from public.profiles where id='${PRD}')||'|'||(select level from public.assignments where user_id='${PRD}' and workspace_id='res:Curriculum Team')"
+chkas "${PAUL}" "預設只往上加：已經是「管」的不會被 Associate 職位降成「改」" "manage" "insert into public.positions (person_id, term_id, title_zh, title_en, team) select id, '${CUR}', 'Associate, Curriculum Team', 'Associate, Curriculum Team', 'Curriculum Team' from public.people where profile_id='${PRD}'; select level from public.assignments where user_id='${PRD}' and workspace_id='res:Curriculum Team'"
+chkas "${PAUL}" "Senior 裡只有「看」不算 Senior（看是給外人的）" "view" "select public.assign('${PRA}','custom:internal','view')"
+chkas "${PRA}" "★ Senior 只有「看」的人沒有人事權" "f" "select public.is_senior()::text::char(1)"
+chkraise "★ 放進或移出 Senior 要 Senior 的「管」（Senior 只有「改」的人不行）" "not_ws_manage" "perform set_config('test.uid','${PAUL}',true); perform public.assign('${PRD}','custom:internal','edit'); perform set_config('test.uid','${PRD}',true); perform public.assign('${PRA}','custom:internal','edit');"
+chkraise "★ 自己還是不能把自己移出 Senior" "cannot_leave_internal" "perform set_config('test.uid','${PAUL}',true); perform public.unassign('${PAUL}','custom:internal');"
+chk "★ 換屆：新的一屆變 current 的那一刻，職級跟著新的一屆的職位重算" "president" "update public.terms set status='ended' where id='${CUR}'; insert into public.terms (id, title_zh, title_en, starts_on, ends_on, status) values ('2099-00','測試屆','Test term','2099-08-01','2100-07-31','ended'); insert into public.positions (person_id, term_id, title_zh, title_en, team) select id, '2099-00', 'Co-President', 'Co-President', null from public.people where profile_id='${PRA}'; update public.terms set status='current' where id='2099-00'; select board_role from public.profiles where id='${PRA}'"
+psql -d "${DB}" -q -c "update public.terms set status='ended' where id='2099-00'; update public.terms set status='current' where id='${CUR}'; delete from public.positions where term_id in ('2099-00','2098-99'); delete from public.terms where id in ('2099-00','2098-99');" >/dev/null 2>&1 || true
+chk "換屆換回來，職級又照原本那一屆算" "member" "select board_role from public.profiles where id='${PRA}'"
+# ── 破壞測試 ──
+BROKEN=$(mktemp)
+sed 's/^AS \$function\$ select public.ws_my_level(p_ws) is not null \$function\$;/AS $function$ select public.is_senior() or public.ws_my_level(p_ws) is not null $function$;/' "${PRM}" > "${BROKEN}"
+bk=$(psql -d "${DB}" -X -A -t -q -f "${BROKEN}" 2>&1 || true)
+if echo "${bk}" | grep -q "OVERALL.*FAIL" && echo "${bk}" | grep -q "^2|.*|FAIL"; then echo "  ok   ★ 破壞測試：can_view 又認 Senior，驗收表第 2 列變紅"; pass=$((pass+1)); else echo "  FAIL can_view 又認 Senior 驗收表沒變紅"; fail=$((fail+1)); fi
+sed 's/^create trigger workspaces_defaults$/create trigger workspaces_defaults_x/' "${PRM}" > "${BROKEN}"
+bk=$(psql -d "${DB}" -X -A -t -q -f "${BROKEN}" 2>&1 || true)
+if echo "${bk}" | grep -q "OVERALL.*FAIL" && echo "${bk}" | grep -q "^6|.*|FAIL"; then echo "  ok   ★ 破壞測試：新工作區的觸發器沒裝上，驗收表第 6 列變紅"; pass=$((pass+1)); else echo "  FAIL 少一個觸發器驗收表沒變紅"; fail=$((fail+1)); fi
+psql -d "${DB}" -q -c "drop trigger if exists workspaces_defaults_x on public.workspaces;" >/dev/null 2>&1 || true
+rm -f "${BROKEN}"
+pr2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${PRM}" 2>&1 || true)
+if echo "${pr2}" | grep -q "OVERALL.*PASS" && ! echo "${pr2}" | grep -q "|FAIL"; then echo "  ok   ★ 裝回去、重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後驗收表沒有全 PASS"; echo "${pr2}" | head -16; fail=$((fail+1)); fi
+psql -d "${DB}" -q -c "delete from public.workspaces where id='project:pr-smoke'; delete from public.positions where person_id in (select id from public.people where profile_id in ('${PRA}','${PRD}','${PRS}','${PRX}')); delete from public.role_changes where target in ('${PRA}','${PRD}','${PRS}','${PRX}'); delete from public.assignments where user_id in ('${PRA}','${PRD}','${PRS}','${PRX}') or workspace_id='project:pr-smoke'; delete from public.people where profile_id in ('${PRA}','${PRD}','${PRS}','${PRX}'); delete from public.profiles where id in ('${PRA}','${PRD}','${PRS}','${PRX}'); delete from auth.users where id in ('${PRA}','${PRD}','${PRS}','${PRX}');" >/dev/null 2>&1 || true
+chk "（收尾）假的四個人拿掉了" "0" "select count(*) from public.profiles where id in ('${PRA}','${PRD}','${PRS}','${PRX}')"
 echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi
 exit "$fail"

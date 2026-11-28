@@ -379,7 +379,8 @@ export async function whoAmI(userId, fresh) {
 export function internalRow(row, ws) {
   if (!row || row.role !== "cadre") return row;
   const real = row.board_role || "member";
-  if ((ws || {})["custom:internal"]) return real === "president" ? row : { ...row, rank_real: real, board_role: "president" };
+  // 2027-01-28：Senior 要「改」以上才算（「看」是給外人的，跟資料庫的 in_internal() 同一條）。
+  if (["edit", "manage"].includes((ws || {})["custom:internal"])) return real === "president" ? row : { ...row, rank_real: real, board_role: "president" };
   if (real === "president" || real === "senior_adviser") return { ...row, rank_real: real, board_role: "member" };
   return row;
 }

@@ -25,8 +25,9 @@ export function teamsOf(members) {
 export const inTeam = (members, team) => !team ? (members || []) : (members || []).filter(m => parseTeams(m.team).includes(team));
 // 我能排哪些範圍：senior 全部（整個 BT 加每個 team）；其他人是自己在那個 team 是「改」以上的那幾個（跟資料庫的 can_schedule 同一條）。
 export function scopesFor(senior, ws, teams) {
-  if (senior) return [SCOPE_BOARD].concat(teams || []);
-  return Object.entries(ws || {}).filter(([id, lv]) => id.startsWith("res:") && ["edit", "manage"].includes(lv)).map(([id]) => id.slice(4));
+  // 2027-01-28：整個 BT 的會只有 Senior 排得了；team 的會跟每個人一樣，看他在那個 team 是不是「改」以上（can_schedule 同一條）。
+  const mine = Object.entries(ws || {}).filter(([id, lv]) => id.startsWith("res:") && ["edit", "manage"].includes(lv)).map(([id]) => id.slice(4));
+  return senior ? [SCOPE_BOARD].concat(mine) : mine;
 }
 export const matches = (m, q) => { const s = String(q || "").trim().toLowerCase(); return !s || String(m.name || "").toLowerCase().includes(s) || String(m.alt || "").toLowerCase().includes(s); };
 

@@ -26,12 +26,14 @@ const M = [
 
 const DAY = { "custom:calendar": "edit", "custom:meetings": "edit", "custom:projects": "edit", "custom:forms": "edit", "custom:my-passport": "edit", "custom:venues": "edit" };  // 2027-01-24：整個 BT 每天用的六樣
 
-test("★ 側欄四份都有「會議」（幹部都看得到）；誰能排哪些範圍：senior 全部、team 是「改」以上的那幾個 team、Associate 沒有", () => {
+test("★ 側欄四份都有「會議」（幹部都看得到）；誰能排哪些範圍：senior 多整個 BT（board），team 一律看是不是「改」以上（senior 也一樣，2026-11-28）、Associate 沒有", () => {
   for (const X of [F, SITE, PA, PE]) { const it = X.ITEMS.find(i => i.key === "meetings"); assert.equal(it.who, "ws:custom:meetings"); assert.ok(X.canSee(it, { ...ME, ws: DAY })); assert.ok(!X.canSee(it, { ...ME, ws: {} }), "2027-01-24：沒被派進會議的看不到"); }
-  assert.deepEqual(F.mtScopes(PRES, ["Marketing Team"]), ["board", "Marketing Team"]);
+  assert.deepEqual(F.mtScopes(PRES, ["Marketing Team"]), ["board"], "沒被派進任何 team 的 senior 只排得了整個 BT 的會");
+  assert.deepEqual(F.mtScopes({ ...PRES, ws: { "res:Marketing Team": "edit", "res:Curriculum Team": "view" } }), ["board", "Marketing Team"], "senior 的 team 也照指派");
   assert.deepEqual(F.mtScopes(DIR, []), ["Marketing Team"]);
   assert.deepEqual(F.mtScopes(ME, []), []);
-  assert.deepEqual(SCH.scopesFor(true, {}, ["A Team"]), ["board", "A Team"]);
+  assert.deepEqual(SCH.scopesFor(true, {}, ["A Team"]), ["board"], "senior 不再自動拿到每一個 team");
+  assert.deepEqual(SCH.scopesFor(true, { "res:A Team": "manage" }, []), ["board", "A Team"]);
   assert.deepEqual(SCH.scopesFor(false, { "res:Marketing Team": "manage", "res:Curriculum Team": "edit", "res:Sponsorship Team": "view", apps: "manage" }, []), ["Marketing Team", "Curriculum Team"]);
 });
 

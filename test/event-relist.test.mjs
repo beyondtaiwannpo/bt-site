@@ -15,7 +15,9 @@ const EV = { id: "e1", slug: "winter-camp-2027", team: "Marketing Team", workspa
   summary_zh: "", summary_en: "", body_zh: "", body_en: "", cover_url: null, cover_consent: false,
   starts_at: new Date(Date.now() + 864e5 * 30).toISOString(), ends_at: null, place: "台北", capacity: 40, status: "archived", published_at: "2026-11-20T03:00:00Z", kind: "bootcamp" };
 const BASE = { role: "cadre", board: "member", team: "Marketing Team", name: "小安", senior: false, pres: false, ws: {} };
-const PRES = { ...BASE, id: "u1", board: "president", senior: true, pres: true };
+// 2026-11-28（Paul：「everyone is the same」）：Co-President 也要被派進那個工作區才按得了；SENIOR_ONLY 是沒被派的 Co-President。
+const PRES = { ...BASE, id: "u1", board: "president", senior: true, pres: true, ws: { [WS]: "manage" } };
+const SENIOR_ONLY = { ...PRES, ws: {} };
 const MANAGER = { ...BASE, id: "u2", board: "director", ws: { [WS]: "manage" } };
 const EDITOR = { ...BASE, id: "u3", ws: { [WS]: "edit" } };
 const page = (ev, me) => F.eventEditHTML(ev, null, null, me, "", false);
@@ -30,6 +32,7 @@ test("★ 撤下來的活動：上架那一塊有一顆「再準備好一次」�
   assert.match(page(EV, PRES), /撤下來了，對外看不到。要再上去：先按「再準備好一次」，再按「放上對外頁」。/);
   assert.match(page(EV, MANAGER), /data-act="ev-ready" data-id="e1">再準備好一次</, "那個工作區「管」的人也按得了，跟第一次一樣");
   assert.doesNotMatch(page(EV, EDITOR), /data-act="ev-ready"/, "只有「改」的人沒有，跟第一次一樣");
+  assert.doesNotMatch(page(EV, SENIOR_ONLY), /data-act="ev-ready"/, "沒被派進那個工作區的 Co-President 也沒有（Senior 不再是萬能鑰匙）");
 });
 
 test("★ 只在紀錄裡的舊活動（archived、沒上過對外頁）沒有那一顆，那一句話也不叫人去按", () => {

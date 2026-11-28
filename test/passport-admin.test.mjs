@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { tabsHTML, passportAdminHTML, citiesHTML, activityEditHTML, monthEditHTML, destinationEditHTML,
+import { tabsHTML, ITEMS, canSee, passportAdminHTML, citiesHTML, activityEditHTML, monthEditHTML, destinationEditHTML,
          ACT_CATS, setLang, T } from "../admin/passports/src/ui.js";
 // 後台 2026-10-19 起有中英切換，字典預設英文；這一支斷言的是中文，所以先切成中文。
 setLang("zh");
@@ -21,8 +21,12 @@ const DATA = {
   stamped: { "09A": 12 },
 };
 
-test("★ 幹部護照那個分頁只有 Co-President 看得到", () => {
-  assert.match(tabsHTML("cadre", true), /data-t="cadre"/);
+// 2026-11-28（Paul：「everyone is the same」）：不再是「Co-President 才有」，是被派進幹部護照（passport）的人才有，職級不算。
+test("★ 幹部護照那個分頁只有被派進幹部護照的人看得到（Co-President 沒被派也沒有）", () => {
+  const cadreTab = ITEMS.find(i => i.group === "passports" && i.key === "cadre");
+  assert.ok(!canSee(cadreTab, { role: "cadre", board: "president", ws: { "intern-passport": "edit" } }), "沒被派進幹部護照的 Co-President 沒有");
+  assert.ok(canSee(cadreTab, { role: "cadre", board: "member", ws: { passport: "edit" } }), "被派進幹部護照的 Associate 有");
+  assert.doesNotMatch(tabsHTML("cadre", true), /data-t="cadre"/, "舊的 isPresident 參數不再開這一頁");
   assert.doesNotMatch(tabsHTML("interns", false), /data-t="cadre"/);
   assert.match(tabsHTML("interns", false), /data-t="interns"/);
 });

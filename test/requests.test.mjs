@@ -40,7 +40,7 @@ const R = [
   { id: "66666666-6666-4666-8666-666666666666", kind: "poster", title: "舊的海報", purpose: "2027 冬令營", needed_by: "2026-12-01", brief: "A2 直式", asset_links: ["https://drive.google.com/x"], contact: "LINE: ann", requester: "u2", status: "new", reply: "", created_at: "2026-10-19T03:00:00Z" },
 ];
 
-test("★ 每一位幹部提得了「跟 Marketing 提需求」（側欄最上面的新增）；側欄的行銷只給 Marketing 的人；佇列只給需求工作區裡的人與靠職級的兩級；五份 ITEMS 一樣", () => {
+test("★ 每一位幹部提得了「跟 Marketing 提需求」（側欄最上面的新增）；側欄的行銷只給 Marketing 的人；佇列只給需求工作區裡的人（2026-11-28 起職級不算）；五份 ITEMS 一樣", () => {
   for (const M of [F, SITE, PA, PE, FI]) {
     // 2026-11-13：側欄只剩「需求單」一行（行銷那一區），佇列是那一頁裡的第二面（F.rqQueueOk）。
     // 2026-11-27 Paul：一般幹部的側欄不該有行銷那一行。那一頁照舊每一位幹部進得去（GROUPS 的 forms），入口是側欄最上面的「新增」。
@@ -51,7 +51,9 @@ test("★ 每一位幹部提得了「跟 Marketing 提需求」（側欄最上�
     assert.equal(M.wsCellHref({ id: "custom:marketing-requests", kind: "custom" }), "/admin/#requests", "Workspaces 那一格連到佇列");
   }
   assert.ok(!F.rqQueueOk(ME), "沒被派的幹部沒有佇列那一面"); assert.equal(F.rqSwitchHTML("request", ME, []), "");
-  assert.ok(F.rqQueueOk(VIEWER)); assert.ok(F.rqQueueOk({ ...ME, board: "senior_adviser" }));
+  assert.ok(F.rqQueueOk(VIEWER));
+  assert.ok(!F.rqQueueOk({ ...ME, board: "senior_adviser" }), "沒被派進需求工作區的 Senior Adviser 也沒有（Senior 不再是萬能鑰匙）");
+  assert.ok(F.rqQueueOk({ ...ME, board: "senior_adviser", ws: { "custom:marketing-requests": "view" } }));
   assert.match(F.rqSwitchHTML("requests", VIEWER, []), /class="chip on" href="#requests"/);
 });
 

@@ -53,8 +53,10 @@ test("★ 側欄：五個資料夾都有「財務」這一組，看得到的只�
     const assoc = { role: "cadre", board: "member", team: "Sponsorship Team", ws: {} };
     assert.equal(M.canEnter(g, assoc), false, `${label}：沒有 finance 那一格的 Associate 進不去`);
     assert.equal(M.canEnter(g, { ...assoc, ws: { finance: "view" } }), true, `${label}：Sponsorship 的 Director 進得去`);
-    assert.equal(M.canEnter(g, { role: "cadre", board: "senior_adviser", team: "", ws: {} }), true, `${label}：Senior Adviser 進得去`);
-    assert.equal(M.canEnter(g, { role: "cadre", board: "president", team: "", ws: {} }), true, label);
+    // 2026-11-28（Paul：「everyone is the same」）：Senior 不再是萬能鑰匙，Senior Adviser 與 Co-President 也要有 finance 那一格。
+    assert.equal(M.canEnter(g, { role: "cadre", board: "senior_adviser", team: "", ws: {} }), false, `${label}：沒有 finance 那一格的 Senior Adviser 進不去`);
+    assert.equal(M.canEnter(g, { role: "cadre", board: "president", team: "", ws: {} }), false, `${label}：沒有 finance 那一格的 Co-President 進不去`);
+    assert.equal(M.canEnter(g, { role: "cadre", board: "president", team: "", ws: { finance: "view" } }), true, label);
     assert.equal(M.canEnter(g, { role: "student", board: "president", ws: { finance: "edit" } }), false, `${label}：學員就算有那一格也不行`);
     const rail = M.railHTML("forms", "home", { ...assoc, name: "小安" });
     assert.doesNotMatch(rail, /<b>錢<\/b>/, `${label}：看不到的人側欄上沒有「錢」那一行`);
@@ -74,15 +76,18 @@ test("★ 側欄：五個資料夾都有「財務」這一組，看得到的只�
   }
 });
 
-test("誰改得動：Co-President 與 finance=edit 的人；Senior Adviser 與 finance=view 只看", () => {
-  assert.equal(FIN.finLevel({ role: "cadre", board: "president", ws: {} }), "edit");
-  assert.equal(FIN.finLevel({ role: "cadre", board: "senior_adviser", ws: {} }), "view");
+test("誰改得動：只看 finance 那一格，edit 改得動、view 只看；職級與 Senior 都不算（2026-11-28）", () => {
+  assert.equal(FIN.finLevel({ role: "cadre", board: "president", ws: {} }), "", "沒有那一格的 Co-President 什麼都沒有");
+  assert.equal(FIN.finLevel({ role: "cadre", board: "president", ws: { finance: "view" } }), "view", "Co-President 是 view 就只看");
+  assert.equal(FIN.finLevel({ role: "cadre", board: "president", ws: { finance: "edit" } }), "edit");
+  assert.equal(FIN.finLevel({ role: "cadre", board: "senior_adviser", ws: {} }), "");
   assert.equal(FIN.finLevel({ role: "cadre", board: "senior_adviser", ws: { finance: "edit" } }), "edit", "Senior Adviser 兼 Sponsorship Director 就能改");
   assert.equal(FIN.finLevel({ role: "cadre", board: "director", ws: { finance: "edit" } }), "edit");
   assert.equal(FIN.finLevel({ role: "cadre", board: "director", ws: { finance: "view" } }), "view");
   assert.equal(FIN.finLevel({ role: "cadre", board: "member", ws: {} }), "");
   assert.equal(FIN.finLevel({ role: "student", board: "president", ws: { finance: "edit" } }), "");
-  assert.equal(FIN.canEditFin({ role: "cadre", board: "president", ws: {} }), true);
+  assert.equal(FIN.canEditFin({ role: "cadre", board: "president", ws: {} }), false);
+  assert.equal(FIN.canEditFin({ role: "cadre", board: "president", ws: { finance: "edit" } }), true);
   assert.equal(FIN.canEditFin({ role: "cadre", board: "senior_adviser", ws: {} }), false);
 });
 
@@ -209,8 +214,9 @@ test("類別長條：最大的那一條滿、其他照比例、預算條超過�
 
 test("總覽、收支、帳戶、預算、匯出五個畫面畫得出來，英文版不剩中文，改不動的人沒有新增與作廢那幾顆", () => {
   const o = FIN.overview(FIX);
-  const edit = { role: "cadre", board: "president", ws: {}, name: "王平" };
-  const view = { role: "cadre", board: "senior_adviser", ws: {}, name: "顧" };
+  // 2026-11-28：改不改得動只看 finance 那一格。
+  const edit = { role: "cadre", board: "president", ws: { finance: "edit" }, name: "王平" };
+  const view = { role: "cadre", board: "senior_adviser", ws: { finance: "view" }, name: "顧" };
   const ov = FIN.overviewHTML(o, FIX, edit, "");
   assert.match(ov, /class="kpi-n">NT\$129,700/, "標題數字是現在全部的錢");
   assert.match(ov, /NT\$123,200<\/div><div class="kpi-l">玉山活存/); assert.match(ov, /NT\$6,500<\/div><div class="kpi-l">現金/);

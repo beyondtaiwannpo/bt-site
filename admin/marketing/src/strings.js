@@ -41,7 +41,7 @@ export const COMMON = {
                         en: "The seven public pages (home, about, programs, impact, partner, team, alumni) live in HTML files, not here. See README, the section on the public content pages." },
   "board.member":     { zh: "Associate", en: "Associate" },
   "board.director":   { zh: "Director", en: "Director" },
-  "board.president":  { zh: "Co-President", en: "Co-President" },
+  "board.president":  { zh: "President", en: "President" },
   "why.president":    { zh: "只有 Co-President 進得去", en: "Co-Presidents only" },
   "why.passports":    { zh: "只有被派進護照工作區的人與 Senior 裡的人進得去", en: "Only people assigned to a passport workspace and people in Senior" },
   "board.senior":     { zh: "Senior Adviser", en: "Senior Adviser" },
@@ -49,7 +49,7 @@ export const COMMON = {
   "board.adviser":    { zh: "顧問", en: "Adviser" },
   "why.senior":       { zh: "只有 Senior 裡的人進得去", en: "People in Senior only" },
   // 2026-11-08 財務：錢的事。
-  "why.finance":      { zh: "只有 Senior 裡的人與被派進「錢」的人進得去", en: "People in Senior and people assigned to Money only" },
+  "why.finance":      { zh: "只有被派進「錢」的人進得去", en: "People assigned to Money only" },
   // 2026-11-26 Marketing。
   "why.marketing":    { zh: "只有 Marketing 的人與 Senior 裡的人進得去", en: "Marketing and people in Senior only" },
   // 2026-12-01 BT Records。
@@ -66,7 +66,6 @@ export const COMMON = {
   "toast.undo":       { zh: "復原", en: "Undo" },
   "toast.close":      { zh: "關掉", en: "Close" },
   "ask.yes":          { zh: "確定", en: "Yes, do it" },
-  "grid.byRank":      { zh: "全部（Senior）", en: "All (in Senior)" },
   // 工作區照 team 分組（2026-10-24）：長名稱講清楚那一格管的是什麼
   "ws.long.passport": { zh: "幹部護照（格子與城市）", en: "Cadre passport (boxes & cities)" },
   "ws.long.intern":   { zh: "實習護照（格子與棋盤）", en: "Intern passport (boxes & board)" },
@@ -79,7 +78,7 @@ export const COMMON = {
   "ws.senior":        { zh: "Senior", en: "Senior" },
   "ws.playNote":      { zh: "玩護照是身分帶來的（每位幹部有自己的、每位實習生有自己的），這幾格只管誰能改格子。", en: "Playing a passport comes with the role (every cadre has theirs, every intern theirs); these cells only control who edits the boxes." },
   "ws.availNote":     { zh: "時間看板沒有指派，每位幹部都用。", en: "Availability has no assignments: every cadre uses it." },
-  "ws.levelLegend":   { zh: "看：讀得到，什麼都改不了。改：在那裡新增、修改，大部分的人要的是這一級。管：改，再加上在那裡加人、改等級、移出，通常是 Director。三級在每一個地方意思都一樣。", en: "View: sees it, cannot change anything. Edit: creates and changes things there; most people need this. Manage: Edit, plus adds, re-levels and removes people there; usually the Director. The three levels mean the same thing everywhere." },
+  "ws.levelLegend":   { zh: "看：只能看，什麼都改不了，給想了解我們怎麼做事的外部朋友。改：平常做事，記會議、開活動、改資料，幹部大多是這一級。管：改，再加上管這裡有誰（加人、改等級、移出），通常是 Director。三級在每一個地方意思都一樣。", en: "View: can look but not change anything; for outside friends who want to see how we work. Edit: everyday work, such as logging meetings, creating events and updating things; most cadres are here. Manage: Edit, plus deciding who is in here (add, re-level, remove); usually the Director. The three levels mean the same thing everywhere." },
   // 成員分頁（2026-10-23，第三次重整批 3）：對一個工作區是「管」的人，在那個東西自己的頁面上加人、改等級、移出。
   "level.view":       { zh: "看", en: "View" },
   "level.edit":       { zh: "改", en: "Edit" },
@@ -88,7 +87,7 @@ export const COMMON = {
   "mp.title":         { zh: "{name}的成員", en: "People on {name}" },
   "mp.lede":          { zh: "每一位幹部一行。在裡面的寫他的等級，不在的是「沒有」。改下拉就存；勾好幾個人，上面那一排一次改。你對它是「管」才改得動，每一筆都記在變動紀錄裡。", en: "One row per cadre. People in it show their level; everyone else shows None. Change the menu to save; tick several people to change them at once above. You need Manage on it, and every change is written to the change log." },
   "mp.back":          { zh: "回上一頁", en: "Back" },
-  "mp.levels":        { zh: "看：讀得到，什麼都改不了。改：新增、修改。管：改，再加上在這裡加人、改等級、移出。Senior 裡的人不用派，本來就全部都有。", en: "View: sees it, cannot change anything. Edit: creates and changes things. Manage: Edit, plus adds people here, changes their level or removes them. People in Senior need no assignment; they already have everything." },
+  "mp.levels":        { zh: "看：只能看，什麼都改不了，給外部朋友。改：平常做事，記會議、開活動、改資料。管：改，再加上管這裡有誰（加人、改等級、移出）。", en: "View: look only, for outside friends. Edit: everyday work, such as logging meetings, creating events and updating things. Manage: Edit, plus deciding who is in here (add, re-level, remove)." },
   "mp.list":          { zh: "現在在裡面的人", en: "People in it now" },
   "mp.name":          { zh: "名字", en: "Name" },
   "mp.level":         { zh: "等級", en: "Level" },
@@ -128,8 +127,6 @@ export const COMMON = {
   "ma.willAdd":       { zh: "建好就放進去（{n}）", en: "Will be added ({n})" },
   "ma.willAddNone":   { zh: "右邊勾人，建好的時候一起派進去。", en: "Tick people on the right; they are assigned when the workspace is created." },
   "ma.untick":        { zh: "取消", en: "Untick" },
-  "ma.redundant":     { zh: "另外有 {n} 筆指派是給在 Senior 裡、本來就有一切的人的，多餘。", en: "{n} explicit {n:assignment is|assignments are} for people in Senior, who already have everything; redundant." },
-  "ma.cleanup":       { zh: "清掉這 {n} 筆", en: "Clean up {n}" },
   "msg.cleaned":      { zh: "清掉了 {n} 筆多餘的指派。", en: "Cleaned up {n} redundant {n:assignment|assignments}." },
   "msg.uncleaned":    { zh: "那 {n} 筆指派放回去了。", en: "Put those {n} {n:assignment|assignments} back." },
   "pk.findPh":        { zh: "打名字，中英都可以", en: "Type a name, Chinese or English" },

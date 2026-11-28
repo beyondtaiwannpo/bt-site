@@ -80,12 +80,13 @@ test("範本頁：改得動的人有新增與改；改不動的只能看；表�
   assert.equal((open.match(/data-mtpl-sec/g) || []).length, 2);
   assert.match(open, /data-act="mtpl-up" data-i="0" aria-label="[^"]*" disabled/);
 });
-test("側欄：範本那一頁只有派進「會議範本」的人與 senior 看得到", () => {
+test("側欄：範本那一頁只有派進「會議範本」的人看得到；senior 沒被派也沒有（2026-11-28）", () => {
   const it = RAIL.ITEMS.find(i => i.key === "mtemplates");
   assert.equal(it.area, "meetings", "2026-11-27：會議與範本從行事曆底下拿出來，「我的」那一段自己一行");
   assert.equal(RAIL.canSee(it, ME), false);
   assert.equal(RAIL.canSee(it, { ...ME, ws: { "custom:meeting-templates": "edit" } }), true);
-  assert.equal(RAIL.canSee(it, PRES), true);
+  assert.equal(RAIL.canSee(it, PRES), false, "Senior 不再是萬能鑰匙");
+  assert.equal(RAIL.canSee(it, { ...PRES, ws: { "custom:meeting-templates": "view" } }), true);
 });
 test("遷移檔：寫紀錄的門有 coalesce（建會的人是空的時候不會漏掉）、smoke 有跑這一支", () => {
   const sql = readFileSync(new URL("../supabase/migrations/2026-12-18-meeting-templates.sql", import.meta.url), "utf8");

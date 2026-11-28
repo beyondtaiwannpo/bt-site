@@ -288,10 +288,8 @@ function readPosRows(p, termId) {
   });
 }
 function readPersonForm(p) {
-  const roleEl = document.getElementById("pk-role");
   const termId = val("pk-term") || (S.personDraft && S.personDraft.term) || (UI.currentTerm(S.terms) || {}).id || "";
   return {
-    board_role: roleEl && !roleEl.disabled ? roleEl.value : (p.board_role || "member"),
     name_zh: document.getElementById("pk-zh") && !document.getElementById("pk-zh").disabled ? val("pk-zh") : (p.name_zh || ""),
     name_en: document.getElementById("pk-en") && !document.getElementById("pk-en").disabled ? val("pk-en") : (p.name_en || ""),
     term: termId,
@@ -316,19 +314,18 @@ function liveBox(box) {
 async function onAutosave(act, box) {
   if (act !== "person-save") return;
   const p = findPerson(box.dataset.id); if (!p) return;
-  await savePerson(p, box, false);
+  await savePerson(p, box);
 }
 // 改一個人那張表單要做的事，跟原本那顆鈕同樣幾步、同樣的訊息（職級、名字、職位、team 標籤，照順序，每一步記進變動紀錄）。
 // 差別只有三件：沒改到東西就安靜地不送（不再印「沒有改到任何東西」）；一列職位選了「自訂」還沒打名稱先跳過，不當錯誤
 // （打字打到一半是正常的）；做完**不 render()**，只把名單重讀進 S 並把表單列上的 data-orig 對上新值，下一次比對才不會再做一次。
-async function savePerson(p, box, confirmed) {
+async function savePerson(p, box) {
   const f = readPersonForm(p);
   S.personDraft = f;
-  const key = "person-save:" + p.person_id, serial = JSON.stringify({ board_role: f.board_role, name_zh: f.name_zh, name_en: f.name_en, term: f.term, rows: f.rows, team: f.team });
+  const key = "person-save:" + p.person_id, serial = JSON.stringify({ name_zh: f.name_zh, name_en: f.name_en, term: f.term, rows: f.rows, team: f.team });
   if (!dirty.changed(key, serial)) return;
   const fail = text => { UI.autosaveState(liveBox(box), "failed"); UI.toast(text); };
   const cadre = !!p.profile_id && p.role === "cadre";
-  const roleChanged = cadre && f.board_role !== (p.board_role || "member");
   const nameChanged = f.name_zh !== (p.name_zh || "") || f.name_en !== (p.name_en || "");
   // 職位清單的差異：原本那一筆（orig）改了名稱或換了 team，或新加的一列有填。
   // 換了 team 等於「刪舊的那一筆、存一筆新的」，因為唯一鍵是 人 × 屆 × team。
@@ -346,44 +343,25 @@ async function savePerson(p, box, confirmed) {
     posOps.push({ set: r }); savedRows.push(i);
   }
   const teamChanged = cadre && UI.parseTeams(f.team).join("|") !== UI.parseTeams(p.team).join("|");
-  if (!roleChanged && !nameChanged && !posOps.length && !teamChanged) { dirty.mark(key, serial); return; }
+  if (!nameChanged && !posOps.length && !teamChanged) { dirty.mark(key, serial); return; }
   if (nameChanged && !f.name_zh && !f.name_en) { fail(T("err.nameRequired")); return; }
-  // ⚠ 改成 Co-President 或 Senior Adviser 會自動放進 Senior（2027-01-27），等於把整個後台給他，包括把你移出 Senior。
-  // 畫面多問一次（掛在職級下拉旁邊那個錨上），資料庫那一側刻意不擋（換屆要用）。本來就在 Senior 裡的不問。
-  if (roleChanged && (f.board_role === "president" || f.board_role === "senior_adviser") && !UI.inSenior(p) && !confirmed) {
-    S.ask = { act: "person-promote", id: p.person_id, text: T("confirm.promote", { name: pname(p), role: T(f.board_role === "president" ? "board.president" : "board.senior") }) };
-    UI.mountAsk(root(), S.ask);
-    return;
-  }
   UI.autosaveState(box, "saving");
   const done = [];
-  let undo = null;
   try {
-    if (roleChanged) { await D.setBoardRole(p.profile_id, f.board_role); done.push(T("msg.roleTo", { role: UI.boardLabel(f.board_role) })); }
     if (nameChanged) { await D.renamePerson(p.person_id, f.name_zh, f.name_en); done.push(T("msg.nameTo", { name: f.name_zh || f.name_en })); }
     for (const op of posOps) {
       if (op.del != null) { await D.deletePosition(p.person_id, f.term, op.del); done.push(T("msg.positionGone", { term: f.term })); }
       else { await D.setPosition(p.person_id, f.term, op.set.title_zh, op.set.title_en, op.set.team); done.push(T("msg.positionTo", { term: f.term, title: op.set.title_en || op.set.title_zh })); }
     }
     if (teamChanged) { await D.setTeam(p.profile_id, f.team); done.push(T("msg.teamTo", { team: f.team || T("value.none") })); }
-    // 存了一筆帶 team 的 Director 職位（Paul 2026-10-23 第 4 題）：問一句、一顆鈕同時給那個 team 的申請與資源「管」。不自動送，
-    // 因為一個打錯 team 的職位會送出兩筆權限。只問最後一筆；他已經兩個都是「管」就不問。
-    const dirTeam = f.board_role === "director" ? (posOps.filter(op => op.set && op.set.team).map(op => op.set.team).pop() || "") : "";
-    // 2026-10-30 起申請是整個 BT 一個工作區：Director 配的是那個 team 的資源「管」加整個申請「改」。
-    const hasBoth = t => (p.workspaces || []).some(w => w.id === "res:" + t && w.level === "manage") && (p.workspaces || []).some(w => w.id === "apps" && ["edit", "manage"].includes(w.level));
-    if (dirTeam && !hasBoth(dirTeam)) {
-      const who = f.name_zh || f.name_en || pname(p), pid = p.profile_id, personId = p.person_id;
-      undo = { label: T("pe.grantBoth", { team: dirTeam }), fn: async () => {
-        const r = await run("err.assign", async () => { await D.assign(pid, "res:" + dirTeam, "manage"); await D.assign(pid, "apps", "edit"); return true; });
-        if (r !== undefined) await reopenPerson(personId, T("msg.grantedBoth", { name: who, team: dirTeam }));
-      } };
-    }
     await syncPerson(p.person_id, f, savedRows);
     dirty.mark(key, serial);
-    // 改成 Co-President 或 Senior Adviser 會自動放進 Senior（2027-01-27）：存取那一格整張變「全部（Senior）」，這種時候整頁重畫一次。
-    if (roleChanged && S.person && UI.inSenior(S.person) !== UI.inSenior(p)) render();
+    // 2027-01-28：職級從這一屆的職位算，職位帶的預設工作區也是資料庫自己勾的（2027-01-28-positions-are-ranks.sql）。
+    // 存了職位之後職級或存取變了，整頁重畫一次，存取那張格子才看得到剛勾上的。
+    const accessOf = x => JSON.stringify([x.board_role || "", (x.workspaces || []).map(w => w.id + ":" + w.level).sort()]);
+    if (posOps.length && S.person && accessOf(S.person) !== accessOf(p)) render();
     UI.autosaveState(liveBox(box), "saved");
-    UI.toast(T("msg.personSaved", { name: f.name_zh || f.name_en || pname(p), done: done.join(T("punct.list")) }), undo);
+    UI.toast(T("msg.personSaved", { name: f.name_zh || f.name_en || pname(p), done: done.join(T("punct.list")) }));
   } catch (err) {
     // 前面幾步做好了、後面那一步沒做到要講清楚，不然他會把做好的那一半再做一次。
     UI.autosaveState(liveBox(box), "failed");
@@ -425,8 +403,6 @@ document.addEventListener("click", async e => {
 
   if (act === "retry") { location.reload(); return; }
   if (act === "ask-cancel") {
-    // 升 Co-President 那一問按了取消（2026-11-06）：下拉選單要退回原本的職級，不然畫面上是「Co-President」但沒存。
-    if (S.ask && S.ask.act === "person-promote" && S.person) { const r = document.getElementById("pk-role"); if (r) r.value = S.person.board_role || "member"; }
     UI.cancelAsk(S, root()); return;
   }
   if (act === "lang") { switchLang(b.dataset.lang); return; }
@@ -454,15 +430,6 @@ document.addEventListener("click", async e => {
     loadEmail(p); return;
   }
   // person-save 那顆鈕 2026-11-06 拿掉了，改一個人那張表單改了就存（onAutosave → savePerson）。
-  // 只剩升成 Co-President 那一問：按了「確定」從這裡進來，帶 data-confirmed="1"。
-  if (act === "person-promote") {
-    if (b.dataset.confirmed !== "1") return;
-    S.ask = null;
-    const p = findPerson(b.dataset.id); if (!p) return;
-    const box = root() ? root().querySelector('[data-autosave="person-save"]') : null;
-    if (box) await savePerson(p, box, true);
-    return;
-  }
   if (act === "position-delete") {
     const p = findPerson(b.dataset.id); if (!p) return;
     if (UI.needAsk(S, b, T("confirm.deletePosition", { term: b.dataset.term, team: b.dataset.team || T("value.none") }))) return;

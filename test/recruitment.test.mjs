@@ -41,7 +41,9 @@ test("★ 側欄：幹部招募在「人與權限」底下，各 team 那一行�
   const it = RAIL.ITEMS.find(i => i.group === "forms" && i.key === "forms");
   assert.deepEqual({ area: it.area, who: it.who, zh: it.label.zh, en: it.label.en }, { area: "people", who: "ws:apps", zh: "幹部招募", en: "Recruitment" });
   assert.equal(RAIL.ITEMS.find(i => i.key === "teams"), undefined);
-  const pres = { role: "cadre", board: "president", senior: true, name: "a", team: "", ws: {} };
+  // 2026-11-28：幹部招募看的是 apps 那一格，Co-President 也要被派進申請才有那一顆。
+  const pres = { role: "cadre", board: "president", senior: true, name: "a", team: "", ws: { apps: "edit" } };
+  assert.doesNotMatch(RAIL.areaTabsHTML("people", "roster", { ...pres, ws: {} }, "en"), /Recruitment/, "沒被派進申請的 Co-President 沒有幹部招募");
   // 2026-11-27：人與權限搬到頂欄（Co-President 與 Senior Adviser），它底下那一排分頁在內容區上方（.keep，寬螢幕也畫）。
   const h = RAIL.areaTabsHTML("forms", "forms", pres, "en");
   assert.match(h, /<nav class="area-tabs keep"/, "側欄上沒有這一區，那一排寬螢幕也要畫");

@@ -274,15 +274,9 @@ export async function loadMembers(ws) {
 // 找人用：幹部的名字與職級。幹部本來就讀得到所有幹部的這幾欄（profiles_read），**不讀 email**。
 export async function loadCadres() {
   need();
-  const [{ data, error }, sen] = await Promise.all([
-    supabase.from("profiles").select("id, name_zh, name_en, board_role, team").eq("role", "cadre").order("name_en"),
-    // 2027-01-27：職級不再給權限，名單上「全部（Senior）」那一列看誰在 Senior（2027-01-27-rank-is-title.sql）。
-    // 問不到（遷移檔還沒跑）就當沒有人在 Senior，名單照樣畫，資料庫那一邊的門不受影響。
-    Promise.resolve(supabase.rpc("senior_ids")).catch(() => ({ data: null })),
-  ]);
+  const { data, error } = await supabase.from("profiles").select("id, name_zh, name_en, board_role, team").eq("role", "cadre").order("name_en");
   if (error) throw error;
-  const inSenior = new Set(Array.isArray(sen && sen.data) ? sen.data : []);
-  return (data || []).map(p => ({ ...p, internal: inSenior.has(p.id) }));
+  return data || [];
 }
 export async function assign(id, ws, level) {
   need();

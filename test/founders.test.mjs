@@ -40,8 +40,8 @@ test("★ 團隊頁：創辦人併進 Leadership，同一個人不會兩張卡",
   const { teams, rest } = splitGroups(out);
   assert.deepEqual(teams.map(g => g.key + ":" + g.people.map(p => p.name)), ["Curriculum:Ann"], "他在 team 裡的那一張不動");
   assert.equal(rest[0].key, LEAD_KEY); assert.deepEqual(rest[0].people.map(p => p.name), ["Paul", "Eve", "Old Founder", "Ann"]);
-  assert.equal(leadHeading(rest[0].people, "en"), "Founders, Co-Presidents and Senior Advisers");
-  assert.equal(leadHeading([out[0]], "en"), "Founders and Co-Presidents", "一個人兩個身分，標題兩種都寫");
+  assert.equal(leadHeading(rest[0].people, "en"), "Founders, President and Senior Advisers");
+  assert.equal(leadHeading([out[0]], "en"), "Founders and President", "一個人兩個身分，標題兩種都寫");
   assert.deepEqual(withFounders(base, []), base); assert.deepEqual(withFounders(base, null), base);
   assert.equal(withFounders([], [{ id: "9" }]).length, 0, "沒有名字的不畫");
 });

@@ -226,8 +226,11 @@ test("★ 只有 Co-President 看得到「團隊頁」這個分頁", () => {
 // 核可完要回得了同一組的其他分頁。2026-10-19 起分頁在側欄（railHTML），頁面本身不再畫分頁列；
 // 這裡量的是「整頁」：外殼加側欄加團隊頁，側欄上要有回資源的那一行。
 test("★ 團隊頁整頁畫得出側欄（核可完回得去資源）", () => {
-  const h = shellHTML("", railHTML("site", "team", { role: "cadre", board: "president", team: "", name: "王平" }), publicTeamHTML([], "", false));
+  // 2026-11-28：Senior 不再是萬能鑰匙，資源庫那一頁要某個 team「改」以上；團隊頁照舊只看 senior。
+  const me = { role: "cadre", board: "president", team: "", name: "王平" };
+  const h = shellHTML("", railHTML("site", "team", { ...me, ws: { "res:Curriculum Team": "edit" } }), publicTeamHTML([], "", false));
   assert.match(h, /data-act="tab" data-t="res"/);
+  assert.doesNotMatch(shellHTML("", railHTML("site", "team", me), publicTeamHTML([], "", false)), /data-t="res"/, "沒被派進任何 team 的 Co-President 沒有資源庫");
   assert.match(h, /class="area-tab on" href="#team"/);
   assert.doesNotMatch(publicTeamHTML([], "", false), /data-act="tab"/, "頁面本身不再畫分頁列，分頁只在側欄");
 });

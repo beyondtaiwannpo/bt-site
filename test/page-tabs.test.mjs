@@ -70,7 +70,9 @@ test("★ 人與權限的一個人：三個分頁（基本資料、工作區、�
   assert.deepEqual([...h.matchAll(/data-ptab="pe-person" class="subtab(?: on)?" data-tab="([a-z]+)"[^>]*>([^<]+)</g)].map(m => m[1] + ":" + m[2]), ["profile:基本資料", "ws:工作區", "account:帳號"]);
   const at = s => { const i = h.indexOf(s); assert.ok(i >= 0, `找不到 ${s}`); return i; };
   const prof = at('data-tabp="profile"'), ws = at('data-tabp="ws"'), acc = at('data-tabp="account"');
-  assert.ok(prof < at('data-autosave="person-save"') && at('id="pk-zh"') < at('id="pk-role"') && at('id="pk-term"') < ws, "姓名、職級、職位都在「基本資料」");
+  // 2026-11-28：職級那一格拿掉了（職級由這一屆的職位算），「基本資料」裡是姓名與職位。
+  assert.ok(prof < at('data-autosave="person-save"') && at('id="pk-zh"') < at('id="pk-term"') && at('id="pk-term"') < ws, "姓名、職位都在「基本資料」");
+  assert.doesNotMatch(h, /id="pk-role"/, "沒有職級下拉");
   assert.ok(at('class="autosave" data-for="person-save"') < ws, "「改了就存」那一行也在");
   assert.equal(count(h, /data-autosave="person-save"/g), 1, "存檔的框只有一個，沒有被拆開");
   assert.ok(acc < at('data-act="member-remove"'), "從平台移除在「帳號」");

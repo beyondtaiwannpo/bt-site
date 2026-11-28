@@ -97,12 +97,24 @@ export function withFounders(people, rows) {
   }
   return out;
 }
-// Leadership 那一塊的標題：只寫名單上真的有的那幾種，不寫沒有人的職位。
+// President 還是 Co-President（Paul 2026-11-28：「if they're just one president, they're not going to be co-president.
+// It's when there are multiple president at the same term」）：一屆的名單算一次，只有一位就印 President，兩位以上印 Co-President。
+// 職位存的字可能是 President 或 Co-President（2027-01-28 以前存的是 Co-President），這裡只換頭銜裡那一段，Founder 與屆別不動。
+const PRES_SEG = /^(co-)?president$/i;
+const isPresTitle = p => String(p && p.title || "").split("·").some(s => PRES_SEG.test(s.trim()));
+export const presidentCount = people => new Set((people || []).filter(isPresTitle).map(p => p.id || p.name)).size;
+export function presidentTitles(people) {
+  const word = presidentCount(people) > 1 ? "Co-President" : "President";
+  return (people || []).map(p => isPresTitle(p)
+    ? { ...p, title: String(p.title).split("·").map(s => PRES_SEG.test(s.trim()) ? s.replace(/(co-)?president/i, word) : s).join("·") } : p);
+}
+// Leadership 那一塊的標題：只寫名單上真的有的那幾種，不寫沒有人的職位。President 只有一位就是單數。
 const LEAD_WORD = [["創辦人", "Founders"], ["Co-President", "Co-Presidents"], ["Senior Adviser", "Senior Advisers"]];
 export function leadHeading(people, lang) {
   // 「Founder · Co-President · 2026-27」這種頭銜兩種都算：每一段各看一次。
   const ranks = new Set((people || []).flatMap(p => String(p.title || "").split("·").map(leadRank)));
-  const en = lang === "en", has = [0, 1, 2].filter(r => ranks.has(r)).map(r => LEAD_WORD[r][en ? 1 : 0]);
+  const word = r => r === 1 && presidentCount(people) === 1 ? ["President", "President"] : LEAD_WORD[r];
+  const en = lang === "en", has = [0, 1, 2].filter(r => ranks.has(r)).map(r => word(r)[en ? 1 : 0]);
   if (!has.length) return "";
   if (has.length === 1) return has[0];
   return en ? has.slice(0, -1).join(", ") + " and " + has[has.length - 1] : has.slice(0, -1).join("、") + " 與 " + has[has.length - 1];

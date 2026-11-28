@@ -2,7 +2,7 @@
 // 跑法：node --test test/*.test.mjs
 // 守的是：
 //   1. 側欄多一段，一個 team 一行，照這個人被派進哪些工作區畫；好幾個 team 的人只有現在那個 team 展開。
-//   2. Co-President 與 Senior Adviser 是六個 team 全部，旁邊一句「你是 …，每個 team 都進得去」。
+//   2. 六個 team 都派了「改」以上的人收成一行「所有 team」（2026-11-28 起看指派，不看職級：Senior 不再是萬能鑰匙）。
 //   3. team 的頁（/home/#team=…）把那個 team 的專案、活動、申請表、資源收在一起，沒開給我的標「只能看」。
 //   4. 這一批只動版面：沒有新的資料庫函式，側欄與這一頁都不決定誰進得去。
 // 為什麼這樣做：docs/2026-11-23-工作區怎麼分.md。
@@ -53,8 +53,10 @@ test("我在哪幾個 team：照指派算，順序固定，專案跟著它的 te
   assert.deepEqual(tag.map(t => [t.team, t.level, t.some]), [["Curriculum Team", "", false], ["Marketing Team", "", false]]);
   // 整個 BT 的工作區不會長出 team。
   assert.deepEqual(RAIL.myTeams(cadre({ "custom:records": "edit", passport: "manage", "project:annual": "edit" })), []);
-  // 依職級的人是六個 team、都是「管」，不看他勾了什麼。
-  for (const top of [PRES, SA]) assert.deepEqual(RAIL.myTeams(top).map(t => [t.team, t.level]), RAIL.TEAMS.map(t => [t, "manage"]));
+  // 2026-11-28（Paul：「everyone is the same」）：Co-President 與 Senior Adviser 跟大家一樣照指派與標籤算，不再自動六個 team 都是「管」。
+  assert.deepEqual(RAIL.myTeams(PRES).map(t => [t.team, t.level]), [["Sponsorship Team", ""]], "只勾了 Sponsorship 標籤的 Co-President：一行、沒有等級");
+  assert.deepEqual(RAIL.myTeams(SA), [], "什麼都沒派的 Senior Adviser：沒有 team");
+  assert.deepEqual(RAIL.myTeams({ ...PRES, ws: { ...PRES.ws, "res:Curriculum Team": "manage" } }).map(t => [t.team, t.level]), [["Curriculum Team", "manage"], ["Sponsorship Team", ""]]);
   // 六個 team 的清單跟人與權限那一頁同一份、同一個順序。多一個 team 兩邊都要加。
   assert.deepEqual(RAIL.TEAMS, PK_TEAMS);
   // 學員、實習生、沒登入：沒有。
@@ -110,19 +112,28 @@ test("側欄：只在一個 team 的人，那一行一直開著，底下是總�
   assert.match(RAIL.railHTML("site", "res", cadre({ "project:winter": "edit" }), {}, "zh"), /<span class="rail-lv dim"[^>]*>部分<\/span>/);
 });
 
-// 2026-11-27 第二版：Co-President 與 Senior Adviser 的六個 team 收成一行「所有 team」，滑過去選 team，錢接在 Sponsorship 後面。
-test("側欄：Co-President 與 Senior Adviser 的六個 team 收成一行；沒有 team 的幹部看到一句找誰；學員沒有這一段", () => {
-  const p = RAIL.railHTML("forms", "projects", PRES, {}, "en");
+// 2026-11-27 第二版：六個 team 的人收成一行「所有 team」，滑過去選 team，錢接在 Sponsorship 後面。
+// 2026-11-28：收不收看的是六個 team 都「改」以上（allTeams），不是職級；沒被派的 Co-President 跟一般幹部一樣。
+const SIX = Object.fromEntries(RAIL.TEAMS.map(t => ["res:" + t, "edit"]));
+test("側欄：六個 team 都「改」以上的人六個 team 收成一行（不看職級）；沒有 team 的幹部看到一句找誰；學員沒有這一段", () => {
+  const ALL = cadre({ ...SIX, finance: "view" }, { board: "president", team: "Sponsorship Team" });
+  assert.equal(RAIL.allTeams(ALL), true); assert.equal(RAIL.allTeams(PRES), false, "沒被派的 Co-President 不算");
+  assert.equal(RAIL.allTeams(cadre(SIX)), true, "一般幹部六個都派了也收成一行");
+  const p = RAIL.railHTML("forms", "projects", ALL, {}, "en");
   assert.equal((p.match(/class="rail-item rail-area rail-team/g) || []).length, 1);
-  assert.match(p, /My workspaces<\/div><div class="rail-row"><a class="rail-item rail-area rail-team" href="\/home\/\?lang=en#team=Curriculum%20Team">[\s\S]*?<b>Teams<\/b>[\s\S]*?<span class="rail-lv" title="You are Co-President, so every team is open to you\.">6<\/span>/);
+  assert.match(p, /My workspaces<\/div><div class="rail-row"><a class="rail-item rail-area rail-team" href="\/home\/\?lang=en#team=Curriculum%20Team">[\s\S]*?<b>Teams<\/b>[\s\S]*?<span class="rail-lv">6<\/span>/);
+  // 沒被派的 Co-President：就是他勾的那一個 team 一行，標「看」。
+  const bare = RAIL.railHTML("forms", "projects", PRES, {}, "zh");
+  assert.equal((bare.match(/class="rail-item rail-area rail-team/g) || []).length, 1);
+  assert.match(bare, /<b>Sponsorship<\/b><\/span><span class="rail-lv dim"[^>]*>看<\/span>/);
+  assert.match(RAIL.railHTML("home", "home", SA, {}, "zh"), /我的工作區<\/div><div class="rail-foot rail-none">/, "什麼都沒派的 Senior Adviser 跟新來的幹部一樣");
   assert.match(p, /aria-label="Teams"><div class="rail-fly-m"><a class="rail-item rail-sub" href="\/home\/\?lang=en#team=Curriculum%20Team">Curriculum<\/a>[\s\S]*?>Sponsorship<\/a><a class="rail-item rail-sub rail-sub2" href="\/admin\/finance\/\?lang=en#overview">Money<\/a>[\s\S]*?>Community Relations<\/a><\/div>/);
-  assert.match(RAIL.railHTML("forms", "projects", SA, {}, "zh"), /title="你是 Senior Adviser，每個 team 都進得去。"/);
   assert.equal((p.match(/rail-subs/g) || []).length, 1, "只有專案那一區展開");
   // 在某個 team 的頁：那一行展開，六個 team 都列出來，現在那一個亮著；沒有「誰在這裡」（他在「人與權限 → 工作區」管）。
-  const mk = RAIL.railHTML("home", "team:Marketing Team", PRES, {}, "zh");
+  const mk = RAIL.railHTML("home", "team:Marketing Team", ALL, {}, "zh");
   assert.match(mk, /rail-team here"[\s\S]*?<div class="rail-subs">[\s\S]*?<a class="rail-item rail-sub on" href="#team=Marketing%20Team" aria-current="page">Marketing<\/a>/);
   assert.doesNotMatch(mk, /rail-people|#members=/);
-  assert.match(RAIL.railHTML("finance", "budget", PRES, {}, "zh"), /<a class="rail-item rail-sub rail-sub2 on" href="#overview" data-act="tab" data-t="overview" aria-current="page">錢<\/a>/, "在錢那幾頁，Sponsorship 後面的「錢」亮著");
+  assert.match(RAIL.railHTML("finance", "budget", ALL, {}, "zh"), /<a class="rail-item rail-sub rail-sub2 on" href="#overview" data-act="tab" data-t="overview" aria-current="page">錢<\/a>/, "在錢那幾頁，Sponsorship 後面的「錢」亮著");
   const none = RAIL.railHTML("home", "home", cadre({ "custom:records": "view" }), {}, "zh");
   assert.match(none, /我的工作區<\/div><div class="rail-foot rail-none">你還沒被派進任何 team。/);
   assert.doesNotMatch(none, /rail-team/);
@@ -174,7 +185,7 @@ test("team 的頁：專案底下列它的活動，其他活動另外一塊；舊
   assert.equal(v.resources.length, 2);
 });
 
-test("team 的頁：沒開給我的標「只能看」，改得動的才有「開一個專案」；依職級的人每一樣都是「管」", () => {
+test("team 的頁：沒開給我的標「只能看」，改得動的才有「開一個專案」；Co-President 也只照指派（2026-11-28）", () => {
   UI.setLang("zh");
   // 只勾了標籤、沒被派進去的人。
   const outsider = cadre({}, { team: "Curriculum Team" });
@@ -199,11 +210,15 @@ test("team 的頁：沒開給我的標「只能看」，改得動的才有「開
   assert.doesNotMatch(h, /誰在這個 team/, "「改」的人派不了人");
   // 「管」的人多一顆誰在這個 team。
   assert.match(UI.teamHTML("Curriculum Team", DATA, cadre({ "res:Curriculum Team": "manage" }), "Asia/Taipei"), /href="\/admin\/\?lang=zh#members=res%3ACurriculum%20Team">誰在這個 team<\/a>/);
-  // Co-President：一句依職級，每一樣都是「管」。
-  const p = UI.teamHTML("Curriculum Team", DATA, PRES, "Asia/Taipei");
-  assert.match(p, /你是 Co-President，這個 team 的每一樣你都改得動。/);
-  assert.doesNotMatch(p, /只能看/);
-  assert.equal((p.match(/class="tag lv" title="你的">管</g) || []).length, 5);
+  // 2026-11-28（Paul：「everyone is the same」）：沒被派進這個 team 的 Co-President 跟一般人一樣，只能看；沒有「依職級」那一句。
+  const p = UI.teamHTML("Curriculum Team", { ...DATA, projects: DATA.projects.map(x => ({ ...x, level: null })) }, PRES, "Asia/Taipei");
+  assert.match(p, /你沒被派進這個 team 的工作區/);
+  assert.doesNotMatch(p, /你是 Co-President|開一個專案|開一場活動|誰在這個 team/);
+  assert.equal((p.match(/class="tag lv dim">只能看/g) || []).length, 5);
+  // 被派成「管」的 Co-President：照他的等級寫，跟任何「管」的人一樣。
+  const pm = UI.teamHTML("Curriculum Team", DATA, cadre({ "res:Curriculum Team": "manage" }, { board: "president" }), "Asia/Taipei");
+  assert.match(pm, /你在這個 team 是「管」。這個 team 的每一樣你都改得動，也可以加人。/);
+  assert.match(pm, /開一個專案<\/a>/);
 });
 
 test("team 的頁：還沒讀到是載入中；哪一塊讀不到就寫載不到，其他照畫；空的 team 每一塊有一句話；標題一律跳脫", () => {

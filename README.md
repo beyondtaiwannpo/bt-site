@@ -951,7 +951,50 @@ Paul 2026-11-27 看了上一版之後講了幾件事：「我的」跟「整個 
 
 **已知的小事（沒做）**：「記一場會議」從 team 頁按，team 沒有先選好；team 那一行滑過去沒有「這個 team 的會議」。
 
+## 職位就是職級，每個人都能勾（`supabase/migrations/2027-01-28-positions-are-ranks.sql`，2026-11-28）
+
+Paul 2026-11-28：「senior advisor is just the same as director, associate. It's just their default was different… I want everyone to be the same. I can tick them, I can untick them」、「Just merge rank and position」。
+同一天他把三級講清楚：**看**是給外人的，只能看；**改**是平常做事（記會議、開活動、改東西）；**管**是改，再加上「管這個工作區裡有誰」。
+
+這一節取代下一節（2027-01-27）的兩件事：Senior 不再是萬能鑰匙；職級不再另外選。
+
+**現在**：
+
+- **後台沒有 Rank 下拉了。職級就是這一屆的職位。** 職位的英文寫 President 或 Co-President 是 President，寫 Senior Adviser、Director、Adviser 照字，其他（Associate 等）是一般幹部。同一屆好幾個職位取最高的；這一屆沒有職位就是一般幹部。資料庫自己算、自己寫進 `profiles.board_role`，畫面不用管。
+- **每個人在每個工作區都一樣**：President、Senior Adviser 也能一格一格勾、取消、加進來、移出。只有一條例外：自己不能把自己移出 Senior。
+- **Senior 只管人與權限那一類的事**（派人、邀請碼、換屆、信的文字、網站核可、回報、校友故事核可、合併帳號、董事會議）。在 Senior 裡不代表別的工作區什麼都有，那要另外勾。Senior 要「改」以上才算數，「看」沒有任何權力。
+- **職位帶的預設**（加職位、改職位、帳號連上那個人、換屆的那一刻各勾一次，只往上加不往下降，之後隨你改）：
+  - President：每一個工作區「管」，之後新開的工作區也自動「管」。
+  - Senior Adviser：Senior「管」。
+  - Director：自己 team 的每一個工作區「管」，之後那個 team 新開的也是。
+  - Associate、Adviser：自己 team 的 team 頁與申請「改」。
+  - 往屆的職位不帶任何預設。刪掉職位也不會收回權限，要收回到工作區那一格改。
+- **對外頁照舊印職位**。`/team/`、往屆、`/alumni/` 那一屆只有一位 President 就寫 President，兩位以上才寫 Co-President（往屆也一樣，看那一屆有幾位）。
+- 名單上不再有「全部（Senior）」那一列，Senior 裡的人跟大家一樣一行一行列出來。
+
+**怎麼驗：**
+
+1. 人與權限 → 名單 → 打開一個人：只有「這一屆的職位」，沒有 Rank。職位底下一行字說明預設。
+2. 給一位沒有職位的人加「Associate」、team 選一個，存：工作區分頁裡那個 team 的 team 頁與申請變成「改」。
+3. 工作區 → 整個 BT：每一位（包括 President）都能點開改，改成「沒有」就是移出。
+4. `/team/`：這一屆兩位 President 寫 Co-President；往屆只有一位的那一屆寫 President。
+
+**程式在哪：**
+
+- 資料庫：`can_view`、`can_edit`、`can_manage` 與錢、行銷、紀錄、內部表單、專案、活動、排會那二十幾支，只看「他在那個工作區是哪一級」。新函式 `rank_of_title`、`sync_rank`、`grant_default`、`position_defaults`，四個觸發器（職位、帳號連人、換屆、新開工作區）。上一支的 `rank_joins_senior` 拿掉。
+- 畫面：`shared/rail.js` 拿掉每一處「Senior 就全部都有」；九份 `ui.js` 的名單與挑人不再分 Senior；`admin/people` 拿掉 Rank 那一段與升級前那一問；`team/src/ui.js` 的 `presidentTitles` 決定 President 還是 Co-President。
+- 測試：`scripts/db/smoke.sh` 最後一段「職位就是職級，每個人都能勾」，含兩條破壞測試。
+
+**上線前（Paul 做）：**
+
+1. 在正式 Supabase 跑 `supabase/migrations/2027-01-28-positions-are-ranks.sql`，看最下面那一張表 OVERALL 是 PASS。**先跑再 push**：程式先上線的話，Senior 裡的人會在畫面上少很多按鈕。
+2. 看第 10 列：列出這一次職級變了的人。這一屆沒有職位的人會變成一般幹部，權限不受影響（第 1 步已經把 Senior 裡的人每一格都寫成「管」），但頂欄與名單的頭銜會變，有不對的就去補他的職位。
+3. 只跑一次。重跑的話，第 1 步會把你在 Senior 裡的人身上取消掉的格子補回來。
+4. 這一支**不會**替現在已經有的職位補預設，只管之後。現有的人要什麼，到工作區那一格勾。
+
 ## 職級只是頭銜，只有 Senior 開門（`supabase/migrations/2027-01-27-rank-is-title.sql`，2026-11-28）
+
+> **同一天被上面那一節部分取代**：Senior 不再是萬能鑰匙，職級改從職位算。「自己不能移出 Senior」與「錢只認錢那一格」留著。
 
 Paul 2026-11-28：「I am taking all rank out so now I am just gonna assign people into workspaces whereas senior advisers are just gonna get senior workspaces by default」。
 同一天他選了：Co-President 也一樣預設進 Senior；進了 Senior 就跟 Co-President 完全一樣，不分；職級留著當頭銜；「預設」是改職級的當下自動加。
@@ -3303,7 +3346,7 @@ newsletter_opt_in_at、board_role）、四支函式，**沒有改任何一條既
 
 ### `board_role`：後台的權限來源
 
-> **2026-11-28 起不再是權限來源**，只是頭銜。權限只看工作區，Senior 是萬能鑰匙。見「職級只是頭銜，只有 Senior 開門」那一節。下面留著當歷史。
+> **2026-11-28 起不再是權限來源**，也不再另外選：職級從這一屆的職位算，權限只看工作區，職位只帶預設。見「職位就是職級，每個人都能勾」那一節。下面留著當歷史。
 
 三層，對得上 BT 的組織形狀：`member` / `director` / `president`。
 

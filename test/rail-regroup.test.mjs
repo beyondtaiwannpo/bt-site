@@ -29,7 +29,10 @@ test("★ 對外網站是一個要派人的工作區（custom:website）；資�
   assert.ok(!RAIL.areaShown(web, ED), "某個 team「改」的人沒有對外網站那一行");
   assert.ok(!RAIL.areaShown(web, { ...ASSOC, ws: { ...DAY, "res:Marketing Team": "edit" } }), "Marketing「改」的人也沒有（歷史之路在 Marketing 那一行底下）");
   const WEB = { ...ASSOC, ws: { ...DAY, "custom:website": "edit" } };
-  assert.ok(RAIL.areaShown(web, WEB) && RAIL.areaShown(web, PRES));
+  assert.ok(RAIL.areaShown(web, WEB));
+  // 2026-11-28（Paul：「everyone is the same」）：Co-President 也要被派進對外網站才有那一行。
+  assert.ok(!RAIL.areaShown(web, PRES), "沒被派的 Co-President 沒有對外網站那一行");
+  assert.ok(RAIL.areaShown(web, { ...PRES, ws: { "custom:website": "edit" } }));
   assert.ok(!RAIL.areaShown(web, { ...ASSOC, ws: { "custom:website": "view" } }), "只能看的人改不動，不畫");
   assert.deepEqual(RAIL.visibleItems("website", WEB).map(i => i.key), ["history", "island-map", "island"], "被派進對外網站的人：歷史之路與 BT 島（資源庫照舊是各 team 的）");
   // 2027-01-24：對外網站在最上面那一段（整個 BT 的東西都在那裡），不標「指派」。
@@ -42,7 +45,8 @@ test("★ 對外網站是一個要派人的工作區（custom:website）；資�
   // 規則：edit:／editany:，加上 2026-11-27 的逗號（任何一個過就算）。
   assert.ok(RAIL.allowed("edit:res:Marketing Team", { ...ASSOC, ws: { "res:Marketing Team": "manage" } }));
   assert.ok(!RAIL.allowed("edit:res:Marketing Team", { ...ASSOC, ws: { "res:Marketing Team": "view" } }));
-  assert.ok(RAIL.allowed("editany:res:", ED)); assert.ok(!RAIL.allowed("editany:res:", ASSOC)); assert.ok(RAIL.allowed("editany:res:", PRES));
+  assert.ok(RAIL.allowed("editany:res:", ED)); assert.ok(!RAIL.allowed("editany:res:", ASSOC));
+  assert.ok(!RAIL.allowed("editany:res:", PRES), "2026-11-28：senior 不再過 editany:"); assert.ok(!RAIL.allowed("edit:custom:website", PRES), "也不再過 edit:"); assert.ok(!RAIL.allowed("ws:records", PRES), "也不再過 ws:");
   assert.ok(!RAIL.allowed("editany:res:", { role: "student", ws: { "res:Curriculum Team": "edit" } }), "學員永遠不行");
   assert.ok(RAIL.allowed("editany:res:,edit:custom:website", WEB)); assert.ok(RAIL.allowed("editany:res:,edit:custom:website", ED));
   assert.ok(!RAIL.allowed("editany:res:,edit:custom:website", ASSOC));
@@ -55,7 +59,8 @@ test("★ 回饋表在「表單」底下，實習生進度牆在實習護照底�
   assert.equal(RAIL.ITEMS.find(i => i.group === "records" && i.key === "forms").area, "forms");
   const w = RAIL.ITEMS.find(i => i.group === "internwall");
   assert.equal(w.area, "interns");
-  assert.ok(RAIL.canSee(w, { ...ASSOC, ws: { "intern-passport": "view" } })); assert.ok(!RAIL.canSee(w, ASSOC)); assert.ok(RAIL.canSee(w, PRES));
+  assert.ok(RAIL.canSee(w, { ...ASSOC, ws: { "intern-passport": "view" } })); assert.ok(!RAIL.canSee(w, ASSOC));
+  assert.ok(!RAIL.canSee(w, PRES), "2026-11-28：沒被派進實習護照的 Co-President 也沒有進度牆"); assert.ok(RAIL.canSee(w, { ...PRES, ws: { "intern-passport": "view" } }));
   const im = { ...ASSOC, ws: { ...DAY, "intern-passport": "edit" } };
   assert.match(RAIL.areaTabsHTML("passports", "interns", im, "zh"), /href="\/intern-passport\/\?lang=zh">實習生進度牆/, "實習護照那一頁上方那一排有進度牆");
   assert.match(RAIL.railHTML("home", "home", im, {}, "zh"), /<b>Internship<\/b>[\s\S]*?href="\/admin\/passports\/\?lang=zh#interns">實習護照<\/a>/, "Internship 那一行底下有實習護照");

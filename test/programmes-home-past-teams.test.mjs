@@ -88,7 +88,7 @@ test("★ 前幾屆的名單：拿到什麼畫什麼，只有名字與職位，L
   assert.deepEqual(g[1].people.map(p => p.name), ["Sample Director", "Sample Associate"], "Director 在前");
   assert.deepEqual(g[2].people.map(p => p.name), ["範例"], "沒有英文名才用中文名；兩個都沒有的不畫");
   const html = rosterHTML(g);
-  assert.match(html, /<section class="pt-group"><h2><span class="zh">Leadership<\/span><span class="en">Leadership<\/span><\/h2><ul class="pt-list"><li><b>Sample Lead<\/b><span>Co-President<\/span><\/li><\/ul><\/section>/);
+  assert.match(html, /<section class="pt-group"><h2><span class="zh">Leadership<\/span><span class="en">Leadership<\/span><\/h2><ul class="pt-list"><li><b>Sample Lead<\/b><span>President<\/span><\/li><\/ul><\/section>/);
   assert.match(html, /<h2><span class="zh">Community Relations<\/span>/);
   assert.doesNotMatch(html, /<img|avatar|2025-26/, "沒有照片，職位後面不接屆別（整頁已經是那一屆）");
   assert.deepEqual(groupsOf(rows, "2023-24"), []); assert.deepEqual(groupsOf(null, "2025-26"), []);

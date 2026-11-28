@@ -106,11 +106,12 @@ export function upcoming(items, now, days) {
   return items.filter(i => i.end > now && i.start < until && !(i.kind === "meeting" && i.invited && i.status === "invited")
     && (i.kind === "event" || i.invited || i.organizer));
 }
-// 排會的人（或能排這個範圍的人）看得到誰會到。senior 是 Co-President / Senior Adviser；ws 是 my_access 的對照表。
+// 排會的人（或能排這個範圍的人）看得到誰會到（跟資料庫的 can_schedule 同一條）。senior 是在 Senior 裡的人，只管整個 BT 的會；ws 是 my_access 的對照表。
 export function canSeeReplies(it, me, senior, ws) {
   if (it.kind !== "meeting") return false;
-  if (it.created_by === me || senior) return true;
-  return it.scope !== "board" && ["edit", "manage"].includes(String((ws || {})["res:" + it.scope] || ""));
+  if (it.created_by === me) return true;
+  if (it.scope === "board") return !!senior;
+  return ["edit", "manage"].includes(String((ws || {})["res:" + it.scope] || ""));
 }
 // 一個人的名字（照現在的語言，另一個語言的放後面）。找不到就空字串。
 export function personName(id, people) {
@@ -293,7 +294,7 @@ export function waitingList(items, ctx) {
   for (const f of w.forms || []) {
     const n = recv.get(f.id) || 0; if (!n) continue;
     const ev = byForm.get(f.id);
-    const can = sen || (ev ? (canEditWs(me, ev.workspace_id) || canEditWs(me, "res:" + ev.team)) : canEditWs(me, "apps"));
+    const can = (ev ? (canEditWs(me, ev.workspace_id) || canEditWs(me, "res:" + ev.team)) : canEditWs(me, "apps"));
     if (!can) continue;
     push({ kind: "apps", due: ev && ev.starts_at ? new Date(ev.starts_at) : f.closes_at ? new Date(f.closes_at) : null, tag: T("w.apps"),
       title: ev ? evTitle(ev) : f.title || "", sub: T("w.appsN", { n }), n, href: A(`/admin/#forms/${f.id}`) });
@@ -312,7 +313,7 @@ export function waitingList(items, ctx) {
   for (const e of evs) {
     const st = e.starts_at ? new Date(e.starts_at) : null;
     if (!st || st < now || st > week || ["cancelled", "archived"].includes(e.status)) continue;
-    if (!(sen || canEditWs(me, e.workspace_id) || canEditWs(me, "res:" + e.team))) continue;
+    if (!(canEditWs(me, e.workspace_id) || canEditWs(me, "res:" + e.team))) continue;
     push({ kind: "event", due: st, tag: T("w.event"), title: evTitle(e), sub: e.form_id ? T("w.eventCheckin") : T("w.eventOpen"),
       href: A(e.form_id ? `/admin/#forms/${e.form_id}/checkin` : `/admin/#events/${e.slug}`) });
   }
@@ -433,13 +434,13 @@ export function feedbackHTML(list) {
 //   mine：我在這個 team 的那一列（shared/rail.js myTeams() 的同一份），沒有就是 null。
 //   每一個專案、每一場活動都帶 level（"manage" / "edit" / "view" / ""）。空字串就是沒開給我，畫面標「只能看」。
 export function teamView(team, d, me) {
-  const data = d || {}, ws = (me && me.ws) || {}, top = senior(me);
-  const lvOf = id => top ? "manage" : String(ws[id] || "");
+  const data = d || {}, ws = (me && me.ws) || {};
+  const lvOf = id => String(ws[id] || "");
   const evs = data.events ? data.events.filter(e => e.source !== "import") : null;
   const evRow = e => ({ id: e.id, slug: e.slug, title_zh: e.title_zh, title_en: e.title_en, status: e.status, starts_at: e.starts_at, hasForm: !!e.form_id, level: lvOf(e.workspace_id) });
   const projects = data.projects ? data.projects.filter(p => (p.team || "") === team)
     .sort((a, b) => (a.active === false) - (b.active === false))
-    .map(p => ({ id: p.id, title_zh: p.title_zh, title_en: p.title_en, active: p.active !== false, level: top ? "manage" : String(p.level || ""),
+    .map(p => ({ id: p.id, title_zh: p.title_zh, title_en: p.title_en, active: p.active !== false, level: String(p.level || ""),
       forms: (p.forms || []).length, events: (evs || []).filter(e => e.project_id === p.id).map(evRow) })) : null;
   // 活動的報名表掛在那一場活動上、專案的報名表掛在專案上，這裡只留兩邊都不是的（計畫與招募）。
   const taken = new Set([...(data.events || []).map(e => e.form_id), ...(data.projects || []).flatMap(p => (p.forms || []).map(f => f.id))].filter(Boolean));
@@ -465,10 +466,9 @@ export function teamHTML(team, d, me, tz) {
   const short = esc(teamShort(team));
   if (!d) return `<div class="home team"><header class="hello"><div class="hello-t"><p class="kicker">${T("team.kicker")}</p><h1>${short}</h1></div></header><div class="empty loading">${T("team.loading")}</div></div>`;
   const v = teamView(team, d, me), m = v.mine;
-  const lede = senior(me) ? T("team.ledeRank", { rank: esc(boardName(me.board, lang())) })
-    : m && m.level ? T("team.ledeLevel", { lv: T("team.lv." + m.level), what: T("team.what" + m.level[0].toUpperCase() + m.level.slice(1)) })
+  const lede = m && m.level ? T("team.ledeLevel", { lv: T("team.lv." + m.level), what: T("team.what" + m.level[0].toUpperCase() + m.level.slice(1)) })
     : m && m.some ? T("team.ledeSome") : T("team.ledeView");
-  const canEdit = senior(me) || (m && ["edit", "manage"].includes(m.level));
+  const canEdit = !!m && ["edit", "manage"].includes(m.level);
   const gone = `<p class="mini">${T("team.gone")}</p>`;
   const people = canManageWs(me, "res:" + team) ? `<a class="btn ghost sm" href="${esc(peopleHref("res:" + team, lang()))}">${T("team.people")}</a>` : "";
   const pj = v.projects === null ? gone : v.projects.length ? `<div class="tcards">${v.projects.map(p => `<article class="tcard${p.active ? "" : " off"}">

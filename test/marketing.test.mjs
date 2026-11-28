@@ -12,9 +12,10 @@ const READY = { ready: true, username: "beyondtaiwan", account_type: "BUSINESS",
   checked_at: "2026-11-26T03:17:00Z", check_error: null, expires_at: "2027-01-20T00:00:00Z", estimated: false,
   refresh_error: null, cron: true, can_manage: true };
 
-test("★ 誰進得來：senior、Marketing 資源工作區或需求工作區（任何等級）；只有 team 標籤不算", () => {
-  assert.equal(UI.canViewMkt({ role: "cadre", board: "president" }), true);
-  assert.equal(UI.canViewMkt({ role: "cadre", board: "senior_adviser" }), true);
+test("★ 誰進得來：Marketing 資源工作區或需求工作區（任何等級）；只有 team 標籤不算；senior 沒被派也不算（2026-11-28）", () => {
+  assert.equal(UI.canViewMkt({ role: "cadre", board: "president" }), false, "Senior 不再是萬能鑰匙");
+  assert.equal(UI.canViewMkt({ role: "cadre", board: "senior_adviser" }), false);
+  assert.equal(UI.canViewMkt({ role: "cadre", board: "president", ws: { "res:Marketing Team": "view" } }), true, "被派進去的 Co-President 跟大家一樣進得來");
   assert.equal(UI.canViewMkt({ role: "cadre", board: "member", ws: { "res:Marketing Team": "view" } }), true);
   assert.equal(UI.canViewMkt({ role: "cadre", board: "member", ws: { "custom:marketing-requests": "edit" } }), true);
   assert.equal(UI.canViewMkt({ role: "cadre", board: "director", team: "Marketing Team", ws: {} }), false);

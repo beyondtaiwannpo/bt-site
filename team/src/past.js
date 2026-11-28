@@ -10,7 +10,7 @@
 //
 // 問不到（遷移檔還沒跑、那一屆還沒打開、網路斷了）都是同一句「這一屆的名單還沒有放上來」，不對讀者講內部的事。
 import { supabase } from "../../shared/supabase.js";
-import { toPerson, byTeam, rankWeight, leadRank, LEAD_KEY } from "./ui.js";
+import { toPerson, byTeam, rankWeight, leadRank, presidentTitles, LEAD_KEY } from "./ui.js";
 
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const both = (zh, en) => `<span class="zh">${zh}</span><span class="en">${en}</span>`;
@@ -23,8 +23,9 @@ export function termsOf(rows) {
 // 一屆的名單分組：Leadership 在最前面，接著六個 team（順序跟 /team/ 同一份），其他的排後面。
 // 組內：Leadership 照 Co-President、Senior Adviser；team 裡 Director 在前、Adviser 其次，同一種照英文名。
 export function groupsOf(rows, term) {
-  const people = (rows || []).filter(r => r && r.term === term)
-    .map(r => toPerson({ ...r, term: "", avatar: "" })).filter(p => p.name)
+  // 只有一位 President 就印 President，兩位以上印 Co-President（presidentTitles，一屆算一次）。
+  const people = presidentTitles((rows || []).filter(r => r && r.term === term)
+    .map(r => toPerson({ ...r, term: "", avatar: "" })).filter(p => p.name))
     .sort((a, b) => rankWeight(a.title) - rankWeight(b.title) || a.name.localeCompare(b.name, "en"));
   return byTeam(people).map(g => g.key === LEAD_KEY
     ? { ...g, people: g.people.slice().sort((a, b) => leadRank(a.title) - leadRank(b.title)) } : g);

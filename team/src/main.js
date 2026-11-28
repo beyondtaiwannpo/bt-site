@@ -11,7 +11,7 @@
 //   其他（Founder、Co-President 與 Senior Adviser、填了別的 team、沒填 team）→ 第七張 Leadership 那一塊的 .tm-people
 // 怎麼分只有一份，在 ui.js 的 splitGroups()。
 import { supabase } from "../../shared/supabase.js";
-import { splitGroups, crewHTML, groupsHTML, teamSlug, toPerson, rankWeight, leadRank, leadHeading, withFounders, LEAD_KEY } from "./ui.js";
+import { splitGroups, crewHTML, groupsHTML, teamSlug, toPerson, rankWeight, leadRank, leadHeading, withFounders, presidentTitles, LEAD_KEY } from "./ui.js";
 
 // 中英兩版**畫同一批人**，只有標題與那一句說明不一樣。
 const T = {
@@ -38,7 +38,7 @@ const T = {
     // 所以「誰在誰旁邊」不能每次載入都不一樣。
     // 用英文名的字母序：不用誰去維護一個順序欄位，加一個人也不會把別人的姿勢錯開太多。
     // 2026-10-28 Paul：同一組裡 Director 在前、Adviser 其次、其他（Associate）照英文名。看的是職位開頭那個字。
-    const people = withFounders((data || []).map(toPerson).filter(p => p.name), founders)
+    const people = presidentTitles(withFounders((data || []).map(toPerson).filter(p => p.name), founders))
       .sort((a, b) => rankWeight(a.title) - rankWeight(b.title) || (a.en || a.zh).localeCompare(b.en || b.zh, "en"));
     if (!people.length) return;
     const { teams, rest } = splitGroups(people);

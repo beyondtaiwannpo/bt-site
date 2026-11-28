@@ -37,7 +37,6 @@ const RT = {
   list:     { zh: "、", en: ", " },
   // 我的工作區（2026-11-23）
   wsNone:   { zh: "你還沒被派進任何 team。找你的 Director 或 Co-President。", en: "You are not in a team yet. Ask your Director or a Co-President." },
-  wsRank:   { zh: "你是 {rank}，每個 team 都進得去。", en: "You are {rank}, so every team is open to you." },
   wsOver:   { zh: "總覽", en: "Overview" },
   lvView:   { zh: "看", en: "View" },
   lvEdit:   { zh: "改", en: "Edit" },
@@ -57,7 +56,7 @@ const RT = {
 };
 const BOARD = {
   member: { zh: "Associate", en: "Associate" }, adviser: { zh: "顧問", en: "Adviser" }, director: { zh: "Director", en: "Director" },
-  senior_adviser: { zh: "Senior Adviser", en: "Senior Adviser" }, president: { zh: "Co-President", en: "Co-President" },
+  senior_adviser: { zh: "Senior Adviser", en: "Senior Adviser" }, president: { zh: "President", en: "President" },
 };
 export const boardName = (board, L) => tx(BOARD[board] || BOARD.member, L);
 
@@ -163,7 +162,7 @@ export function areaShown(a, me) {
 }
 
 // 每一頁。group 是在哪個資料夾，key 是那個資料夾裡的分頁（#key），area 是側欄上的哪一行。
-// who 決定畫不畫：cadre / president / senior / "ws:a|b"（被派進其中任何一個工作區，或 senior）。
+// who 決定畫不畫：cadre / president / senior / "ws:a|b"（被派進其中任何一個工作區）。
 // 同一個 area 裡的順序就是上方分頁的順序；第一個看得到的是側欄那一行點下去的地方。
 // key 是空字串的那幾頁（時間看板、護照）是那個資料夾本身，連結不帶 #。
 // 整個 BT 每天用的六樣（2027-01-24）：每一格是一個工作區，跟 admin/people/src/ui.js 的 WHOLE_BT_TOOLS 同一份清單。
@@ -259,17 +258,19 @@ export function allowed(who, me) {
   if (String(who).includes(",")) return String(who).split(",").some(w => allowed(w.trim(), me));
   if (who === "cadre") return true;
   if (who === "president") return me.board === "president";
-  // senior 是 Co-President 加 Senior Adviser（跟資料庫的 is_senior() 同一條規則）。
+  // senior 是在 Senior 裡、等級「改」以上的人（shared/auth.js 的 internalRow 把他們標成 president；跟資料庫的 is_senior() 同一條規則）。
+  // 2027-01-28 起它只開人與權限、網站核可那幾頁，不再是別的工作區的萬能鑰匙。
   if (who === "senior") return senior(me);
-  if (String(who).startsWith("ws:")) return senior(me) || who.slice(3).split("|").some(id => !!(me.ws || {})[id]);
+  if (String(who).startsWith("ws:")) return who.slice(3).split("|").some(id => !!(me.ws || {})[id]);
   // edit:a|b 是其中一個工作區「改」或「管」；editany:res: 是任何一個 res: 開頭的工作區「改」以上（2026-11-27，對外網站那幾頁）。
-  if (String(who).startsWith("edit:")) return senior(me) || who.slice(5).split("|").some(id => ["edit", "manage"].includes(String((me.ws || {})[id] || "")));
+  if (String(who).startsWith("edit:")) return who.slice(5).split("|").some(id => ["edit", "manage"].includes(String((me.ws || {})[id] || "")));
   if (String(who).startsWith("editany:")) return canEditAny(me, who.slice(8));
   return false;
 }
-export function wsLevel(me, id) { return senior(me) ? "manage" : String((me && me.ws || {})[id] || ""); }
+// 2027-01-28 起 Senior 不再是萬能鑰匙：每一格只看他被派的等級（資料庫的 can_view／can_edit／can_manage 同一條）。
+export function wsLevel(me, id) { return String((me && me.ws || {})[id] || ""); }
 export const canEditWs = (me, id) => ["edit", "manage"].includes(wsLevel(me, id));
-export const canEditAny = (me, prefix) => senior(me) || Object.entries((me && me.ws) || {}).some(([id, lv]) => id.startsWith(prefix) && ["edit", "manage"].includes(lv));
+export const canEditAny = (me, prefix) => Object.entries((me && me.ws) || {}).some(([id, lv]) => id.startsWith(prefix) && ["edit", "manage"].includes(lv));
 export function canEnter(g, me) { return !!g && allowed(g.who, me); }
 export function canSee(item, me) { return !!item && allowed(item.who, me) && canEnter(GROUPS.find(g => g.key === item.group), me); }
 
@@ -308,10 +309,10 @@ export function teamOfWs(id, info) {
 //   level 是他在那個 team 自己的工作區（res:X）的等級；沒有就是空字串。
 //   some = true：沒有 res:X，但那個 team 有別的東西開給他（例如只有一個專案）。
 //   兩個都沒有的那一行來自他在「設定」自己勾的 team：他沒被派進去，那個 team 的東西只能看。
-// 在 Senior 裡的人（2027-01-27 起不看職級，見 shared/auth.js 的 internalRow）全部都有，所以是六個 team、每一個都是「管」，專案不列（那個 team 的頁上有）。
+// 六個 team 的 team 頁都是「改」以上：側欄收成一行「所有 team」。
+export const allTeams = me => !!me && me.role === "cadre" && TEAMS.every(t => canEditWs(me, "res:" + t));
 export function myTeams(me) {
   if (!me || me.role !== "cadre") return [];
-  if (senior(me)) return TEAMS.map(team => ({ team, level: "manage", some: false, projects: [] }));
   const ws = me.ws || {}, info = me.wsInfo || {}, by = new Map();
   const at = team => { if (!by.has(team)) by.set(team, { team, level: "", some: false, projects: [] }); return by.get(team); };
   for (const [id, lv] of Object.entries(ws)) {
@@ -343,10 +344,10 @@ export function teamAreas(me) {
 // Marketing 那一行多一條歷史之路（Marketing「改」以上改得動它，沒被派進對外網站的話側欄就只有這一個入口）。
 const TEAM_SITE = ["res", "history", "island", "island-map"];
 export function teamSiteItems(me, team) {
-  if (!me || me.role !== "cadre" || !(senior(me) || canEditWs(me, "res:" + team))) return [];
+  if (!me || me.role !== "cadre" || !canEditWs(me, "res:" + team)) return [];
   return TEAM_SITE.filter(k => k !== "history" || team === "Marketing Team").map(k => itemOf("site", k)).filter(i => i && canSee(i, me));
 }
-// Co-President 與 Senior Adviser：六個 team 每一個都是「管」，六行太長，收成一行「所有 team」，滑過去選 team（2026-11-27 第二版）。
+// 六個 team 都派了（每一個 team 頁都是「改」以上，通常是 President）：六行太長，收成一行「所有 team」，滑過去選 team（2026-11-27 第二版）。
 // 現在在某個 team 的頁（或錢）就展開，列出六個 team，現在那一個亮著；錢接在 Sponsorship 後面。
 function seniorTeamsHTML(group, tab, me, L) {
   const now = itemOf(group, tab), extra = teamAreas(me);
@@ -359,12 +360,12 @@ function seniorTeamsHTML(group, tab, me, L) {
     return `<a class="rail-item rail-sub${on ? " on" : ""}" href="${esc(teamHref(team, L, group))}"${on ? ' aria-current="page"' : ""}>${esc(teamShort(team))}</a>${money}`;
   }).join("");
   const cur = (group === "home" && String(tab || "").startsWith("team:")) || extra.some(x => x.items.includes(now));
-  const a = `<a class="rail-item rail-area rail-team${cur ? " here" : ""}" href="${esc(teamHref(TEAMS[0], L, group))}">${svg(ICON.team)}<span class="rail-txt"><b>${esc(tx(RT.teams, L))}</b><small>${esc(tx(RT.teamsHint, L))}</small></span><span class="rail-lv" title="${esc(fill(RT.wsRank, L, { rank: boardName(me.board, L) }))}">${TEAMS.length}</span></a>`;
+  const a = `<a class="rail-item rail-area rail-team${cur ? " here" : ""}" href="${esc(teamHref(TEAMS[0], L, group))}">${svg(ICON.team)}<span class="rail-txt"><b>${esc(tx(RT.teams, L))}</b><small>${esc(tx(RT.teamsHint, L))}</small></span><span class="rail-lv">${TEAMS.length}</span></a>`;
   return cur ? a + `<div class="rail-subs">${links}</div>` : rowWithFly(a, tx(RT.teams, L), links);
 }
 function teamRowsHTML(group, tab, me, L) {
   if (!me || me.role !== "cadre") return "";
-  if (senior(me)) return seniorTeamsHTML(group, tab, me, L);
+  if (allTeams(me)) return seniorTeamsHTML(group, tab, me, L);
   const extra = teamAreas(me);
   const teams = myTeams(me);
   // 看得到錢、但沒被派進 Sponsorship 的人（例如管帳的人在別的 team）：照樣多一行 Sponsorship，裡面只有錢，標「部分」。誰看得到錢沒有變。
@@ -372,13 +373,12 @@ function teamRowsHTML(group, tab, me, L) {
   const rank = t => { const i = TEAMS.indexOf(t.team); return i < 0 ? TEAMS.length : i; };
   teams.sort((a, b) => rank(a) - rank(b) || a.team.localeCompare(b.team));
   if (!teams.length) return `<div class="rail-foot rail-none">${esc(tx(RT.wsNone, L))}</div>`;
-  const note = senior(me) ? `<div class="rail-foot rail-none">${esc(fill(RT.wsRank, L, { rank: boardName(me.board, L) }))}</div>` : "";
   const lvName = lv => tx(lv === "manage" ? RT.lvManage : lv === "edit" ? RT.lvEdit : RT.lvView, L);
   const now = itemOf(group, tab);
   // 在資源庫、BT 島那幾頁：側欄上沒有「對外網站」那一行的人，亮他第一個改得動的 team（有那一行的人亮那一行）。
   const siteTeam = now && now.group === "site" && TEAM_SITE.includes(now.key) && !areaShown(AREAS.find(x => x.key === "website"), me)
     ? (teams.find(t => teamSiteItems(me, t.team).includes(now)) || {}).team : "";
-  return note + teams.map(t => {
+  return teams.map(t => {
     const mine = extra.filter(x => x.team === t.team);
     const over = group === "home" && tab === "team:" + t.team;
     const cur = over || mine.some(x => x.items.includes(now)) || t.team === siteTeam;
@@ -500,8 +500,8 @@ export function railHTML(group, tab, me, counts, L) {
       return `<a class="rail-item rail-sub${cur ? " on" : ""}" ${linkAttrs(i, group, L)}${cur ? ' aria-current="page"' : ""}>${esc(tx(i.label, L))}${k ? `<span class="rail-count">${esc(String(k))}</span>` : ""}</a>`;
     }).join("")}${ppl}</div>` : "";
     const cls = open ? " here" : on ? " on" : "";
-    // 被指派才有的那幾行標「指派」（在 Senior 裡的人全部都有，不標）。
-    const asg = a.sec !== "me" && !senior(me) ? `<span class="rail-lv dim" title="${esc(tx(RT.asgTip, L))}">${esc(tx(RT.asg, L))}</span>` : "";
+    // 被指派才有的那幾行標「指派」。
+    const asg = a.sec !== "me" ? `<span class="rail-lv dim" title="${esc(tx(RT.asgTip, L))}">${esc(tx(RT.asg, L))}</span>` : "";
     const link = `<a class="rail-item rail-area${cls}" ${linkAttrs(first, group, L)}${on && !open ? ' aria-current="page"' : ""}>${svg(ICON[a.key] || "")}<span class="rail-txt"><b>${esc(tx(a.label, L))}</b><small>${esc(tx(a.hint, L))}</small></span>${n && !open ? `<span class="rail-count">${esc(String(n))}</span>` : asg}</a>`;
     // 沒展開、底下又不只一頁的那一行：滑過去看得到每一頁（見 rowWithFly）。
     const fly = !open && items.length > 1 ? items.map(i => { const k = cnt(i); return `<a class="rail-item rail-sub" ${linkAttrs(i, group, L)}>${esc(tx(i.label, L))}${k ? `<span class="rail-count">${esc(String(k))}</span>` : ""}</a>`; }).join("") : "";
@@ -516,7 +516,7 @@ export function railHTML(group, tab, me, counts, L) {
     if (!rows) return "";
     return (s.label ? `<div class="rail-group">${esc(tx(s.label, L))}</div>` : "") + rows;
   }).join("");
-  const teams = senior(me) ? [tx(RT.allTeams, L)] : String(me && me.team || "").split(/[,、;；]/).map(s => s.trim()).filter(Boolean);
+  const teams = allTeams(me) ? [tx(RT.allTeams, L)] : String(me && me.team || "").split(/[,、;；]/).map(s => s.trim()).filter(Boolean);
   return `<input class="rail-toggle" type="checkbox" id="rail-toggle" aria-label="${esc(tx(RT.open, L))}">
   <label class="rail-burger" for="rail-toggle">${esc(tx(RT.menu, L))}</label>
   <nav class="rail" aria-label="${esc(tx(RT.groups, L))}">
@@ -529,11 +529,9 @@ export function railHTML(group, tab, me, counts, L) {
 
 // 「誰在這裡」（2026-12-25，計畫：每一區都有一個「人」的分頁）：這一頁屬於哪個工作區（ITEMS 的 ws），
 // 對它是「管」的人才看得到，連到 /admin/#members=<工作區>（一頁管所有地方的成員，門在 workspace_members / assign）。
-// 錢那一格只有 Co-President 或「錢」是「管」的人派得了人（Senior Adviser 不行，跟 assign() 同一條）。
 export function canManageWs(me, id) {
   if (!me || me.role !== "cadre" || !id) return false;
-  if (id === "custom:money") return me.board === "president" || String((me.ws || {})[id] || "") === "manage";
-  return senior(me) || String((me.ws || {})[id] || "") === "manage";
+  return String((me.ws || {})[id] || "") === "manage";
 }
 // 「誰在這裡」那一條連結畫不畫（2026-11-25 Paul：「for every workspaces, take out the people here. I can just go to workspaces and manage people there」）。
 // Co-President 與 Senior Adviser 不畫：他們在「人與權限 → 工作區」一頁管得到每一區的人。
@@ -1348,10 +1346,8 @@ export const TOURS = [
   { id: "person", page: "people:roster", when: "[data-autosave='person-save']", steps: [
     { at: AT_HEAD, t: { zh: "改一個人", en: "Edit one person" },
       b: { zh: "這一頁每一個改動都會自己存，也會寫進「誰改了什麼」。", en: "Every change on this page saves itself and is written to the Change log." } },
-    { go: "#pe-person-tabs [data-tab='profile']", at: ["#pk-role", ".tabp[data-tabp='profile']"], t: { zh: "職級", en: "Rank" },
-      b: { zh: "職級只有 Co-President 改得動。選 Co-President 會先問一次，因為等於把整個後台交給他。", en: "Only a Co-President can change rank. Choosing Co-President asks first, because it hands over the whole Backstage." } },
-    { at: [".posrow", ".tabp[data-tabp='profile']"], t: { zh: "這一屆的職位", en: "This term's position" },
-      b: { zh: "選職位與 team，同一屆可以「再加一個職位」。存了 Director 會跳出一顆鈕問要不要順便開那個 team 的權限，不會自己開。", en: "Pick the position and team; Add another position for a second one. Saving a Director offers a button to also open that team's access; it never happens by itself." } },
+    { go: "#pe-person-tabs [data-tab='profile']", at: [".posrow", ".tabp[data-tabp='profile']"], t: { zh: "職位就是職級", en: "The position is the rank" },
+      b: { zh: "選職位與 team，同一屆可以「再加一個職位」。存的時候會順便勾好這個職位預設的工作區，只加不減，之後在工作區分頁隨你改。", en: "Pick the position and team; Add another position for a second one. Saving ticks that position's default workspaces, adding only; change them later on the Workspaces tab." } },
     { go: "#pe-person-tabs [data-tab='ws']", at: [".main table.grid", ".tabp[data-tabp='ws']"], t: { zh: "工作區", en: "Workspaces" },
       b: { zh: "每一格選不在、看、改或管，改了馬上存，跳出來的提示有「復原」。", en: "Each cell is Not in, View, Edit or Manage. It saves straight away, with Undo in the message that pops up." } },
     { go: "#pe-person-tabs [data-tab='account']", at: ["#invite-back", ".tabp[data-tabp='account']"], t: { zh: "帳號", en: "Account" },
@@ -1371,17 +1367,17 @@ export const TOURS = [
   ] },
   { id: "roster", page: "people:roster", steps: [
     { at: AT_HEAD, t: { zh: "這一屆的幹部", en: "This year's team" },
-      b: { zh: "職級決定他是誰，工作區決定他能動什麼。team 只是一個標籤，不會開任何權限。", en: "Rank says who someone is; workspaces say what they can change. The team is only a label and opens nothing by itself." } },
+      b: { zh: "職位寫他是誰，工作區決定他能動什麼。加職位只會順便勾好預設，之後每一格都能改。", en: "The position says who someone is; workspaces say what they can change. Adding a position only ticks its defaults; every box can be changed later." } },
     { at: "#roster .fbx", t: { zh: "找一個人", en: "Find someone" },
       b: { zh: "打名字找。「篩選」換屆別或 team；網站上線前的幹部選「歷屆全部」才看得到。", en: "Search by name. Filters switches term or team; cadres from before the site only show under All terms." } },
     { at: ["#roster [data-act='person-edit']", "#roster table"], t: { zh: "改一個人", en: "Edit someone" },
-      b: { zh: "按「改」打開他的頁：名字、職級、這一屆的職位、工作區、帳號。", en: "Press Edit to open their page: names, rank, this term's position, workspaces and account." } },
+      b: { zh: "按「改」打開他的頁：名字、這一屆的職位、工作區、帳號。", en: "Press Edit to open their page: names, this term's position, workspaces and account." } },
     { at: ["#roster input[data-act='bulk-tick']", "#roster .fbx"], t: { zh: "把以前的人邀回來", en: "Invite back past cadres" },
       b: { zh: "篩選選「歷屆全部」與「沒有帳號」，勾起來，每一列填 email，按「寄 n 封邀請信」。只有那個 email 認領得到。", en: "Filter to All terms and No account, tick people, fill in each email and press Send invites. Only that email can claim each one." } },
     { at: AT_ACT, t: { zh: "補一筆過去的紀錄", en: "Add a past record" },
       b: { zh: "以前當過幹部、名單上還沒有的人，按「加一筆過去的紀錄」。", en: "For someone who was on the team before but isn't listed, press Add a past record." } },
     { at: ".main > .note", t: { zh: "每一個改動都有紀錄", en: "Every change is logged" },
-      b: { zh: "誰改了什麼都寫在「誰改了什麼」那一頁。把人升成 Co-President 等於把整個後台交給他，包括把你降級。", en: "Every change goes to the Change log. Promoting someone to Co-President hands them the whole Backstage, including the power to demote you." } },
+      b: { zh: "誰改了什麼都寫在「誰改了什麼」那一頁。給一個人 President 的職位，會順便把每一個工作區開成「管」。", en: "Every change goes to the Change log. Giving someone a President position also opens every workspace to them at Manage." } },
   ] },
   { id: "invites", page: "people:invites", steps: [
     { at: AT_HEAD, t: { zh: "邀請新的人", en: "Invite new people" },
@@ -1416,15 +1412,15 @@ export const TOURS = [
     { at: "#ws-panel .ma-tools", t: { zh: "一次改很多人", en: "Change many people at once" },
       b: { zh: "勾好幾個人，選一級，按「N 個人改成這一級」。改成「沒有」會先問一次。", en: "Tick several people, pick a level and press Set N people. Setting None asks first." } },
     { t: { zh: "看、改、管", en: "View, Edit, Manage" },
-      b: { zh: "看只能讀；改可以改內容；管還能在那一頁加人、改等級、移出。Senior 裡的人不用派。錢只有 Senior 裡的人或管錢的人派得了。", en: "View can read; Edit can change; Manage can also add, re-level and remove people there. People in Senior need no assignment. Only someone in Senior or a Money manager can assign Money." } },
+      b: { zh: "看只能讀；改可以改內容；管還能在那一頁加人、改等級、移出。每個人都一樣要派，Senior 裡的人也是。錢只有 Senior 裡的人或管錢的人派得了。", en: "View can read; Edit can change; Manage can also add, re-level and remove people there. Everyone needs an assignment, people in Senior too. Only someone in Senior or a Money manager can assign Money." } },
   ] },
   { id: "workspaces", page: "people:workspaces", steps: [
     { at: AT_HEAD, t: { zh: "誰能動什麼", en: "Who can change what" },
-      b: { zh: "職級只是頭銜，不開任何權限，工作區才開。要讓一個人處理某個 team 的東西，在這裡把他派進去。", en: "Rank is only a title and opens nothing; workspaces do. To let someone work on a team's things, assign them here." } },
+      b: { zh: "職位只帶預設，他真正能動什麼看工作區。看是外人只能看，改是平常做事，管是改再加上管這裡有誰。", en: "A position only sets defaults; workspaces decide what someone can change. View is read only for outsiders, Edit is everyday work, Manage adds who is in here." } },
     { at: [".main .wsgrid", ".main .empty"], t: { zh: "點一個工作區", en: "Pick a workspace" },
       b: { zh: "點標題是整個工作區，點底下一樣是只有那一樣。整個 BT 是大家用的工具，Senior 是 Internal，錢在 Sponsorship，實習護照在 Internship。", en: "A heading is the whole workspace; an item is just that item. Whole BT holds everyone's tools, Senior holds Internal, Money is under Sponsorship." } },
     { at: ".main .wsgrp:nth-child(2)", t: { zh: "Senior 與 Internal", en: "Senior and Internal" },
-      b: { zh: "放進 Internal 的人看得到、改得動全部。職級改成 Co-President 或 Senior Adviser 會自動放進來，之後可以移出；不在這裡，職級什麼都不給。自己不能移出自己。", en: "Anyone in Internal sees and edits everything. Making someone Co-President or Senior Adviser puts them in; you can take them out later. Outside Internal, rank gives nothing. You cannot take yourself out." } },
+      b: { zh: "Senior 管人與權限、邀請、換屆，不再是萬能鑰匙，別的工作區照樣一格一格勾。President 與 Senior Adviser 預設在裡面，也能移出；自己不能移出自己。", en: "Senior handles people, access, invites and terms; it is no longer a master key, so other workspaces are ticked one by one. Presidents and Senior Advisers start in it and can be taken out. You cannot take yourself out." } },
     { at: "#ws-new > summary", t: { zh: "開一個專案", en: "Create a project" },
       b: { zh: "專案也是一個工作區，開好就可以派人進去。", en: "A project is a workspace too; once created you can assign people to it." } },
     { t: { zh: "看、改、管", en: "View, Edit, Manage" },

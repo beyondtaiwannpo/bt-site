@@ -249,7 +249,7 @@ test("跟官網接起來：活動照 team 字樣對到島、報名開著才給 /
 });
 
 // 後台「BT 島的貼文」（2026-11-17）：誰貼得了哪座島、清單照哪一棟分段、一則的表單、圖沒勾同意不給「放上去」。
-test("後台 BT 島的貼文：team 是「改」才貼得了自己那座島、聚會所只有 Marketing 管與 senior、清單與表單畫得出來、有圖沒同意不給放上去", async () => {
+test("後台 BT 島的貼文：team 是「改」才貼得了自己那座島、聚會所只有 Marketing 管與對外網站「改」以上（senior 沒被派不行，2026-11-28）、清單與表單畫得出來、有圖沒同意不給放上去", async () => {
   SITE.setLang("zh");
   // teams.json 每個 team 有 workspace，後台用它決定誰貼得了
   for (const tm of d.teams) assert.ok(typeof tm.workspace === "string", tm.id);
@@ -259,7 +259,10 @@ test("後台 BT 島的貼文：team 是「改」才貼得了自己那座島、�
   const edit = { role: "cadre", board: "member", ws: { "res:Curriculum Team": "edit" } };
   const view = { role: "cadre", board: "member", ws: { "res:Curriculum Team": "view" } };
   const mk = { role: "cadre", board: "member", ws: { "res:Marketing Team": "manage" } };
-  const pres = { role: "cadre", board: "president", ws: {} };
+  // 2026-11-28（Paul：「everyone is the same」）：Co-President 也要被派進對外網站才貼得了每一座島。
+  const pres = { role: "cadre", board: "president", ws: { "custom:website": "edit" } };
+  const bare = { role: "cadre", board: "president", ws: {} };
+  assert.equal(SITE.ipCanEdit(bare, ""), false, "沒被派的 Co-President 貼不了聚會所"); assert.equal(SITE.ipCanEditAny(bare, programs), false);
   assert.equal(SITE.ipCanEdit(edit, "Curriculum Team"), true);
   assert.equal(SITE.ipCanEdit(edit, "Mentorship Team"), false);
   assert.equal(SITE.ipCanEdit(view, "Curriculum Team"), false);
@@ -303,7 +306,8 @@ test("島的地圖：資料庫回八座島就用它（範例人仍從 teams.json
   const map = { teams: file.teams.map(t => ({ id: t.id, name_zh: t.name_zh, name_en: t.name_en, tagline_zh: t.tagline_zh, tagline_en: t.tagline_en, about_zh: t.about_zh, about_en: t.about_en, colour: t.colour, lead: t.lead || "", sea: !!t.sea, ground: t.ground, scenery: t.scenery, trees: t.trees, workspace: t.workspace })),
     programs: file.teams.flatMap(t => t.programs.map((p, i) => ({ ...p, team_id: t.id, sort: (i + 1) * 10 }))), connections: file.connections.map((c, i) => ({ ...c, id: "c" + i })) };
   const edit = { role: "cadre", board: "member", ws: { "res:Curriculum Team": "edit" } };
-  const pres = { role: "cadre", board: "president", ws: {} };
+  const pres = { role: "cadre", board: "president", ws: { "custom:website": "edit" } };   // 2026-11-28：被派進對外網站才加得了協作線
+  assert.ok(!SITE.islandMapListHTML(map, { ...pres, ws: {} }, "", false).includes('data-act="im-conn-add"'), "沒被派的 Co-President 加不了協作線");
   const list = SITE.islandMapListHTML(map, edit, "", false);
   assert.ok(list.includes('data-act="im-open" data-id="curriculum"') && list.includes("協作線") && !list.includes('data-act="im-conn-add"'), "team 的人看得到清單，加不了協作線");
   assert.ok(SITE.islandMapListHTML(map, pres, "", false).includes('data-act="im-conn-add"'));

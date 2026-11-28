@@ -31,7 +31,10 @@ test("★ Internal 跟 Co-President 一樣：資料庫認、畫面認，真的�
   assert.match(MIG, /p_ws = 'custom:internal' and not public\.is_president\(\)/, "只有 Co-President 派得了 Internal");
   assert.match(MIG, /revoke all on function public\.in_internal\(\) from public, anon;/);
   const row = { role: "cadre", board_role: "director", name_zh: "a" };
-  assert.deepEqual(internalRow(row, { "custom:internal": "view" }), { role: "cadre", board_role: "president", rank_real: "director", name_zh: "a" });
+  // 2027-01-28：Senior 要「改」以上才算，「看」是給外人的（跟資料庫的 in_internal() 同一條）。
+  assert.deepEqual(internalRow(row, { "custom:internal": "edit" }), { role: "cadre", board_role: "president", rank_real: "director", name_zh: "a" });
+  assert.deepEqual(internalRow(row, { "custom:internal": "manage" }), { role: "cadre", board_role: "president", rank_real: "director", name_zh: "a" });
+  assert.equal(internalRow(row, { "custom:internal": "view" }), row, "在 Senior 只是「看」的不算");
   assert.equal(internalRow(row, {}), row, "沒在 Internal 的不變");
   assert.equal(internalRow({ role: "student", board_role: "member" }, { "custom:internal": "edit" }).board_role, "member", "學員永遠不會變");
   assert.equal(internalRow(null, {}), null);
@@ -96,7 +99,8 @@ test("★ 職級只是頭銜：只有在 Senior 裡的人有一切，職級改�
   assert.deepEqual(internalRow({ role: "cadre", board_role: "senior_adviser" }, { apps: "edit" }), { role: "cadre", board_role: "member", rank_real: "senior_adviser" });
   assert.deepEqual(internalRow({ role: "cadre", board_role: "senior_adviser" }, { "custom:internal": "manage" }), { role: "cadre", board_role: "president", rank_real: "senior_adviser" });
   const pres = { role: "cadre", board_role: "president" };
-  assert.equal(internalRow(pres, { "custom:internal": "view" }), pres, "在 Senior 的 Co-President 不變");
+  assert.equal(internalRow(pres, { "custom:internal": "edit" }), pres, "在 Senior（改以上）的 Co-President 不變");
+  assert.deepEqual(internalRow(pres, { "custom:internal": "view" }), { role: "cadre", board_role: "member", rank_real: "president" }, "在 Senior 只是「看」的 Co-President 當成一般幹部");
   assert.equal(internalRow({ role: "alumni", board_role: "president" }, {}).board_role, "president", "不是幹部的不動（本來就沒有幹部的門）");
   assert.equal(RAIL.senior({ role: "cadre", ...internalRow(pres, {}), board: internalRow(pres, {}).board_role }), false, "側欄：不在 Senior 的 Co-President 不是 senior");
   // 資料庫：先放人進 Senior，再換門（順序反了 Paul 自己會被鎖在外面）。
@@ -111,8 +115,11 @@ test("★ 職級只是頭銜：只有在 Senior 裡的人有一切，職級改�
   assert.match(R, /drop function if exists public\.is_sponsorship_director\(\);/, "錢不再認職位");
   assert.match(R, /revoke all on function public\.senior_ids\(\) from public, anon;/);
   assert.doesNotMatch(R, /create policy|drop policy|alter table/i, "沒有動任何一張表的 RLS 或欄位");
-  // 名單：三個會畫成員名單的資料夾都問 senior_ids，人與權限看 roster 的 workspaces。
-  for (const f of ["admin/src/data.js", "admin/passports/src/data.js", "admin/site/src/data.js"]) assert.match(readFileSync(f, "utf8"), /supabase\.rpc\("senior_ids"\)[\s\S]*?internal: inSenior\.has\(p\.id\)/, f);
-  assert.equal(P.inSenior({ workspaces: [{ id: "custom:internal", level: "view" }] }), true);
-  assert.equal(P.inSenior({ board_role: "president", workspaces: [] }), false, "職級不算");
+  // 名單：2026-11-28（Paul：「everyone is the same」）起成員名單不再把在 Senior 裡的人鎖住，三個資料夾的 loadCadres 不再問 senior_ids、不帶 internal。
+  for (const f of ["admin/src/data.js", "admin/passports/src/data.js", "admin/site/src/data.js"]) {
+    const d = readFileSync(f, "utf8");
+    assert.doesNotMatch(d, /rpc\("senior_ids"\)|internal: inSenior/, f);
+    assert.match(d, /export async function loadCadres\(\) \{[\s\S]{0,200}from\("profiles"\)\.select\("id, name_zh, name_en, board_role, team"\)\.eq\("role", "cadre"\)/, f);
+  }
+  assert.equal(P.inSenior, undefined, "人與權限不再有 inSenior（沒有鎖住的列要算）");
 });

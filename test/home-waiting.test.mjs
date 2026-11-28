@@ -53,7 +53,9 @@ test("首頁：報名等審核只列改得動的那幾份；活動的跟著那�
   assert.match(ed[0].href, /^\/admin\/\?lang=zh#forms\/f-ev$/);
   assert.equal(UI.waitingList([], { ...base, w: W, ws: { "res:Curriculum Team": "view" } }).filter(o => o.kind === "apps").length, 0, "team 只能看的人不列");
   assert.deepEqual(UI.waitingList([], { ...base, w: W, ws: { apps: "edit" } }).filter(o => o.kind === "apps").map(o => o.title), ["Mentorship 招募"]);
-  assert.equal(UI.waitingList([], { ...base, w: W, senior: true, board: "president" }).filter(o => o.kind === "apps").length, 2, "senior 全部");
+  // 2026-11-28（Paul：「everyone is the same」）：senior 也只列改得動的那幾份，不再全部。
+  assert.equal(UI.waitingList([], { ...base, w: W, senior: true, board: "president" }).filter(o => o.kind === "apps").length, 0, "沒被派的 senior 一份都不列");
+  assert.equal(UI.waitingList([], { ...base, w: W, senior: true, board: "president", ws: { apps: "edit", "res:Curriculum Team": "edit" } }).filter(o => o.kind === "apps").length, 2, "被派進申請與那個 team 的 senior 兩份都列");
 });
 
 test("首頁：行銷需求。派給我的一定列；新單只有 Marketing（需求工作區改以上）列；我送的在跑或在審也列，退件太久的不列", () => {
@@ -137,7 +139,9 @@ test("側欄：最上面一段（首頁、行事曆、會議、專案、表單�
   assert.deepEqual(RAIL.visibleItems("forms", { role: "cadre", board: "member", team: "", ws: DAY }).map(i => i.key), ["fill", "all"], "一般幹部的表單：要我填的、所有表單");
   assert.deepEqual(RAIL.visibleItems("people", { role: "cadre", board: "member", team: "", ws: {} }).map(i => i.key), [], "沒被派進申請工作區的幹部，側欄沒有幹部招募");
   assert.deepEqual(RAIL.visibleItems("people", { role: "cadre", board: "member", team: "", ws: { apps: "edit" } }).map(i => i.key), ["forms"], "被派進申請工作區的人看得到幹部招募，看不到名單");
-  assert.deepEqual(RAIL.visibleItems("people", { role: "cadre", board: "president", senior: true, team: "", ws: {} }).map(i => i.key).slice(0, 3), ["roster", "invites", "forms"]);
+  // 2026-11-28：名單與邀請照舊只給 senior；幹部招募跟大家一樣要被派進申請工作區。
+  assert.deepEqual(RAIL.visibleItems("people", { role: "cadre", board: "president", senior: true, team: "", ws: {} }).map(i => i.key).slice(0, 3), ["roster", "invites", "workspaces"], "沒被派進申請的 Co-President 沒有幹部招募");
+  assert.deepEqual(RAIL.visibleItems("people", { role: "cadre", board: "president", senior: true, team: "", ws: { apps: "edit" } }).map(i => i.key).slice(0, 3), ["roster", "invites", "forms"]);
   assert.equal(RAIL.ITEMS.find(i => i.group === "forms" && i.key === "forms").label.en, "Recruitment"); assert.equal(RAIL.ITEMS.find(i => i.key === "teams"), undefined);
   // 2026-11-28 Paul：「put venue into records」。場地是紀錄的最後一個分頁，誰看得到照舊是 custom:venues。
   assert.deepEqual(RAIL.visibleItems("records", { role: "cadre", board: "member", team: "", ws: DAY }).map(i => i.key), ["venues"], "沒被派進紀錄的人：紀錄那一行只有場地");
