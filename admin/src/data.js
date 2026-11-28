@@ -335,9 +335,15 @@ export async function loadMembers(ws) {
 // 找人用：幹部的名字與職級。幹部本來就讀得到所有幹部的這幾欄（profiles_read），**不讀 email**。
 export async function loadCadres() {
   need();
-  const { data, error } = await supabase.from("profiles").select("id, name_zh, name_en, board_role, team").eq("role", "cadre").order("name_en");
+  const [{ data, error }, sen] = await Promise.all([
+    supabase.from("profiles").select("id, name_zh, name_en, board_role, team").eq("role", "cadre").order("name_en"),
+    // 2027-01-27：職級不再給權限，名單上「全部（Senior）」那一列看誰在 Senior（2027-01-27-rank-is-title.sql）。
+    // 問不到（遷移檔還沒跑）就當沒有人在 Senior，名單照樣畫，資料庫那一邊的門不受影響。
+    Promise.resolve(supabase.rpc("senior_ids")).catch(() => ({ data: null })),
+  ]);
   if (error) throw error;
-  return data || [];
+  const inSenior = new Set(Array.isArray(sen && sen.data) ? sen.data : []);
+  return (data || []).map(p => ({ ...p, internal: inSenior.has(p.id) }));
 }
 export async function assign(id, ws, level) {
   need();
@@ -378,11 +384,11 @@ const SAYS = [
   ["gcal_not_ready", "Google 日曆還沒設定好（Vault 少了值，或 http 擴充沒開），見 docs/2026-10-29-google-calendar-setup.md。", "Google Calendar isn't set up (Vault values or the http extension are missing). See docs/2026-10-29-google-calendar-setup.md."],
   ["gcal_retry", "再送一次要等資料庫更新（2026-11-23 那支遷移檔）跑完。", "Resending needs the 2026-11-23 database update to be run first."],
   // 活動上架（2026-11-01）
-  ["not_team_manager", "開活動要在那個 team 是「改」以上，或是 Co-President／Senior Adviser。請那個 team 的 Director 把你加進去。", "Creating an event needs Edit or higher on that team, or a Co-President or Senior Adviser. Ask that team's Director to add you."],
+  ["not_team_manager", "開活動要在那個 team 是「改」以上，或是 Senior 裡的人。請那個 team 的 Director 把你加進去。", "Creating an event needs Edit or higher on that team, or someone in Senior. Ask that team's Director to add you."],
   ["slug_taken", "這個代號已經有人用了，換一個。", "That slug is already taken. Pick another."],
   // 專案（2026-12-26）
-  ["not_team_editor", "開專案要在那個 team 是「改」以上，或是 Co-President／Senior Adviser。請那個 team 的 Director 把你加進去。", "Creating a project needs Edit or higher on that team, or a Co-President or Senior Adviser. Ask that team's Director to add you."],
-  ["not_senior", "整個 BT 的專案只有 Co-President 與 Senior Adviser 開得了。", "Only Co-Presidents and Senior Advisers can create a Whole BT project."],
+  ["not_team_editor", "開專案要在那個 team 是「改」以上，或是 Senior 裡的人。請那個 team 的 Director 把你加進去。", "Creating a project needs Edit or higher on that team, or someone in Senior. Ask that team's Director to add you."],
+  ["not_senior", "整個 BT 的專案只有 Senior 裡的人開得了。", "Only people in Senior can create a Whole BT project."],
   ["no_such_team", "找不到這個 team，重新整理再試一次。", "Team not found. Refresh and try again."],
   ["no_such_project", "找不到這個專案，可能已經收起來了。重新整理再試一次。", "Project not found. It may have been archived. Refresh and try again."],
   ["other_team", "活動只能放進同一個 team 或整個 BT 的專案。", "An event can only go into a project of the same team or Whole BT."],
@@ -413,7 +419,7 @@ const SAYS = [
   ["no_such_speaker", "找不到這位講者，重新整理再試一次。", "Speaker not found. Refresh and try again."],
   ["no_such_person", "紀錄裡找不到這個人，可能已經被移除了。直接打名字也可以。", "That person is not in Records any more. You can type the name instead."],
   ["minor_no_link", "紀錄裡這個人還在念高中，開不了個人連結。他已經畢業的話，到紀錄補上畢業年再開。", "Records lists this person as still in high school, so a personal link cannot be made. If they have graduated, add the graduation year in Records first."],
-  ["not_records_manager", "這一步要管得了紀錄的人才能做（Co-President、Senior Adviser，或被派進紀錄工作區的人）。", "This step needs someone who manages Records (a Co-President, a Senior Adviser, or someone assigned to the Records workspace)."],
+  ["not_records_manager", "這一步要管得了紀錄的人才能做（Senior 裡的人，或被派進紀錄工作區的人）。", "This step needs someone who manages Records (someone in Senior or someone assigned to the Records workspace)."],
   ["ticket_no_name", "報名類型要有名字，中文或英文至少填一個。", "A sign-up type needs a name in Chinese or English."],
   ["bad_capacity", "名額要填 0 以上的整數，0 是不限。", "The limit must be a whole number, 0 or more. 0 means no limit."],
   ["too_many_tickets", "一場活動最多分 12 種報名類型。", "An event can have up to 12 sign-up types."],

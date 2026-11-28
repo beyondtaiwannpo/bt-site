@@ -132,7 +132,7 @@ test("結果：小標題、說明、換頁不列也不進 CSV；下拉跟單選�
 test("畫面：填的頁說誰看得到、匿名的有寫；第一頁先畫好給引擎接手；預覽也是引擎；填過不能改的看自己的答案；結果頁匿名不印名字", () => {
   const qs = [...QS.slice(0, 2), { id: "pg", type: "page", label: "Page two" }, ...QS.slice(2)];
   const fill = UI.fillHTML({ form: { id: "f1", title: "Check-in", intro: "Hi", anonymous: true, status: "open" }, questions: qs, can_submit: true, preview: false, mine: null }, "", false);
-  assert.match(fill, /Who can read your answers: the Co-Presidents/);
+  assert.match(fill, /Who can read your answers: the people in Senior/);
   assert.match(fill, /anonymous/);
   assert.match(fill, /id="tf-run"/);
   assert.match(fill, /data-fxnav="next"/, "有換頁，第一頁是「下一頁」");

@@ -225,6 +225,8 @@ const SAYS = [
   ["no_such_form", "找不到這份表單，可能已經被刪掉了。", "Form not found. It may have been deleted."],
   ["no_such_template", "找不到這一種信的文案，可能是遷移檔還沒跑完。", "Email copy for this kind not found. The migration may not have run yet."],
   // 實習護照的後台（2026-10-18）
+  // 2027-01-27：Senior 是唯一的鑰匙，自己移出自己就進不來了。
+  ["cannot_leave_internal", "你不能把自己移出 Senior（移出之後就再也進不來）。請另一位在 Senior 裡的人移。", "You cannot take yourself out of Senior (you could not get back in). Ask someone else in Senior."],
   ["not_internship_team", "只有 Internship team 的幹部與 Co-President 改得動實習護照。", "Only Internship team cadres and Co-Presidents can edit the intern passport."],
   ["bad_term_id", "屆別的代號只能用英文字母、數字和連字號，例如 2027-28。", "A term id can only use letters, digits and hyphens, for example 2027-28."],
   ["bad_task_id", "格子的代號只能用英文字母、數字和連字號，例如 T2728-01。", "A box id can only use letters, digits and hyphens, for example T2728-01."],
@@ -236,7 +238,7 @@ const SAYS = [
   ["term_locked", "已經建好的格子不能換屆。要搬到別屆就另外建一格，這一格停用。", "An existing box cannot move to another term. Create a new box there and disable this one."],
   ["has_stamps", "已經有人蓋過這一格，不能刪，只能停用。停用之後他的章還在，新的人不會再看到這一格。", "Someone has already stamped this box, so it can only be disabled, not deleted. Their stamp stays. New people will not see the box."],
   // 職級與指派（2026-10-24）。排在泛用的那幾條前面。
-  ["not_senior", "只有 Co-President 與 Senior Adviser 可以做這件事。", "Only Co-Presidents and Senior Advisers can do this."],
+  ["not_senior", "只有 Senior 裡的人可以做這件事。", "Only people in Senior can do this."],
   ["not_ws_manage:", "你對這個工作區不是「管」，派不了人。找這個工作區的管理者或 Co-President。", "You do not manage this workspace, so you cannot assign people. Ask its manager or a Co-President."],
   ["not_ws_edit:", "你沒有被派進這個工作區，改不了。", "You are not assigned to this workspace, so you cannot edit it."],
   ["bad_level", "等級只有看、改、管三種。", "A level is one of view, edit or manage."],
@@ -273,7 +275,7 @@ const SAYS = [
   ["role_changes", "變動紀錄那張表還不在資料庫裡，要先跑 2026-10-21-people-admin.sql。", "The change log table is not in the database yet. Run 2026-10-21-people-admin.sql first."],
   ["create_project", "專案的函式還不在資料庫裡，要先跑 2026-12-26-projects.sql。", "The project functions are not in the database yet. Run 2026-12-26-projects.sql first."],
   ["slug_taken", "這個代號已經有人用了，換一個。", "That id is already taken. Pick another."],
-  ["not_senior", "整個 BT 的專案只有 Co-President 與 Senior Adviser 開得了。", "Only Co-Presidents and Senior Advisers can create a Whole BT project."],
+  ["not_senior", "整個 BT 的專案只有 Senior 裡的人開得了。", "Only people in Senior can create a Whole BT project."],
   ["Could not find the function", "後台的函式還不在資料庫裡，要先跑 2026-10-18-intern-admin.sql。", "The admin functions are not in the database yet. Run 2026-10-18-intern-admin.sql first."],
 ];
 export function says(err) {

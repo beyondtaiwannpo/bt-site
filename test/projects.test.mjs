@@ -129,7 +129,7 @@ test("★ 整個工作區：標題點得下去；一張名單寫每個人幾樣�
 test("★ 一張名單多選：勾、全選、一次改成同一級（含沒有）；三個功能資料夾與人與權限都接得住", async () => {
   const P = await import("../admin/people/src/ui.js");
   P.setLang("en");
-  const people = [{ id: "u1", name_en: "Ann", board_role: "member" }, { id: "u2", name_en: "Bo", board_role: "member" }, { id: "u3", name_en: "Cy", board_role: "president" }, { id: "u4", name_en: "Di", board_role: "member" }];
+  const people = [{ id: "u1", name_en: "Ann", board_role: "member" }, { id: "u2", name_en: "Bo", board_role: "member" }, { id: "u3", name_en: "Cy", board_role: "president", internal: true }, { id: "u4", name_en: "Di", board_role: "member" }];
   const rows = [{ user_id: "u1", name_en: "Ann", board_role: "member", level: "view" }, { user_id: "u2", name_en: "Bo", board_role: "member", level: "view" }];
   const acts = { level: "members-level", bulk: "members-bulk" };
   let pk = P.pkReduce({}, people, ["u1", "u2"], { dataset: { act: "pk-selall", ids: "u1,u2,u4" } });
@@ -138,7 +138,7 @@ test("★ 一張名單多選：勾、全選、一次改成同一級（含沒有�
   assert.deepEqual(pk.sel, ["u1", "u4"]);
   pk = P.pkReduce(pk, people, [], { dataset: { act: "pk-blevel" }, value: "manage" });
   const h = P.wsListHTML("mp", { rows, people, pk, busy: false, mode: "one", acts });
-  assert.match(h, /data-act="pk-selall" data-ns="mp" data-ids="u1,u2,u4"/, "全選選一般的人（在裡面的與不在的），不選依職級的");
+  assert.match(h, /data-act="pk-selall" data-ns="mp" data-ids="u1,u2,u4"/, "全選選一般的人（在裡面的與不在的），不選在 Senior 裡的");
   assert.match(h, /class="ma-sel" data-act="pk-sel" data-ns="mp" value="u4"[^>]* checked/, "不在裡面的人也勾得到");
   assert.doesNotMatch(h, /value="u2"[^>]* checked/);
   assert.match(h, /<option value="manage" selected>Manage<\/option><\/select>\s*<button type="button" class="btn sm" data-act="members-bulk" data-op="level" data-ns="mp">Set 2 people/);

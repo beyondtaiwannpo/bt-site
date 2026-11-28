@@ -86,3 +86,33 @@ test("★ 錢在 Sponsorship、實習護照在 Internship 那一行", () => {
   assert.equal(P.wsTeamOf({ id: "custom:money" }), "Sponsorship Team");
   assert.equal(RAIL.AREAS.find(a => a.key === "interns").team, "Internship Team");
 });
+
+// 2027-01-27 Paul 2026-11-28：「I am taking all rank out so now I am just gonna assign people into workspaces
+// whereas senior advisers are just gonna get senior workspaces by default」。
+test("★ 職級只是頭銜：只有在 Senior 裡的人有一切，職級改成 Co-President 或 Senior Adviser 自動進 Senior", () => {
+  const R = readFileSync("supabase/migrations/2027-01-27-rank-is-title.sql", "utf8");
+  // 畫面：不在 Senior 的 Co-President、Senior Adviser 當成一般幹部，真的職級留在 rank_real 當頭銜。
+  assert.deepEqual(internalRow({ role: "cadre", board_role: "president" }, {}), { role: "cadre", board_role: "member", rank_real: "president" });
+  assert.deepEqual(internalRow({ role: "cadre", board_role: "senior_adviser" }, { apps: "edit" }), { role: "cadre", board_role: "member", rank_real: "senior_adviser" });
+  assert.deepEqual(internalRow({ role: "cadre", board_role: "senior_adviser" }, { "custom:internal": "manage" }), { role: "cadre", board_role: "president", rank_real: "senior_adviser" });
+  const pres = { role: "cadre", board_role: "president" };
+  assert.equal(internalRow(pres, { "custom:internal": "view" }), pres, "在 Senior 的 Co-President 不變");
+  assert.equal(internalRow({ role: "alumni", board_role: "president" }, {}).board_role, "president", "不是幹部的不動（本來就沒有幹部的門）");
+  assert.equal(RAIL.senior({ role: "cadre", ...internalRow(pres, {}), board: internalRow(pres, {}).board_role }), false, "側欄：不在 Senior 的 Co-President 不是 senior");
+  // 資料庫：先放人進 Senior，再換門（順序反了 Paul 自己會被鎖在外面）。
+  const put = R.indexOf("insert into public.assignments (user_id, workspace_id, level, granted_by)\nselect p.id, 'custom:internal', 'manage'");
+  const gate = R.indexOf("create or replace function public.is_president()");
+  assert.ok(put > 0 && gate > put, "第 1 步在第 3 步前面");
+  assert.match(R, /function public\.is_president\(\)[^$]*as \$\$ select public\.in_internal\(\); \$\$;/);
+  assert.match(R, /function public\.is_senior\(\)[^$]*as \$\$ select public\.in_internal\(\); \$\$;/);
+  assert.match(R, /after insert or update of board_role, role on public\.profiles/);
+  assert.match(R, /new\.board_role in \('president', 'senior_adviser'\)[\s\S]*?values \(new\.id, 'custom:internal', 'manage', auth\.uid\(\)\)\s*on conflict \(user_id, workspace_id\) do nothing;/, "自動加，不覆蓋已經在裡面的等級");
+  assert.match(R, /p_ws = 'custom:internal' and p_target = auth\.uid\(\) then\s*raise exception 'cannot_leave_internal'/, "自己不能移出 Senior");
+  assert.match(R, /drop function if exists public\.is_sponsorship_director\(\);/, "錢不再認職位");
+  assert.match(R, /revoke all on function public\.senior_ids\(\) from public, anon;/);
+  assert.doesNotMatch(R, /create policy|drop policy|alter table/i, "沒有動任何一張表的 RLS 或欄位");
+  // 名單：三個會畫成員名單的資料夾都問 senior_ids，人與權限看 roster 的 workspaces。
+  for (const f of ["admin/src/data.js", "admin/passports/src/data.js", "admin/site/src/data.js"]) assert.match(readFileSync(f, "utf8"), /supabase\.rpc\("senior_ids"\)[\s\S]*?internal: inSenior\.has\(p\.id\)/, f);
+  assert.equal(P.inSenior({ workspaces: [{ id: "custom:internal", level: "view" }] }), true);
+  assert.equal(P.inSenior({ board_role: "president", workspaces: [] }), false, "職級不算");
+});

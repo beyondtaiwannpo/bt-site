@@ -74,7 +74,7 @@ test("人的那一張卡：錢有一格、活動不畫成格子而是列一行�
   assert.doesNotMatch(h, /data-ws="custom:event-camp"/);
   assert.match(h, /也在這幾場活動：<a href="\/admin\/\?lang=zh#events\/camp">冬令營<\/a>（改）/);
   assert.match(h, />活動、會議、資源</);
-  assert.match(h, /Sponsorship 的 Director/);
+  assert.match(h, /職位是 Director 不再算數/, "2027-01-27：錢不再認職位");
   assert.equal(PE.wsCellHref({ id: "custom:money" }), "/admin/finance/#overview");
 });
 

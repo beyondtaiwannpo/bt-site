@@ -45,17 +45,17 @@ export const COMMON = {
   "board.director":   { zh: "Director", en: "Director" },
   "board.president":  { zh: "Co-President", en: "Co-President" },
   "why.president":    { zh: "只有 Co-President 進得去", en: "Co-Presidents only" },
-  "why.passports":    { zh: "只有被派進護照工作區的人、Co-President 與 Senior Adviser 進得去", en: "Only people assigned to a passport workspace, Co-Presidents and Senior Advisers" },
+  "why.passports":    { zh: "只有被派進護照工作區的人與 Senior 裡的人進得去", en: "Only people assigned to a passport workspace and people in Senior" },
   "board.senior":     { zh: "Senior Adviser", en: "Senior Adviser" },
   // 2026-10-28 第五級：跟著一個 team 的顧問，職級本身不帶權限（跟 Director、Associate 一樣看指派）。中文畫面叫「顧問」。
   "board.adviser":    { zh: "顧問", en: "Adviser" },
-  "why.senior":       { zh: "只有 Co-President 與 Senior Adviser 進得去", en: "Co-Presidents and Senior Advisers only" },
+  "why.senior":       { zh: "只有 Senior 裡的人進得去", en: "People in Senior only" },
   // 2026-11-08 財務：錢的事。
-  "why.finance":      { zh: "只有 Co-President、Senior Adviser、Sponsorship 的 Director 與被派進「錢」的人進得去", en: "Co-Presidents, Senior Advisers, the Sponsorship Director and people assigned to Money only" },
+  "why.finance":      { zh: "只有 Senior 裡的人與被派進「錢」的人進得去", en: "People in Senior and people assigned to Money only" },
   // 2026-11-26 Marketing。
-  "why.marketing":    { zh: "只有 Marketing 的人、Co-President 與 Senior Adviser 進得去", en: "Marketing, Co-Presidents and Senior Advisers only" },
+  "why.marketing":    { zh: "只有 Marketing 的人與 Senior 裡的人進得去", en: "Marketing and people in Senior only" },
   // 2026-12-01 BT Records。
-  "why.records":      { zh: "只有 Co-President、Senior Adviser、被派進「BT Records」的人，與活動工作區「改」以上的人進得去", en: "Co-Presidents, Senior Advisers, people assigned to BT Records, and event workspace editors only" },
+  "why.records":      { zh: "只有 Senior 裡的人、被派進「BT Records」的人，與活動工作區「改」以上的人進得去", en: "People in Senior, people assigned to BT Records, and event workspace editors only" },
   // 走錯地方、連不上
   "notCadre.title":   { zh: "這一頁是給幹部用的", en: "This page is for cadres" },
   "notCadre.lede":    { zh: "你的帳號不是幹部帳號（學員、校友、實習生都一樣），後台看不到。", en: "Your account is not a cadre account (students, alumni and interns alike), so the admin is not available." },
@@ -68,7 +68,7 @@ export const COMMON = {
   "toast.undo":       { zh: "復原", en: "Undo" },
   "toast.close":      { zh: "關掉", en: "Close" },
   "ask.yes":          { zh: "確定", en: "Yes, do it" },
-  "grid.byRank":      { zh: "全部（職級）", en: "All (by rank)" },
+  "grid.byRank":      { zh: "全部（Senior）", en: "All (in Senior)" },
   // 工作區照 team 分組（2026-10-24）：長名稱講清楚那一格管的是什麼
   "ws.long.passport": { zh: "幹部護照（格子與城市）", en: "Cadre passport (boxes & cities)" },
   "ws.long.intern":   { zh: "實習護照（格子與棋盤）", en: "Intern passport (boxes & board)" },
@@ -90,7 +90,7 @@ export const COMMON = {
   "mp.title":         { zh: "{name}的成員", en: "People on {name}" },
   "mp.lede":          { zh: "每一位幹部一行。在裡面的寫他的等級，不在的是「沒有」。改下拉就存；勾好幾個人，上面那一排一次改。你對它是「管」才改得動，每一筆都記在變動紀錄裡。", en: "One row per cadre. People in it show their level; everyone else shows None. Change the menu to save; tick several people to change them at once above. You need Manage on it, and every change is written to the change log." },
   "mp.back":          { zh: "回上一頁", en: "Back" },
-  "mp.levels":        { zh: "看：讀得到，什麼都改不了。改：新增、修改。管：改，再加上在這裡加人、改等級、移出。Co-President 與 Senior Adviser 不用派，本來就全部都有（Senior Adviser 記不了錢）。", en: "View: sees it, cannot change anything. Edit: creates and changes things. Manage: Edit, plus adds people here, changes their level or removes them. Co-Presidents and Senior Advisers need no assignment; they already have everything (Senior Advisers cannot record money)." },
+  "mp.levels":        { zh: "看：讀得到，什麼都改不了。改：新增、修改。管：改，再加上在這裡加人、改等級、移出。Senior 裡的人不用派，本來就全部都有。", en: "View: sees it, cannot change anything. Edit: creates and changes things. Manage: Edit, plus adds people here, changes their level or removes them. People in Senior need no assignment; they already have everything." },
   "mp.list":          { zh: "現在在裡面的人", en: "People in it now" },
   "mp.name":          { zh: "名字", en: "Name" },
   "mp.level":         { zh: "等級", en: "Level" },
@@ -130,7 +130,7 @@ export const COMMON = {
   "ma.willAdd":       { zh: "建好就放進去（{n}）", en: "Will be added ({n})" },
   "ma.willAddNone":   { zh: "右邊勾人，建好的時候一起派進去。", en: "Tick people on the right; they are assigned when the workspace is created." },
   "ma.untick":        { zh: "取消", en: "Untick" },
-  "ma.redundant":     { zh: "另外有 {n} 筆指派是給靠職級就有一切的人的，多餘。", en: "{n} explicit {n:assignment is|assignments are} for people who already have everything by rank; redundant." },
+  "ma.redundant":     { zh: "另外有 {n} 筆指派是給在 Senior 裡、本來就有一切的人的，多餘。", en: "{n} explicit {n:assignment is|assignments are} for people in Senior, who already have everything; redundant." },
   "ma.cleanup":       { zh: "清掉這 {n} 筆", en: "Clean up {n}" },
   "msg.cleaned":      { zh: "清掉了 {n} 筆多餘的指派。", en: "Cleaned up {n} redundant {n:assignment|assignments}." },
   "msg.uncleaned":    { zh: "那 {n} 筆指派放回去了。", en: "Put those {n} {n:assignment|assignments} back." },
@@ -142,7 +142,7 @@ export const COMMON = {
   "pk.noneShown":     { zh: "沒有對得上的人。換個名字，或把 team 的篩選拿掉。", en: "Nobody matches. Try another name, or clear the team filter." },
   "pk.noneLeft":      { zh: "每一位幹部都已經在裡面了。", en: "Every cadre is already in." },
   "pk.addN":          { zh: "加 {n} 個人", en: "Add {n} {n:person|people}" },
-  "pk.note":          { zh: "右邊只列還沒在裡面的幹部；Co-President 與 Senior Adviser 靠職級就有，列在左邊。空白鍵勾，Enter 送出。", en: "The right column lists cadres not yet in; Co-Presidents and Senior Advisers have it by rank and sit on the left. Space ticks, Enter adds." },
+  "pk.note":          { zh: "右邊只列還沒在裡面的幹部；在 Senior 裡的人本來就有，列在左邊。空白鍵勾，Enter 送出。", en: "The right column lists cadres not yet in; people in Senior already have it and sit on the left. Space ticks, Enter adds." },
   "msg.mpAssignedN":  { zh: "加了 {n} 個人，等級「{level}」。", en: "Added {n} {n:person|people} as {level}." },
   "msg.mpRemovedN":   { zh: "那 {n} 個人移出了。", en: "Removed those {n} {n:person|people}." },
   "err.mpSome":       { zh: "有人加不進去，前面加好的留著，沒加成的還勾著：", en: "Some could not be added; the rest went in and the failed ones stay ticked: " },
@@ -238,7 +238,7 @@ export const MINE = {
   "fill.see":         { zh: "看我的答案", en: "See my answers" },
   "fill.change":      { zh: "改我的答案", en: "Change my answers" },
   "fill.back":        { zh: "回要填的表單", en: "Back to forms" },
-  "fill.who":         { zh: "誰看得到你的答案：Co-President、Senior Adviser{more}。", en: "Who can read your answers: the Co-Presidents and Senior Advisers{more}." },
+  "fill.who":         { zh: "誰看得到你的答案：Senior 裡的人{more}。", en: "Who can read your answers: the people in Senior{more}." },
   "fill.whoMore":     { zh: "，加上這份表單的建立者與它設的讀者", en: ", plus this form's creator and the readers it names" },
   "fill.anon":        { zh: "這一份是匿名的：讀答案的人看不到是誰寫的。", en: "This form is anonymous: readers can't see who wrote what." },
   "fill.submit":      { zh: "送出", en: "Send" },
@@ -254,7 +254,7 @@ export const MINE = {
 
   // ── 建表單與看結果 ──
   "build.title":      { zh: "建表單與看結果", en: "Build forms & see results" },
-  "build.lede":       { zh: "建一份表單、選要發給誰、選誰看得到答案。Co-President 與 Senior Adviser 永遠看得到每一份；其他人要被寫進那一份的讀者才看得到。", en: "Build a form, choose who gets it and who can read the answers. Co-Presidents and Senior Advisers can always read every form; anyone else has to be named as a reader on that form." },
+  "build.lede":       { zh: "建一份表單、選要發給誰、選誰看得到答案。Senior 裡的人永遠看得到每一份；其他人要被寫進那一份的讀者才看得到。", en: "Build a form, choose who gets it and who can read the answers. People in Senior can always read every form; anyone else has to be named as a reader on that form." },
   "build.new":        { zh: "建一份新的", en: "New form" },
   "build.none":       { zh: "還沒有你管得到的表單", en: "No forms you can manage yet" },
   "build.noneHint":   { zh: "按「建一份新的」開始。", en: "Start with New form." },
@@ -307,7 +307,7 @@ export const MINE = {
   "aud.recipient":    { zh: "發給誰（誰要填）", en: "Who gets it (who fills it in)" },
   "aud.recipientHint":{ zh: "打開之後，名單上的人在首頁看得到這一份。", en: "Once open, everyone on this list sees it on their home page." },
   "aud.reader":       { zh: "誰看得到所有人的答案", en: "Who can read everyone's answers" },
-  "aud.readerHint":   { zh: "Co-President、Senior Adviser 與這份表單的建立者永遠看得到，不用加。", en: "Co-Presidents, Senior Advisers and this form's creator can always read it. No need to add them." },
+  "aud.readerHint":   { zh: "Senior 裡的人與這份表單的建立者永遠看得到，不用加。", en: "People in Senior and this form's creator can always read it. No need to add them." },
   "aud.readerWarn":   { zh: "注意：選了整個 team 或某一級，裡面每個人都讀得到每一份答案，包括別人寫他的那幾句。", en: "Careful: picking a whole team or rank lets everyone in it read every answer, including what others wrote about them." },
   "aud.editor":       { zh: "誰改得動這份表單", en: "Who can edit this form" },
   "aud.editorHint":   { zh: "改得動的人也看得到所有答案。只有建立者與 Co-President 改得動這一張名單。", en: "Editors can also read every answer. Only the creator and Co-Presidents can change this list." },
@@ -324,7 +324,7 @@ export const MINE = {
   "aud.save":         { zh: "存這一張名單", en: "Save this list" },
   "aud.unsaved":      { zh: "還沒存", en: "Not saved yet" },
   "aud.readonly":     { zh: "只有建立者與 Co-President 改得動這一張。", en: "Only the creator and Co-Presidents can change this list." },
-  "aud.always":       { zh: "永遠看得到：Co-President、Senior Adviser、建立者 {owner}", en: "Always: Co-Presidents, Senior Advisers and the creator, {owner}" },
+  "aud.always":       { zh: "永遠看得到：Senior 裡的人、建立者 {owner}", en: "Always: people in Senior and the creator, {owner}" },
   "msg.audSaved":     { zh: "名單存好了。", en: "List saved." },
 
   // 結果

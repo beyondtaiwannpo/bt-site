@@ -43,17 +43,17 @@ export const COMMON = {
   "board.director":   { zh: "Director", en: "Director" },
   "board.president":  { zh: "Co-President", en: "Co-President" },
   "why.president":    { zh: "只有 Co-President 進得去", en: "Co-Presidents only" },
-  "why.passports":    { zh: "只有被派進護照工作區的人、Co-President 與 Senior Adviser 進得去", en: "Only people assigned to a passport workspace, Co-Presidents and Senior Advisers" },
+  "why.passports":    { zh: "只有被派進護照工作區的人與 Senior 裡的人進得去", en: "Only people assigned to a passport workspace and people in Senior" },
   "board.senior":     { zh: "Senior Adviser", en: "Senior Adviser" },
   // 2026-10-28 第五級：跟著一個 team 的顧問，職級本身不帶權限（跟 Director、Associate 一樣看指派）。中文畫面叫「顧問」。
   "board.adviser":    { zh: "顧問", en: "Adviser" },
-  "why.senior":       { zh: "只有 Co-President 與 Senior Adviser 進得去", en: "Co-Presidents and Senior Advisers only" },
+  "why.senior":       { zh: "只有 Senior 裡的人進得去", en: "People in Senior only" },
   // 2026-11-08 財務：錢的事。
-  "why.finance":      { zh: "只有 Co-President、Senior Adviser、Sponsorship 的 Director 與被派進「錢」的人進得去", en: "Co-Presidents, Senior Advisers, the Sponsorship Director and people assigned to Money only" },
+  "why.finance":      { zh: "只有 Senior 裡的人與被派進「錢」的人進得去", en: "People in Senior and people assigned to Money only" },
   // 2026-11-26 Marketing。
-  "why.marketing":    { zh: "只有 Marketing 的人、Co-President 與 Senior Adviser 進得去", en: "Marketing, Co-Presidents and Senior Advisers only" },
+  "why.marketing":    { zh: "只有 Marketing 的人與 Senior 裡的人進得去", en: "Marketing and people in Senior only" },
   // 2026-12-01 BT Records。
-  "why.records":      { zh: "只有 Co-President、Senior Adviser、被派進「BT Records」的人，與活動工作區「改」以上的人進得去", en: "Co-Presidents, Senior Advisers, people assigned to BT Records, and event workspace editors only" },
+  "why.records":      { zh: "只有 Senior 裡的人、被派進「BT Records」的人，與活動工作區「改」以上的人進得去", en: "People in Senior, people assigned to BT Records, and event workspace editors only" },
   // 走錯地方、連不上
   "notCadre.title":   { zh: "這一頁是給幹部用的", en: "This page is for cadres" },
   "notCadre.lede":    { zh: "你的帳號不是幹部帳號（學員、校友、實習生都一樣），後台看不到。", en: "Your account is not a cadre account (students, alumni and interns alike), so the admin is not available." },
@@ -66,7 +66,7 @@ export const COMMON = {
   "toast.undo":       { zh: "復原", en: "Undo" },
   "toast.close":      { zh: "關掉", en: "Close" },
   "ask.yes":          { zh: "確定", en: "Yes, do it" },
-  "grid.byRank":      { zh: "全部（職級）", en: "All (by rank)" },
+  "grid.byRank":      { zh: "全部（Senior）", en: "All (in Senior)" },
   // 工作區照 team 分組（2026-10-24）：長名稱講清楚那一格管的是什麼
   "ws.long.passport": { zh: "幹部護照（格子與城市）", en: "Cadre passport (boxes & cities)" },
   "ws.long.intern":   { zh: "實習護照（格子與棋盤）", en: "Intern passport (boxes & board)" },
@@ -88,7 +88,7 @@ export const COMMON = {
   "mp.title":         { zh: "{name}的成員", en: "People on {name}" },
   "mp.lede":          { zh: "每一位幹部一行。在裡面的寫他的等級，不在的是「沒有」。改下拉就存；勾好幾個人，上面那一排一次改。你對它是「管」才改得動，每一筆都記在變動紀錄裡。", en: "One row per cadre. People in it show their level; everyone else shows None. Change the menu to save; tick several people to change them at once above. You need Manage on it, and every change is written to the change log." },
   "mp.back":          { zh: "回上一頁", en: "Back" },
-  "mp.levels":        { zh: "看：讀得到，什麼都改不了。改：新增、修改。管：改，再加上在這裡加人、改等級、移出。Co-President 與 Senior Adviser 不用派，本來就全部都有（Senior Adviser 記不了錢）。", en: "View: sees it, cannot change anything. Edit: creates and changes things. Manage: Edit, plus adds people here, changes their level or removes them. Co-Presidents and Senior Advisers need no assignment; they already have everything (Senior Advisers cannot record money)." },
+  "mp.levels":        { zh: "看：讀得到，什麼都改不了。改：新增、修改。管：改，再加上在這裡加人、改等級、移出。Senior 裡的人不用派，本來就全部都有。", en: "View: sees it, cannot change anything. Edit: creates and changes things. Manage: Edit, plus adds people here, changes their level or removes them. People in Senior need no assignment; they already have everything." },
   "mp.list":          { zh: "現在在裡面的人", en: "People in it now" },
   "mp.name":          { zh: "名字", en: "Name" },
   "mp.level":         { zh: "等級", en: "Level" },
@@ -128,7 +128,7 @@ export const COMMON = {
   "ma.willAdd":       { zh: "建好就放進去（{n}）", en: "Will be added ({n})" },
   "ma.willAddNone":   { zh: "右邊勾人，建好的時候一起派進去。", en: "Tick people on the right; they are assigned when the workspace is created." },
   "ma.untick":        { zh: "取消", en: "Untick" },
-  "ma.redundant":     { zh: "另外有 {n} 筆指派是給靠職級就有一切的人的，多餘。", en: "{n} explicit {n:assignment is|assignments are} for people who already have everything by rank; redundant." },
+  "ma.redundant":     { zh: "另外有 {n} 筆指派是給在 Senior 裡、本來就有一切的人的，多餘。", en: "{n} explicit {n:assignment is|assignments are} for people in Senior, who already have everything; redundant." },
   "ma.cleanup":       { zh: "清掉這 {n} 筆", en: "Clean up {n}" },
   "msg.cleaned":      { zh: "清掉了 {n} 筆多餘的指派。", en: "Cleaned up {n} redundant {n:assignment|assignments}." },
   "msg.uncleaned":    { zh: "那 {n} 筆指派放回去了。", en: "Put those {n} {n:assignment|assignments} back." },
@@ -140,7 +140,7 @@ export const COMMON = {
   "pk.noneShown":     { zh: "沒有對得上的人。換個名字，或把 team 的篩選拿掉。", en: "Nobody matches. Try another name, or clear the team filter." },
   "pk.noneLeft":      { zh: "每一位幹部都已經在裡面了。", en: "Every cadre is already in." },
   "pk.addN":          { zh: "加 {n} 個人", en: "Add {n} {n:person|people}" },
-  "pk.note":          { zh: "右邊只列還沒在裡面的幹部；Co-President 與 Senior Adviser 靠職級就有，列在左邊。空白鍵勾，Enter 送出。", en: "The right column lists cadres not yet in; Co-Presidents and Senior Advisers have it by rank and sit on the left. Space ticks, Enter adds." },
+  "pk.note":          { zh: "右邊只列還沒在裡面的幹部；在 Senior 裡的人本來就有，列在左邊。空白鍵勾，Enter 送出。", en: "The right column lists cadres not yet in; people in Senior already have it and sit on the left. Space ticks, Enter adds." },
   "msg.mpAssignedN":  { zh: "加了 {n} 個人，等級「{level}」。", en: "Added {n} {n:person|people} as {level}." },
   "msg.mpRemovedN":   { zh: "那 {n} 個人移出了。", en: "Removed those {n} {n:person|people}." },
   "err.mpSome":       { zh: "有人加不進去，前面加好的留著，沒加成的還勾著：", en: "Some could not be added; the rest went in and the failed ones stay ticked: " },
@@ -166,7 +166,7 @@ export const COMMON = {
 export const MINE = {
   // 進不去
   "noAccess.title":   { zh: "Marketing 這一區只有 Marketing 的人看得到", en: "This area is for the Marketing team" },
-  "noAccess.lede":    { zh: "要被派進 Marketing 的資源工作區或行銷需求單工作區（任何等級），或是 Co-President、Senior Adviser。你是 Marketing 卻進不來，請 Co-President 到「人與權限」把你加進去。", en: "You need to be in the Marketing resources workspace or the Marketing requests workspace (any level), or be a Co-President or Senior Adviser. If you are on Marketing and still cannot get in, ask a Co-President to add you under Internal." },
+  "noAccess.lede":    { zh: "要被派進 Marketing 的資源工作區或行銷需求單工作區（任何等級），或是 Senior 裡的人。你是 Marketing 卻進不來，請 Co-President 到「人與權限」把你加進去。", en: "You need to be in the Marketing resources workspace or the Marketing requests workspace (any level), or be in Senior. If you are on Marketing and still cannot get in, ask a Co-President to add you under Internal." },
   "noAccess.back":    { zh: "回後台首頁", en: "Back to admin home" },
   // Instagram 連線（批 1）
   "ig.title":         { zh: "Instagram", en: "Instagram" },
@@ -198,14 +198,14 @@ export const MINE = {
   "ig.err.other":     { zh: "Instagram 回了一個沒看過的錯誤。把下面這一行傳給負責網站的人：", en: "Instagram returned an unfamiliar error. Send this line to whoever looks after the site:" },
   "ig.refreshErr":    { zh: "自動換通行證沒成功（舊的那張還能用到過期那天）：", en: "Automatic token renewal failed (the old token still works until it expires):" },
   "ig.cronOff":       { zh: "每天自動檢查還沒開（Supabase 的 pg_cron）。沒開的話，管的人每個月按一次「再檢查一次」，通行證也會換新。", en: "The daily automatic check is not on (pg_cron in Supabase). Without it, a manager pressing Check again once a month also renews the token." },
-  "ig.viewOnly":      { zh: "「再檢查一次」只有 Marketing 資源工作區「管」的人、Co-President 與 Senior Adviser 按得到。", en: "Only Marketing resources managers, Co-Presidents and Senior Advisers can press Check again." },
+  "ig.viewOnly":      { zh: "「再檢查一次」只有 Marketing 資源工作區「管」的人與 Senior 裡的人按得到。", en: "Only Marketing resources managers and people in Senior can press Check again." },
   "ig.next":          { zh: "接下來會在這裡加上：每篇貼文與 Reels 的成效、粉絲成長、大學介紹貼文產生器。", en: "Coming next here: results for each post and Reel, follower growth, and the college intro post generator." },
   // 訊息
   "msg.checked":      { zh: "檢查好了。", en: "Checked." },
   "err.load":         { zh: "載不到 Instagram 的狀態：", en: "Could not load the Instagram status: " },
   "err.check":        { zh: "檢查不了：", en: "Could not check: " },
   "says.notMarketing":{ zh: "你不在 Marketing 的工作區裡。", en: "You are not in a Marketing workspace." },
-  "says.notManager":  { zh: "只有 Marketing 資源工作區「管」的人、Co-President 與 Senior Adviser 按得到。", en: "Only Marketing resources managers, Co-Presidents and Senior Advisers can do this." },
+  "says.notManager":  { zh: "只有 Marketing 資源工作區「管」的人與 Senior 裡的人按得到。", en: "Only Marketing resources managers and people in Senior can do this." },
   "says.notReady":    { zh: "還沒設定好：Vault 裡沒有 INSTAGRAM_TOKEN。", en: "Not set up yet: there is no INSTAGRAM_TOKEN in Vault." },
   "says.noTable":     { zh: "Instagram 的資料表還不在，要先在 Supabase 跑 2026-11-26-instagram-connect.sql。", en: "The Instagram tables are not there yet. Run 2026-11-26-instagram-connect.sql in Supabase first." },
   // 大學介紹貼文（2026-11-27）

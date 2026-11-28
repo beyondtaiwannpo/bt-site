@@ -132,7 +132,7 @@ const SAYS = [
   ["note_too_long", "理由最多 300 個字。", "The reason can be at most 300 characters."],
   ["not_invited", "這場會的名單上沒有你。", "You are not on this meeting's list."],
   ["no_such_meeting", "找不到這場會，可能已經刪了。", "Meeting not found; it may have been deleted."],
-  ["not_allowed", "你排不了這個範圍的會：整個 BT 的要 Co-President 或 Senior Adviser，team 的要你在那個 team 是「改」以上。", "You can't schedule for this scope: BT-wide needs a Co-President or Senior Adviser; a team needs Edit or above on that team."],
+  ["not_allowed", "你排不了這個範圍的會：整個 BT 的要 Senior 裡的人，team 的要你在那個 team 是「改」以上。", "You can't schedule for this scope: BT-wide needs someone in Senior; a team needs Edit or above on that team."],
   ["message_too_long", "留言最多 2000 個字。", "The message can be at most 2,000 characters."],
   ["bad_doc_url", "會議紀錄的連結要是 Google Docs 或 Drive 的。", "The notes link must be a Google Docs or Drive link."],
   ["bad_time", "結束要在開始之後。", "The end must be after the start."],

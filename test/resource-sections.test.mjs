@@ -172,7 +172,7 @@ test("★ 後台清單：管不了的人只看得到大標的名字，沒有任�
   const h = M.resSectionsHTML({ ...bsecs, canManage: false }, bitems, false);
   assert.match(h, /大學介紹/);
   assert.doesNotMatch(h, /<input|data-act="rsec-|data-autosave/);
-  assert.match(h, /Co-President、Senior Adviser/);
+  assert.match(h, /Senior 裡的人/);
 });
 
 test("★ 遷移檔還沒跑：那一塊只印一句要先跑哪一支，資源清單照舊；沒給大標的舊呼叫方式整塊不畫", () => {
@@ -210,7 +210,7 @@ test("資料層：section_id 在存資源的欄位裡；「還沒跑」認得出
   for (const e of [{ code: "42501", message: "permission denied for table resources" }, { code: "P0001", message: "not_section_manager" }, new Error("Failed to fetch"), null]) assert.equal(D.notMigrated(e), false);
   M.setLang("zh");
   assert.match(D.says(new Error("sections_not_migrated")), /2027-01-13-resource-sections\.sql/);
-  assert.match(D.says({ message: "not_section_manager" }), /Co-President、Senior Adviser/);
+  assert.match(D.says({ message: "not_section_manager" }), /Senior 裡的人/);
   for (const c of ["section_name_required", "section_name_too_long", "too_many_sections", "no_such_section"]) assert.notEqual(D.says({ message: c }), c, c);
   // 加、改、刪都走資料庫的函式，不直接寫那張表
   assert.match(src, /rpc\("save_resource_section"/); assert.match(src, /rpc\("delete_resource_section"/);

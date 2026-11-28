@@ -437,7 +437,7 @@ test("★ 最上面那一行狀態：四種狀態各一句、對外中有「看�
   assert.match(draft, /^<div class="ev-state" id="ev-state"><span class="tag draft">草稿<\/span><span class="ev-state-t">還沒上線，外面的人看不到。<\/span>/);
   assert.match(draft, /<button type="button" class="btn quiet sm" data-act="ev-tab" data-tab="settings" data-go="ev-live">到「設定」裡的上線<\/button><\/div>$/);
   assert.doesNotMatch(draft, /<a |<section|<h2/);
-  assert.match(F.eventStateHTML({ ...EV, status: "ready" }), /<span class="tag warn">準備好了<\/span><span class="ev-state-t">等 Co-President 或 Senior Adviser 放上對外頁/);
+  assert.match(F.eventStateHTML({ ...EV, status: "ready" }), /<span class="tag warn">準備好了<\/span><span class="ev-state-t">等 Senior 裡的人放上對外頁/);
   const live = F.eventStateHTML({ ...EV, status: "published" });
   assert.match(live, /<span class="tag open">對外中<\/span>/); assert.match(live, /<a class="btn ghost sm" href="\/events\/\?e=winter-camp-2027" target="_blank" rel="noopener">看對外的那一頁<\/a>/);
   assert.match(F.eventStateHTML({ ...EV, status: "archived" }), /<span class="tag">撤下了<\/span><span class="ev-state-t">撤下來了，外面的人看不到。/);

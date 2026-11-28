@@ -5890,6 +5890,51 @@ if echo "${pq2}" | grep -q "OVERALL.*PASS" && ! echo "${pq2}" | grep -q "|FAIL";
 chk "重跑不多一份起手題、也不多題目" "3|18" "select count(*)||'|'||(select count(*) from public.rc_questions where form_id in ('${PQS1}','${PQS2}','${PQS3}')) from public.rc_forms where kind='profile' and id in ('${PQS1}','${PQS2}','${PQS3}')"
 for P in "${PQP}" "${PQN}"; do psql -d "${DB}" -q -c "delete from public.people where id='${P}';" >/dev/null 2>&1 || true; done
 chk "（收尾）假的人拿掉了" "0" "select count(*) from public.people where name_en in ('Pat Prof','Nell Nolink')"
+echo "── 職級只是頭銜，只有 Senior 開門（2027-01-27-rank-is-title.sql）──"
+# Paul 2026-11-28：「I am taking all rank out so now I am just gonna assign people into workspaces whereas senior advisers are just gonna get senior workspaces by default」。
+RKM=supabase/migrations/2027-01-27-rank-is-title.sql
+RKP=7c7c0000-0000-0000-0000-000000000001; RKS=7c7c0000-0000-0000-0000-000000000002; RKN=7c7c0000-0000-0000-0000-000000000003
+psql -d "${DB}" -q -v ON_ERROR_STOP=1 <<SQL
+insert into auth.users (id,email) values ('${RKP}','rk-cp@example.com'), ('${RKS}','rk-sa@example.com'), ('${RKN}','rk-plain@example.com');
+insert into public.profiles (id,name_zh,name_en,team,role,board_role) values
+  ('${RKP}','共同','Copres','','cadre','president'),
+  ('${RKS}','顧問','Adviser','','cadre','senior_adviser'),
+  ('${RKN}','一般','Plain','Curriculum Team','cadre','member');
+SQL
+RKPOL=$(psql -d "${DB}" -X -A -t -q -c "select count(*) from pg_policies where schemaname = 'public'" | tr -d ' \n')
+chkas "${RKS}" "跑之前：Senior Adviser 靠職級是 senior" "t" "select public.is_senior()::text::char(1)"
+rk1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${RKM}" 2>&1 || true)
+if echo "${rk1}" | grep -q "OVERALL.*PASS" && ! echo "${rk1}" | grep -q "|FAIL"; then echo "  ok   職級那支驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 職級那支驗收表："; echo "${rk1}" | head -16; fail=$((fail+1)); fi
+chk "沒有任何一條 RLS 政策多出來或少掉" "${RKPOL}" "select count(*) from pg_policies where schemaname = 'public'"
+chk "★ 跑之前就在的 Co-President、Senior Adviser 都進了 Senior，等級「管」" "2|manage" "select count(*)||'|'||min(level) from public.assignments where workspace_id = 'custom:internal' and user_id in ('${RKP}','${RKS}')"
+chkas "${RKS}" "★ 跑完之後：Senior Adviser 在 Senior 裡，跟 Co-President 一樣" "t|t" "select public.is_president()::text::char(1)||'|'||public.is_senior()::text::char(1)"
+chkas "${RKN}" "一般幹部照舊什麼都不多" "f|f" "select public.is_president()::text::char(1)||'|'||public.is_senior()::text::char(1)"
+chkas "${PAUL}" "★ 改成 Senior Adviser 的當下自動進 Senior" "senior_adviser|manage" "select public.set_board_role('${RKN}','senior_adviser'); select (select board_role from public.profiles where id='${RKN}')||'|'||(select level from public.assignments where user_id='${RKN}' and workspace_id='custom:internal')"
+chkas "${RKN}" "★ 進了 Senior 就有全部" "t|t" "select public.is_president()::text::char(1)||'|'||public.is_senior()::text::char(1)"
+chkas "${PAUL}" "★ 在 Senior 裡的人別的工作區不另外寫" "by_senior" "select public.assign('${RKN}','apps','view')"
+chkas "${PAUL}" "移出 Senior" "t" "select public.unassign('${RKN}','custom:internal')::text::char(1)"
+chkas "${RKN}" "★ 移出之後職級還是 Senior Adviser，但什麼都沒有了" "senior_adviser|f|f" "select (select board_role from public.profiles where id='${RKN}')||'|'||public.is_president()::text::char(1)||'|'||public.is_senior()::text::char(1)"
+chkas "${PAUL}" "★ 職級沒變就不會又被加回去（改名字不算）" "0" "update public.profiles set name_en = 'Plain Two' where id = '${RKN}'; select count(*) from public.assignments where user_id='${RKN}' and workspace_id='custom:internal'"
+chkas "${PAUL}" "不在 Senior 的人照常寫指派" "view" "select public.assign('${RKN}','apps','view')"
+chkraise "★ 自己不能把自己移出 Senior（cannot_leave_internal）" "cannot_leave_internal" "perform set_config('test.uid','${PAUL}',true); perform public.unassign('${PAUL}','custom:internal');"
+chkraise "不在 Senior 的 Senior Adviser 派不了 Senior" "not_ws_manage" "perform set_config('test.uid','${RKN}',true); perform public.assign('${RKN}','custom:internal','view');"
+chkas "${RKN}" "★ 誰在 Senior：幹部問得到" "true" "select ('${RKP}'::uuid = any(public.senior_ids()) and not '${RKN}'::uuid = any(public.senior_ids()))::text"
+chkrole anon "" "★ 誰在 Senior：沒登入叫不動" "denied" "select case when has_function_privilege('anon','public.senior_ids()','execute') then 'open' else 'denied' end"
+chkas "${PAUL}" "回報信只寄給 Senior 裡的人" "t" "select (select prosrc from pg_proc where proname='send_feedback' and pronamespace='public'::regnamespace) like '%a.workspace_id = ''custom:internal''%'"
+# ── 破壞測試 ──
+BROKEN=$(mktemp)
+sed "s/as \$\$ select public.in_internal(); \$\$;/as \$\$ select public.in_internal() or exists (select 1 from public.profiles where id = auth.uid() and board_role = 'president'); \$\$;/" "${RKM}" > "${BROKEN}"
+bk=$(psql -d "${DB}" -X -A -t -q -f "${BROKEN}" 2>&1 || true)
+if echo "${bk}" | grep -q "OVERALL.*FAIL" && echo "${bk}" | grep -q "^3|.*|FAIL"; then echo "  ok   ★ 破壞測試：門又認職級，驗收表第 3 列變紅"; pass=$((pass+1)); else echo "  FAIL 門又認職級驗收表沒變紅"; fail=$((fail+1)); fi
+sed "s/  if p_ws = 'custom:internal' and p_target = auth.uid() then/  if false then/" "${RKM}" > "${BROKEN}"
+bk=$(psql -d "${DB}" -X -A -t -q -f "${BROKEN}" 2>&1 || true)
+if echo "${bk}" | grep -q "OVERALL.*FAIL" && echo "${bk}" | grep -q "^6|.*|FAIL"; then echo "  ok   ★ 破壞測試：自己移得出 Senior，驗收表第 6 列變紅"; pass=$((pass+1)); else echo "  FAIL 自己移得出 Senior 驗收表沒變紅"; fail=$((fail+1)); fi
+rm -f "${BROKEN}"
+rk2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${RKM}" 2>&1 || true)
+if echo "${rk2}" | grep -q "OVERALL.*PASS" && ! echo "${rk2}" | grep -q "|FAIL"; then echo "  ok   ★ 裝回去、重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後驗收表沒有全 PASS"; echo "${rk2}" | head -16; fail=$((fail+1)); fi
+chk "重跑第 1 步會把職級是那兩級、被移出去的人再放回 Senior（遷移檔開頭寫了）" "1" "select count(*) from public.assignments where workspace_id='custom:internal' and user_id = '${RKN}'"
+psql -d "${DB}" -q -c "delete from public.role_changes where target in ('${RKP}','${RKS}','${RKN}'); delete from public.assignments where user_id in ('${RKP}','${RKS}','${RKN}'); delete from public.profiles where id in ('${RKP}','${RKS}','${RKN}'); delete from auth.users where id in ('${RKP}','${RKS}','${RKN}');" >/dev/null 2>&1 || true
+chk "（收尾）假的三個人拿掉了" "0" "select count(*) from public.profiles where id in ('${RKP}','${RKS}','${RKN}')"
 echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi
 exit "$fail"

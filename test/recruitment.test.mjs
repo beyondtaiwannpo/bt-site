@@ -75,7 +75,7 @@ test("★ 審核頁那一塊：只有招募表才有；senior 看到六格；別
   assert.doesNotMatch(p, /value="president"|value="senior_adviser"/, "這裡邀不了那兩個職級");
   const kept = F.recruitPanelHTML(FORM, RC({ set: { rank: "director", team: "", title_en: 'A "b"', title_zh: "組長", term: "2025-26", lang: "en" } }), false);
   assert.match(kept, /<option value="director" selected>/); assert.match(kept, /data-rc="title_en" value="A &quot;b&quot;"/); assert.match(kept, /<option value="2025-26" selected>/); assert.match(kept, /<option value="en" selected>/);
-  assert.match(F.recruitPanelHTML(FORM, { can: false }, false), /A Co-President or Senior Adviser sends the invite\./); assert.doesNotMatch(F.recruitPanelHTML(FORM, { can: false }, false), /data-rc=/);
+  assert.match(F.recruitPanelHTML(FORM, { can: false }, false), /Someone in Senior sends the invite\./); assert.doesNotMatch(F.recruitPanelHTML(FORM, { can: false }, false), /data-rc=/);
   assert.match(F.recruitPanelHTML(FORM, RC({ ready: false }), false), /run 2027-01-15-recruitment-invites\.sql/);
   // 整頁：那一塊在篩選與清單上面
   const page = F.appsHTML(FORM, [APP], [], true, new Set(), "all", [], "", false, RC({ status: { a1: "none" } }));

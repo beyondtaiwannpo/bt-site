@@ -308,7 +308,7 @@ export function teamOfWs(id, info) {
 //   level 是他在那個 team 自己的工作區（res:X）的等級；沒有就是空字串。
 //   some = true：沒有 res:X，但那個 team 有別的東西開給他（例如只有一個專案）。
 //   兩個都沒有的那一行來自他在「設定」自己勾的 team：他沒被派進去，那個 team 的東西只能看。
-// Co-President 與 Senior Adviser 依職級全部都有，所以是六個 team、每一個都是「管」，專案不列（那個 team 的頁上有）。
+// 在 Senior 裡的人（2027-01-27 起不看職級，見 shared/auth.js 的 internalRow）全部都有，所以是六個 team、每一個都是「管」，專案不列（那個 team 的頁上有）。
 export function myTeams(me) {
   if (!me || me.role !== "cadre") return [];
   if (senior(me)) return TEAMS.map(team => ({ team, level: "manage", some: false, projects: [] }));
@@ -500,7 +500,7 @@ export function railHTML(group, tab, me, counts, L) {
       return `<a class="rail-item rail-sub${cur ? " on" : ""}" ${linkAttrs(i, group, L)}${cur ? ' aria-current="page"' : ""}>${esc(tx(i.label, L))}${k ? `<span class="rail-count">${esc(String(k))}</span>` : ""}</a>`;
     }).join("")}${ppl}</div>` : "";
     const cls = open ? " here" : on ? " on" : "";
-    // 被指派才有的那幾行標「指派」（Co-President 與 Senior Adviser 依職級全部都有，不標）。
+    // 被指派才有的那幾行標「指派」（在 Senior 裡的人全部都有，不標）。
     const asg = a.sec !== "me" && !senior(me) ? `<span class="rail-lv dim" title="${esc(tx(RT.asgTip, L))}">${esc(tx(RT.asg, L))}</span>` : "";
     const link = `<a class="rail-item rail-area${cls}" ${linkAttrs(first, group, L)}${on && !open ? ' aria-current="page"' : ""}>${svg(ICON[a.key] || "")}<span class="rail-txt"><b>${esc(tx(a.label, L))}</b><small>${esc(tx(a.hint, L))}</small></span>${n && !open ? `<span class="rail-count">${esc(String(n))}</span>` : asg}</a>`;
     // 沒展開、底下又不只一頁的那一行：滑過去看得到每一頁（見 rowWithFly）。
@@ -643,7 +643,7 @@ export function railAfter(root) {
 const FB = {
   open:   { zh: "回報問題、許願功能", en: "Report a bug or ask for a feature" },
   title:  { zh: "回報問題、許願功能", en: "Report a bug or ask for a feature" },
-  lede:   { zh: "送給 Co-President 與 Senior Adviser。只有他們看得到。", en: "This goes to the Co-Presidents and Senior Advisers. Only they can read it." },
+  lede:   { zh: "送給 Senior 裡的人。只有他們看得到。", en: "This goes to the people in Senior. Only they can read it." },
   kind:   { zh: "這是哪一種", en: "What is it" },
   bug:    { zh: "有東西壞了", en: "Something is broken" },
   feature:{ zh: "想要一個功能", en: "I want a feature" },
@@ -820,7 +820,7 @@ export const TOURS = [
     { at: "#bt-tour .tour-fab", t: { zh: "每一頁都有這一顆", en: "This button is on every page" },
       b: { zh: "在任何一頁按這一顆，就會帶你看你現在這一頁怎麼用。", en: "Press this on any page to see how the page you are on works." } },
     { at: "#bt-fb .fb-fab", t: { zh: "東西壞了，或想要新功能", en: "Something broken, or a feature you want" },
-      b: { zh: "按這一顆寫下來，有截圖就一起貼上。會送到 Co-President 與 Senior Adviser 那裡。", en: "Press this and write it down, with a screenshot if you have one. It goes to the Co-Presidents and Senior Advisers." } },
+      b: { zh: "按這一顆寫下來，有截圖就一起貼上。會送到 Senior 裡的人那裡。", en: "Press this and write it down, with a screenshot if you have one. It goes to the people in Senior." } },
   ] },
 
   // ── 首頁（/home/）──
@@ -1416,15 +1416,15 @@ export const TOURS = [
     { at: "#ws-panel .ma-tools", t: { zh: "一次改很多人", en: "Change many people at once" },
       b: { zh: "勾好幾個人，選一級，按「N 個人改成這一級」。改成「沒有」會先問一次。", en: "Tick several people, pick a level and press Set N people. Setting None asks first." } },
     { t: { zh: "看、改、管", en: "View, Edit, Manage" },
-      b: { zh: "看只能讀；改可以改內容；管還能在那一頁加人、改等級、移出。Co-President 與 Senior Adviser 不用派。錢只有 Co-President 或管錢的人派得了。", en: "View can read; Edit can change; Manage can also add, re-level and remove people there. Co-Presidents and Senior Advisers need no assignment. Only a Co-President or a Money manager can assign Money." } },
+      b: { zh: "看只能讀；改可以改內容；管還能在那一頁加人、改等級、移出。Senior 裡的人不用派。錢只有 Senior 裡的人或管錢的人派得了。", en: "View can read; Edit can change; Manage can also add, re-level and remove people there. People in Senior need no assignment. Only someone in Senior or a Money manager can assign Money." } },
   ] },
   { id: "workspaces", page: "people:workspaces", steps: [
     { at: AT_HEAD, t: { zh: "誰能動什麼", en: "Who can change what" },
-      b: { zh: "職級不開權限，工作區才開。要讓一個人處理某個 team 的東西，在這裡把他派進去。", en: "Rank opens nothing; workspaces do. To let someone work on a team's things, assign them here." } },
+      b: { zh: "職級只是頭銜，不開任何權限，工作區才開。要讓一個人處理某個 team 的東西，在這裡把他派進去。", en: "Rank is only a title and opens nothing; workspaces do. To let someone work on a team's things, assign them here." } },
     { at: [".main .wsgrid", ".main .empty"], t: { zh: "點一個工作區", en: "Pick a workspace" },
       b: { zh: "點標題是整個工作區，點底下一樣是只有那一樣。整個 BT 是大家用的工具，Senior 是 Internal，錢在 Sponsorship，實習護照在 Internship。", en: "A heading is the whole workspace; an item is just that item. Whole BT holds everyone's tools, Senior holds Internal, Money is under Sponsorship." } },
     { at: ".main .wsgrp:nth-child(2)", t: { zh: "Senior 與 Internal", en: "Senior and Internal" },
-      b: { zh: "放進 Internal 的人跟 Co-President 一樣：改職級、派錢、再加人進 Internal。名單請留短。", en: "Anyone in Internal gets what a Co-President has: change ranks, give out Money, add others to Internal. Keep the list short." } },
+      b: { zh: "放進 Internal 的人看得到、改得動全部。職級改成 Co-President 或 Senior Adviser 會自動放進來，之後可以移出；不在這裡，職級什麼都不給。自己不能移出自己。", en: "Anyone in Internal sees and edits everything. Making someone Co-President or Senior Adviser puts them in; you can take them out later. Outside Internal, rank gives nothing. You cannot take yourself out." } },
     { at: "#ws-new > summary", t: { zh: "開一個專案", en: "Create a project" },
       b: { zh: "專案也是一個工作區，開好就可以派人進去。", en: "A project is a workspace too; once created you can assign people to it." } },
     { t: { zh: "看、改、管", en: "View, Edit, Manage" },
@@ -1444,7 +1444,7 @@ export const TOURS = [
   ] },
   { id: "bug-inbox", page: "people:feedback", steps: [
     { at: AT_HEAD, t: { zh: "回報與許願", en: "Bugs and requests" },
-      b: { zh: "幹部按右下角那一顆送來的，也會寄一封信給 Co-President 與 Senior Adviser。", en: "Sent by cadres from the bottom-right button; each one is also emailed to Co-Presidents and Senior Advisers." } },
+      b: { zh: "幹部按右下角那一顆送來的，也會寄一封信給 Senior 裡的人。", en: "Sent by cadres from the bottom-right button; each one is also emailed to people in Senior." } },
     { at: ".main .fb-tabs", t: { zh: "照狀態看", en: "By status" },
       b: { zh: "預設只看新的。切到處理中、做好了、不做或全部。", en: "New is shown by default. Switch to In progress, Done, Not doing or All." } },
     { at: ["#feedback .fb-row", "#feedback .empty"], t: { zh: "處理一則", en: "Handle one" },
@@ -1586,7 +1586,7 @@ export const TOURS = [
     { at: ["#hi-file", ".main .hi-photos"], t: { zh: "放照片", en: "Add photos" },
       b: { zh: "一次可以選好幾張。每一張都要勾「拍攝同意已確認」，沒勾的不能上。", en: "Pick several at once. Tick that photo consent is confirmed on each; unticked photos can't go up." } },
     { at: ".main section.section:last-of-type", t: { zh: "準備好了、發布", en: "Mark ready, then publish" },
-      b: { zh: "按「準備好了」，Co-President 或 Senior Adviser 按「放上去」，就出現在 /history/。上線之後拿掉同意勾，這一站會退回草稿。", en: "Press Mark ready and a Co-President or Senior Adviser presses Publish; it then appears on /history/. Unticking consent later drops it back to draft." } },
+      b: { zh: "按「準備好了」，Senior 裡的人按「放上去」，就出現在 /history/。上線之後拿掉同意勾，這一站會退回草稿。", en: "Press Mark ready and someone in Senior presses Publish; it then appears on /history/. Unticking consent later drops it back to draft." } },
   ] },
   { id: "history", page: "site:history", steps: [
     { at: AT_HEAD, t: { zh: "BT 歷史之路", en: "BT history road" },
@@ -1688,7 +1688,7 @@ export const TOURS = [
   ] },
   { id: "site-mail", page: "site:mail", steps: [
     { at: AT_HEAD, t: { zh: "系統寄的信", en: "Emails the system sends" },
-      b: { zh: "申請、邀請、Marketing 需求單、會議這幾類信的文字都在這裡改。只有 Co-President 與 Senior Adviser 改得動。", en: "The wording of the application, invite, Marketing request and meeting emails is edited here. Only Co-Presidents and Senior Advisers can change it." } },
+      b: { zh: "申請、邀請、Marketing 需求單、會議這幾類信的文字都在這裡改。只有 Senior 裡的人改得動。", en: "The wording of the application, invite, Marketing request and meeting emails is edited here. Only people in Senior can change it." } },
     { at: ".main .section .flist", t: { zh: "點一封改", en: "Open one to edit it" },
       b: { zh: "按「改」打開一封，中英文各一份。改完自己存，下一封寄出去的就是新的字。", en: "Press Edit to open one; each has Chinese and English. It saves itself and the next email sent uses it." } },
     { at: AT_SUBS, t: { zh: "網站的其他部分", en: "The rest of the site" },

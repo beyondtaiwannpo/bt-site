@@ -261,8 +261,8 @@ test("收據：預覽走簽名網址（資料層只呼叫 createSignedUrl，不�
 });
 
 test("資料層的錯誤翻成人話：不是能看的人、不是能改的人、作廢過的不能改、匯率", () => {
-  assert.match(says({ message: "not_finance_viewer" }), /Co-President|Senior Adviser|Sponsorship/);
-  assert.match(says({ message: "not_finance_editor" }), /Co-President|Sponsorship/);
+  assert.match(says({ message: "not_finance_viewer" }), /Senior 裡的人|被派進「錢」/);
+  assert.match(says({ message: "not_finance_editor" }), /Senior 裡的人|「錢」/);
   assert.match(says({ message: "tx_voided" }), /作廢/);
   assert.match(says({ message: "need_fx_rate" }), /匯率/);
   assert.match(says({ message: "transfer_needs_two_accounts" }), /兩個/);

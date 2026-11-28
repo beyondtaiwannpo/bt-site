@@ -128,6 +128,7 @@ async function loadCore(keepMsg) {
     // 2026-11-07 沒有帳號的人的邀請狀態。遷移檔還沒跑的時候載不到，名單照畫、徽章不印。
     D.loadRosterInvites().catch(e => { S.msg = T("err.inviteStatus") + D.says(e); return null; }),
   ]);
+  S.rosterInv = rosterInv;
   S.people = UI.mergeInvites(people || [], rosterInv); S.terms = terms; S.changes = changes; S.workspaces = workspaces || [];
   if (S.person) S.person = findPerson(S.person.person_id) || null;
 }
@@ -213,7 +214,11 @@ async function openWorkspaces(ws, keepMsg) {
   S.busy = true; if (!keepMsg) S.msg = ""; render();
   try {
     if (!S.people.length) await loadCore(true);
-    S.workspaces = await D.loadWorkspaces();
+    // 名單每次一起重讀（2027-01-27）：誰在 Senior 看的是名單上每個人的 workspaces，
+    // 剛把人移進或移出 Senior，「全部（Senior）」那一列要跟著變。讀不到就留著舊的。
+    const [wsl, ppl] = await Promise.all([D.loadWorkspaces(), D.loadPeople().catch(() => null)]);
+    S.workspaces = wsl;
+    if (Array.isArray(ppl)) S.people = UI.mergeInvites(ppl, S.rosterInv);
     if (ws) S.wsSel = ws;
     if (S.wsSel && !UI.isGroupSel(S.wsSel) && !S.workspaces.some(w => w.id === S.wsSel)) S.wsSel = null;
     S.grp = null;
@@ -343,9 +348,10 @@ async function savePerson(p, box, confirmed) {
   const teamChanged = cadre && UI.parseTeams(f.team).join("|") !== UI.parseTeams(p.team).join("|");
   if (!roleChanged && !nameChanged && !posOps.length && !teamChanged) { dirty.mark(key, serial); return; }
   if (nameChanged && !f.name_zh && !f.name_en) { fail(T("err.nameRequired")); return; }
-  // ⚠ 升成 Co-President 等於把整個後台給他，包括把你降級。畫面多問一次（掛在職級下拉旁邊那個錨上），資料庫那一側刻意不擋（換屆要用）。
-  if (roleChanged && f.board_role === "president" && !confirmed) {
-    S.ask = { act: "person-promote", id: p.person_id, text: T("confirm.promote", { name: pname(p) }) };
+  // ⚠ 改成 Co-President 或 Senior Adviser 會自動放進 Senior（2027-01-27），等於把整個後台給他，包括把你移出 Senior。
+  // 畫面多問一次（掛在職級下拉旁邊那個錨上），資料庫那一側刻意不擋（換屆要用）。本來就在 Senior 裡的不問。
+  if (roleChanged && (f.board_role === "president" || f.board_role === "senior_adviser") && !UI.inSenior(p) && !confirmed) {
+    S.ask = { act: "person-promote", id: p.person_id, text: T("confirm.promote", { name: pname(p), role: T(f.board_role === "president" ? "board.president" : "board.senior") }) };
     UI.mountAsk(root(), S.ask);
     return;
   }
@@ -374,6 +380,8 @@ async function savePerson(p, box, confirmed) {
     }
     await syncPerson(p.person_id, f, savedRows);
     dirty.mark(key, serial);
+    // 改成 Co-President 或 Senior Adviser 會自動放進 Senior（2027-01-27）：存取那一格整張變「全部（Senior）」，這種時候整頁重畫一次。
+    if (roleChanged && S.person && UI.inSenior(S.person) !== UI.inSenior(p)) render();
     UI.autosaveState(liveBox(box), "saved");
     UI.toast(T("msg.personSaved", { name: f.name_zh || f.name_en || pname(p), done: done.join(T("punct.list")) }), undo);
   } catch (err) {

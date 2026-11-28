@@ -951,6 +951,44 @@ Paul 2026-11-27 看了上一版之後講了幾件事：「我的」跟「整個 
 
 **已知的小事（沒做）**：「記一場會議」從 team 頁按，team 沒有先選好；team 那一行滑過去沒有「這個 team 的會議」。
 
+## 職級只是頭銜，只有 Senior 開門（`supabase/migrations/2027-01-27-rank-is-title.sql`，2026-11-28）
+
+Paul 2026-11-28：「I am taking all rank out so now I am just gonna assign people into workspaces whereas senior advisers are just gonna get senior workspaces by default」。
+同一天他選了：Co-President 也一樣預設進 Senior；進了 Senior 就跟 Co-President 完全一樣，不分；職級留著當頭銜；「預設」是改職級的當下自動加。
+
+**以前**：Co-President 與 Senior Adviser 光靠職級就看得到、改得動全部。資料庫的 `is_president()`、`is_senior()` 看 `board_role`，名單上寫「全部（職級）」。Sponsorship 的 Director 光靠職位就看得到、記得了錢。
+
+**現在**：
+
+- **誰看得到什麼，全部看他被派進哪些工作區。** 職級（Co-President、Senior Adviser、Director、Adviser、Associate）只是頭銜，印在對外 `/team/` 頁與名單上的 CP、SA、DR，不開任何一道門。
+- **Senior 那一塊的 Internal（`custom:internal`）是唯一的萬能鑰匙。** 放進去的人（任何等級）看得到、改得動全部，包括改職級、派錢、再把別人加進 Senior。名單上這些人排最上面寫「全部（Senior）」。
+- **職級改成 Co-President 或 Senior Adviser 的當下，自動放進 Senior**（等級「管」）。改之前畫面會先問一次，因為等於把整個後台交給他。之後可以在 Senior 那一格把他移出，移出之後他職級還是那個，但什麼都沒有了。改成別的職級**不會**自動移出，要移出到 Senior 那一格移。
+- **自己不能把自己移出 Senior。** 職級不再給權限，自己移出去就再也進不來，所以要請另一位在 Senior 裡的人移。
+- **錢只認「錢」那一格**（Sponsorship 底下）。職位是 Director 不再自動看得到；遷移檔跑的那一刻，這一屆的 Sponsorship Director 會先開「錢・改」，看到的跟以前一樣。
+- 後台回報（右下角那一顆）的信寄給 Senior 裡的每一個人，不再看職級。
+- 畫面上「只有 Co-President 與 Senior Adviser 才能…」那些句子都改成「只有 Senior 裡的人…」（九份字典、導覽、錯誤訊息，約一百行）。
+
+**怎麼驗：**
+
+1. 人與權限 → 工作區 → 點 Senior 底下的 Internal：每一個人一行一個下拉。改成「沒有」就是移出（自己那一行會被擋，寫原因）。
+2. 整個 BT：Senior 裡的人排最上面寫「全部（Senior）」；把一位 Co-President 移出 Senior 之後，他回到一般的一列，寫「不在裡面」。
+3. 名單：打開一位 Associate，職級改成 Senior Adviser，會先問一次；按「確定」之後他的存取格整張變「全部（Senior）」，只剩 Senior 那一格改得動。
+
+**程式在哪：**
+
+- 資料庫：`is_president()` 與 `is_senior()` 都變成 `select public.in_internal();`，所以資料庫裡一百多處用這兩道門的地方一起跟著變。新觸發器 `rank_joins_senior`（職級改成那兩級就放進 Senior）、新函式 `senior_ids()`（後台名單問誰在 Senior，只給登入的幹部）。`assign()` 不再擋「職級的人」，改擋「Senior 裡的人」（他們本來就有一切，別的工作區不另外寫）；`unassign()` 擋自己移出 Senior。
+- 畫面：`shared/auth.js` 的 `internalRow` 把「權限上的職級」換掉：在 Senior 是 president，不在 Senior 的 Co-President、Senior Adviser 當成 member，真的職級留在 `rank_real`。每一頁讀 `board_role` 的地方（側欄、頂欄、錢、按鈕）就都跟著，不用一頁一頁改。
+- 名單的「全部（Senior）」那一列看每個人帶的 `internal`（人與權限讀 roster 的 workspaces，其他三個資料夾的 `loadCadres` 問 `senior_ids()`），九份 `ui.js` 一模一樣。
+- 還看 `board_role` 的資料庫函式只剩頭銜、篩選、防呆那幾支（邀請碼的職級、結束這一屆、內部表單「發給所有 Director」那種篩選），驗收表第 10 列守著：之後誰再寫一支拿職級開門的函式，重跑這一支就會變紅。
+
+**上線前（Paul 做）：**
+
+1. 在正式 Supabase 跑 `supabase/migrations/2027-01-27-rank-is-title.sql`，看最下面那一張表 OVERALL 是 PASS，第 1 列「0 個不在」。**先跑再 push**：程式先上線、資料庫還沒跑的話，名單上的 Co-President 會畫成一般人（資料庫那一邊還是照職級開門，不會有人被鎖在外面，只是畫面不對）。
+2. 只跑一次。重跑的話，第 1 步會把「職級是 Co-President 或 Senior Adviser、之前被手動移出 Senior」的人再放回去。
+3. 跑完到 Senior 那一格看一眼名單，只留真的要給全部權限的人。
+
+**一起修的（8928e9c）：** 2026-11-28 那一版（a3f081c）改名的時候把名單分頁那一行也換掉了，名單分頁整頁空白、寫「0 人・名單共 0 人」。已經換回來，加一條測試守著。
+
 ## 每一樣都要派：整個 BT、Senior 與 Internal（`supabase/migrations/2027-01-24-whole-bt-tools.sql`，2026-11-27）
 
 Paul 2026-11-27 看了工作區那一頁之後說：錢應該在 Sponsorship 底下；按 Internship 看不到實習護照；要一個 Senior 工作區，裡面一個 Internal，放進去的人「get to manage what I have right now」；整個 BT 是給他把大家放進去用的，行事曆、會議、專案、表單、我的護照、場地、申請、紀錄、對外網站這些**每一樣都是一格，他要能一格一格勾**；側欄不要寫「整個 BT」。新來的幹部他選「Nothing until I add them」，Internal 跟他一樣大他選「Exactly what I have」。
@@ -968,7 +1006,7 @@ Paul 2026-11-27 看了工作區那一頁之後說：錢應該在 Sponsorship 底
 Paul 2026-11-28：「this is still way too complicated… I only need one thing… when I press that people, it's gonna pop on in the middle… I can find a way for me to change everyone in that workspaces at the same time」。
 以前點進一個工作區有四塊（上面一排「下一次加人要開的」勾勾、左右兩欄、右欄「還少幾樣的人」、下面「誰開了哪幾樣」那張表），同一件事分在四個地方講。現在只剩**一張名單**：
 
-- 點一塊的標題（整個 BT、Curriculum…）：每一位幹部一行，寫他在這個工作區「12 樣裡有 8 樣・改」，不在裡面的寫「不在裡面」，字淡一點，一樣點得到。Co-President 與 Senior Adviser 排最上面寫「全部（職級）」，不能改。
+- 點一塊的標題（整個 BT、Curriculum…）：每一位幹部一行，寫他在這個工作區「12 樣裡有 8 樣・改」，不在裡面的寫「不在裡面」，字淡一點，一樣點得到。Senior 裡的人排最上面寫「全部（Senior）」，不能改（2026-11-28 以前是看職級，寫「全部（職級）」，見上一節）。
 - **點一個人的名字（或「改權限」），畫面中間跳出一格**：這個工作區每一樣一列（分成每天用的、要特別派的或這個 team 的工具、專案），每一樣四顆鈕：沒有、看、改、管，亮的是他現在的等級。最上面「全部改成」一次把每一樣改成同一級。改過的那幾樣名字底下畫橘線，按「存（N 處要改）」才生效，存完 toast 有復原。Esc 或點旁邊暗的地方關掉。
 - **一次改很多人**：每一行前面有勾，上面有「全勾看到的」。勾好按「一次改 N 個人」，跳出同一格，多一顆「不動」，每一樣預設不動，只有選了的那幾樣會改；已經是那一級的人不重寫。裡面有「沒有」（移出）會先問一次；選了「管」會提醒一句「管的人可以再把別人加進來」。
 - **點一樣（不是標題）**，例如我的護照：也是同一張名單，但只有一樣，所以不跳視窗，每一行直接一個下拉（沒有・看・改・管），改了就存。勾很多人，上面那一排選一級按「N 個人改成這一級」。不在裡面的人選看、改、管就是加進來；選「沒有」就是移出。
@@ -3264,6 +3302,8 @@ newsletter_opt_in_at、board_role）、四支函式，**沒有改任何一條既
 沒有人是 president 的話，`set_board_role()` 誰都叫不動，那是一個雞生蛋的狀態。
 
 ### `board_role`：後台的權限來源
+
+> **2026-11-28 起不再是權限來源**，只是頭銜。權限只看工作區，Senior 是萬能鑰匙。見「職級只是頭銜，只有 Senior 開門」那一節。下面留著當歷史。
 
 三層，對得上 BT 的組織形狀：`member` / `director` / `president`。
 

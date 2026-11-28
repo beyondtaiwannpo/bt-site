@@ -233,9 +233,15 @@ export async function loadMembers(ws) {
 // 找人用：幹部的名字與職級。幹部本來就讀得到所有幹部的這幾欄（profiles_read），**不讀 email**。
 export async function loadCadres() {
   need();
-  const { data, error } = await supabase.from("profiles").select("id, name_zh, name_en, board_role, team").eq("role", "cadre").order("name_en");
+  const [{ data, error }, sen] = await Promise.all([
+    supabase.from("profiles").select("id, name_zh, name_en, board_role, team").eq("role", "cadre").order("name_en"),
+    // 2027-01-27：職級不再給權限，名單上「全部（Senior）」那一列看誰在 Senior（2027-01-27-rank-is-title.sql）。
+    // 問不到（遷移檔還沒跑）就當沒有人在 Senior，名單照樣畫，資料庫那一邊的門不受影響。
+    Promise.resolve(supabase.rpc("senior_ids")).catch(() => ({ data: null })),
+  ]);
   if (error) throw error;
-  return data || [];
+  const inSenior = new Set(Array.isArray(sen && sen.data) ? sen.data : []);
+  return (data || []).map(p => ({ ...p, internal: inSenior.has(p.id) }));
 }
 export async function assign(id, ws, level) {
   need();
@@ -405,7 +411,7 @@ const SAYS = [
   ["no_such_template", "找不到這一種信的文案，可能是遷移檔還沒跑完。", "Email copy for this kind not found. The migration may not have run yet."],
   // 資源的大標（2027-01-13）
   ["sections_not_migrated", "大標還不能用，要先在 Supabase 跑 2027-01-13-resource-sections.sql。", "Sections are not available yet. Run 2027-01-13-resource-sections.sql in Supabase first."],
-  ["not_section_manager", "大標只有 Co-President、Senior Adviser，或是在某一個 team 是「管」的人改得了。", "Only a Co-President, a Senior Adviser, or someone who manages a team can change sections."],
+  ["not_section_manager", "大標只有 Senior 裡的人，或是在某一個 team 是「管」的人改得了。", "Only someone in Senior or someone who manages a team can change sections."],
   ["section_name_required", "大標要有中文名字。", "A section needs a Chinese name."],
   ["section_name_too_long", "大標的名字最多 60 個字。", "A section name can be at most 60 characters."],
   ["too_many_sections", "大標最多 40 個。先刪掉用不到的再加。", "There can be at most 40 sections. Delete one you no longer use first."],
@@ -437,7 +443,7 @@ const SAYS = [
   ["already_published", "這一站已經在路上或準備好了，不用再按。", "This stop is already ready or live."],
   ["not_ready", "要先按「準備好了」。", "Mark it ready first."],
   ["not_published", "這一站不在路上。", "This stop is not live."],
-  ["not_senior", "只有 Co-President 或 Senior Adviser 做得了這件事。", "Only a Co-President or Senior Adviser can do this."],
+  ["not_senior", "只有 Senior 裡的人做得了這件事。", "Only someone in Senior can do this."],
   ["not_allowed", "你沒有權限做這件事。加站與傳照片要是 Marketing 的 Director 或 Co-President。", "You do not have permission. Adding stops and photos needs Marketing's Director or a Co-President."],
   ["no_such_milestone", "找不到這一站，重新整理再試一次。", "Stop not found. Refresh and try again."],
   ["no_such_photo", "找不到這張照片，重新整理再試一次。", "Photo not found. Refresh and try again."],

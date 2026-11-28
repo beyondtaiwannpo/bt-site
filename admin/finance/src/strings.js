@@ -43,17 +43,17 @@ export const COMMON = {
   "board.director":   { zh: "Director", en: "Director" },
   "board.president":  { zh: "Co-President", en: "Co-President" },
   "why.president":    { zh: "只有 Co-President 進得去", en: "Co-Presidents only" },
-  "why.passports":    { zh: "只有被派進護照工作區的人、Co-President 與 Senior Adviser 進得去", en: "Only people assigned to a passport workspace, Co-Presidents and Senior Advisers" },
+  "why.passports":    { zh: "只有被派進護照工作區的人與 Senior 裡的人進得去", en: "Only people assigned to a passport workspace and people in Senior" },
   "board.senior":     { zh: "Senior Adviser", en: "Senior Adviser" },
   // 2026-10-28 第五級：跟著一個 team 的顧問，職級本身不帶權限（跟 Director、Associate 一樣看指派）。中文畫面叫「顧問」。
   "board.adviser":    { zh: "顧問", en: "Adviser" },
-  "why.senior":       { zh: "只有 Co-President 與 Senior Adviser 進得去", en: "Co-Presidents and Senior Advisers only" },
+  "why.senior":       { zh: "只有 Senior 裡的人進得去", en: "People in Senior only" },
   // 2026-11-08 財務：錢的事。
-  "why.finance":      { zh: "只有 Co-President、Senior Adviser、Sponsorship 的 Director 與被派進「錢」的人進得去", en: "Co-Presidents, Senior Advisers, the Sponsorship Director and people assigned to Money only" },
+  "why.finance":      { zh: "只有 Senior 裡的人與被派進「錢」的人進得去", en: "People in Senior and people assigned to Money only" },
   // 2026-11-26 Marketing。
-  "why.marketing":    { zh: "只有 Marketing 的人、Co-President 與 Senior Adviser 進得去", en: "Marketing, Co-Presidents and Senior Advisers only" },
+  "why.marketing":    { zh: "只有 Marketing 的人與 Senior 裡的人進得去", en: "Marketing and people in Senior only" },
   // 2026-12-01 BT Records。
-  "why.records":      { zh: "只有 Co-President、Senior Adviser、被派進「BT Records」的人，與活動工作區「改」以上的人進得去", en: "Co-Presidents, Senior Advisers, people assigned to BT Records, and event workspace editors only" },
+  "why.records":      { zh: "只有 Senior 裡的人、被派進「BT Records」的人，與活動工作區「改」以上的人進得去", en: "People in Senior, people assigned to BT Records, and event workspace editors only" },
   // 走錯地方、連不上
   "notCadre.title":   { zh: "這一頁是給幹部用的", en: "This page is for cadres" },
   "notCadre.lede":    { zh: "你的帳號不是幹部帳號（學員、校友、實習生都一樣），後台看不到。", en: "Your account is not a cadre account (students, alumni and interns alike), so the admin is not available." },
@@ -66,7 +66,7 @@ export const COMMON = {
   "toast.undo":       { zh: "復原", en: "Undo" },
   "toast.close":      { zh: "關掉", en: "Close" },
   "ask.yes":          { zh: "確定", en: "Yes, do it" },
-  "grid.byRank":      { zh: "全部（職級）", en: "All (by rank)" },
+  "grid.byRank":      { zh: "全部（Senior）", en: "All (in Senior)" },
   // 工作區照 team 分組（2026-10-24）：長名稱講清楚那一格管的是什麼
   "ws.long.passport": { zh: "幹部護照（格子與城市）", en: "Cadre passport (boxes & cities)" },
   "ws.long.intern":   { zh: "實習護照（格子與棋盤）", en: "Intern passport (boxes & board)" },
@@ -88,7 +88,7 @@ export const COMMON = {
   "mp.title":         { zh: "{name}的成員", en: "People on {name}" },
   "mp.lede":          { zh: "每一位幹部一行。在裡面的寫他的等級，不在的是「沒有」。改下拉就存；勾好幾個人，上面那一排一次改。你對它是「管」才改得動，每一筆都記在變動紀錄裡。", en: "One row per cadre. People in it show their level; everyone else shows None. Change the menu to save; tick several people to change them at once above. You need Manage on it, and every change is written to the change log." },
   "mp.back":          { zh: "回上一頁", en: "Back" },
-  "mp.levels":        { zh: "看：讀得到，什麼都改不了。改：新增、修改。管：改，再加上在這裡加人、改等級、移出。Co-President 與 Senior Adviser 不用派，本來就全部都有（Senior Adviser 記不了錢）。", en: "View: sees it, cannot change anything. Edit: creates and changes things. Manage: Edit, plus adds people here, changes their level or removes them. Co-Presidents and Senior Advisers need no assignment; they already have everything (Senior Advisers cannot record money)." },
+  "mp.levels":        { zh: "看：讀得到，什麼都改不了。改：新增、修改。管：改，再加上在這裡加人、改等級、移出。Senior 裡的人不用派，本來就全部都有。", en: "View: sees it, cannot change anything. Edit: creates and changes things. Manage: Edit, plus adds people here, changes their level or removes them. People in Senior need no assignment; they already have everything." },
   "mp.list":          { zh: "現在在裡面的人", en: "People in it now" },
   "mp.name":          { zh: "名字", en: "Name" },
   "mp.level":         { zh: "等級", en: "Level" },
@@ -128,7 +128,7 @@ export const COMMON = {
   "ma.willAdd":       { zh: "建好就放進去（{n}）", en: "Will be added ({n})" },
   "ma.willAddNone":   { zh: "右邊勾人，建好的時候一起派進去。", en: "Tick people on the right; they are assigned when the workspace is created." },
   "ma.untick":        { zh: "取消", en: "Untick" },
-  "ma.redundant":     { zh: "另外有 {n} 筆指派是給靠職級就有一切的人的，多餘。", en: "{n} explicit {n:assignment is|assignments are} for people who already have everything by rank; redundant." },
+  "ma.redundant":     { zh: "另外有 {n} 筆指派是給在 Senior 裡、本來就有一切的人的，多餘。", en: "{n} explicit {n:assignment is|assignments are} for people in Senior, who already have everything; redundant." },
   "ma.cleanup":       { zh: "清掉這 {n} 筆", en: "Clean up {n}" },
   "msg.cleaned":      { zh: "清掉了 {n} 筆多餘的指派。", en: "Cleaned up {n} redundant {n:assignment|assignments}." },
   "msg.uncleaned":    { zh: "那 {n} 筆指派放回去了。", en: "Put those {n} {n:assignment|assignments} back." },
@@ -140,7 +140,7 @@ export const COMMON = {
   "pk.noneShown":     { zh: "沒有對得上的人。換個名字，或把 team 的篩選拿掉。", en: "Nobody matches. Try another name, or clear the team filter." },
   "pk.noneLeft":      { zh: "每一位幹部都已經在裡面了。", en: "Every cadre is already in." },
   "pk.addN":          { zh: "加 {n} 個人", en: "Add {n} {n:person|people}" },
-  "pk.note":          { zh: "右邊只列還沒在裡面的幹部；Co-President 與 Senior Adviser 靠職級就有，列在左邊。空白鍵勾，Enter 送出。", en: "The right column lists cadres not yet in; Co-Presidents and Senior Advisers have it by rank and sit on the left. Space ticks, Enter adds." },
+  "pk.note":          { zh: "右邊只列還沒在裡面的幹部；在 Senior 裡的人本來就有，列在左邊。空白鍵勾，Enter 送出。", en: "The right column lists cadres not yet in; people in Senior already have it and sit on the left. Space ticks, Enter adds." },
   "msg.mpAssignedN":  { zh: "加了 {n} 個人，等級「{level}」。", en: "Added {n} {n:person|people} as {level}." },
   "msg.mpRemovedN":   { zh: "那 {n} 個人移出了。", en: "Removed those {n} {n:person|people}." },
   "err.mpSome":       { zh: "有人加不進去，前面加好的留著，沒加成的還勾著：", en: "Some could not be added; the rest went in and the failed ones stay ticked: " },
@@ -165,10 +165,10 @@ export const COMMON = {
 
 export const MINE = {
   // 進不去
-  "noAccess.title":   { zh: "錢只有 Co-President、Senior Adviser、Sponsorship 的 Director 與被派進「錢」的人看得到", en: "Money is for Co-Presidents, Senior Advisers, the Sponsorship Director and people assigned to Money" },
-  "noAccess.lede":    { zh: "要進來請 Co-President 到人與權限，在你的那一張卡上把「錢」設成看或改。你是 Sponsorship 的 Director 卻進不來，請 Co-President 確認這一屆的職位有填「Director, Sponsorship Team」。", en: "To get in, ask a Co-President to set Money to View or Edit on your card under Internal. If you are the Sponsorship Director and still cannot get in, ask a Co-President to check that this term's position reads \"Director, Sponsorship Team\"." },
+  "noAccess.title":   { zh: "錢只有 Senior 裡的人與被派進「錢」的人看得到", en: "Money is for people in Senior and people assigned to Money" },
+  "noAccess.lede":    { zh: "要進來請 Co-President 到人與權限，在你的那一張卡上把「錢」設成看或改。職位是 Director 不會自動有，一樣要派。", en: "To get in, ask a Co-President to set Money to View or Edit on your card under Internal. Holding the Director position does not count by itself; it has to be assigned." },
   "noAccess.back":    { zh: "回後台首頁", en: "Back to admin home" },
-  "readonly":         { zh: "你只能看，改不動。改得動的是 Co-President、Sponsorship 的 Director 與在「錢」是「改」以上的人。", en: "You can view but not edit. Co-Presidents, the Sponsorship Director and Money Editors can edit." },
+  "readonly":         { zh: "你只能看，改不動。改得動的是 Senior 裡的人與在「錢」是「改」以上的人。", en: "You can view but not edit. People in Senior and Money Editors can edit." },
   // 種類與帳戶種類
   "kind.income":      { zh: "收入", en: "Income" },
   "kind.expense":     { zh: "支出", en: "Expense" },
@@ -328,8 +328,8 @@ export const MINE = {
   "err.badFile":      { zh: "收據只收圖（jpg、png、webp）或 PDF。", en: "Receipts must be an image (jpg, png, webp) or a PDF." },
   "err.bigFile":      { zh: "收據要在 5 MB 以內。", en: "Receipts must be 5 MB or smaller." },
   // 資料庫回的代碼翻成人話（data.js 的 says）
-  "says.notViewer":   { zh: "只有 Co-President、Senior Adviser、Sponsorship 的 Director 與被派進「錢」的人看得到。", en: "Only Co-Presidents, Senior Advisers, the Sponsorship Director and people assigned to Money can see this." },
-  "says.notEditor":   { zh: "只有 Co-President 與 Sponsorship 的 Director 改得動財務。", en: "Only Co-Presidents and the Sponsorship Director can edit Finance." },
+  "says.notViewer":   { zh: "只有 Senior 裡的人與被派進「錢」的人看得到。", en: "Only people in Senior and people assigned to Money can see this." },
+  "says.notEditor":   { zh: "只有 Senior 裡的人與在「錢」是「改」以上的人改得動財務。", en: "Only people in Senior and Money Editors can edit Finance." },
   "says.voided":      { zh: "這一筆已經作廢了，不能再改。要修正就重新加一筆。", en: "This row is voided and cannot be edited. Add a new row instead." },
   "says.needRate":    { zh: "不是台幣就要填匯率。", en: "A rate is required for non-TWD rows." },
   "says.twoAccounts": { zh: "轉帳要有轉出與轉入兩個帳戶。", en: "A transfer needs both a source and a destination account." },

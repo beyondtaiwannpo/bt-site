@@ -296,14 +296,14 @@ export function mpFind(people, q) {
 }
 // ── 一次加好幾個人（2026-10-24，Paul：「一次很難加好幾個人」）────────────────────────
 // 這幾支純函式是底下 membersAreaHTML 的零件（候選人、篩選、勾選、一批復原）。四份一模一樣（測試逐字比對）。
-// people：[{ id, name_zh, name_en, board_role, team }]。已經在工作區裡的人與靠職級就有一切的那兩級不列。
+// people：[{ id, name_zh, name_en, board_role, team, internal }]。已經在工作區裡的人與在 Senior 裡（internal，本來就有一切）的人不列。
 // pk = { q, teams: [team…], ticked: [id…], level }。ns 是這一塊在頁面上的前綴（同一頁可以有兩塊，例如 Workspaces 的右欄與新增表單）。
 export const PK_TEAMS = ["Curriculum Team", "Mentorship Team", "Marketing Team", "Sponsorship Team", "Internship Team", "Community Relations Team"];
 export function pkTeamsOf(p) { return String(p && p.team || "").split(/[,、;；]/).map(s => s.trim()).filter(Boolean); }
-// all = true 的時候 Co-President 與 Senior Adviser 也列（會議的出席名單要勾得到他們；工作區那種「靠職級就有」的才不列）。
+// all = true 的時候 Senior 裡的人也列（會議的出席名單要勾得到他們；工作區那種「本來就有」的才不列）。
 export function pkCandidates(people, inIds, all) {
   const inWs = new Set(inIds || []);
-  return (people || []).filter(p => p && p.id && !inWs.has(p.id) && (all || !["president", "senior_adviser"].includes(p.board_role)));
+  return (people || []).filter(p => p && p.id && !inWs.has(p.id) && (all || !p.internal));
 }
 // 找名字是「包含」不是「等於」，中英都找；team chip 勾了幾個就是「其中任何一個」。
 export function pkShown(cands, pk) {
@@ -355,7 +355,7 @@ export const RANK_TAG = { president: "CP", senior_adviser: "SA", director: "DR",
 export const rankTag = board => `<span class="rk" title="${esc(boardName(board))}">${RANK_TAG[board] || "AS"}</span>`;
 // ── 一張名單（2026-11-28，Paul：「can we just make it into one page… when I press that people, it's gonna pop on in the middle」）──
 // 取代左右兩欄（在裡面的／還沒在裡面的）、上面那排「下一次加人要開的」、下面那張「誰開了哪幾樣」。九份一模一樣（測試逐字比對）。
-// 每一位幹部一行：在裡面的寫等級，不在裡面的字是灰的，一樣點得到。Co-President 與 Senior Adviser 排最上面寫「全部（職級）」，不能改。
+// 每一位幹部一行：在裡面的寫等級，不在裡面的字是灰的，一樣點得到。在 Senior 裡的人排最上面寫「全部（Senior）」，不能改（2027-01-27 起不看職級）。
 // 每一行前面一個勾；勾好幾個人，上面那一排一次改。
 //   mode "one"（一格，例如我的護照、某一個 team 的申請）：每一行一個下拉（沒有・看・改・管），改了就存。
 //   mode "many"（整個工作區，好幾樣）：每一行寫「12 樣裡有 8 樣」，點名字或「改」，畫面中間跳出那個人每一樣的等級（wsDialogHTML）。
@@ -363,19 +363,20 @@ export const rankTag = board => `<span class="rk" title="${esc(boardName(board))
 //       pk = { q, teams, sel, blevel }, busy, meId, mode, n（many：這個工作區有幾樣）, acts: { level, bulk, open, cleanup }, canCleanup }
 export const LEVELS4 = ["none", "view", "edit", "manage"];
 export function wsListRows(people, rows) {
-  const senior = b => ["president", "senior_adviser"].includes(b);
+  // 2027-01-27：「全部」那一列是在 Senior 裡的人（people 每一位帶 internal），職級不算。
+  const senior = x => !!x.internal;
   const by = new Map(), redundant = [];
-  for (const p of people || []) if (p && p.id) by.set(p.id, { id: p.id, name_zh: p.name_zh, name_en: p.name_en, board_role: p.board_role, team: p.team || "", level: null, has: null });
+  for (const p of people || []) if (p && p.id) by.set(p.id, { id: p.id, name_zh: p.name_zh, name_en: p.name_en, board_role: p.board_role, team: p.team || "", internal: !!p.internal, level: null, has: null });
   for (const r of rows || []) {
     if (!r || !r.user_id) continue;
-    const x = by.get(r.user_id) || { id: r.user_id, name_zh: r.name_zh, name_en: r.name_en, board_role: r.board_role, team: r.team || "", level: null, has: null };
+    const x = by.get(r.user_id) || { id: r.user_id, name_zh: r.name_zh, name_en: r.name_en, board_role: r.board_role, team: r.team || "", internal: false, level: null, has: null };
     if (!x.level) { x.level = r.level || null; x.has = r.has || null; }
-    if (senior(x.board_role) && !redundant.includes(x.id)) redundant.push(x.id);
+    if (senior(x) && !redundant.includes(x.id)) redundant.push(x.id);
     by.set(r.user_id, x);
   }
   const all = [...by.values()], byName = (x, y) => mpName(x).localeCompare(mpName(y));
-  return { seniors: all.filter(x => senior(x.board_role)).sort(byName),
-           plain: all.filter(x => !senior(x.board_role)).sort((x, y) => (x.level ? 0 : 1) - (y.level ? 0 : 1) || byName(x, y)),
+  return { seniors: all.filter(x => senior(x)).sort(byName),
+           plain: all.filter(x => !senior(x)).sort((x, y) => (x.level ? 0 : 1) - (y.level ? 0 : 1) || byName(x, y)),
            redundant };
 }
 // 「全部改成」那一排與每一列的下拉共用：四顆（或 many 對話框裡多一顆「不動」）。
@@ -434,11 +435,10 @@ export function membersAreaHTML(ns, a) {
       items: picked.filter(hit).map(p => `<div class="ma-row">${nameBlock(p)}${rankTag(p.board_role)}${teamsHTML(p)}<span class="sp"></span><button type="button" class="lnk" data-act="pk-untick" data-ns="${esc(ns)}" data-id="${esc(p.id)}"${dis}>${T("ma.untick")}</button></div>`),
       empty: T("ma.willAddNone") };
   } else {
-    // 一個人只畫一列（Paul 2026-10-24 看到同一級的人有的灰的有的有下拉）：Co-President 與 Senior Adviser 一律一列「全部（職級）」，
+    // 一個人只畫一列（Paul 2026-10-24 看到同一級的人有的灰的有的有下拉）：在 Senior 裡的人一律一列「全部（Senior）」，
     // 就算 assignments 裡還留著他的指派也不畫成可以改的那種；那些多餘的指派底下給一條「清掉」。其他人同一個 id 只留第一筆。
-    const isSenior = b => ["president", "senior_adviser"].includes(b);
-    const seniorIds = new Set(people.filter(p => isSenior(p.board_role)).map(p => p.id));
-    for (const r of rows) if (isSenior(r.board_role)) seniorIds.add(r.user_id);
+    // 2027-01-27 起看「在不在 Senior」（people 每一位帶 internal），不看職級。
+    const seniorIds = new Set(people.filter(p => p.internal).map(p => p.id));
     const seniors = people.filter(p => seniorIds.has(p.id))
       .concat(rows.filter(r => seniorIds.has(r.user_id) && !people.some(p => p.id === r.user_id)).map(r => ({ id: r.user_id, name_zh: r.name_zh, name_en: r.name_en, board_role: r.board_role })));
     const seen = new Set();

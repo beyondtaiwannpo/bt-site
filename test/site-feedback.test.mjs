@@ -16,14 +16,14 @@ test("★ 那一顆與格子：三種、打字、最多四張圖、送出；中�
   const en = RAIL.feedbackHTML("en"), zh = RAIL.feedbackHTML("zh");
   assert.match(en, /<button type="button" class="fb-fab" data-fb="open" aria-haspopup="dialog" aria-label="Report a bug or ask for a feature"/);
   assert.match(en, /<dialog class="fb-dlg" aria-labelledby="fb-h">/);
-  assert.match(en, /This goes to the Co-Presidents and Senior Advisers\. Only they can read it\./, "格子上寫清楚誰看得到");
+  assert.match(en, /This goes to the people in Senior\. Only they can read it\./, "格子上寫清楚誰看得到");
   for (const k of ["bug", "feature", "other"]) assert.match(en, new RegExp(`<input type="radio" name="fb-kind" value="${k}"`), k);
   assert.match(en, /name="fb-kind" value="bug" checked/, "預設是「有東西壞了」");
   assert.match(en, /<textarea id="fb-body" class="fb-body" rows="5" maxlength="4000"/);
   assert.match(en, /<input type="file" data-fb="files" accept="image\/jpeg,image\/png,image\/webp" multiple hidden>/);
   assert.match(en, /Up to four\. You can also paste a screenshot/); assert.equal(RAIL.FB_MAX, 4);
   assert.match(en, /data-fb="close">Cancel</); assert.match(en, /data-fb="send">Send</);
-  assert.match(zh, /回報問題、許願功能/); assert.match(zh, /送給 Co-President 與 Senior Adviser。只有他們看得到。/); assert.match(zh, /有東西壞了/); assert.match(zh, /想要一個功能/);
+  assert.match(zh, /回報問題、許願功能/); assert.match(zh, /送給 Senior 裡的人。只有他們看得到。/); assert.match(zh, /有東西壞了/); assert.match(zh, /想要一個功能/);
   assert.doesNotMatch(en + zh, /<form|action=|href=/, "格子裡沒有表單送出、沒有連結，只走 send_feedback");
 });
 
