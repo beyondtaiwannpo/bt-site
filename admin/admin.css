@@ -1345,3 +1345,39 @@ a.rail-group.wshead.on{border-bottom:3px solid var(--bt-navy)}
 .all-ev{display:block;max-width:480px;margin:4px 0 10px}
 .all-ev select{width:100%}
 .chips + .flist{margin-top:12px}
+
+/* ───────── 點得下去的一列（2026-11-29）─────────
+   Paul 貼著紀錄的名錄與活動那兩張清單：「right now they look like they are just word with a link, like I am browsing through a bunch
+   of sentences… it feels like I am going through a dictionaries everytime. And I mean all places with these clickable data」。
+   以前一列是「一個有底線的名字，底下一句話」，一頁看下去像在讀字典。現在名字是連結的那一列：
+     1. 整列是一個可以點的東西：滑過去整列亮起來、右邊出現一個箭頭，點列上任何空白的地方都會打開（shared/rail.js 的 openRow）。
+     2. 寬螢幕上一列排成兩欄：左邊名字與標籤，右邊那一行資料（學校、學年、幾場活動），每一列的右欄都從同一個位置開始，可以直的掃下去。
+     3. 列比較矮，一個螢幕看得到的列數大約是原本的兩倍。
+   只管「名字是連結」的列（.fhead 裡有 a、td.t-main 裡有 a）。名字不是連結、右邊有按鈕的那些清單只有名字從 20px 變 18px，其他沒有動。
+   :has() 不支援的舊瀏覽器看到的是原本的樣子，連結照樣點得到。 */
+.fhead b{font-size:18px}
+.table td.t-main a{text-decoration:none}
+.table td.t-main a:hover b,.fhead a:hover b{text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:3px}
+.fhead a:hover{text-decoration:none}
+.flist > li:has(.fhead a){position:relative;margin:0 -12px;padding:10px 40px 10px 12px;border-top:0;border-radius:12px;cursor:pointer;transition:background .12s}
+.flist > li:has(.fhead a):first-child{padding-top:10px}
+/* 分隔線改畫在這一小條上：直接用 border-top 的話，圓角會把線的兩頭彎下來。 */
+.flist > li:has(.fhead a) + li:has(.fhead a)::before{content:"";position:absolute;left:12px;right:12px;top:0;border-top:1px solid rgba(16,42,134,.12)}
+.flist > li:has(.fhead a)::after{content:"";position:absolute;right:16px;top:50%;width:8px;height:8px;margin-top:-5px;
+  border-right:2px solid var(--ink);border-top:2px solid var(--ink);transform:rotate(45deg);opacity:.18;transition:opacity .12s,right .12s}
+.flist > li:has(.fhead a):hover{background:rgba(16,42,134,.055)}
+.flist > li:has(.fhead a):hover::after{opacity:.75;right:13px}
+/* 滑過去的那一列與它下面那一列之間的線先收起來，亮的那一塊才不會被線切過去。 */
+.flist > li:has(.fhead a):hover::before,.flist > li:has(.fhead a):hover + li::before{border-top-color:transparent}
+.flist > li:has(.fhead a):has(a:focus-visible){background:rgba(16,42,134,.055)}
+.table tbody tr:has(td.t-main a){cursor:pointer;transition:background .12s}
+.table tbody tr:has(td.t-main a):hover{background:rgba(16,42,134,.055)}
+.table td.t-main b{font-size:17px}
+@media (min-width:1000px){
+  .flist > li:has(> .fhead a),.flist > li > div:has(> .fhead a){display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);column-gap:28px;align-items:baseline}
+  .flist > li:has(> .fhead a) > .fhead,.flist > li > div:has(> .fhead a) > .fhead{grid-column:1}
+  .flist > li:has(> .fhead a) > .fmeta,.flist > li > div:has(> .fhead a) > .fmeta{grid-column:2;margin-top:0}
+}
+@media (prefers-reduced-motion:reduce){
+  .flist > li:has(.fhead a),.flist > li:has(.fhead a)::after,.table tbody tr:has(td.t-main a){transition:none}
+}

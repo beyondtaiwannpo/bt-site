@@ -449,6 +449,22 @@ function bindFly() {
   document.addEventListener("focusin", placeFly);
   document.addEventListener("keydown", jumpToSearch);
   document.addEventListener("click", tickRow);
+  document.addEventListener("click", openRow);
+}
+// 整列都點得到（2026-11-29 Paul 看紀錄的名錄：「they look like they are just word with a link… I mean all places with these clickable data」）。
+// 名字是連結的那一列（清單的 .fhead 裡有 a、表格的 td.t-main 裡有 a），點列上任何空白的地方就是點那個名字；
+// 點在按鈕、勾、下拉、別的連結上照舊做它自己的事，正在選字的時候不算。樣式在 admin/admin.css「點得下去的一列」。
+export function rowLink(target) {
+  if (!target || !target.closest) return null;
+  if (target.closest("a, button, select, input, label, textarea, summary, details, form, [contenteditable]")) return null;
+  const row = target.closest(".flist > li, .table tbody tr");
+  return row ? row.querySelector(".fhead a[href], td.t-main a[href]") : null;
+}
+export function openRow(e) {
+  if (!e || e.defaultPrevented || e.button) return;
+  const a = rowLink(e.target); if (!a) return;
+  if (typeof getSelection === "function" && String(getSelection() || "").trim()) return;
+  a.click();
 }
 // 名單上一整行都點得到勾（2026-11-28 Paul：「can you make ticking… clicking like the whole box」）。
 // 點在名字（開那個人的那一格）、按鈕、下拉、連結上照舊做它自己的事；點其他地方就是勾或取消那一行的勾。

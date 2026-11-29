@@ -72,3 +72,28 @@ test("★ 後台的連結一律墨色、點過不變色；清單上當標題的�
   assert.match(css, /^\.fhead a:hover\{text-decoration:underline/m, "滑過去才有底線");
   assert.doesNotMatch(css, /a:visited/, "不另外給點過的顏色");
 });
+
+// 同一天：「they look like they are just word with a link… I mean all places with these clickable data」
+test("★ 名字是連結的那一列整列點得到：空白處開那個名字，按鈕、勾、別的連結照舊；樣式只認 .fhead a 與 td.t-main a", async () => {
+  const link = { tag: "a" };
+  const row = sel => ({ querySelector: q => (q === ".fhead a[href], td.t-main a[href]" ? sel : null) });
+  // 假的 DOM 節點：closest(選擇器) 回它在不在那種東西裡面。
+  const node = (inside, r) => ({ closest: q => (q.startsWith("a, button") ? (inside ? {} : null) : q === ".flist > li, .table tbody tr" ? r : null) });
+  assert.equal(RAIL.rowLink(node(false, row(link))), link, "點空白處：開那個名字");
+  assert.equal(RAIL.rowLink(node(true, row(link))), null, "點在按鈕、勾、下拉、別的連結上：不搶");
+  assert.equal(RAIL.rowLink(node(false, row(null))), null, "名字不是連結的列：不動");
+  assert.equal(RAIL.rowLink(node(false, null)), null, "不在任何一列裡");
+  assert.equal(RAIL.rowLink(null), null);
+  let n = 0; const a = { click: () => n++ };
+  RAIL.openRow({ target: node(false, row(a)) }); assert.equal(n, 1);
+  RAIL.openRow({ target: node(false, row(a)), defaultPrevented: true }); RAIL.openRow({ target: node(false, row(a)), button: 2 }); assert.equal(n, 1, "別人處理過的、右鍵的不算");
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync("admin/admin.css", "utf8"), js = readFileSync("shared/rail.js", "utf8");
+  assert.match(js, /document\.addEventListener\("click", openRow\)/);
+  assert.match(css, /\.flist > li:has\(\.fhead a\):hover\{background:/); assert.match(css, /\.table tbody tr:has\(td\.t-main a\):hover\{background:/);
+  assert.match(css, /@media \(min-width:1000px\)\{\s*\.flist > li:has\(> \.fhead a\),\.flist > li > div:has\(> \.fhead a\)\{display:grid/, "寬螢幕兩欄");
+  // 用得到這個樣子的幾張清單，名字都還是包在連結裡。
+  const rec = readFileSync("admin/records/src/ui.js", "utf8");
+  assert.ok((rec.match(/class="fhead"><a href/g) || []).length >= 5); assert.ok((rec.match(/<td class="t-main">(\$\{[^<]*)?<a href/g) || []).length >= 3);
+  assert.match(readFileSync("admin/team-forms/src/ui.js", "utf8"), /class="fhead"><a href="#build\//);
+});
