@@ -1015,6 +1015,7 @@ Paul 貼了三張圖：「the workspace took too much space in roster. Also why 
 
 4. **後台的連結一律墨色，點過不變色**（同一天，Paul 貼著紀錄的名錄：「why does the people I clicked becomes dark?」「why do we need a underscore?」）。名錄上的名字沒有自己的顏色，用的是瀏覽器預設：沒點過藍色、點過變深紫色。`admin/admin.css` 最上面多一條 `:where(#bt-root) a`，沒有自己顏色的連結都是墨色；清單上當標題的名字（`.fhead` 裡的連結）不畫底線，滑過去才有。句子裡的連結照舊有底線，不然看不出哪幾個字點得下去。
 5. **點得下去的一列長得像一列，不像一句話**（同一天，Paul：「they look like they are just word with a link, like I am browsing through a bunch of sentences… it feels like I am going through a dictionaries everytime. And I mean all places with these clickable data」）。名字是連結的那幾張清單（紀錄的名錄、活動、回饋表、一個人參加過的活動與填過的表、內部表單、大學介紹貼文）：整列滑過去會亮、右邊有箭頭，點列上任何空白的地方都會打開；寬螢幕上一列排成兩欄，左邊名字與標籤，右邊學校、學年、幾場活動，每一列的右欄從同一個位置開始，可以直的掃下去；列的高度大約是原本的一半。樣式在 `admin/admin.css` 最後面「點得下去的一列」，整列點得到是 `shared/rail.js` 的 `openRow()`。**之後新的清單要有這個樣子，只要把名字包成連結放在 `.fhead` 裡（表格是 `td.t-main`），不用另外寫樣式。** 名字不是連結、右邊有按鈕的那些清單沒有改成這樣，只有名字從 20px 變 18px。
+6. **首頁與 team 頁右上角那三顆長得一樣**（同一天，Paul：「change ask marketing to marketing request and why is it blue?」）。「跟 Marketing 提需求」以前是實心深藍，另外兩顆（記一場會議、排一場會）是外框，看起來像它被選起來了。現在三顆都是外框。英文從 Ask Marketing 改成 Marketing request，那一頁的標題與導覽裡提到它的兩句英文跟著改；中文沒有變。
 
 ## 後台拿掉多餘的說明句、往屆名單不用再勾人、需求單拆成兩邊（2026-11-28）
 

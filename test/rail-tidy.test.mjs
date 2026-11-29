@@ -97,3 +97,16 @@ test("★ 名字是連結的那一列整列點得到：空白處開那個名字�
   assert.ok((rec.match(/class="fhead"><a href/g) || []).length >= 5); assert.ok((rec.match(/<td class="t-main">(\$\{[^<]*)?<a href/g) || []).length >= 3);
   assert.match(readFileSync("admin/team-forms/src/ui.js", "utf8"), /class="fhead"><a href="#build\//);
 });
+
+// 同一天：「change ask marketing to marketing request and why is it blue?」
+test("★ 首頁右上角三顆長得一樣（都是外框），英文叫 Marketing request", async () => {
+  const H = await import("../home/src/ui.js");
+  const me = { role: "cadre", board: "member", ws: { "res:Curriculum Team": "edit" } };
+  H.setLang("en");
+  const h = H.quickHTML(me);
+  assert.equal((h.match(/<a class="btn ghost sm"/g) || []).length, 3); assert.doesNotMatch(h, /<a class="btn sm"/);
+  assert.match(h, />Marketing request<\/a>/); assert.doesNotMatch(h, /Ask Marketing/);
+  assert.equal(RAIL.ITEMS.find(i => i.key === "request").label.en, "Marketing request");
+  H.setLang("zh");
+  assert.match(H.quickHTML(me), />跟 Marketing 提需求<\/a>/);
+});

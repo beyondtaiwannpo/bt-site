@@ -370,6 +370,8 @@ export function passportHTML(w) {
 // 最常做的三件事（2026-11-27 第二版，Paul：「a marketing request is something that they do regularly, log a meeting, schedule a meeting as well」）。
 // 首頁最上面一組，每個 team 的頁上一組（team 先帶好：提需求的「哪個 team 提的」、排會的範圍）。
 // 提需求是每一位幹部；記會與排會只畫給排得了會的人（shared/rail.js canSchedule，跟資料庫的 can_schedule 同一條）。
+// 三顆長得一樣（2026-11-29 Paul：「change ask marketing to marketing request and why is it blue?」）：提需求以前是實心深藍的主要按鈕，
+// 另外兩顆是外框，看起來像它比較重要或已經被選起來。三件事一樣常做，都畫成外框。英文改叫 Marketing request。
 // 排會：首頁裡換網址重開（?schedule=1），行事曆打開、排會那一塊直接跳出來（main.js）。
 export function quickHTML(me, team) {
   const t = team ? "team=" + encodeURIComponent(team) : "";
@@ -377,7 +379,7 @@ export function quickHTML(me, team) {
   const sch = "?" + ["lang=" + lang(), "schedule=1", t].filter(Boolean).join("&") + "#calendar";
   const can = canSchedule(me);
   return `<nav class="quick" aria-label="${esc(T("q.aria"))}">
-    <a class="btn sm" href="${esc(rq)}">${T("q.rq")}</a>${can ? `
+    <a class="btn ghost sm" href="${esc(rq)}">${T("q.rq")}</a>${can ? `
     <a class="btn ghost sm" href="${esc(A("/admin/#meetings/new"))}">${T("q.mt")}</a>
     <a class="btn ghost sm" href="${esc(sch)}">${T("q.sch")}</a>` : ""}
   </nav>`;

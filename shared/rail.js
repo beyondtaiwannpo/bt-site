@@ -209,7 +209,7 @@ export const ITEMS = [
   // 2026-11-27 Paul：一般幹部（Associate）在行銷那一行看到一堆不是他的東西。側欄的「行銷」只給 Marketing 的人；
   //   其他人提需求按首頁或自己 team 那一頁的「跟 Marketing 提需求」，那一頁也列得出他送過的單（頁面本身照舊每一位幹部都進得去，見 GROUPS 的 forms）。
   // 2026-11-28 Paul 拆成兩邊：送單與「我送過的」在整個 BT（每一位幹部），大家送來的那一面在 Marketing Team 底下（需求工作區裡的人）。
-  { group: "forms",     key: "request",    area: "request",   who: "cadre",  label: { zh: "跟 Marketing 提需求", en: "Request Marketing" } },
+  { group: "forms",     key: "request",    area: "request",   who: "cadre",  label: { zh: "跟 Marketing 提需求", en: "Marketing request" } },
   { group: "forms",     key: "requests",   area: "rqqueue",   who: "ws:custom:marketing-requests", ws: "custom:marketing-requests", label: { zh: "大家送來的需求", en: "Requests from people" } },
   { group: "marketing", key: "posts",      area: "marketing", who: "ws:res:Marketing Team|custom:marketing-requests", ws: "res:Marketing Team", label: { zh: "大學介紹貼文", en: "College intro posts" } },
   { group: "marketing", key: "ig",         area: "marketing", who: "ws:res:Marketing Team|custom:marketing-requests", ws: "res:Marketing Team", label: { zh: "Instagram", en: "Instagram" } },
@@ -870,7 +870,7 @@ export const TOURS = [
   // ── 首頁（/home/）──
   { id: "home", page: "home:home", steps: [
     { at: [".home .quick", ".home .hello"], t: { zh: "從這裡開始做事", en: "Start things from here" },
-      b: { zh: "「跟 Marketing 提需求」開一張需求單。排得了會的人還有「記一場會議」（開完會寫紀錄）與「排一場會」（打開行事曆的排會，邀請會寄出去）。", en: "Ask Marketing opens a request. If you can schedule meetings you also get Log a meeting, for notes after a meeting, and Schedule a meeting, which opens the scheduler and sends the invites." } },
+      b: { zh: "「跟 Marketing 提需求」開一張需求單。排得了會的人還有「記一場會議」（開完會寫紀錄）與「排一場會」（打開行事曆的排會，邀請會寄出去）。", en: "Marketing request opens a request. If you can schedule meetings you also get Log a meeting, for notes after a meeting, and Schedule a meeting, which opens the scheduler and sends the invites." } },
     { at: ".home .block.wait", t: { zh: "把這張清單清掉", en: "Clear this list" },
       b: { zh: "要你動手的事都在這裡，最急的在最上面，點一行就到那件事。會議直接在這裡按「我會到」或「不能到」；必到的會說不能到，要寫原因給排會的人。", en: "Everything that needs you, most urgent first; tap a row to go straight to it. Reply to a meeting here with I'll be there or Can't make it. For a required meeting, Can't make it asks for a reason." } },
     { at: ".home .wait + .block", t: { zh: "接下來的會與活動", en: "Coming up" },
@@ -887,7 +887,7 @@ export const TOURS = [
     { at: ".home.team .hello", t: { zh: "這個 team 的首頁", en: "This team's home" },
       b: { zh: "第一行寫著你在這個 team 是「看」「改」還是「管」。看只能看；改開得了專案與活動；管還能加人、改別人的等級。", en: "The first line says whether you can View, Edit or Manage here. View is read-only; Edit can create projects and events; Manage can also add people and change their level." } },
     { at: ".home.team .quick", t: { zh: "從這裡做，team 先幫你選好", en: "Start here and the team is filled in" },
-      b: { zh: "提需求、記一場會議、排一場會，從這裡按會先填好這個 team，不用再選一次。", en: "Ask Marketing, Log a meeting and Schedule a meeting all start with this team already picked." } },
+      b: { zh: "提需求、記一場會議、排一場會，從這裡按會先填好這個 team，不用再選一次。", en: "Marketing request, Log a meeting and Schedule a meeting all start with this team already picked." } },
     { at: [".home.team .tcards", ".home.team section.block"], t: { zh: "專案", en: "Projects" },
       b: { zh: "一個專案收好幾場活動，例如營隊加說明會。改以上的人按「開一個專案」，再到每一場活動的「設定」分頁把它放進來。", en: "A project holds several events, such as a camp and its info session. With Edit, press Create a project, then put each event in it from that event's Settings tab." } },
     { at: ".home.team section.block:nth-of-type(2)", t: { zh: "還沒放進專案的活動", en: "Events not in a project" },
