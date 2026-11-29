@@ -87,7 +87,6 @@ export const COMMON = {
   "level.manage":     { zh: "管", en: "Manage" },
   "mp.open":          { zh: "誰在做{name}", en: "Who works on {name}" },
   "mp.title":         { zh: "{name}的成員", en: "People on {name}" },
-  "mp.lede":          { zh: "每一位幹部一行。在裡面的寫他的等級，不在的是「沒有」。改下拉就存；勾好幾個人，上面那一排一次改。你對它是「管」才改得動，每一筆都記在變動紀錄裡。", en: "One row per cadre. People in it show their level; everyone else shows None. Change the menu to save; tick several people to change them at once above. You need Manage on it, and every change is written to the change log." },
   "mp.back":          { zh: "回上一頁", en: "Back" },
   "mp.levels":        { zh: "看：只能看，什麼都改不了，給外部朋友。改：平常做事，記會議、開活動、改資料。管：改，再加上管這裡有誰（加人、改等級、移出）。", en: "View: look only, for outside friends. Edit: everyday work, such as logging meetings, creating events and updating things. Manage: Edit, plus deciding who is in here (add, re-level, remove)." },
   "mp.list":          { zh: "現在在裡面的人", en: "People in it now" },
@@ -139,7 +138,6 @@ export const COMMON = {
   "pk.noneShown":     { zh: "沒有對得上的人。換個名字，或把 team 的篩選拿掉。", en: "Nobody matches. Try another name, or clear the team filter." },
   "pk.noneLeft":      { zh: "每一位幹部都已經在裡面了。", en: "Every cadre is already in." },
   "pk.addN":          { zh: "加 {n} 個人", en: "Add {n} {n:person|people}" },
-  "pk.note":          { zh: "右邊只列還沒在裡面的幹部；在 Senior 裡的人本來就有，列在左邊。空白鍵勾，Enter 送出。", en: "The right column lists cadres not yet in; people in Senior already have it and sit on the left. Space ticks, Enter adds." },
   "msg.mpAssignedN":  { zh: "加了 {n} 個人，等級「{level}」。", en: "Added {n} {n:person|people} as {level}." },
   "msg.mpRemovedN":   { zh: "那 {n} 個人移出了。", en: "Removed those {n} {n:person|people}." },
   "err.mpSome":       { zh: "有人加不進去，前面加好的留著，沒加成的還勾著：", en: "Some could not be added; the rest went in and the failed ones stay ticked: " },
@@ -274,7 +272,6 @@ export const MINE = {
   "num.prev":         { zh: "跟上一場同類（{title}，{when}）比；正數是進步。", en: "Compared with the previous one of this kind ({title}, {when}); plus means better." },
   // 總覽
   "ov.title":         { zh: "活動", en: "Events" },
-  "ov.lede":          { zh: "每一場活動四個數字，加一句「下一次我們改什麼」。點一場看細節。", en: "Four numbers per event, plus one line on what to change next time. Open an event for details." },
   "ov.totals":        { zh: "Records 裡總共有什麼（{n} 個人）", en: "Totals in Records ({n} people)" },
   "ov.people":        { zh: "名單上的人", en: "People" },
   "ov.students":      { zh: "其中學員", en: "of them students" },
@@ -292,7 +289,6 @@ export const MINE = {
   "ov.noneHint":      { zh: "網站上開的活動會自動出現；舊活動由管的人用「加一場舊活動」補。", en: "Events created on the site appear here; past events are added by a manager." },
   "ov.ritual":        { zh: "每一場結束後的第一次幹部會議，花 15 分鐘：開記分卡、一起讀留言、決定一件下一次要改的事、填進「下一次我們改什麼」。下一場同類活動的頁面會把那一句印出來問「改了沒」。", en: "At the first board meeting after each event, take 15 minutes: open the scorecard, read the comments together, pick one thing to change, and write it in. The next event of this kind will show that line and ask whether it happened." },
   "past.title":       { zh: "加一場舊活動", en: "Add a past event" },
-  "past.lede":        { zh: "沒走網站報名的活動（以前的探索營、導生學期）。建好之後補出席、掛舊的回饋答案。不會上對外頁。", en: "An event that did not run through the site (past bootcamps, mentorship terms). Then add participation and old feedback. Never shown publicly." },
   "past.titleZh":     { zh: "中文名稱", en: "Chinese title" },
   "past.titleEn":     { zh: "英文名稱", en: "English title" },
   "past.slug":        { zh: "代號（小寫英文與連字號）", en: "Slug (lowercase, hyphens)" },
@@ -334,7 +330,6 @@ export const MINE = {
   "part.addBtn":      { zh: "加進出席", en: "Add" },
   "part.addHint":     { zh: "從上面的清單選到的人就是同一列；新加的人有 email 就能對到同一個人，只有名字的話不會自動合併，之後在「人」那一頁合。", en: "Picking from the list above uses that same row; a new person with an email matches an existing one, a name alone never auto-merges, do that under Internal." },
   "form.title":       { zh: "回饋表", en: "Feedback forms" },
-  "form.lede":        { zh: "給外面的學生、校友、mentee 填的表單，不用登入，用連結填。固定題目每一年一樣，才比得出來。", en: "Forms for students, alumni and mentees, filled through a link without signing in. Fixed questions stay the same every year so they can be compared." },
   "form.new":         { zh: "建一份新的", en: "New form" },
   "form.newTitle":    { zh: "新的回饋表", en: "New feedback form" },
   "form.titlePh":     { zh: "例如：2027 冬季探索營回饋", en: "e.g. Winter Bootcamp 2027 feedback" },
@@ -471,7 +466,6 @@ export const MINE = {
   "log.form_editor":  { zh: "誰改得動", en: "Editors" },
   "log.form_import":  { zh: "匯入", en: "Imported" },
   // 檢討
-  "rev.lede":         { zh: "檢討完填一句。四個數字當下抄一份，之後回饋再進來也不會改掉這裡的快照。", en: "One line after the review. The four numbers are snapshotted now; later answers won't change this copy." },
   "rev.last":         { zh: "上次 {when} 由 {who} 存的", en: "Last saved {when} by {who}" },
   "rev.wentWell":     { zh: "這次做得好的", en: "What went well" },
   "rev.weChange":     { zh: "下一次我們改什麼（一件就好）", en: "What we change next time (one thing)" },
@@ -490,7 +484,6 @@ export const MINE = {
   "pair.addHint":     { zh: "mentor 用 email 對到幹部帳號；mentee 有 email 就對到同一個學員。", en: "The mentor is matched to a cadre account by email; a mentee with an email maps to the same student." },
   // 人
   "pp.title":         { zh: "人", en: "People" },
-  "pp.lede":          { zh: "名單上的每一個人：學員、mentee、幹部、校友、來賓。打名字找、用篩選挑出一群人，點一個人看他的時間軸。名字會撞，所以只有 email 一樣才自動當同一個人；同名的在「可能重複」那一頁，合併是人按的。", en: "Everyone on the roster: students, mentees, cadres, alumni, guests. Search by name, narrow with the filters, and open a person to see their timeline. Names collide, so only a matching email counts as the same person; same-name pairs sit under \"Possible duplicates\" for a human to merge." },
   // 名錄（2026-12-03，Paul：「有人可以找、有篩選，看我想看的那群人」）
   "dir.tab":          { zh: "名錄（{n}）", en: "Directory ({n})" },
   "dir.dupTab":       { zh: "可能重複（{n}）", en: "Possible duplicates ({n})" },
@@ -687,7 +680,6 @@ export const MINE = {
   "person.positions": { zh: "在哪幾屆做過事", en: "Terms on the team" },
   // 在哪幾屆做過事（2026-11-26）：一個人的頁面上可以把他加進某一屆、寫是哪一季、拿掉。
   "pt.none":          { zh: "還沒有任何一屆的紀錄。", en: "No term on record yet." },
-  "pt.help":          { zh: "這裡有紀錄的人就是幹部或校友：這一屆的是幹部，以前的是校友。同一份紀錄也是「人與權限 → 屆別」與對外「前幾屆的名單」用的。", en: "A person with a term here counts as a member or alumni: the current term makes them a member, a past one an alum. The same records feed People and permissions → Terms and the public past years page." },
   "pt.add":           { zh: "加進某一屆", en: "Add to a term" },
   "pt.term":          { zh: "哪一屆", en: "Term" },
   "pt.current":       { zh: "（這一屆）", en: " (current)" },
@@ -736,7 +728,6 @@ export const MINE = {
   "out.addHint":      { zh: "對外只用五人以上的總數，不用名字，除非本人勾了「可以連名字公開」。就讀中、轉學、畢業的學校會自動進「讀過的學校」。", en: "Publicly only totals of five or more, never names, unless the person chose public with name. Enrolled, transferred and graduated schools are added to Schools over time automatically." },
   // 年度
   "yr.title":         { zh: "年度比較", en: "Year by year" },
-  "yr.lede":          { zh: "每一屆、每一種活動一列，空的不印。用篩選挑屆別、種類、team；下面那張表把同一種活動排在一起，一屆一欄，看哪一種變好了。看的是趨勢，不是目標。", en: "One row per term and kind of event; empty rows are hidden. Narrow by term, kind or team; the second table lines up each kind across terms so you can see which ones got better. Read it for the trend, not as a target." },
   "yr.term":          { zh: "屆別", en: "Term" },
   "yr.anyTerm":       { zh: "全部屆別", en: "All terms" },
   "yr.kind":          { zh: "活動種類", en: "Kind of event" },
@@ -762,7 +753,6 @@ export const MINE = {
   "yr.changes":       { zh: "說要改的（✓ 改了 ✗ 沒改）", en: "Changes promised (✓ happened ✗ did not)" },
   "yr.none":          { zh: "還沒有資料", en: "No data yet" },
   "yr.noneHint":      { zh: "活動標了種類與屆別、有出席或回饋，這裡就會有一列。", en: "Once events have a kind and term, with participation or feedback, rows appear here." },
-  "yr.note":          { zh: "七月換屆時把這一頁印給下一屆看：哪一種活動變好了、哪一句「下一次改」真的改了。", en: "At the July handover, show this page to the incoming board: which kinds got better, and which promised changes happened." },
   "merge.ask":        { zh: "把兩列合併成一個人？出席、答案、配對、去向都會歸到留下的那一列。不能復原。", en: "Merge the two rows into one person? Participation, answers, pairs and outcomes all move to the kept row. Cannot be undone." },
   "pair.endAsk":      { zh: "把這一對標成今天結束（完成）？", en: "Mark this pair as ended today (completed)?" },
   "says.notManager":  { zh: "只有 Co-President 與被派進 BT Records 的人能做這件事。", en: "Only Co-Presidents and BT Records managers can do this." },
@@ -833,7 +823,6 @@ export const MINE = {
   "lab.nPairs":       { zh: "配對 {n} 次", en: "{n} {n:pairing|pairings}" },
   "lab.nEvents":      { zh: "{n} 場", en: "{n} {n:event|events}" },
   "lab.notNow":       { zh: "現在不是了", en: "Not current" },
-  "lab.help":        { zh: "標籤有兩個來源。紀錄：出席、職位、配對、當講者會自己帶出標籤，要拿掉就去改那一筆紀錄。BT：下面可以自己加任何一種，寫補充說明與年份，之後可以改、可以拿掉。標籤只是描述一個人，不給任何權限。", en: "Labels come from two places. Records: attendance, positions, pairings and speaking add a label on their own, and removing one means fixing that record. BT: you can add any label yourself below, with a note and years, and change or remove it later. Labels only describe a person. They grant no access." },
   "lab.given":       { zh: "加、改標籤", en: "Add or edit labels" },
   "lab.givenHint":   { zh: "選哪一種，下面就問那一種真正的紀錄：幹部問哪一屆與 team，學員、講者、志工、主辦問哪一場活動，mentor 與 mentee 問哪一期與配對的對象。存的是那一筆紀錄，標籤自己跟著出來。教授、招生官、聯絡人沒有對應的紀錄，寫一句補充說明就好。只有管紀錄的人加得了，本人不能自己加。", en: "Pick a label and the form asks for the real record behind it: a term and team for Member; an event for Student, Speaker, Volunteer and Organizer; a mentorship term and partner for Mentor and Mentee. The record is what gets saved, and the label follows from it. Professor, admission officer and connection have no record behind them, so a short note is enough. Only Records managers can add labels. Nobody picks their own." },
   "lab.detail":      { zh: "補充說明（例如 Overseas Unpacked 2027、NTU Economics）", en: "Detail (e.g. Overseas Unpacked 2027, NTU Economics)" },

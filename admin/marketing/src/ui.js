@@ -578,7 +578,7 @@ export function mpLinksHTML(items) {
 }
 export function membersPanelHTML(mp, msg, busy) {
   // 2026-11-28 起是一張名單（見 wsListHTML）：每一位幹部一行，一個下拉（沒有・看・改・管）；勾好幾個人一次改。
-  return pageHead(T("mp.title", { name: esc(mp.name || mp.ws) }), T("mp.lede"), [], { act: "members-back", label: T("mp.back") })
+  return pageHead(T("mp.title", { name: esc(mp.name || mp.ws) }), "", [], { act: "members-back", label: T("mp.back") })
     + msgHTML(msg)
     + `<div class="note">${T("mp.levels")}</div>`
     + wsListHTML("mp", { rows: mp.rows || [], people: mp.cadres || [], pk: mp.pk, busy, meId: mp.meId, mode: "one",
@@ -697,7 +697,7 @@ export function igPageHTML(st, msg, busy, now) {
     if (!s.can_manage) body += `<p class="mini">${esc(T("ig.viewOnly"))}</p>`;
   }
   body += `<p class="mini">${esc(T("ig.next"))}</p>`;
-  return pageHead(T("ig.title"), T("ig.lede"), actions) + msgHTML(msg) + body;
+  return pageHead(T("ig.title"), "", actions) + msgHTML(msg) + body;
 }
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -773,7 +773,7 @@ export function postsListHTML(posts, boot, msg, busy, showArchived, now) {
     }).join("")}</tbody></table>` : emptyHTML(T("cp.empty.title"), T("cp.empty.hint"));
   const arch = (posts || []).some(p => p.status === "archived")
     ? `<div class="row"><button class="btn quiet sm" data-act="cp-archived">${esc(T(showArchived ? "cp.hideArchived" : "cp.showArchived"))}</button></div>` : "";
-  return pageHead(T("cp.title"), T("cp.lede")) + msgHTML(msg) + add + sectionHTML(T("cp.series"), body + arch);
+  return pageHead(T("cp.title"), "") + msgHTML(msg) + add + sectionHTML(T("cp.series"), body + arch);
 }
 
 // ── 一篇 ──

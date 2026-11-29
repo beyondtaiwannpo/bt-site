@@ -84,7 +84,6 @@ export const COMMON = {
   "level.manage":     { zh: "管", en: "Manage" },
   "mp.open":          { zh: "誰在做{name}", en: "Who works on {name}" },
   "mp.title":         { zh: "{name}的成員", en: "People on {name}" },
-  "mp.lede":          { zh: "每一位幹部一行。在裡面的寫他的等級，不在的是「沒有」。改下拉就存；勾好幾個人，上面那一排一次改。你對它是「管」才改得動，每一筆都記在變動紀錄裡。", en: "One row per cadre. People in it show their level; everyone else shows None. Change the menu to save; tick several people to change them at once above. You need Manage on it, and every change is written to the change log." },
   "mp.back":          { zh: "回上一頁", en: "Back" },
   "mp.levels":        { zh: "看：只能看，什麼都改不了，給外部朋友。改：平常做事，記會議、開活動、改資料。管：改，再加上管這裡有誰（加人、改等級、移出）。", en: "View: look only, for outside friends. Edit: everyday work, such as logging meetings, creating events and updating things. Manage: Edit, plus deciding who is in here (add, re-level, remove)." },
   "mp.list":          { zh: "現在在裡面的人", en: "People in it now" },
@@ -136,7 +135,6 @@ export const COMMON = {
   "pk.noneShown":     { zh: "沒有對得上的人。換個名字，或把 team 的篩選拿掉。", en: "Nobody matches. Try another name, or clear the team filter." },
   "pk.noneLeft":      { zh: "每一位幹部都已經在裡面了。", en: "Every cadre is already in." },
   "pk.addN":          { zh: "加 {n} 個人", en: "Add {n} {n:person|people}" },
-  "pk.note":          { zh: "右邊只列還沒在裡面的幹部；在 Senior 裡的人本來就有，列在左邊。空白鍵勾，Enter 送出。", en: "The right column lists cadres not yet in; people in Senior already have it and sit on the left. Space ticks, Enter adds." },
   "msg.mpAssignedN":  { zh: "加了 {n} 個人，等級「{level}」。", en: "Added {n} {n:person|people} as {level}." },
   "msg.mpRemovedN":   { zh: "那 {n} 個人移出了。", en: "Removed those {n} {n:person|people}." },
   "err.mpSome":       { zh: "有人加不進去，前面加好的留著，沒加成的還勾著：", en: "Some could not be added; the rest went in and the failed ones stay ticked: " },
@@ -181,7 +179,6 @@ export const MINE = {
   "lang.en":          { zh: "English", en: "English" },
   // 開新表單
   "newForm.title": { zh: "開一份新的招募表", en: "New recruitment form" },
-  "newForm.sub":      { zh: "先取名字，題目進去再加。開出來是「還在寫」，外面看不到。", en: "Name it first, add questions inside. It starts as a draft and is not public." },
   "newForm.name":     { zh: "名字（之後改得動）", en: "Name (you can change it later)" },
   "newForm.namePh": { zh: "2027-28 幹部招募", en: "2027-28 team recruitment" },
   "newForm.creating": { zh: "建立中…", en: "Creating…" },
@@ -190,7 +187,6 @@ export const MINE = {
   "form.kind":        { zh: "種類", en: "Kind" },
   // 表單清單
   "forms.title": { zh: "幹部招募", en: "Recruitment" },
-  "forms.lede": { zh: "招募幹部用的申請表。在這裡錄取一個人，邀請信會接著寄出去。活動與計畫的報名表在那場活動的頁面裡。", en: "Application forms for recruiting team members. Accepting someone here also emails their invite. Sign-up forms for events and programmes live on that event's page." },
   "forms.evOf":       { zh: "活動：{t}", en: "Event: {t}" },
   // 幹部招募：錄取了就寄邀請（2026-11-26）
   "forms.otherSec":   { zh: "沒有綁活動的舊申請表", en: "Older forms not attached to an event" },
@@ -367,7 +363,6 @@ export const MINE = {
   "card.mt.hint":     { zh: "「{title}」{d}", en: "\"{title}\" {d}" },
   "card.mt.go":       { zh: "去看", en: "Open" },
   "mt.title":         { zh: "會議", en: "Meetings" },
-  "mt.lede":          { zh: "開過與要開的會都在這裡：時間、出席的人、會議紀錄。要排會，在行事曆點一個日期；要補記一場，按右上角「記一場會議」。這裡可以改名單，打開一場就能選範本直接打紀錄。", en: "Past and upcoming meetings: time, attendees, minutes. To schedule one, click a date on the Calendar; to log one, use Log a meeting at the top right. Here you can change the list, and open any meeting to pick a template and type the minutes." },
   // 會議範本與紀錄（2026-11-13）
   "ev.notOnEvent":    { zh: "你沒有被加進這一場，報名名單、表單和簽到看不到。要幫忙的話，找這個 team 的 Director 把你加進來。", en: "You are not on this event, so the sign-up list, form and check-in are hidden. To help out, ask this team's Director to add you." },
   "mtm.title":        { zh: "會議紀錄", en: "Minutes" },
@@ -378,9 +373,7 @@ export const MINE = {
   "mtm.add":          { zh: "加一段", en: "Add a section" },
   "mtm.del":          { zh: "拿掉這段", en: "Remove" },
   "mtm.none":         { zh: "這場會還沒有人記紀錄。", en: "No minutes yet." },
-  "mtm.note":         { zh: "排這種會的人、名單上的人都能寫。換範本不會吃掉已經打的字：小標題一樣的段落字會帶過去，其他的接在最後面。", en: "Anyone who schedules this kind of meeting, or is on the list, can write. Switching templates keeps what you typed: sections with the same heading carry over, the rest move to the end." },
   "mtpl.title":       { zh: "會議範本", en: "Meeting templates" },
-  "mtpl.lede":        { zh: "每一種會開法不一樣：週會、team 會、活動檢討。一份範本是幾段小標題，記會議的時候選一份，每段變成一個打字的框。誰能改範本由 Co-President 在「人與權限 → 工作區 → 會議範本」派。", en: "Each kind of meeting runs differently: weekly board, team, event debrief. A template is a few section headings; pick one when logging a meeting and each section becomes a box to type in. Co-Presidents choose who can edit templates under Internal → Workspaces → Meeting templates." },
   "mtpl.new":         { zh: "新增一份範本", en: "New template" },
   "mtpl.create":      { zh: "建立範本", en: "Create template" },
   "mtpl.edit":        { zh: "改", en: "Edit" },
@@ -483,7 +476,6 @@ export const MINE = {
   "card.ev.go":       { zh: "去看", en: "Open" },
   // 場地（2026-11-10）
   "vn.title":         { zh: "場地", en: "Venues" },
-  "vn.lede":          { zh: "辦過活動的地方、聯絡人、上次怎麼樣。每一位幹部看得到；新增與修改是 Co-President 與紀錄工作區的人。", en: "Places we've held events, who to contact, and how it went. Every member can see this; Co-Presidents and Records members can add and edit." },
   "vn.search":        { zh: "找場地", en: "Find a venue" },
   "vn.searchPh":      { zh: "名字、城市或種類", en: "Name, city or type" },
   "vn.none":          { zh: "還沒有任何場地。", en: "No venues yet." },
@@ -550,7 +542,6 @@ export const MINE = {
   "err.vnLoad":       { zh: "場地載不起來：", en: "Couldn't load venues: " },
   "err.vnSave":       { zh: "沒存成功：", en: "Couldn't save: " },
   "ev.title":         { zh: "活動", en: "Events" },
-  "ev.lede":          { zh: "一場活動是 team 自己開的：填內容、排報名表、按「準備好了」，Co-President 放上對外頁之後就出現在官網首頁、/events/ 與它自己那一頁。", en: "A team creates its own event: fill in the content, set up the sign-up form, mark it ready; once a Co-President publishes it, it appears on the home page, /events/ and its own page." },
   "ev.g.ready":       { zh: "準備好了，等上線", en: "Ready, waiting to go live" },
   "ev.g.draft":       { zh: "草稿", en: "Drafts" },
   "ev.g.published":   { zh: "在對外頁上", en: "Live" },
@@ -591,7 +582,6 @@ export const MINE = {
   "ev.back":          { zh: "回活動清單", en: "Back to events" },
   // 專案（2026-12-26）：工作區（team 或整個 BT）→ 專案 → 活動與報名表。
   "pj.title":         { zh: "專案", en: "Projects" },
-  "pj.lede":          { zh: "一個工作區（一個 team，或整個 BT）裡可以有好幾個專案，一個專案底下有好幾場活動、好幾份報名表。例如 Curriculum 的「2027 冬令營」底下有說明會、營隊本身、行前會。", en: "Each workspace (a team, or Whole BT) can hold several projects, and each project holds several events and sign-up forms. For example, Curriculum's \"Winter Camp 2027\" holds the info session, the camp itself and the pre-camp meeting." },
   "pj.wholeBT":       { zh: "整個 BT", en: "Whole BT" },
   "pj.new":           { zh: "開一個專案", en: "Create a project" },
   "pj.newWhat":       { zh: "先選它放在哪個工作區。開好之後，你是這個專案的「管」，可以把人加進來，再在裡面開活動、建報名表。", en: "First pick the workspace it belongs to. Once it is created you are its Manager: you can add people, then create events and sign-up forms inside it." },
@@ -1020,10 +1010,7 @@ export const MINE = {
   // 2026-11-09 第二版：Marketing 自己用的 Google Sheet 那 11 格（docs/2026-11-08-行銷需求單-第二版欄位.md），說明照 Sheet 寫。
   // 空的欄位顯示這個（之前沒有這個字，畫面上印出 value.none 這串代號）。
   "value.none":       { zh: "沒有", en: "None" },
-  "rq.sw.mine":       { zh: "送一張、我送的", en: "Send one, mine" },
-  "rq.sw.queue":      { zh: "Marketing 的待辦", en: "Marketing's queue" },
   "rq.title":         { zh: "跟 Marketing 提需求", en: "Request for Marketing" },
-  "rq.lede":          { zh: "要貼文、限動、影片，照 Marketing 的需求單填這一張。送出去 Marketing 會收到一封信，發布之後你會收到一封信。", en: "Need a post, a story or a video? Fill in Marketing's request sheet. Marketing gets an email when you send it, and you get one when it is published." },
   "rq.kindPick":      { zh: "這次要做什麼？", en: "What do you need?" },
   "rq.kindFirst":     { zh: "先選一種，下面的需求單會照它換：貼文和限動沒有拍攝指示，影片才有。", en: "Pick one first. The sheet below changes with it: posts and stories have no shooting plan, videos do." },
   "rq.kindHint.post": { zh: "IG 輪播、FB 單圖、Threads 純文字", en: "IG carousel, FB single image, Threads text" },
@@ -1088,7 +1075,6 @@ export const MINE = {
   "rq.p10":           { zh: "例：週末前發比較好", en: "e.g. better before the weekend" },
   "rq.f11":           { zh: "狀態", en: "Status" },
   "rq.h11":           { zh: "送出之後由 Marketing 填", en: "Filled in by Marketing after you send" },
-  "rq.f11note":       { zh: "Marketing 會先接下或退件。接下之後的進度（進行中、待審核、已發布）由 Marketing 改，你在下面「我送過的」看得到。退件或發布你都會收到一封信。", en: "Marketing first accepts or rejects it. After that they move it along (In progress, In review, Published). You can follow it under My requests below, and you get an email if it is rejected or published." },
   "rq.shotsTitle":    { zh: "拍攝指示", en: "Shooting plan" },
   "rq.shotsNote":     { zh: "一個 Fragment 一列，沒有影片就空著。秒數是成品裡的長度，拍的時候多拍一倍。", en: "One row per fragment; leave it empty if there is no video. Seconds are the length in the final cut; shoot twice as much." },
   "rq.sWho":          { zh: "誰拍", en: "Who shoots" },
@@ -1134,8 +1120,7 @@ export const MINE = {
   "rq.confirmedBy":   { zh: "（{v} 確認過）", en: "(confirmed by {v})" },
   "rq.refFor":        { zh: "參考：{v}", en: "for: {v}" },
   "rq.withdraw":      { zh: "收回", en: "Withdraw" },
-  "rq.queueTitle":    { zh: "行銷需求單", en: "Marketing requests" },
-  "rq.queueLede":     { zh: "別的 team 送來的需求。新的單先按「接下」或「退件」（退件要寫原因）。接下之後照進度改狀態，貼出去之後按「已發出，通知送單的人」。退件和發布都會寄信給送單的人。", en: "Requests from other teams. Accept or reject each new one (a rejection needs a reason). Once accepted, move the status along, and press Posted, tell the requester when it is live. Rejecting and posting both email the requester." },
+  "rq.queueTitle":    { zh: "大家送來的需求", en: "Requests from people" },
   "rq.f.open":        { zh: "還沒發布", en: "Open" },
   "rq.f.published":   { zh: "已發布", en: "Published" },
   "rq.f.withdrawn":   { zh: "收回的", en: "Withdrawn" },

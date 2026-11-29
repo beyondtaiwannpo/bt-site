@@ -23,7 +23,7 @@ const DAY = { "custom:calendar": "edit", "custom:meetings": "edit", "custom:proj
 test("★ 專案清單：整個 BT 在最前面，接著照 team 的固定順序；每一個寫幾場活動、幾份報名表", () => {
   assert.deepEqual(F.pjGroups(PROJECTS).map(g => g[0]), ["", "Curriculum Team", "Marketing Team"]);
   const h = F.projectsListHTML(PROJECTS, ["Curriculum Team"], null, "", false, false);
-  assert.ok(h.indexOf("整個 BT") < h.indexOf("Curriculum") && h.indexOf("Curriculum") < h.indexOf(">Marketing<"), "分組順序");
+  assert.ok(h.indexOf("<h2>整個 BT") > -1 && h.indexOf("<h2>整個 BT") < h.indexOf("<h2>Curriculum") && h.indexOf("<h2>Curriculum") < h.indexOf("<h2>Marketing"), "分組順序");
   assert.match(h, /href="#projects\/project%3Acamp-27" data-act="pj-open" data-id="project:camp-27">2027 冬令營</);
   assert.match(h, /1 場活動・2 份報名表/);
   assert.match(h, /<b>開一個專案<\/b>[\s\S]*<select id="pj-team"><option value="Curriculum Team">Curriculum<\/option><\/select>/, "只列開得了的工作區");

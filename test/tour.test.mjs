@@ -59,8 +59,8 @@ test("★ 側欄每一頁都有導覽，一頁好幾種畫面時挑對那一段"
   assert.equal(pick("forms:meetings", "[data-act='mt-back']"), "meeting-new");
   assert.equal(pick("forms:meetings", "[data-act='mt-back']", ".rq-dl"), "meeting");
   assert.equal(pick("forms:meetings"), "meetings");
-  assert.equal(pick("forms:request", "#rq-q"), "request-queue");
-  assert.equal(pick("forms:request", ".rq-print", "#rq-q"), "request-one");
+  assert.equal(pick("forms:requests", "#rq-q"), "request-queue");
+  assert.equal(pick("forms:requests", ".rq-print", "#rq-q"), "request-one");
   assert.equal(pick("forms:request"), "request");
   assert.equal(pick("home:calendar", ".cal .dgrid"), "calendar-day");
   assert.equal(pick("home:calendar", "#sch-modal", ".cal .dgrid"), "schedule", "排會那一塊開著的時候講排會");

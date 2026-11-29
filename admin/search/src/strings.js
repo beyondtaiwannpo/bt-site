@@ -84,7 +84,6 @@ export const COMMON = {
   "level.manage":     { zh: "管", en: "Manage" },
   "mp.open":          { zh: "誰在做{name}", en: "Who works on {name}" },
   "mp.title":         { zh: "{name}的成員", en: "People on {name}" },
-  "mp.lede":          { zh: "每一位幹部一行。在裡面的寫他的等級，不在的是「沒有」。改下拉就存；勾好幾個人，上面那一排一次改。你對它是「管」才改得動，每一筆都記在變動紀錄裡。", en: "One row per cadre. People in it show their level; everyone else shows None. Change the menu to save; tick several people to change them at once above. You need Manage on it, and every change is written to the change log." },
   "mp.back":          { zh: "回上一頁", en: "Back" },
   "mp.levels":        { zh: "看：只能看，什麼都改不了，給外部朋友。改：平常做事，記會議、開活動、改資料。管：改，再加上管這裡有誰（加人、改等級、移出）。", en: "View: look only, for outside friends. Edit: everyday work, such as logging meetings, creating events and updating things. Manage: Edit, plus deciding who is in here (add, re-level, remove)." },
   "mp.list":          { zh: "現在在裡面的人", en: "People in it now" },
@@ -136,7 +135,6 @@ export const COMMON = {
   "pk.noneShown":     { zh: "沒有對得上的人。換個名字，或把 team 的篩選拿掉。", en: "Nobody matches. Try another name, or clear the team filter." },
   "pk.noneLeft":      { zh: "每一位幹部都已經在裡面了。", en: "Every cadre is already in." },
   "pk.addN":          { zh: "加 {n} 個人", en: "Add {n} {n:person|people}" },
-  "pk.note":          { zh: "右邊只列還沒在裡面的幹部；在 Senior 裡的人本來就有，列在左邊。空白鍵勾，Enter 送出。", en: "The right column lists cadres not yet in; people in Senior already have it and sit on the left. Space ticks, Enter adds." },
   "msg.mpAssignedN":  { zh: "加了 {n} 個人，等級「{level}」。", en: "Added {n} {n:person|people} as {level}." },
   "msg.mpRemovedN":   { zh: "那 {n} 個人移出了。", en: "Removed those {n} {n:person|people}." },
   "err.mpSome":       { zh: "有人加不進去，前面加好的留著，沒加成的還勾著：", en: "Some could not be added; the rest went in and the failed ones stay ticked: " },
@@ -167,7 +165,6 @@ export const MINE = {
 
   // ── 頁首與搜尋框 ──
   "pg.title":         { zh: "搜尋", en: "Search" },
-  "pg.lede":          { zh: "一次找會議紀錄、回饋表、內部表單與活動檢討。你只會看到你點開原本那一頁也看得到的東西。", en: "Search meeting notes, feedback forms, internal forms and event reviews at once. You only see what you could already open on the original page." },
   "q.label":          { zh: "要找什麼", en: "What are you looking for" },
   "q.ph":             { zh: "例如：bootcamp、場地、報名人數", en: "For example: bootcamp, venue, sign-ups" },
   "q.go":             { zh: "搜尋", en: "Search" },

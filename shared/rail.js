@@ -135,6 +135,9 @@ export const AREAS = [
   // 表單一個入口（2026-11-27 第二版 Paul：「they should be able to know like what's going on and like what form is for what」）：
   // 要我填的、所有表單（報名表、回饋表、內部表單三種，標類型與是哪一場活動的，也在這裡建一份）、內部表單、回饋表。
   { key: "forms",     sec: "me",   label: { zh: "表單",     en: "Forms" },      hint: { zh: "要填的、我管的、建一份", en: "To fill, the ones you run, make one" } },
+  // 跟 Marketing 提需求（2026-11-28 Paul：「when people need to request, that's a tool they can use. So it's going to be under whole BT」）：
+  //   整個 BT 那一段的一行，每一位幹部都有（送單本來就是每一位幹部都能用，所以不是要派的一格，資料庫沒動）。
+  { key: "request",   sec: "me",   label: { zh: "提需求",   en: "Request" },    hint: { zh: "跟 Marketing 要貼文、限動、影片", en: "Ask Marketing for a post, story or video" } },
   // 2027-01-24（Paul：「records… right now they're in my workspace, but they're also inside whole BT. So it's confusing」）：
   //   整個 BT 的東西都畫在最上面這一段（不加標題），被派進去才有的也一樣，不再放進「我的工作區」。「我的工作區」只剩 team 與 Marketing。
   // 場地搬進紀錄這一行（2026-11-28 Paul：「put venue into records」）：紀錄的最後一個分頁。誰看得到照舊是 custom:venues，
@@ -145,12 +148,15 @@ export const AREAS = [
   //   在「人與權限 → 工作區」派人。這一行只畫給被派進去的人與 Co-President、Senior Adviser（areaWho）；
   //   某個 team「改」以上的人改自己 team 的資源庫與 BT 島，入口在他那個 team 那一行底下（teamRowsHTML），不在這一行。
   { key: "website",   sec: "me",   areaWho: "ws:custom:website", label: { zh: "對外網站", en: "Website" },    hint: { zh: "歷史之路、BT 島、網站上的活動與團隊頁", en: "History road, island, events and team page on the site" } },
-  { key: "marketing", sec: "ws",   label: { zh: "行銷",     en: "Marketing" },  hint: { zh: "需求單、大學介紹貼文、IG", en: "Requests, college posts, Instagram" } },
+  { key: "marketing", sec: "ws",   label: { zh: "行銷",     en: "Marketing" },  hint: { zh: "大學介紹貼文、IG", en: "College posts, Instagram" } },
   // 這幾行不畫在側欄：人與權限與搜尋在頂欄，錢在 Sponsorship 那一行底下（teamRowsHTML）。
   // 人與權限只有 Co-President 與 Senior Adviser 的頂欄有；被派進「申請」工作區的一般幹部頂欄沒有，所以照舊畫在「我的工作區」最後（railHTML）。
   { key: "search",    sec: "top",  label: { zh: "搜尋",     en: "Search" },     hint: { zh: "會議紀錄、回饋表一次找", en: "Meeting notes and feedback at once" } },
   { key: "people",    sec: "top",  label: { zh: "人與權限", en: "Internal" },   hint: { zh: "名單、邀請、幹部招募、工作區", en: "Roster, invites, recruitment, workspaces" } },
   { key: "money",     sec: "team", team: "Sponsorship Team", label: { zh: "錢", en: "Money" }, hint: { zh: "收支、預算、匯出", en: "Income, spending, budget" } },
+  // 大家送來的需求單（2026-11-28 Paul：「marketing team is going to have one more project that says request from people」）：
+  //   畫在 Marketing Team 那一行底下（跟錢在 Sponsorship 底下同一個做法），只給被派進「行銷需求單」工作區的人。
+  { key: "rqqueue",   sec: "team", team: "Marketing Team",   label: { zh: "大家送來的需求", en: "Requests from people" }, hint: { zh: "接下、退件、發布", en: "Accept, reject, publish" } },
   { key: "interns",   sec: "team", team: "Internship Team",  label: { zh: "實習護照", en: "Intern passport" }, hint: { zh: "格子、蛇梯棋、進度牆", en: "Boxes, game board, progress wall" } },
 ];
 // 這一區在側欄上畫不畫成一行（看得到裡面至少一頁，而且過了 areaWho）。人與權限：非 Co-President／Senior Adviser 才畫在側欄。
@@ -197,7 +203,9 @@ export const ITEMS = [
   // 行銷：需求單一頁（送單、我送的、Marketing 的待辦都在這一頁，2026-11-13 Paul）
   // 2026-11-27 Paul：一般幹部（Associate）在行銷那一行看到一堆不是他的東西。側欄的「行銷」只給 Marketing 的人；
   //   其他人提需求按首頁或自己 team 那一頁的「跟 Marketing 提需求」，那一頁也列得出他送過的單（頁面本身照舊每一位幹部都進得去，見 GROUPS 的 forms）。
-  { group: "forms",     key: "request",    area: "marketing", who: "ws:res:Marketing Team|custom:marketing-requests", ws: "custom:marketing-requests",  label: { zh: "需求單", en: "Requests" } },
+  // 2026-11-28 Paul 拆成兩邊：送單與「我送過的」在整個 BT（每一位幹部），大家送來的那一面在 Marketing Team 底下（需求工作區裡的人）。
+  { group: "forms",     key: "request",    area: "request",   who: "cadre",  label: { zh: "跟 Marketing 提需求", en: "Request Marketing" } },
+  { group: "forms",     key: "requests",   area: "rqqueue",   who: "ws:custom:marketing-requests", ws: "custom:marketing-requests", label: { zh: "大家送來的需求", en: "Requests from people" } },
   { group: "marketing", key: "posts",      area: "marketing", who: "ws:res:Marketing Team|custom:marketing-requests", ws: "res:Marketing Team", label: { zh: "大學介紹貼文", en: "College intro posts" } },
   { group: "marketing", key: "ig",         area: "marketing", who: "ws:res:Marketing Team|custom:marketing-requests", ws: "res:Marketing Team", label: { zh: "Instagram", en: "Instagram" } },
   // 對外網站（2026-11-27 第二版：一個要派人的工作區 custom:website）。這一行只畫給被派進去的人與 Co-President、Senior Adviser（AREAS 的 areaWho）。
@@ -1092,7 +1100,7 @@ export const TOURS = [
   ] },
 
   // ── 跟 Marketing 提需求（/admin/#request）：送單、Marketing 的待辦、一張單 ──
-  { id: "request-one", page: "forms:request", when: ".rq-print", steps: [
+  { id: "request-one", page: "forms:requests", when: ".rq-print", steps: [
     { at: ".rq-print .rq-dl", t: { zh: "這張需求單", en: "This request" },
       b: { zh: "送單的人寫的全部內容：要做什麼、目標、重點、預計發布日。", en: "Everything the requester wrote: what they need, the goal, the key line and the planned date." } },
     { at: "#rq-assignee", t: { zh: "誰接、回覆什麼", en: "Who takes it, and the reply" },
@@ -1104,7 +1112,7 @@ export const TOURS = [
     { at: ".main .back", t: { zh: "回到待辦", en: "Back to the queue" },
       b: { zh: "按這裡回到所有的需求單。", en: "This takes you back to all requests." } },
   ] },
-  { id: "request-queue", page: "forms:request", when: "#rq-q", steps: [
+  { id: "request-queue", page: "forms:requests", steps: [
     { at: AT_HEAD, t: { zh: "Marketing 的待辦", en: "Marketing's queue" },
       b: { zh: "大家送來的需求單。上面那一排挑還沒發布、已發布、退件，或「我接的」。", en: "Every request sent in. The chips above show Open, Published or Rejected, or just Mine." } },
     { at: "#rq-q", t: { zh: "找一張", en: "Find one" },
@@ -1121,8 +1129,6 @@ export const TOURS = [
       b: { zh: "按下去 Marketing 會收到信。還沒送之前，打的字留在這台電腦上。", en: "Press it and Marketing gets an email. Until you send, your draft stays on this device." } },
     { at: "#rq-mine", t: { zh: "我送過的", en: "My requests" },
       b: { zh: "看每一張做到哪裡。還是「已送出」的可以收回；退件或發出去會寄信給你，首頁也看得到。", en: "See where each one is. You can withdraw it while it is Submitted; you get an email when it is rejected or posted, and it shows on Home." } },
-    { at: ".rq-switch", t: { zh: "Marketing 的待辦", en: "Marketing's queue" },
-      b: { zh: "處理需求單的人從這裡切到大家送來的單。", en: "People who handle requests switch to everyone's requests here." } },
   ] },
 
   // ── 專案 → 活動（/admin/#events）──
@@ -1675,17 +1681,17 @@ export const TOURS = [
     { at: AT_HEAD, t: { zh: "對外的團隊頁", en: "The public team page" },
       b: { zh: "決定誰出現在對外的 /team/ 上。幹部先在「設定」自己勾公開，再由你一個一個核可。", en: "Decide who appears on the public /team/ page. Cadres opt in under Settings, then you approve each one." } },
     { at: [".main section.section:first-of-type .flist", ".main .section .empty"], t: { zh: "核可一個人", en: "Approve someone" },
-      b: { zh: "勾一下就存，馬上出現在 /team/。未滿 18 歲的一律不勾：系統沒有生日欄位，只有你擋得住。", en: "Ticking saves and puts them on /team/ at once. Never tick anyone under 18: there is no birthday field, so you are the only check." } },
+      b: { zh: "勾一下就存，馬上出現在 /team/。", en: "Ticking saves and puts them on /team/ at once." } },
     { at: "#past-teams", t: { zh: "前幾屆", en: "Past years" },
-      b: { zh: "每一屆的名單，只有名字與職位。打開一屆之前，先把未滿 18 歲與不想被列出的人藏起來。只有 Co-President 動得了。", en: "Each past year's names and titles. Before turning a year on, hide anyone under 18 or who asked not to be listed. Only a Co-President can change these." } },
+      b: { zh: "每一屆的名單，只有名字與職位。打開那一屆，整份名單就放上對外頁。只有 Co-President 動得了。", en: "Each past year's names and titles. Turn a year on and its whole list goes on the public site. Only a Co-President can change these." } },
     { at: AT_SUBS, t: { zh: "名單從哪裡來", en: "Where the names come from" },
       b: { zh: "這裡的人是「人與權限」裡每一屆的職位，不用另外打一份。", en: "These names come from each year's positions under Internal, so there is no second list to type." } },
   ] },
   { id: "site-stories", page: "site:stories", steps: [
     { at: AT_HEAD, t: { zh: "校友故事", en: "Alumni stories" },
       b: { zh: "決定誰出現在對外的 /alumni/ 航線圖上。故事是校友自己在頂欄的「我的故事」寫的，也是他自己勾同意公開。", en: "Decide who appears on the public /alumni/ route map. Alumni write their own story under My story in the top bar and tick their own consent." } },
-    { at: [".main .section .note", ".main .section"], t: { zh: "核可之前看四件事", en: "Four checks before approving" },
-      b: { zh: "滿 18 歲了嗎、真的是 BT 校友嗎、這段字能用 BT 的名義放出去嗎、他說在 BT 做過的事是真的嗎。", en: "Are they 18 or older, really BT alumni, is the text fine under BT's name, and did they really do what they say?" } },
+    { at: [".main .section .note", ".main .section"], t: { zh: "核可之前看三件事", en: "Three checks before approving" },
+      b: { zh: "真的是 BT 校友嗎、這段字能用 BT 的名義放出去嗎、他說在 BT 做過的事是真的嗎。", en: "Are they really BT alumni, is the text fine under BT's name, and did they really do what they say?" } },
     { at: [".main input[data-act='approve-story']", ".main .section .empty"], t: { zh: "核可", en: "Approve" },
       b: { zh: "勾一下就上 /alumni/。他之後再改字會自動撤下來，回到這裡等你再看一次。沒填縣市的不會出現在地圖上。", en: "Ticking puts it on /alumni/. If they edit later it comes down by itself and returns here. Anyone without a county never appears on the map." } },
   ] },

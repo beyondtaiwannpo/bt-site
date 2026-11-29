@@ -87,7 +87,6 @@ export const COMMON = {
   "level.manage":     { zh: "管", en: "Manage" },
   "mp.open":          { zh: "誰在做{name}", en: "Who works on {name}" },
   "mp.title":         { zh: "{name}的成員", en: "People on {name}" },
-  "mp.lede":          { zh: "每一位幹部一行。在裡面的寫他的等級，不在的是「沒有」。改下拉就存；勾好幾個人，上面那一排一次改。你對它是「管」才改得動，每一筆都記在變動紀錄裡。", en: "One row per cadre. People in it show their level; everyone else shows None. Change the menu to save; tick several people to change them at once above. You need Manage on it, and every change is written to the change log." },
   "mp.back":          { zh: "回上一頁", en: "Back" },
   "mp.levels":        { zh: "看：只能看，什麼都改不了，給外部朋友。改：平常做事，記會議、開活動、改資料。管：改，再加上管這裡有誰（加人、改等級、移出）。", en: "View: look only, for outside friends. Edit: everyday work, such as logging meetings, creating events and updating things. Manage: Edit, plus deciding who is in here (add, re-level, remove)." },
   "mp.list":          { zh: "現在在裡面的人", en: "People in it now" },
@@ -139,7 +138,6 @@ export const COMMON = {
   "pk.noneShown":     { zh: "沒有對得上的人。換個名字，或把 team 的篩選拿掉。", en: "Nobody matches. Try another name, or clear the team filter." },
   "pk.noneLeft":      { zh: "每一位幹部都已經在裡面了。", en: "Every cadre is already in." },
   "pk.addN":          { zh: "加 {n} 個人", en: "Add {n} {n:person|people}" },
-  "pk.note":          { zh: "右邊只列還沒在裡面的幹部；在 Senior 裡的人本來就有，列在左邊。空白鍵勾，Enter 送出。", en: "The right column lists cadres not yet in; people in Senior already have it and sit on the left. Space ticks, Enter adds." },
   "msg.mpAssignedN":  { zh: "加了 {n} 個人，等級「{level}」。", en: "Added {n} {n:person|people} as {level}." },
   "msg.mpRemovedN":   { zh: "那 {n} 個人移出了。", en: "Removed those {n} {n:person|people}." },
   "err.mpSome":       { zh: "有人加不進去，前面加好的留著，沒加成的還勾著：", en: "Some could not be added; the rest went in and the failed ones stay ticked: " },
@@ -165,7 +163,6 @@ export const COMMON = {
 export const MINE = {
   // 所有表單（2026-11-27，#all）：三種表單一張清單，加「建一份」
   "all.title":        { zh: "所有表單", en: "All forms" },
-  "all.lede":         { zh: "你管得到的每一份表單都在這裡。每一份標它是哪一種、是哪一場活動的、開著沒、收了幾份。", en: "Every form you run is here, marked with its type, its event, whether it is open, and how many replies it has." },
   "all.k.signup":     { zh: "報名表", en: "Sign-up" },
   "all.k.feedback":   { zh: "回饋表", en: "Feedback" },
   "all.k.internal":   { zh: "內部表單", en: "Internal" },
@@ -223,7 +220,6 @@ export const MINE = {
 
   // ── 要填的表單 ──
   "fill.title":       { zh: "要填的表單", en: "Forms to fill in" },
-  "fill.lede":        { zh: "Co-President 或其他幹部發給你的表單。每一份填一次，填完看得到自己寫了什麼。誰看得到你的答案，每一份表單上面都有寫。", en: "Forms sent to you by the Co-Presidents or other members. Fill each one in once; afterwards you can see what you wrote. Each form says who can read your answers." },
   "fill.todo":        { zh: "還沒填的", en: "Still to fill in" },
   "fill.none":        { zh: "現在沒有要你填的表單", en: "Nothing to fill in right now" },
   "fill.noneHint":    { zh: "有新的表單發給你，這裡跟首頁都會出現。", en: "When a form is sent to you, it shows up here and on your home page." },
@@ -251,7 +247,6 @@ export const MINE = {
 
   // ── 建表單與看結果 ──
   "build.title":      { zh: "建表單與看結果", en: "Build forms & see results" },
-  "build.lede":       { zh: "建一份表單、選要發給誰、選誰看得到答案。Senior 裡的人永遠看得到每一份；其他人要被寫進那一份的讀者才看得到。", en: "Build a form, choose who gets it and who can read the answers. People in Senior can always read every form; anyone else has to be named as a reader on that form." },
   "build.new":        { zh: "建一份新的", en: "New form" },
   "build.none":       { zh: "還沒有你管得到的表單", en: "No forms you can manage yet" },
   "build.noneHint":   { zh: "按「建一份新的」開始。", en: "Start with New form." },

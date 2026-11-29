@@ -45,10 +45,10 @@ test("★ Internal 跟 Co-President 一樣：資料庫認、畫面認，真的�
 test("★ 沒被派的幹部最上面只有首頁；有六樣的跟以前一樣", () => {
   const rows = h => [...h.matchAll(/class="rail-item rail-area(?: (?:on|here))?" [^>]*>[\s\S]*?<b>([^<]+)<\/b>/g)].map(m => m[1]);
   const day = Object.fromEntries(RAIL.WHOLE_BT_TOOLS.map(id => [id, "edit"]));
-  assert.deepEqual(rows(RAIL.railHTML("home", "home", { role: "cadre", board: "member", team: "", name: "n", ws: {} }, {}, "zh")), ["首頁"]);
-  assert.deepEqual(rows(RAIL.railHTML("home", "home", { role: "cadre", board: "member", team: "", name: "n", ws: day }, {}, "zh")), ["首頁", "行事曆", "會議", "專案", "表單", "紀錄"], "場地在紀錄那一行裡、我的護照在頂欄（2026-11-28）");
+  assert.deepEqual(rows(RAIL.railHTML("home", "home", { role: "cadre", board: "member", team: "", name: "n", ws: {} }, {}, "zh")), ["首頁", "提需求"], "提需求每一位幹部都有（2026-11-28）");
+  assert.deepEqual(rows(RAIL.railHTML("home", "home", { role: "cadre", board: "member", team: "", name: "n", ws: day }, {}, "zh")), ["首頁", "行事曆", "會議", "專案", "表單", "提需求", "紀錄"], "場地在紀錄那一行裡、我的護照在頂欄（2026-11-28）");
   // 只開行事曆給他：就只有行事曆。
-  assert.deepEqual(rows(RAIL.railHTML("home", "home", { role: "cadre", board: "member", team: "", name: "n", ws: { "custom:calendar": "view" } }, {}, "zh")), ["首頁", "行事曆"]);
+  assert.deepEqual(rows(RAIL.railHTML("home", "home", { role: "cadre", board: "member", team: "", name: "n", ws: { "custom:calendar": "view" } }, {}, "zh")), ["首頁", "行事曆", "提需求"]);
 });
 
 // 2026-11-28 Paul：「I only need one thing… when I press that people, it's gonna pop on in the middle… I can find a way for me to change everyone in that workspaces at the same time」。

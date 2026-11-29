@@ -581,7 +581,7 @@ export function mpLinksHTML(items) {
 }
 export function membersPanelHTML(mp, msg, busy) {
   // 2026-11-28 起是一張名單（見 wsListHTML）：每一位幹部一行，一個下拉（沒有・看・改・管）；勾好幾個人一次改。
-  return pageHead(T("mp.title", { name: esc(mp.name || mp.ws) }), T("mp.lede"), [], { act: "members-back", label: T("mp.back") })
+  return pageHead(T("mp.title", { name: esc(mp.name || mp.ws) }), "", [], { act: "members-back", label: T("mp.back") })
     + msgHTML(msg)
     + `<div class="note">${T("mp.levels")}</div>`
     + wsListHTML("mp", { rows: mp.rows || [], people: mp.cadres || [], pk: mp.pk, busy, meId: mp.meId, mode: "one",
@@ -708,7 +708,7 @@ export function resSectionsHTML(secs, items, busy) {
   if (secs.missing) return sectionHTML(T("rsec.title"), `<div class="note">${T("rsec.missing")}</div>`);
   const rows = secs.rows || [], dis = busy ? " disabled" : "";
   const count = id => (items || []).filter(r => r.section_id === id).length;
-  const lede = `<div class="note">${T("rsec.lede")}</div>`;
+  const lede = "";
   if (!secs.canManage) {
     return sectionHTML(T("rsec.title"), lede + (rows.length
       ? `<ul class="flist">${rows.map(x => `<li><div class="fhead"><b>${esc(x.name_zh)}</b>${x.name_en ? `<span class="tag">${esc(x.name_en)}</span>` : ""}</div>
@@ -753,7 +753,7 @@ export function resListHTML(items, canEdit, msg, isPresident, mpItems, secs, bus
     </div>` : ""}
   </li>`).join("");
 
-  return pageHead(T("res.title"), T("res.lede"),
+  return pageHead(T("res.title"), "",
       canEdit ? [{ act: "res-new", label: T("res.new"), primary: true }] : [])
     + msgHTML(msg)
     + mpLinksHTML(mpItems)
@@ -893,7 +893,7 @@ export function fillMail(text, name, title) {
 }
 
 export function mailListHTML(items, msg) {
-  return pageHead(T("mail.title"), T("mail.lede"))
+  return pageHead(T("mail.title"), "")
     + msgHTML(msg)
     + sectionHTML("", `<ul class="flist">${MAIL_KINDS.map(k => {
       const t = items.find(x => x.kind === k.v);
@@ -1069,7 +1069,7 @@ export function historyListHTML(rows, me, msg, busy) {
     return `<li><div class="fhead"><b><a href="#history/${esc(m.id)}" data-act="hi-open" data-id="${esc(m.id)}">${esc(hiTitle(m))}</a></b> ${hiTag(m.status)}</div>
       <div class="fmeta">${esc(m.happened_on || "")}・${n ? esc(T("hi.photos", { n })) : T("hi.noPhotos")}${nc ? `・<span class="hi-warn">${esc(T("hi.noConsentN", { n: nc }))}</span>` : ""}</div>
       ${can ? `<div class="row"><button class="btn ghost sm" data-act="hi-move" data-id="${esc(m.id)}" data-dir="up"${i === 0 || busy ? " disabled" : ""}>↑ ${T("hi.up")}</button><button class="btn ghost sm" data-act="hi-move" data-id="${esc(m.id)}" data-dir="down"${i === list.length - 1 || busy ? " disabled" : ""}>↓ ${T("hi.down")}</button></div>` : ""}</li>`; };
-  return pageHead(T("hi.title"), T("hi.lede"), can ? [{ act: "hi-new", label: T("hi.new"), primary: true }] : [])
+  return pageHead(T("hi.title"), "", can ? [{ act: "hi-new", label: T("hi.new"), primary: true }] : [])
     + msgHTML(msg)
     + (can ? "" : `<div class="note">${T("hi.readonly")}</div>`)
     + sectionHTML("", list.length ? `<ol class="flist hi-list">${list.map(row).join("")}</ol>` : emptyHTML(T("hi.none"), T("hi.noneHint"), can ? { act: "hi-new", label: T("hi.new") } : null));
@@ -1139,7 +1139,7 @@ export function islandListHTML(rows, me, msg, busy, programs) {
   const groups = []; for (const r of list) { let g = groups.find(x => x.program === r.program); if (!g) { g = { program: r.program, pr: ipProgram(programs, r.program), rows: [] }; groups.push(g); } g.rows.push(r); }
   const row = r => `<li><div class="fhead"><b><a href="#island/${esc(r.id)}" data-act="ip-open" data-id="${esc(r.id)}">${esc(ipTitle(r))}</a></b> ${ipTag(r.status)}${r.image_url ? `<img class="ip-thumb" src="${esc(r.image_url)}" alt="" loading="lazy">` : ""}</div>
       <div class="fmeta">${esc(r.posted_on || "")}・${esc(T("ip.kind." + (r.kind || "post")))}${r.image_url && !r.consent ? `・<span class="hi-warn">${esc(T("ip.consentBlock"))}</span>` : ""}</div></li>`;
-  return pageHead(T("ip.title"), T("ip.lede"), can ? [{ act: "ip-new", label: T("ip.new"), primary: true }] : [])
+  return pageHead(T("ip.title"), "", can ? [{ act: "ip-new", label: T("ip.new"), primary: true }] : [])
     + msgHTML(msg)
     + (can ? "" : `<div class="note">${T("ip.readonly")}</div>`)
     + (list.length ? groups.map(g => sectionHTML(esc(ipProgramLabel(g.pr) || g.program), `<ol class="flist">${g.rows.map(row).join("")}</ol>`)).join("")
@@ -1211,7 +1211,7 @@ export function islandMapListHTML(map, me, msg, busy) {
       <label><i>${T("im.b")}</i><select id="im-conn-b"${dis}>${imOpts(teams.map(t => t.id), teams[1] ? teams[1].id : "", id => imName(byId(id)))}</select></label>
       <label><i>${T("im.whyZh")}</i><input id="im-conn-zh"${dis}></label><label><i>${T("im.whyEn")}</i><input id="im-conn-en"${dis}></label>
       <div class="row"><button class="btn" data-act="im-conn-add"${dis}>${T("im.addConn")}</button></div></div>` : "";
-  return pageHead(T("im.title"), T("im.lede"), [{ href: "#island", label: T("ip.title") }])
+  return pageHead(T("im.title"), "", [{ href: "#island", label: T("ip.title") }])
     + msgHTML(msg)
     + sectionHTML("", teams.length ? `<ol class="flist">${teams.map(row).join("")}</ol>` : emptyHTML(T("im.notFound"), ""))
     + sectionHTML(T("im.connections"), `<div class="note">${T("im.connLede")}</div>${conns.length ? `<ul class="flist">${conns.map(connRow).join("")}</ul>` : ""}${addConn}`);
@@ -1295,6 +1295,6 @@ export function siteEventsHTML(rows, msg) {
       <a class="btn quiet sm" href="${esc(withLang("/admin/#events/" + encodeURIComponent(e.slug)))}">${esc(T("se.edit"))}</a></div></li>`;
   const block = (k, list) => sectionHTML(T("se." + k) + ` <span class="mini">${list.length}</span>`,
     list.length ? `<ul class="flist">${list.map(row).join("")}</ul>` : `<div class="mini">${esc(T("se." + k + "None"))}</div>`);
-  return pageHead(T("se.title"), T("se.lede"), [{ href: withLang("/events/"), label: T("se.open") }])
+  return pageHead(T("se.title"), "", [{ href: withLang("/events/"), label: T("se.open") }])
     + msgHTML(msg) + block("live", g.live) + block("ready", g.ready) + block("draft", g.draft) + (g.past.length ? block("past", g.past) : "");
 }

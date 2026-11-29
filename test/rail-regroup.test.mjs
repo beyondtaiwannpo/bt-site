@@ -15,7 +15,7 @@ const rows = h => [...h.matchAll(/class="rail-item rail-area(?: (?:on|here))?" [
 // 2026-11-27 第二版：「我的」與「整個 BT」合成最上面一段；被派進去的東西在「我的工作區」，標「指派」。
 test("★ Associate 的側欄：最上面那一段，加上他的 team；表單是要我填的與所有表單", () => {
   const h = RAIL.railHTML("forms", "projects", ASSOC, {}, "zh");
-  assert.deepEqual(rows(h), ["首頁", "行事曆", "會議", "專案", "表單", "紀錄"], "紀錄那一行只有場地、我的護照在頂欄（2026-11-28）");
+  assert.deepEqual(rows(h), ["首頁", "行事曆", "會議", "專案", "表單", "提需求", "紀錄"], "紀錄那一行只有場地、我的護照在頂欄（2026-11-28）");
   assert.match(h, /<b>Curriculum<\/b>/);
   assert.deepEqual(RAIL.visibleItems("forms", ASSOC).map(i => i.key), ["fill", "all"]);
   for (const no of ["行銷", "對外網站", "護照", "人與權限", "錢", "搜尋"]) assert.ok(!rows(h).includes(no), `Associate 沒有${no}`);

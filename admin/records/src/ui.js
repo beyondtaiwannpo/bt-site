@@ -589,7 +589,7 @@ export function mpLinksHTML(items) {
 }
 export function membersPanelHTML(mp, msg, busy) {
   // 2026-11-28 起是一張名單（見 wsListHTML）：每一位幹部一行，一個下拉（沒有・看・改・管）；勾好幾個人一次改。
-  return pageHead(T("mp.title", { name: esc(mp.name || mp.ws) }), T("mp.lede"), [], { act: "members-back", label: T("mp.back") })
+  return pageHead(T("mp.title", { name: esc(mp.name || mp.ws) }), "", [], { act: "members-back", label: T("mp.back") })
     + msgHTML(msg)
     + `<div class="note">${T("mp.levels")}</div>`
     + wsListHTML("mp", { rows: mp.rows || [], people: mp.cadres || [], pk: mp.pk, busy, meId: mp.meId, mode: "one",
@@ -879,14 +879,14 @@ export function overviewHTML(boot, msg, top) {
   const tables = terms.map(t => sectionHTML(t || T("ov.noTerm"), `<div class="tf-scroll"><table class="table rc-table"><thead><tr><th>${esc(T("ov.event"))}</th><th>${esc(T("num.attendance"))}</th><th>${esc(T("num.recommend"))}</th><th>${esc(T("num.useful"))}</th><th>${esc(T("num.responses"))}</th><th>${esc(T("ov.review"))}</th></tr></thead>
     <tbody>${events.filter(e => (e.term_id || "") === t).map(row).join("")}</tbody></table></div>`)).join("");
   const acts = b.can_manage ? [{ act: "ev-new", label: T("ov.addPast") }] : [];
-  return pageHead(T("ov.title"), T("ov.lede"), acts) + msgHTML(msg) + (top || "") + kpis
+  return pageHead(T("ov.title"), "", acts) + msgHTML(msg) + (top || "") + kpis
     + (events.length ? tables : emptyHTML(T("ov.none"), esc(T("ov.noneHint"))))
     + `<div class="note">${esc(T("ov.ritual"))}</div>`;
 }
 // 加一場舊活動的表單（管的人）。
 export function pastEventFormHTML(terms, draft, busy) {
   const d = draft || {};
-  return `<div class="card inline-form" data-past><h2>${esc(T("past.title"))}</h2><div class="mini">${esc(T("past.lede"))}</div>
+  return `<div class="card inline-form" data-past><h2>${esc(T("past.title"))}</h2>
     <div class="two"><label><i>${esc(T("past.titleZh"))}</i><input name="title_zh" value="${esc(d.title_zh || "")}" maxlength="120"></label>
     <label><i>${esc(T("past.titleEn"))}</i><input name="title_en" value="${esc(d.title_en || "")}" maxlength="120"></label></div>
     <div class="two"><label><i>${esc(T("past.slug"))}</i><input name="slug" value="${esc(d.slug || "")}" maxlength="40" placeholder="summer-bootcamp-2025"></label>
@@ -953,8 +953,7 @@ export function eventHTML(d, S) {
       <div class="two"><label><i>Mentee ${esc(T("person.school"))}</i><input name="mentee_school" maxlength="80"></label><label><i>${esc(T("pair.matched"))}</i><input type="date" name="matched_on"></label></div>
       <div class="form-foot"><button class="btn sm" data-act="pair-add"${S.busy ? " disabled" : ""}>${esc(T("pair.addBtn"))}</button><span class="mini">${esc(T("pair.addHint"))}</span></div></div></details>` : ""}`) : "";
   const r = d.review || {};
-  const reviewHTML = sectionHTML(T("ev.review"), `<div class="mini">${esc(T("rev.lede"))}</div>
-    ${r.updated_at ? `<div class="mini">${esc(T("rev.last", { when: fmtWhen(r.updated_at), who: r.owner || "" }))}</div>` : ""}
+  const reviewHTML = sectionHTML(T("ev.review"), `${r.updated_at ? `<div class="mini">${esc(T("rev.last", { when: fmtWhen(r.updated_at), who: r.owner || "" }))}</div>` : ""}
     <div data-review>
       <label><i>${esc(T("rev.wentWell"))}</i><textarea name="went_well" rows="2" maxlength="2000"${dis}>${esc(r.went_well || "")}</textarea></label>
       <label><i>${esc(T("rev.weChange"))}</i><textarea name="we_change" rows="2" maxlength="1000" placeholder="${esc(T("rev.weChangePh"))}"${dis}>${esc(r.we_change || "")}</textarea></label>
@@ -1003,7 +1002,7 @@ export function formsListHTML(boot, msg, busy, newDraft) {
   // 三屆前的具名答案轉匿名（2026-12-02）：只畫給管的人看，按下去資料庫還會再問一次是不是 Co-President。
   const anon = b.can_manage ? `${foldStart("anon", "data-anon", T("anon.title"), null)}<p class="mini">${esc(T("anon.lede"))}</p>
       <div class="form-foot"><button class="btn ghost sm" data-act="anonymise"${busy ? " disabled" : ""}>${esc(T("anon.btn"))}</button></div></div></details>` : "";
-  return pageHead(T("form.title"), T("form.lede"), acts) + msgHTML(msg) + nf
+  return pageHead(T("form.title"), "", acts) + msgHTML(msg) + nf
     + (forms.length ? `<ul class="flist">${forms.map(row).join("")}</ul>` : emptyHTML(T("form.none"), esc(T("form.noneHint"))))
     + anon;
 }
@@ -1442,7 +1441,7 @@ export function peopleHTML(boot, S) {
       <div class="two"><label><i>${esc(T("person.gradYear"))}</i><input name="grad_year" type="number" min="2000" max="2100"></label><span></span></div>
       ${hsCheckHTML(false, false)}
       <div class="form-foot"><button class="btn sm" data-act="person-add"${S.busy ? " disabled" : ""}>${esc(T("pp.addBtn"))}</button><span class="mini">${esc(T("pp.addHint"))}</span></div></div>`) : "";
-  return pageHead(T("pp.title"), T("pp.lede"), []) + msgHTML(S.msg) + tabHTML + (tab === "dups" ? dupHTML : tab === "add" ? add : directoryHTML(S));
+  return pageHead(T("pp.title"), "", []) + msgHTML(S.msg) + tabHTML + (tab === "dups" ? dupHTML : tab === "add" ? add : directoryHTML(S));
 }
 // 收起來的「加一個…」表單（2026-11-10 Paul：加學校、加聯絡方式這些一直開著，找資料的時候很干擾）。
 // 預設收著只剩一行；打開過的在重畫之後還開著（例如加失敗、自動存檔重畫），換到別的人或別頁就是另一把 key。
@@ -1653,7 +1652,7 @@ export function personLabelsHTML(d, S, canEdit) {
         <label><i>${esc(T("lab.which"))}</i><select name="label" data-labnew${dis}>${GIVEN_LABELS.map(k => `<option value="${k}"${k === kind ? " selected" : ""}>${esc(T("lab." + k))}</option>`).join("")}</select></label>
         ${inner}</div>`;
   const editor = canEdit ? `${foldStart("glabels", "data-glabels", T("lab.given"), S)}<div class="mini">${esc(T("lab.givenHint"))}</div>${GIVEN_LABELS.filter(k => given[k]).map(one).join("")}${add}</div></details>` : "";
-  return sectionHTML(T("lab.title"), `${list}<div class="mini rc-labhelp">${esc(T("lab.help"))}</div>${editor}`, { id: "rc-labels" });
+  return sectionHTML(T("lab.title"), `${list}${editor}`, { id: "rc-labels" });
 }
 // ── 在哪幾屆做過事（2026-11-26）──
 // Paul：「if Andrea works in 2025 6, spring, I should be able to in her page add them into that term… they should appear on that term,
@@ -1687,7 +1686,7 @@ export function personTermsHTML(d, S) {
       <div class="form-foot"><button class="btn sm" data-act="pterm-add"${dis}>${esc(T("pt.addBtn"))}</button><span class="mini">${esc(T("pt.addHint"))}</span></div></div></details>` : "";
   // 還勾著「現在還在念高中」的人：屆別的名單與對外的名單只列成員，他不會出現，講一聲（那一格不會自己取消）。
   const hs = pt && pos.length && p.kind === "student" ? `<div class="note">${esc(T("pt.stillHs"))}</div>` : "";
-  const help = pt ? `${hs}<div class="mini rc-labhelp">${esc(T("pt.help"))}${can ? "" : " " + esc(T("pt.onlySenior"))}</div>` : "";
+  const help = pt ? hs + (can ? "" : `<div class="mini rc-labhelp">${esc(T("pt.onlySenior"))}</div>`) : "";
   return sectionHTML(T("person.positions"), list + help + add, { id: "rc-terms" });
 }
 // ── 現在在哪：學校與去向排成一條，最新的在最上面（2026-11-25）──
@@ -1953,11 +1952,10 @@ export function yearlyHTML(S) {
   const tr = (r, bold) => `<tr${bold ? ' class="total"' : ""}><td>${bold ? `<b>${esc(T("yr.total"))}</b>` : `<b>${esc(r.term_id || T("ov.noTerm"))}</b>`}</td><td>${bold ? "" : kindTag(r.kind)}</td><td>${r.events}</td><td>${r.attended}/${r.registered}</td><td>${num(r.rate)}</td>${hasResp ? `<td>${r.responses}</td>` : ""}${hasRec ? `<td>${num(r.recommend_avg)}</td>` : ""}${hasUse ? `<td>${num(r.useful_avg)}</td>` : ""}${hasChg ? `<td>${bold ? "" : (r.changes || []).map(c => `<div class="mini"><b>${esc(c.event)}</b>: ${esc(c.we_change)}${c.change_happened === true ? " ✓" : c.change_happened === false ? " ✗" : ""}</div>`).join("")}</td>` : ""}</tr>`;
   const table1 = rows.length ? `<div class="tf-scroll"><table class="table rc-table"><thead><tr><th>${esc(T("ev.term"))}</th><th>${esc(T("ev.kind"))}</th><th>${esc(T("yr.events"))}</th><th>${esc(T("num.attendance"))}</th><th>${esc(T("yr.rate"))}</th>${hasResp ? `<th>${esc(T("num.responses"))}</th>` : ""}${hasRec ? `<th>${esc(T("num.recommend"))}</th>` : ""}${hasUse ? `<th>${esc(T("num.useful"))}</th>` : ""}${hasChg ? `<th>${esc(T("yr.changesHead"))}</th>` : ""}</tr></thead><tbody>${rows.map(r => tr(r)).join("")}${rows.length > 1 ? tr(tot, true) : ""}</tbody></table></div>` : emptyHTML(T("yr.none"), esc(T("yr.noneHint")));
   const table2 = cmp.kinds.length && cmp.terms.length > 1 ? `<div class="tf-scroll"><table class="table rc-table rc-compare"><thead><tr><th>${esc(T("ev.kind"))}</th>${cmp.terms.map(t => `<th>${esc(t || T("ov.noTerm"))}</th>`).join("")}</tr></thead><tbody>${cmp.kinds.map((k, i) => `<tr><td>${kindTag(k)}</td>${cmp.cells[i].map(v => `<td>${num(v)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>` : `<div class="mini">${esc(T("yr.noneHint"))}</div>`;
-  return pageHead(T("yr.title"), T("yr.lede"), all.length ? [{ act: "yr-csv", label: T("res.csv") }] : []) + msgHTML(S.msg)
+  return pageHead(T("yr.title"), "", all.length ? [{ act: "yr-csv", label: T("res.csv") }] : []) + msgHTML(S.msg)
     + `<div class="card"><div class="two">${box("term", "yr.term", "yr.anyTerm", terms)}${box("kind", "yr.kind", "yr.anyKind", kinds, k => T("ekind." + k))}</div>
       <div class="two">${box("team", "yr.team", "yr.anyTeam", teams)}<label><i>${esc(T("yr.metric"))}</i><select name="metric" class="rc-yfilter" data-noauto="1">${YR_METRICS.map(m => pickOpt(m, T("yr.m." + m), metric)).join("")}</select></label></div>
       <div class="row"><b data-yr-count>${esc(T("yr.filtered", { n: evs.length }))}</b>${active ? ` <button class="btn quiet sm" data-act="yr-clear">${esc(T("yr.clear"))}</button>` : ""}</div></div>`
     + sectionHTML(T("yr.byTerm"), table1)
-    + sectionHTML(T("yr.compare") + "・" + T("yr.m." + metric), table2)
-    + `<div class="note">${esc(T("yr.note"))}</div>`;
+    + sectionHTML(T("yr.compare") + "・" + T("yr.m." + metric), table2);
 }

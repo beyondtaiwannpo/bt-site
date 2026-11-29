@@ -578,7 +578,7 @@ export function mpLinksHTML(items) {
 }
 export function membersPanelHTML(mp, msg, busy) {
   // 2026-11-28 起是一張名單（見 wsListHTML）：每一位幹部一行，一個下拉（沒有・看・改・管）；勾好幾個人一次改。
-  return pageHead(T("mp.title", { name: esc(mp.name || mp.ws) }), T("mp.lede"), [], { act: "members-back", label: T("mp.back") })
+  return pageHead(T("mp.title", { name: esc(mp.name || mp.ws) }), "", [], { act: "members-back", label: T("mp.back") })
     + msgHTML(msg)
     + `<div class="note">${T("mp.levels")}</div>`
     + wsListHTML("mp", { rows: mp.rows || [], people: mp.cadres || [], pk: mp.pk, busy, meId: mp.meId, mode: "one",
@@ -915,8 +915,7 @@ export function bulkPanelHTML(bulk, people, busy) {
     <div class="row"><button class="btn ghost sm" data-act="bulk-untick" data-id="${esc(r.person_id)}"${dis}>${T("bk.untick")}</button></div>
   </div>`;
   const sum = b.results ? `<div class="note" style="margin-top:12px">${T("bk.summary", bulkSummary(b.results))}</div>` : "";
-  return sectionHTML(T("bk.title", { n: rows.length }), `<div class="note">${T("bk.lede")}</div>
-    <label><i>${T("bk.lang")}</i><select id="bk-lang"${dis}>${LANG_OPTS(b.lang || lang())}</select></label>
+  return sectionHTML(T("bk.title", { n: rows.length }), `<label><i>${T("bk.lang")}</i><select id="bk-lang"${dis}>${LANG_OPTS(b.lang || lang())}</select></label>
     ${rows.map(row).join("")}
     <div class="row"><button class="btn" data-act="bulk-send"${dis}>${busy ? T("bk.sending") : T("bk.send", { n: rows.length })}</button>
       <button class="btn ghost" data-act="bulk-clear"${dis}>${T("bk.clear")}</button></div>${sum}`, { id: "bulk" });
@@ -1032,10 +1031,9 @@ export function rosterHTML(people, terms, meId, isPres, msg, busy, filter, works
     + msgHTML(msg)
     + afterEndHTML(after, list, busy)
     + bulkPanelHTML(bulk, list, busy)
-    + `<div class="note">${isPres ? T("ro.note") : T("ro.noteSenior")}</div>`
     + sectionHTML("", fbx + teamSum + (sorted.length
       ? `<table class="table"><thead><tr><th>${T("ro.name")}</th><th>${T("ro.rank")}</th><th>${T("ro.position")}</th><th>${T("ro.ws")}</th><th></th></tr></thead><tbody>${sorted.map(tr).join("")}</tbody></table>`
-      : list.length ? emptyHTML(T("ro.emptyFilter"), T("ro.emptyFilterHint")) : emptyHTML(T("ro.empty"), T("ro.emptyHint"))), { id: "roster" });
+      : list.length ? emptyHTML(T("ro.emptyFilter"), T("ro.emptyFilterHint")) : emptyHTML(T("ro.empty"), "")), { id: "roster" });
 }
 
 // 變動紀錄（帳本不是通知）。people 用來把 uuid 翻成名字。
@@ -1048,10 +1046,10 @@ export function changesHTML(changes, people, msg) {
     <div class="fmeta">${esc(valueZh(c.field, c.old_value))} → <b>${esc(valueZh(c.field, c.new_value))}</b>
       ${T("ch.by", { who: esc(who(c.changed_by)), d: esc(fmtDate(c.created_at)) })}</div>
   </li>`).join("");
-  return pageHead(T("ch.title"), T("ch.lede"))
+  return pageHead(T("ch.title"), "")
     + msgHTML(msg)
     + sectionHTML("", logRows ? `<ul class="flist">${logRows}</ul>`
-      : emptyHTML(T("ch.empty"), T("ch.emptyHint")), { id: "changes" });
+      : emptyHTML(T("ch.empty"), ""), { id: "changes" });
 }
 
 // 回報與許願的收件匣（2026-11-25）。幹部從後台右下角那一顆送的（shared/rail.js 的 feedbackHTML），只有 Senior 裡的人讀得到（2027-01-27 起不看職級）。
@@ -1081,7 +1079,7 @@ export function feedbackPageHTML(list, urls, msg, busy, f, drafts) {
       ${x.handled_at ? `<div class="mini">${T("fb.handled", { who: esc(x.handled_by_name || T("fb.gone")), d: esc(fbWhen(x.handled_at)) })}</div>` : ""}
     </li>`;
   };
-  return pageHead(T("fb.title"), T("fb.lede"))
+  return pageHead(T("fb.title"), "")
     + msgHTML(msg)
     + chips
     + sectionHTML("", shown.length ? `<ul class="flist">${shown.map(row).join("")}</ul>`
@@ -1216,7 +1214,7 @@ export function personNewHTML(terms, msg, busy, draft) {
   const d = draft || {};
   const dis = busy ? " disabled" : "";
   const termId = d.term || ((terms || []).find(t => t.status !== "current") || (terms || [])[0] || {}).id || "";
-  return pageHead(T("pn.title"), T("pn.lede"), [], { act: "roster-back", label: T("pe.back") })
+  return pageHead(T("pn.title"), "", [], { act: "roster-back", label: T("pe.back") })
     + msgHTML(msg)
     // 「要補一整屆的話，貼一整屆比較快」那一句放在最上面（2026-11-23）：以前在所有格子的底下，填完一個人才看到還有更快的路。
     + sectionHTML("", `<div class="note">${T("pn.order")}</div>
@@ -1269,7 +1267,7 @@ export function workspacesHTML(workspaces, sel, members, people, msg, busy, draf
   // 一次加人、勾要開哪幾樣，之後一格一格開關。見 wsGroupHTML。
   const head = r => `<a class="rail-group wshead${sel === "group:" + r.team ? " on" : ""}" href="#ws=${encodeURIComponent("group:" + r.team)}" data-act="ws-pick" data-ws="${esc("group:" + r.team)}">${esc(r.label)}</a>`;
   const left = list.length ? `<div class="wsgrid">${wsRows(list, TEAMS, people).filter(r => r.cells.length).map(r => `<div class="wsgrp">${head(r)}<div class="wslist">${cellsHTML(r)}</div></div>`).join("")}</div>`
-    : emptyHTML(T("ws.empty"), T("ws.emptyHint"));
+    : emptyHTML(T("ws.empty"), "");
   const ownerName = w && w.owner && byProfile[w.owner] ? personName(byProfile[w.owner]).name : "";
   // 2026-11-28 起一格也是一張名單（wsListHTML）：每一位幹部一行一個下拉，勾好幾個人一次改。
   const right = !w ? "" : `
@@ -1296,7 +1294,7 @@ export function workspacesHTML(workspaces, sel, members, people, msg, busy, draf
     ${membersAreaHTML("wsn", { people: pkPeople, pk: d.npk, busy, draft: true })}
     <div class="row" style="margin-top:14px"><button class="btn" data-act="ws-create"${dis}>${busy ? T("common.saving") : (nNew ? T("ws.createGoN", { n: nNew }) : T("ws.createGo"))}</button></div>
     <div class="mini">${T("ws.newNote")}</div>`, newOpen) : "";
-  return pageHead(T("ws.title"), T("ws.lede"))
+  return pageHead(T("ws.title"), "")
     + msgHTML(msg)
     + create
     + `<section class="section">${w ? "" : `<p class="mini">${T("ws.pickOne")}</p>`}${left}</section>`
@@ -1423,7 +1421,7 @@ export function termsHTML(terms, people, meId, isPres, msg, busy, draft, end) {
   const rows = (terms || []).map(t => `<li><div class="fhead"><b>${esc(t.id)}</b>${t.status === "current" ? `<span class="tag open">${T("tm.current")}</span>` : `<span class="tag draft">${T("tm.ended")}</span>`}</div>
     <div class="fmeta">${esc((lang() === "zh" ? (t.title_zh || t.title_en) : (t.title_en || t.title_zh)) || "")}・${esc(t.starts_on)} → ${esc(t.ends_on)}・${T("tm.count", { n: count(t), m: noAcc(t) })}</div>
     ${termPeople(t)}</li>`).join("") + `<datalist id="tma-teams">${TEAMS.map(x => `<option value="${esc(x)}"></option>`).join("")}</datalist>`;
-  const listSec = sectionHTML(T("tm.list"), rows ? `<ul class="flist">${rows}</ul>` : emptyHTML(T("tm.empty"), T("tm.emptyHint")));
+  const listSec = sectionHTML(T("tm.list"), rows ? `<ul class="flist">${rows}</ul>` : emptyHTML(T("tm.empty"), ""));
   // 補一屆、貼一整屆一年用不到幾次，收成一行（2026-11-11）。填到一半或預覽中重畫後還開著。
   const newSec = peFold("tm-new", T("tm.new"), "", `<div class="two">
       <label><i>${T("tm.id")}</i><input id="tm-id" value="${esc(nw.id || "")}" placeholder="2024-25"${dis}></label>
@@ -1474,7 +1472,7 @@ export function termsHTML(terms, people, meId, isPres, msg, busy, draft, end) {
       endSec = sectionHTML(T("tm.end"), end.step === 3 ? step3 : end.step === 2 ? step2 : step1, { id: "end-term" });
     }
   }
-  return pageHead(T("tm.title"), T("tm.lede"))
+  return pageHead(T("tm.title"), "")
     + msgHTML(msg)
     + newSec + pasteSec + listSec + endSec;
 }
@@ -1647,7 +1645,7 @@ export function invitesPageHTML(rows, batch, terms, msg, busy, draft, batchDraft
         r.person_id ? `<a class="btn quiet sm" href="#person=${encodeURIComponent(r.person_id)}" data-act="tab" data-t="person=${esc(r.person_id)}">${T("in.openRecord")}</a>` : ""}</div>
     </li>`;
   };
-  return pageHead(T("in.title"), T("in.lede"))
+  return pageHead(T("in.title"), "")
     + msgHTML(msg)
     + inviteFormNewHTML(draft, terms, busy, people, isPres)
     + sectionHTML(T("in.list"), list.length ? `<ul class="flist">${list.map(item).join("")}</ul>` : emptyHTML(T("in.empty"), T("in.emptyHint")), { id: "invites" })

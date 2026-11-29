@@ -3,8 +3,9 @@
 // 對外的 /team/?term=2025-26 那一頁放的是「那一屆的整份名單，只有名字與職位」（Paul 2026-11-25 選的：Whole roster, names only）。
 // 整份名單沒有每個人自己的同意，所以這裡有兩道門，兩道都只有 Co-President 動得了（資料庫擋，見 supabase/migrations/2027-01-11-past-teams.sql）：
 //   1. 一屆一個開關，預設關。沒打開的那一屆，對外一個名字都沒有。
-//   2. 一個人一個「藏起來」。藏起來的人每一屆都不出現。**未滿 18 歲的人一律要藏**：資料庫不知道誰幾歲，只有看的人擋得住，
-//      所以每個人旁邊印學校與畢業年。
+//   2. 一個人一個「藏起來」。藏起來的人每一屆都不出現。
+//      2026-11-28 Paul：「everybody agreed to show on our team page」。勾人藏起來那一格與「先把未滿 18 歲的人勾起來」那段拿掉了，
+//      打開一屆就是整份名單。之前已經藏起來的人照樣藏著，他那一列留一格勾，取消就回到名單上。資料庫那一格沒動。
 // Senior Adviser 看得到這一塊，開關與勾選是灰的。
 //
 // 資料與畫面放在同一支，因為這一塊只有三件事：讀名單、開關一屆、藏一個人。字在 strings.js（past. 開頭的那幾句）。
@@ -48,11 +49,11 @@ export const shownCount = term => peopleOf(term).filter(p => !p.why).length;
 const WHY = { hidden: "past.whyHidden", not_member: "past.whyNotMember", forgotten: "past.whyForgotten", no_name: "past.whyNoName" };
 
 export function pastTeamsHTML(past, isPresident, busy) {
-  const head = `<section class="section" id="past-teams"><h2>${T("past.title")}</h2><p class="lede">${T("past.lede")}</p>`;
+  const head = `<section class="section" id="past-teams"><h2>${T("past.title")}</h2>`;
   if (past === null) return head + `<div class="msg err">${T("past.notInstalled", { file: PAST_FILE })}</div></section>`;
   if (!past || !past.length) return head + `<div class="empty"><b>${T("past.none")}</b><div>${T("past.noneHint")}</div></div></section>`;
   const off = busy || !isPresident ? " disabled" : "";
-  return head + `<div class="note">${T("past.warn")}</div>${isPresident ? "" : `<p class="fmeta">${T("past.onlyPresident")}</p>`}` + past.map(t => {
+  return head + (isPresident ? "" : `<p class="fmeta">${T("past.onlyPresident")}</p>`) + past.map(t => {
     const people = peopleOf(t), shown = people.filter(p => !p.why).length;
     return `<div class="past-term" data-term="${esc(t.term)}">
       <div class="arow">
@@ -65,14 +66,15 @@ export function pastTeamsHTML(past, isPresident, busy) {
       </div>
       ${people.length ? `<ul class="flist">${people.map(p => {
         const name = p.name_en || p.name_zh || T("common.noName"), alt = p.name_en && p.name_zh ? p.name_zh : "";
-        const auto = p.why && p.why !== "hidden";
+        // 只有之前藏起來的人留一格勾（取消就回到名單上），其他人沒有勾。
+        const pick = p.why === "hidden" ? `<label class="apick"><input type="checkbox" data-act="past-hide" data-id="${esc(p.person)}" checked${off}
+            aria-label="${T("past.unhideLabel", { name: esc(name) })}"></label>` : "";
         return `<li><div class="arow">
-          <label class="apick"><input type="checkbox" data-act="past-hide" data-id="${esc(p.person)}"${p.why === "hidden" ? " checked" : ""}${auto ? " disabled" : off}
-            aria-label="${T("past.hideLabel", { name: esc(name) })}"></label>
+          ${pick}
           <div class="abody">
             <div class="fhead"><b>${esc(name)}${alt ? `<span class="alt">${esc(alt)}</span>` : ""}</b>
               ${p.why ? `<span class="tag">${T(WHY[p.why] || "past.whyHidden")}</span>` : `<span class="tag open">${T("past.willShow")}</span>`}</div>
-            <div class="fmeta">${esc(p.titles.join(" / ") || T("past.noTitle"))}<br>${esc([p.school, p.grad_year ? T("past.grad", { y: p.grad_year }) : ""].filter(Boolean).join("・") || T("past.noSchool"))}</div>
+            <div class="fmeta">${esc(p.titles.join(" / ") || T("past.noTitle"))}</div>
           </div>
         </div></li>`;
       }).join("")}</ul>` : `<p class="fmeta">${T("past.emptyTerm")}</p>`}

@@ -85,7 +85,6 @@ export const COMMON = {
   "level.manage":     { zh: "管", en: "Manage" },
   "mp.open":          { zh: "誰在做{name}", en: "Who works on {name}" },
   "mp.title":         { zh: "{name}的成員", en: "People on {name}" },
-  "mp.lede":          { zh: "每一位幹部一行。在裡面的寫他的等級，不在的是「沒有」。改下拉就存；勾好幾個人，上面那一排一次改。你對它是「管」才改得動，每一筆都記在變動紀錄裡。", en: "One row per cadre. People in it show their level; everyone else shows None. Change the menu to save; tick several people to change them at once above. You need Manage on it, and every change is written to the change log." },
   "mp.back":          { zh: "回上一頁", en: "Back" },
   "mp.levels":        { zh: "看：只能看，什麼都改不了，給外部朋友。改：平常做事，記會議、開活動、改資料。管：改，再加上管這裡有誰（加人、改等級、移出）。", en: "View: look only, for outside friends. Edit: everyday work, such as logging meetings, creating events and updating things. Manage: Edit, plus deciding who is in here (add, re-level, remove)." },
   "mp.list":          { zh: "現在在裡面的人", en: "People in it now" },
@@ -137,7 +136,6 @@ export const COMMON = {
   "pk.noneShown":     { zh: "沒有對得上的人。換個名字，或把 team 的篩選拿掉。", en: "Nobody matches. Try another name, or clear the team filter." },
   "pk.noneLeft":      { zh: "每一位幹部都已經在裡面了。", en: "Every cadre is already in." },
   "pk.addN":          { zh: "加 {n} 個人", en: "Add {n} {n:person|people}" },
-  "pk.note":          { zh: "右邊只列還沒在裡面的幹部；在 Senior 裡的人本來就有，列在左邊。空白鍵勾，Enter 送出。", en: "The right column lists cadres not yet in; people in Senior already have it and sit on the left. Space ticks, Enter adds." },
   "msg.mpAssignedN":  { zh: "加了 {n} 個人，等級「{level}」。", en: "Added {n} {n:person|people} as {level}." },
   "msg.mpRemovedN":   { zh: "那 {n} 個人移出了。", en: "Removed those {n} {n:person|people}." },
   "err.mpSome":       { zh: "有人加不進去，前面加好的留著，沒加成的還勾著：", en: "Some could not be added; the rest went in and the failed ones stay ticked: " },
@@ -197,7 +195,6 @@ export const MINE = {
   "f.pickCategory":   { zh: "選一個類別", en: "Pick a category" },
   // 總覽
   "ov.title":         { zh: "財務總覽", en: "Finance overview" },
-  "ov.lede":          { zh: "現在有多少錢、這一屆進來多少出去多少。數字從每個帳戶開帳那天起算，作廢的不算，轉帳只是搬家不算收入也不算支出。", en: "How much there is now, and what came in and went out this term. Figures start from each account's opening day; voided rows are excluded; transfers just move money and count as neither income nor expense." },
   "ov.total":         { zh: "現在全部的錢", en: "Total money now" },
   "ov.totalHint":     { zh: "每個沒封存的帳戶加起來", en: "All active accounts added up" },
   "ov.accounts":      { zh: "每個帳戶", en: "Per account" },
@@ -220,7 +217,6 @@ export const MINE = {
   "ov.noNumbers":     { zh: "這一屆還沒有任何一筆", en: "Nothing recorded this term yet" },
   // 收支
   "tx.title":         { zh: "收支", en: "Transactions" },
-  "tx.lede":          { zh: "每一筆進來或出去的錢。新的一筆按「加進去」；已經在清單上的改了就存；登錯的不刪，按「作廢」寫一句為什麼，紀錄留著。", en: "Every row of money in or out. New rows need the Add button; rows already on the list save as you change them; wrong rows are not deleted, void them with a reason and the record stays." },
   "tx.new":           { zh: "加一筆", en: "Add a row" },
   "tx.add":           { zh: "加進去", en: "Add" },
   "tx.cancel":        { zh: "不加了", en: "Cancel" },
@@ -273,7 +269,6 @@ export const MINE = {
   "cat.archiveAsk":   { zh: "封存這個類別？新的收支選不到它，舊的照留著。", en: "Archive this category? New rows cannot pick it; old rows keep it." },
   // 預算
   "bu.title":         { zh: "預算", en: "Budget" },
-  "bu.lede":          { zh: "這一屆每一類支出打算花多少。填了之後總覽會畫「花掉多少」的進度條，超過變橘的。只是提醒，不會擋。", en: "How much each expense category is meant to spend this term. The overview draws a progress bar per category and turns orange when over. It is a reminder, not a block." },
   "bu.amount":        { zh: "這一屆預算（台幣）", en: "Budget this term (TWD)" },
   "bu.spent":         { zh: "花掉", en: "Spent" },
   "bu.none":          { zh: "還沒填預算", en: "No budget set" },
@@ -281,7 +276,6 @@ export const MINE = {
   "bu.noCatsHint":    { zh: "先到帳戶與類別加幾個。", en: "Add some under Accounts & categories." },
   // 匯出
   "ex.title":         { zh: "匯出", en: "Export" },
-  "ex.lede":          { zh: "把收支下載成 CSV 給會計或理事會。開頭帶 UTF-8 BOM，Excel 直接開中文不會變亂碼。作廢的列也在，最後兩欄標著。", en: "Download transactions as CSV for the accountant or the board. It starts with a UTF-8 BOM so Excel opens Chinese correctly. Voided rows are included and flagged in the last two columns." },
   "ex.scope":         { zh: "匯出哪些", en: "What to export" },
   "ex.n":             { zh: "會匯出 {n} 筆", en: "{n} {n:row|rows} will be exported" },
   "ex.download":      { zh: "下載 CSV", en: "Download CSV" },

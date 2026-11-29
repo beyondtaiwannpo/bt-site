@@ -81,9 +81,9 @@ test("★ 名單預設只列這一屆有職位的人；歷屆全部才看得到�
   const past = rosterHTML(PEOPLE, TERMS, ME, true, "", false, { term: "2025-26", team: "Marketing Team" });
   assert.match(past, /老幹部/);
   assert.doesNotMatch(past, /Mei/);
-  // Senior Adviser 看到的提醒不一樣，但一樣有「加一筆過去的紀錄」。
+  // Senior Adviser 一樣有「加一筆過去的紀錄」（名單上面那段說明 2026-11-28 拿掉了）。
   const sa = rosterHTML(PEOPLE, TERMS, ME, false, "", false, null);
-  assert.match(sa, /你是 Senior Adviser/);
+  assert.doesNotMatch(sa, /你是 Senior Adviser/);
   assert.match(sa, /data-act="person-new"/);
 });
 

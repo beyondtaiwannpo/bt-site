@@ -582,7 +582,7 @@ export function mpLinksHTML(items) {
 }
 export function membersPanelHTML(mp, msg, busy) {
   // 2026-11-28 起是一張名單（見 wsListHTML）：每一位幹部一行，一個下拉（沒有・看・改・管）；勾好幾個人一次改。
-  return pageHead(T("mp.title", { name: esc(mp.name || mp.ws) }), T("mp.lede"), [], { act: "members-back", label: T("mp.back") })
+  return pageHead(T("mp.title", { name: esc(mp.name || mp.ws) }), "", [], { act: "members-back", label: T("mp.back") })
     + msgHTML(msg)
     + `<div class="note">${T("mp.levels")}</div>`
     + wsListHTML("mp", { rows: mp.rows || [], people: mp.cadres || [], pk: mp.pk, busy, meId: mp.meId, mode: "one",
@@ -784,7 +784,7 @@ export function settingsHTML(S) {
 }
 
 export function pageHTML(S) {
-  return pageHead(esc(T("pg.title")), esc(T("pg.lede")))
+  return pageHead(esc(T("pg.title")), "")
     + msgHTML(S.msg)
     + searchBoxHTML(S)
     + filtersHTML(S)

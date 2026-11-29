@@ -578,7 +578,7 @@ export function mpLinksHTML(items) {
 }
 export function membersPanelHTML(mp, msg, busy) {
   // 2026-11-28 起是一張名單（見 wsListHTML）：每一位幹部一行，一個下拉（沒有・看・改・管）；勾好幾個人一次改。
-  return pageHead(T("mp.title", { name: esc(mp.name || mp.ws) }), T("mp.lede"), [], { act: "members-back", label: T("mp.back") })
+  return pageHead(T("mp.title", { name: esc(mp.name || mp.ws) }), "", [], { act: "members-back", label: T("mp.back") })
     + msgHTML(msg)
     + `<div class="note">${T("mp.levels")}</div>`
     + wsListHTML("mp", { rows: mp.rows || [], people: mp.cadres || [], pk: mp.pk, busy, meId: mp.meId, mode: "one",
@@ -854,7 +854,7 @@ const opt = (v, label, sel) => `<option value="${esc(v)}"${String(v) === String(
 // 總覽：標題數字是現在全部的錢；每個帳戶一張；這一屆與這個月的收入支出；支出與收入照類別；每月長條圖；預算條。
 export function overviewHTML(o, ctx, me, msg) {
   const term = ctx.term;
-  const head = pageHead(T("ov.title"), T("ov.lede"), []);
+  const head = pageHead(T("ov.title"), "", []);
   if (!o.balances.length && !(ctx.accounts || []).length) {
     return head + msgHTML(msg) + emptyHTML(T("ov.noAccounts"), esc(T("ov.noAccountsHint")), canEditFin(me) ? { act: "go-accounts", label: T("ov.goAccounts") } : null);
   }
@@ -942,7 +942,7 @@ export function txPageHTML(rows, ctx, f, me, msg, busy, draft, up) {
   const cat = id => nameOf((ctx.categories || []).find(c => c.id === id));
   const dis = busy ? " disabled" : "";
   const u = up || {};
-  const head = pageHead(T("tx.title"), T("tx.lede"), edit && !draft ? [{ act: "tx-new", label: T("tx.new"), primary: true }] : []);
+  const head = pageHead(T("tx.title"), "", edit && !draft ? [{ act: "tx-new", label: T("tx.new"), primary: true }] : []);
   const newForm = edit && draft ? `<div class="card inline-form fin-new"><h2>${esc(T("tx.newTitle"))}</h2><div class="fin-grid" data-txform="new">${txFields(draft, ctx)}</div>
       <div class="mini fin-tip">${esc(T("tx.zeczec"))}</div>
       <div class="form-foot"><button class="btn" data-act="tx-add"${dis}>${busy ? T("common.saving") : T("tx.add")}</button><button class="btn ghost" data-act="tx-cancel"${dis}>${T("tx.cancel")}</button></div></div>` : "";
@@ -1023,7 +1023,7 @@ export function budgetHTML(o, ctx, me, msg, busy) {
   const body = rows.length ? `<ul class="flist fin-budget">${rows.map(r => `<li><div class="fhead"><b>${esc(nameOf(r.category))}</b><span class="sp"></span><span class="mini">${esc(T("bu.spent"))} ${esc(fmtMoney(r.spent))}</span></div>
       ${edit ? `<div class="fin-grid bu" data-autosave="budget-save" data-id="${esc(r.category.id)}" data-term="${esc(term ? term.id : "")}"><label><i>${T("bu.amount")}</i><input type="number" name="amount_twd" inputmode="numeric" min="0" step="1" value="${esc(r.budget ? r.budget : "")}" placeholder="0"></label>${autosaveHint("budget-save")}</div>` : ""}
       ${budgetBarsHTML([r])}</li>`).join("")}</ul>` : emptyHTML(T("bu.noCats"), esc(T("bu.noCatsHint")), null);
-  return pageHead(T("bu.title"), T("bu.lede"), []) + msgHTML(msg) + (edit ? "" : `<div class="note">${T("readonly")}</div>`)
+  return pageHead(T("bu.title"), "", []) + msgHTML(msg) + (edit ? "" : `<div class="note">${T("readonly")}</div>`)
     + `<div class="row" style="margin:0 0 12px">${termSelect("ov-term", ctx.terms, term ? term.id : "", false)}</div>` + body;
 }
 
@@ -1032,7 +1032,7 @@ export function exportHTML(f, ctx, n, msg) {
   const term = f.term || "all";
   const t = (ctx.terms || []).find(x => x.id === term);
   const months = t ? monthsBetween(t.starts_on, t.status === "current" ? (ctx.today || todayStr()) : t.ends_on).reverse() : [];
-  return pageHead(T("ex.title"), T("ex.lede"), [{ act: "csv-download", label: T("ex.download"), primary: true, disabled: !n }]) + msgHTML(msg)
+  return pageHead(T("ex.title"), "", [{ act: "csv-download", label: T("ex.download"), primary: true, disabled: !n }]) + msgHTML(msg)
     + sectionHTML(T("ex.scope"), `<div class="fin-filters">${termSelect("f-term", ctx.terms, term, true)}<select data-act="f-month" aria-label="${esc(T("f.date"))}">${opt("", T("tx.allMonths"), f.month)}${months.map(m => opt(m, m, f.month)).join("")}</select></div>
       <p class="count">${esc(T("ex.n", { n }))}</p><div class="note">${esc(T("ex.tip"))}</div>`);
 }

@@ -107,7 +107,6 @@ test("★ 一個人的頁面上的標籤：哪一年起、幾次（超過一次�
   // 2027-01-06 那一支跑過之後每一列多 given、earned 兩個鍵：兩邊都有的那一種寫「從紀錄來的，BT 補了說明」
   assert.match(UI.personLabelsHTML({ ...PERSON, labels: [{ label: "speaker", source: "earned", given: true, earned: true, since: 2027, until: null, current: true, n: 1, detail: "Overseas Unpacked 2027" }] }, MGR, true),
     /<span class="mini">2027 年起・Overseas Unpacked 2027<\/span> <span class="mini rc-labsrc">從紀錄來的，BT 補了說明<\/span>/);
-  assert.match(h, /標籤有兩個來源。紀錄：出席、職位、配對、當講者會自己帶出標籤，要拿掉就去改那一筆紀錄。BT：下面可以自己加任何一種[^<]*標籤只是描述一個人，不給任何權限。/);
   assert.doesNotMatch(h, /這裡改不了/, "2026-11-25 Paul：「why is it not editable from people?」");
   assert.match(UI.personLabelsHTML({ ...PERSON, labels: [] }, MGR, true), /還沒有標籤。/);
 });

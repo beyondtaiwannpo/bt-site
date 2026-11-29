@@ -568,7 +568,7 @@ export function mpLinksHTML(items) {
 }
 export function membersPanelHTML(mp, msg, busy) {
   // 2026-11-28 起是一張名單（見 wsListHTML）：每一位幹部一行，一個下拉（沒有・看・改・管）；勾好幾個人一次改。
-  return pageHead(T("mp.title", { name: esc(mp.name || mp.ws) }), T("mp.lede"), [], { act: "members-back", label: T("mp.back") })
+  return pageHead(T("mp.title", { name: esc(mp.name || mp.ws) }), "", [], { act: "members-back", label: T("mp.back") })
     + msgHTML(msg)
     + `<div class="note">${T("mp.levels")}</div>`
     + wsListHTML("mp", { rows: mp.rows || [], people: mp.cadres || [], pk: mp.pk, busy, meId: mp.meId, mode: "one",
@@ -722,7 +722,7 @@ export function internAdminHTML(data, sel, msg, busy, isPresident, previewCat, m
       </div>` : ""}
     </li>`;
   }).join("");
-  const groupsSec = sectionHTML(T("ig.title"), `<div class="note">${fromDb ? T("ig.note") : T("ig.needSql")}</div>
+  const groupsSec = sectionHTML(T("ig.title"), `${fromDb ? "" : `<div class="note">${T("ig.needSql")}</div>`}
     <ul class="flist">${groupRows}</ul>
     ${fromDb ? `<div class="row" style="margin:6px 0 0"><button class="btn ghost sm" data-act="ig-new"${dis}>${T("ig.new")}</button></div>` : ""}`, { id: "groups" });
 
@@ -921,7 +921,7 @@ export function passportAdminHTML(data, msg, busy, previewMonth, mpItems) {
                   ...(m.hidden ? [] : [{ act: "preview", label: T("pa.preview"), month: String(m.month) }])] });
   }).join("");
   const jump = months.length ? `<nav class="jump" aria-label="${esc(T("pa.jump"))}">${months.map(m => `<a href="#cadre" data-act="jump" data-to="m${esc(String(m.month))}">${esc(monthLabel(m.month))}</a>`).join("")}</nav>` : "";
-  return pageHead(T("pa.title"), T("pa.lede"))
+  return pageHead(T("pa.title"), "")
     + msgHTML(msg)
     + mpLinksHTML(mpItems)
     + `<div class="note">${T("pa.note")}

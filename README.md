@@ -1003,6 +1003,34 @@ Paul 2026-11-28：「senior advisor is just the same as director, associate. It'
 3. 只跑一次。重跑的話，第 1 步會把你在 Senior 裡的人身上取消掉的格子補回來。
 4. 這一支**不會**替現在已經有的職位補預設，只管之後。現有的人要什麼，到工作區那一格勾。
 
+## 後台拿掉多餘的說明句、往屆名單不用再勾人、需求單拆成兩邊（2026-11-28）
+
+Paul 2026-11-28 的原話三段：「everybody agreed to show on our team page, so there's no need to have these, tick everyone who's under 18」「there's a lot of these useless sentences throughout the website… right now we have how to use, so I don't even need those sentences」「when people need to request, that's a tool they can use. So it's going to be under whole BT. And marketing team is going to have one more project that says request from people」。
+
+**1. 往屆名單與 18 歲那一條**
+
+- 大家都同意出現在團隊頁，所以「前幾屆的名單」拿掉每個人旁邊的勾、「打開一屆之前先做兩件事」那一段、每個人底下的學校與畢業年。打開一屆，整份名單就放上去。
+- 之前已經藏起來的人照樣藏著（資料庫那一格沒動），他那一列留一格勾，取消就回到名單上。
+- 「校友故事」核可前的提醒從四件變三件，拿掉「他滿 18 歲了嗎」。團隊頁那一段（`team.note`）早就沒有畫在頁面上，這次連字一起刪。導覽（右下角「怎麼用」）裡講 18 歲的三句一起改。
+- 學員那一邊的未成年保護**沒有動**：回饋表的年齡、高中生不開個人連結、去向不連名字公開、照片要同意，那些講的是外面的高中生，不是幹部。
+- `CLAUDE.md` 的紅線「未成年一律不放」加了一句：幹部名單（團隊頁、往屆、校友故事）照 Paul 這一天的決定，其他照舊。
+
+**2. 拿掉的說明句**
+
+右下角「怎麼用」已經一塊一塊講過每一頁，所以每一頁標題底下那一行（lede）大部分拿掉了，大約 60 句：會議、會議範本、場地、專案、活動、幹部招募、需求單、錢的四頁、行銷兩頁、護照兩頁、人與權限五頁、紀錄六處、搜尋、對外網站七頁、表單三頁，加上九頁都重複的「每一位幹部一行…」，以及「跑完 2026-10-24 那支遷移檔就會有…」這種只有開發的人看得懂的句子。
+
+留下來的是講後果的：會寄信（錄取、送需求單、邀請）、會花錢（Claude 查學校）、刪不掉（蓋過的格子、城市）、隱私（進度牆誰看得到、搜尋會送給 AI、創辦人要不要公開、去向誰看得到）、進不來的時候找誰、連不上資料庫。帶數字的只留數字（「2026-27：3 人」「目前 4 位 intern」）。對外那七頁沒動。
+
+要加回一句：在那一頁的 `strings.js` 加字，在 `ui.js` 的 `pageHead(標題, "", …)` 把 `""` 換成 `T("那一句")`。
+
+**3. 需求單拆成兩邊**
+
+- 整個 BT 那一段多一行「提需求」（`shared/rail.js` 的 AREAS `request`），每一位幹部都有，點下去是 `/admin/#request`：送一張、我送過的。不是要派的一格，因為送單本來就是每一位幹部都能用，資料庫沒動。
+- Marketing Team 那一行底下多一個「大家送來的需求」（AREAS `rqqueue`，跟錢在 Sponsorship 底下同一個做法），只給被派進「行銷需求單」工作區（`custom:marketing-requests`）的人，點下去是 `/admin/#requests`。
+- 「行銷」那一行只剩大學介紹貼文與 Instagram。以前需求單頁上面那一排「送一張、我送的／Marketing 的待辦」切換拿掉了，側欄各一行。
+
+資料庫沒動，不用跑遷移檔。
+
 ## 職級只是頭銜，只有 Senior 開門（`supabase/migrations/2027-01-27-rank-is-title.sql`，2026-11-28）
 
 > **同一天被上面那一節部分取代**：Senior 不再是萬能鑰匙，職級改從職位算。「自己不能移出 Senior」與「錢只認錢那一格」留著。

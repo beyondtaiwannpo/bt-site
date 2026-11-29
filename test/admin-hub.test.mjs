@@ -94,7 +94,7 @@ test("★ 側欄（2026-11-13 起 shared/rail.js 一份）：一行一個東西�
   for (const [label, M] of IMPL) {
     const me = { ...ME.member, name: "王平", ws: DAY };
     // 2027-01-24：一個每天用的都沒被派的幹部，側欄只有首頁（新來的幹部要 Paul 在「整個 BT」加）。
-    assert.deepEqual([...M.railHTML("home", "home", { ...ME.member, name: "新", ws: {} }).matchAll(/rail-area[^>]*>[\s\S]*?<b>([^<]+)<\/b>/g)].map(m => m[1]), ["首頁", "Curriculum"], `${label}：沒被派的最上面只有首頁（他的 team 那一行照舊在我的工作區）`);
+    assert.deepEqual([...M.railHTML("home", "home", { ...ME.member, name: "新", ws: {} }).matchAll(/rail-area[^>]*>[\s\S]*?<b>([^<]+)<\/b>/g)].map(m => m[1]), ["首頁", "提需求", "Curriculum"], `${label}：沒被派的最上面只有首頁（他的 team 那一行照舊在我的工作區）`);
     // 2026-11-27 第二版：對外網站是要派人的工作區，只有被派進去的人有那一行；某個 team「改」以上的人改資源庫與 BT 島，入口在他 team 那一行底下。
     const ed = { ...me, ws: { ...DAY, "res:Curriculum Team": "edit" } };
     const rail = M.railHTML("site", "res", ed);
@@ -128,7 +128,7 @@ test("★ 側欄（2026-11-13 起 shared/rail.js 一份）：一行一個東西�
     assert.match(ph, /<a class="area-tab on" href="#team" data-act="tab" data-t="team" aria-current="page">團隊頁<\/a>/, label);
     assert.match(ph, /area-tab" href="#events" data-act="tab" data-t="events">網站上的活動/, label);
     // 2026-11-28：沒被派進任何工作區的 Co-President 跟新來的幹部一樣，最上面只有首頁。
-    assert.deepEqual([...M.railHTML("forms", "teams", pres).matchAll(/rail-area(?! rail-team)[^>]*>[\s\S]*?<b>([^<]+)<\/b>/g)].map(m => m[1]), ["首頁"], `${label}：Senior 不再自動有每一行`);
+    assert.deepEqual([...M.railHTML("forms", "teams", pres).matchAll(/rail-area(?! rail-team)[^>]*>[\s\S]*?<b>([^<]+)<\/b>/g)].map(m => m[1]), ["首頁", "提需求"], `${label}：Senior 不再自動有每一行`);
     // 每一樣都被派進去的 Co-President：每一個東西都在。
     const pr = M.railHTML("forms", "teams", { ...pres, ws: ALL_WS });
     // 「我的工作區」那一段的 team 行（rail-team）另外算：Co-President 與 Senior Adviser 的六個 team 收成一行「所有 team」（2026-11-27 第二版）。

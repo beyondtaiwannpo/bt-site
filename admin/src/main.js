@@ -149,9 +149,9 @@ function render() {
       if (UI.rqMyTeams(S.me).includes(rqTeam)) S.rqDraft = Object.assign({}, S.rqDraft, { owner_team: rqTeam });
       const u = new URL(location.href); u.searchParams.delete("team"); history.replaceState(null, "", u.pathname + u.search + u.hash);
     }
-    body = UI.rqSwitchHTML("request", S.me, S.requests) + UI.requestPageHTML(S.me, UI.rqMine(S.requests, S.me), S.rqDraft, S.msg, S.busy, S.cadres, UI.rqToday());
+    body = UI.requestPageHTML(S.me, UI.rqMine(S.requests, S.me), S.rqDraft, S.msg, S.busy, S.cadres, UI.rqToday());
   } else if (S.view === "requests") {
-    body = UI.rqSwitchHTML("requests", S.me, S.requests) + UI.requestsQueueHTML(S.requests || [], S.cadres, S.rqF, S.rqSel, UI.canEditWs(S.me, "custom:marketing-requests"), S.msg, S.busy,
+    body = UI.requestsQueueHTML(S.requests || [], S.cadres, S.rqF, S.rqSel, UI.canEditWs(S.me, "custom:marketing-requests"), S.msg, S.busy,
       { assignees: S.rqAssignees, today: UI.rqToday(), me: S.me });
   } else {
     // 幹部招募（#forms）。2026-11-26 起這是最後一個分支：以前的「各 team」那一頁拿掉了，#teams 與 #home 在 openTab 轉去活動。
@@ -172,7 +172,7 @@ function render() {
   };
   // 側欄亮哪一行：總覽、需求單、活動、場地、會議各自亮；活動的報名表亮「活動」，其他申請亮「其他申請」。
   // 從別一區連過來的成員頁（#members=）不屬於這個資料夾的任何一頁，側欄不亮、上面不畫分頁。
-  const tab = (S.view === "members" && S.mp && S.mp.fromLink) ? "" : (S.view === "request" || S.view === "requests") ? "request" : (S.view === "events" || S.view === "event") ? "events" : (S.view === "projects" || S.view === "project") ? "projects" : (S.view === "venues" || S.view === "venue") ? "venues" : (S.view === "meetings" || S.view === "meeting") ? "meetings" : S.view === "mtemplates" ? "mtemplates" : (S.form && S.form._ev && ["apps", "form", "question", "checkin", "notice"].includes(S.view)) ? "events" : (S.form && S.form._pj && ["apps", "form", "question", "checkin", "notice"].includes(S.view)) ? "projects" : "forms";
+  const tab = (S.view === "members" && S.mp && S.mp.fromLink) ? "" : S.view === "request" ? "request" : S.view === "requests" ? "requests" : (S.view === "events" || S.view === "event") ? "events" : (S.view === "projects" || S.view === "project") ? "projects" : (S.view === "venues" || S.view === "venue") ? "venues" : (S.view === "meetings" || S.view === "meeting") ? "meetings" : S.view === "mtemplates" ? "mtemplates" : (S.form && S.form._ev && ["apps", "form", "question", "checkin", "notice"].includes(S.view)) ? "events" : (S.form && S.form._pj && ["apps", "form", "question", "checkin", "notice"].includes(S.view)) ? "projects" : "forms";
   UI.railBefore(el); el.innerHTML = UI.shellHTML(nav, UI.railHTML("forms", tab, S.me, counts), body); UI.railAfter(el);
   UI.afterRender(S, el);
   swapIn(el);

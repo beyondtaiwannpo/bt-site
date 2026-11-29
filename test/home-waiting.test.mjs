@@ -115,8 +115,8 @@ test("側欄：最上面一段（首頁、行事曆、會議、專案、表單�
   assert.deepEqual(RAIL.SECTIONS.map(s => s.key), ["me", "ws"]);
   assert.equal(RAIL.SECTIONS[0].label, null, "最上面一段沒有標題");
   // 2027-01-24：整個 BT 的東西（含被派才有的紀錄、幹部護照、對外網站）都在最上面那一段；「我的工作區」只剩 team 與 Marketing。實習護照在 Internship 底下。
-  assert.deepEqual(RAIL.AREAS.map(a => a.key), ["home", "calendar", "meetings", "events", "forms", "records", "passports", "website", "marketing", "search", "people", "money", "interns"]);
-  for (const k of ["home", "calendar", "meetings", "events", "forms", "records", "passports", "website"]) assert.equal(RAIL.AREAS.find(a => a.key === k).sec, "me", k);
+  assert.deepEqual(RAIL.AREAS.map(a => a.key), ["home", "calendar", "meetings", "events", "forms", "request", "records", "passports", "website", "marketing", "search", "people", "money", "rqqueue", "interns"]);
+  for (const k of ["home", "calendar", "meetings", "events", "forms", "request", "records", "passports", "website"]) assert.equal(RAIL.AREAS.find(a => a.key === k).sec, "me", k);
   assert.equal(RAIL.AREAS.find(a => a.key === "marketing").sec, "ws");
   assert.equal(RAIL.AREAS.find(a => a.key === "interns").team, "Internship Team");
   // 搜尋在頂欄的框，人與權限在頂欄（Co-President 與 Senior Adviser），錢在 Sponsorship 那一行後面。

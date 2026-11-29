@@ -221,7 +221,7 @@ test("★ 核可清單上看得到完整內容", () => {
 // **錨點要挑這一頁獨有的片段。**
 test("★ 核可前要確認的三件事都寫在頁面上", () => {
   const h = alumniStoriesHTML([ROW], "", false);
-  assert.match(h, /滿 18 歲/);
+  assert.doesNotMatch(h, /滿 18 歲/, "2026-11-28 Paul：18 歲那一條拿掉了");
   assert.match(h, /邀請碼可能被轉給別人/);
   assert.match(h, /可以用 BT 的名義公開嗎/);
 });

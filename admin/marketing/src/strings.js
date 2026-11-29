@@ -85,7 +85,6 @@ export const COMMON = {
   "level.manage":     { zh: "管", en: "Manage" },
   "mp.open":          { zh: "誰在做{name}", en: "Who works on {name}" },
   "mp.title":         { zh: "{name}的成員", en: "People on {name}" },
-  "mp.lede":          { zh: "每一位幹部一行。在裡面的寫他的等級，不在的是「沒有」。改下拉就存；勾好幾個人，上面那一排一次改。你對它是「管」才改得動，每一筆都記在變動紀錄裡。", en: "One row per cadre. People in it show their level; everyone else shows None. Change the menu to save; tick several people to change them at once above. You need Manage on it, and every change is written to the change log." },
   "mp.back":          { zh: "回上一頁", en: "Back" },
   "mp.levels":        { zh: "看：只能看，什麼都改不了，給外部朋友。改：平常做事，記會議、開活動、改資料。管：改，再加上管這裡有誰（加人、改等級、移出）。", en: "View: look only, for outside friends. Edit: everyday work, such as logging meetings, creating events and updating things. Manage: Edit, plus deciding who is in here (add, re-level, remove)." },
   "mp.list":          { zh: "現在在裡面的人", en: "People in it now" },
@@ -137,7 +136,6 @@ export const COMMON = {
   "pk.noneShown":     { zh: "沒有對得上的人。換個名字，或把 team 的篩選拿掉。", en: "Nobody matches. Try another name, or clear the team filter." },
   "pk.noneLeft":      { zh: "每一位幹部都已經在裡面了。", en: "Every cadre is already in." },
   "pk.addN":          { zh: "加 {n} 個人", en: "Add {n} {n:person|people}" },
-  "pk.note":          { zh: "右邊只列還沒在裡面的幹部；在 Senior 裡的人本來就有，列在左邊。空白鍵勾，Enter 送出。", en: "The right column lists cadres not yet in; people in Senior already have it and sit on the left. Space ticks, Enter adds." },
   "msg.mpAssignedN":  { zh: "加了 {n} 個人，等級「{level}」。", en: "Added {n} {n:person|people} as {level}." },
   "msg.mpRemovedN":   { zh: "那 {n} 個人移出了。", en: "Removed those {n} {n:person|people}." },
   "err.mpSome":       { zh: "有人加不進去，前面加好的留著，沒加成的還勾著：", en: "Some could not be added; the rest went in and the failed ones stay ticked: " },
@@ -167,7 +165,6 @@ export const MINE = {
   "noAccess.back":    { zh: "回後台首頁", en: "Back to admin home" },
   // Instagram 連線（批 1）
   "ig.title":         { zh: "Instagram", en: "Instagram" },
-  "ig.lede":          { zh: "網站有沒有接上 BT 的 Instagram 帳號。接上之後，貼文成效與大學介紹貼文會從這裡開始。", en: "Whether the site is connected to BT's Instagram account. Post results and college intro posts will build on this connection." },
   "ig.check":         { zh: "再檢查一次", en: "Check again" },
   "ig.checking":      { zh: "檢查中…", en: "Checking…" },
   "ig.off.title":     { zh: "還沒接上 Instagram", en: "Instagram is not connected yet" },
@@ -207,7 +204,6 @@ export const MINE = {
   "says.noTable":     { zh: "Instagram 的資料表還不在，要先在 Supabase 跑 2026-11-26-instagram-connect.sql。", en: "The Instagram tables are not there yet. Run 2026-11-26-instagram-connect.sql in Supabase first." },
   // 大學介紹貼文（2026-11-27）
   "cp.title":         { zh: "大學介紹貼文", en: "College intro posts" },
-  "cp.lede":          { zh: "COLLEGE INTRO SERIES：一所學校一篇，七張圖加一段 caption。做好、勾完來源、別人核可之後，下載下來自己發到 IG。", en: "COLLEGE INTRO SERIES: one school per post, seven slides and a caption. Build it, check every source, get it approved by someone else, then download and post it to Instagram yourself." },
   "cp.new.label":     { zh: "下一所學校", en: "Next school" },
   "cp.new.ph":        { zh: "例如 Vanderbilt University", en: "e.g. Vanderbilt University" },
   "cp.new.go":        { zh: "開一篇", en: "Start a post" },

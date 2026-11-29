@@ -589,7 +589,7 @@ export function mpLinksHTML(items) {
 }
 export function membersPanelHTML(mp, msg, busy) {
   // 2026-11-28 起是一張名單（見 wsListHTML）：每一位幹部一行，一個下拉（沒有・看・改・管）；勾好幾個人一次改。
-  return pageHead(T("mp.title", { name: esc(mp.name || mp.ws) }), T("mp.lede"), [], { act: "members-back", label: T("mp.back") })
+  return pageHead(T("mp.title", { name: esc(mp.name || mp.ws) }), "", [], { act: "members-back", label: T("mp.back") })
     + msgHTML(msg)
     + `<div class="note">${T("mp.levels")}</div>`
     + wsListHTML("mp", { rows: mp.rows || [], people: mp.cadres || [], pk: mp.pk, busy, meId: mp.meId, mode: "one",
@@ -774,7 +774,7 @@ export function fillListHTML(boot, msg) {
   const card = f => `<div class="kpi tf-card"><div class="kpi-l">${esc(f.title)}</div>
       <div class="kpi-h">${f.closes_at ? esc(T("fill.closes", { when: fmtWhen(f.closes_at) })) : ""}</div>
       <div class="kpi-a"><a class="btn sm" href="#fill/${esc(f.id)}" data-act="open-fill" data-id="${esc(f.id)}">${esc(T("fill.go"))}</a></div></div>`;
-  return pageHead(T("fill.title"), T("fill.lede"), [])
+  return pageHead(T("fill.title"), "", [])
     + msgHTML(msg)
     + sectionHTML(T("fill.todo"), todo.length ? `<div class="todo">${todo.map(card).join("")}</div>`
         : emptyHTML(T("fill.none"), esc(T("fill.noneHint"))))
@@ -856,7 +856,7 @@ export function buildListHTML(boot, msg, busy, newDraft) {
       <button class="btn ghost" data-act="tf-new-cancel">${esc(T("common.cancel"))}</button></div></div>` : "";
   const row = f => `<li><div class="fhead"><a href="#build/${esc(f.id)}" data-act="open-form" data-id="${esc(f.id)}"><b>${esc(f.title)}</b></a> ${statusTag(f.status)}${f.role === "reader" ? ` <span class="tag">${esc(T("build.reader"))}</span>` : ""}</div>
       <div class="fmeta">${esc(T("build.count", { n: f.responses, of: f.recipients }))}${f.owner_name ? "・" + esc(T("build.by", { name: f.owner_name })) : ""}${f.closes_at ? "・" + esc(T("fill.closes", { when: fmtWhen(f.closes_at) })) : ""}</div></li>`;
-  return pageHead(T("build.title"), T("build.lede"), acts)
+  return pageHead(T("build.title"), "", acts)
     + msgHTML(msg) + (b.can_create ? "" : `<div class="note">${esc(T("build.cantCreate"))}</div>`) + nf
     + (forms.length ? `<ul class="flist">${forms.map(row).join("")}</ul>` : emptyHTML(T("build.none"), esc(T("build.noneHint")), b.can_create && !newDraft ? { act: "tf-new", label: T("build.new") } : null));
 }
@@ -901,7 +901,7 @@ export function allFormsHTML(all, msg, busy, pick) {
   const list = !all ? skeletonHTML()
     : rows.length ? (shown.length ? `<ul class="flist">${shown.map(allRowHTML).join("")}</ul>` : `<p class="note">${esc(T("all.noneKind"))}</p>`)
     : emptyHTML(T("all.none"), esc(T("all.noneHint")), null);
-  return pageHead(esc(T("all.title")), esc(T("all.lede")), [])
+  return pageHead(esc(T("all.title")), "", [])
     + msgHTML(msg) + chips + list + (all ? newFormHTML(a, p, busy) : "");
 }
 // 建一份：三張卡選類型，選了報名表或回饋表就多一格「掛在哪一場活動上」（只列他改得動的，my_forms 的 events）。

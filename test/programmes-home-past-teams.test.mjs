@@ -160,12 +160,12 @@ test("★ 後台「前幾屆的名單」：只叫那三支函式，開關與勾�
   assert.match(js, /export const PAST_FILE = "2027-01-11-past-teams\.sql";/);
   assert.match(js, /if \(past === null\) return head \+ `<div class="msg err">\$\{T\("past\.notInstalled", \{ file: PAST_FILE \}\)\}/);
   assert.match(js, /const off = busy \|\| !isPresident \? " disabled" : "";/, "不是 Co-President 就是灰的（真正的門在資料庫）");
-  assert.match(js, /T\("past\.warn"\)/, "開關上面有未成年那一句提醒");
+  assert.doesNotMatch(js, /past\.warn/, "2026-11-28 Paul：大家都同意放，未成年那段提醒與每個人的勾拿掉了");
+  assert.match(js, /p\.why === "hidden" \? `<label class="apick"><input type="checkbox" data-act="past-hide"/, "之前藏起來的人留一格勾，取消得掉");
   assert.match(main, /PAST\.pastTeamsHTML\(S\.past, !!S\.me\.pres, S\.busy\)/);
   assert.match(main, /S\.past === undefined \? "" :/, "讀不到就不畫那一塊，上面那一份名單照常");
   assert.match(main, /if \(act === "past-public" \|\| act === "past-hide"\) \{[\s\S]*?await loadPast\(\);\s*return;/, "做完（或沒做成）都把名單重讀一次");
   for (const k of [...js.matchAll(/T\("((?:past|msg|common)\.[\w.]+)"/g)].map(m => m[1]).concat(["msg.pastOpened", "msg.pastClosed", "past.whyHidden", "past.whyNotMember", "past.whyForgotten", "past.whyNoName"]))
     assert.match(str, new RegExp(`"${k.replace(/\./g, "\\.")}":\\s+\\{ zh: "[^"]`), k + " 中英都有");
-  assert.match(str, /"past\.warn":[^\n]*未滿 18 歲[^\n]*under 18/);
   assert.match(read("admin/admin.css"), /\.past-term\{/);
 });
