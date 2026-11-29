@@ -372,7 +372,8 @@ export const rankTag = board => `<span class="rk" title="${esc(boardName(board))
 // a = { rows（workspace_members 的形狀；many 的時候每一列帶 has：{ 格子 id: 等級 }）, people（幹部名單 { id, name_zh, name_en, board_role, team }）,
 //       pk = { q, teams, sel, blevel }, busy, meId, mode, n（many：這個工作區有幾樣）, acts: { level, bulk, open, cleanup }, canCleanup }
 export const LEVELS4 = ["none", "view", "edit", "manage"];
-// 回一個陣列：在裡面的排前面，同一組照名字。
+// 回一個陣列：照職級排（President、Senior Adviser、Director、Adviser、Associate，Paul 2026-11-28），同一級在裡面的排前面，再照名字。
+const WS_RANKS = ["president", "senior_adviser", "director", "adviser", "member"];
 export function wsListRows(people, rows) {
   const by = new Map();
   for (const p of people || []) if (p && p.id) by.set(p.id, { id: p.id, name_zh: p.name_zh, name_en: p.name_en, board_role: p.board_role, team: p.team || "", level: null, has: null });
@@ -383,7 +384,8 @@ export function wsListRows(people, rows) {
     by.set(r.user_id, x);
   }
   const byName = (x, y) => mpName(x).localeCompare(mpName(y));
-  return [...by.values()].sort((x, y) => (x.level ? 0 : 1) - (y.level ? 0 : 1) || byName(x, y));
+  const rk = x => { const i = WS_RANKS.indexOf(x.board_role || "member"); return i < 0 ? WS_RANKS.length : i; };
+  return [...by.values()].sort((x, y) => rk(x) - rk(y) || (x.level ? 0 : 1) - (y.level ? 0 : 1) || byName(x, y));
 }
 // 「全部改成」那一排與每一列的下拉共用：四顆（或 many 對話框裡多一顆「不動」）。
 export const levelOptions = (cur, withKeep) => (withKeep ? [""] : []).concat(LEVELS4)

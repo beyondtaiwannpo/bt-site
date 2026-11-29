@@ -131,3 +131,22 @@ test("★ 搜尋框在側欄最上面、首頁上面；搜尋那一頁不畫（�
   assert.equal(RAIL.slashTarget({ key: "a" }, doc({ tagName: "BODY" })), null);
   assert.match(readFileSync("shared/rail.js", "utf8"), /document\.addEventListener\("keydown", jumpToSearch\)/);
 });
+
+// 2026-11-28 Paul：「為什麼要一律寫成 president, senior adviser 就是 SA 呀？」
+// 在 Senior 裡的人，權限上被 internalRow 標成 president，但側欄上自己的頭銜照真的職級寫（rank）。
+test("★ 側欄上自己的頭銜照真的職級寫，不是權限上的 president", () => {
+  const sa = RAIL.railHTML("forms", "projects", { ...PRES, rank: "senior_adviser", name: "SA" }, {}, "zh");
+  assert.match(sa, /<span>Senior Adviser・/);
+  assert.doesNotMatch(sa, /<span>President・/);
+  assert.match(RAIL.railHTML("forms", "projects", PRES, {}, "zh"), /<span>President・/, "沒帶 rank 的照舊看 board");
+  assert.match(RAIL.railHTML("forms", "projects", { ...ASSOC, rank: "director" }, {}, "zh"), /<span>Director・/);
+});
+
+// 2026-11-28 Paul：「這邊可以階級 default 排嗎，president 最上面，SA 第二，director 等等」
+test("★ 人分頁的名單照職級排：President、Senior Adviser、Director、Adviser、Associate", async () => {
+  const UI = await import("../admin/people/src/ui.js");
+  const P = (id, board_role, name_en) => ({ id, board_role, name_en, name_zh: "" });
+  const people = [P("a", "member", "Amy"), P("b", "director", "Bob"), P("c", "president", "Cat"), P("d", "adviser", "Dan"), P("e", "senior_adviser", "Eve"), P("f", "director", "Ann")];
+  const out = UI.wsListRows(people, [{ user_id: "b", level: "edit" }]).map(x => x.id);
+  assert.deepEqual(out, ["c", "e", "b", "f", "d", "a"], "同一級在裡面的（Bob）排在不在的（Ann）前面");
+});

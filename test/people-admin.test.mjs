@@ -599,7 +599,7 @@ test("★ 不綁 team 的兩級：表單 team 鎖住、名單印「全部 team�
   const h = workspacesHTML(ws, "apps:Curriculum Team", [{ user_id: PEOPLE[2].profile_id, name_zh: "", name_en: "Mei", board_role: "member", level: "view" }], PEOPLE, "", false, null, true);
   assert.doesNotMatch(h, /class="ma-row byrank"|全部（Senior）/, "在 Senior 裡的人不再置頂鎖住");
   const mei = h.indexOf('data-act="ws-level" data-id="33333333'), paul = h.indexOf('data-act="ws-level" data-id="11111111');
-  assert.ok(mei > 0 && paul > mei, "有指派的 Mei 排前面，沒被派的王平在後面，一樣有下拉");
+  assert.ok(paul > 0 && mei > paul, "照職級排（2026-11-28）：President 王平在最上面，Associate Mei 在後面，一樣有下拉");
   // Senior 那一格自己的名單：裡面的人照常一行一個下拉，移得出去。
   const sen = workspacesHTML([{ id: "custom:internal", kind: "custom", title_zh: "Internal", active: true }], "custom:internal", [{ user_id: ME, name_zh: "王平", name_en: "Paul", board_role: "president", level: "manage" }], PEOPLE, "", false, null, true);
   assert.doesNotMatch(sen, /class="ma-row byrank"/);

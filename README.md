@@ -985,6 +985,11 @@ Paul 2026-11-28：「senior advisor is just the same as director, associate. It'
 - 畫面：`shared/rail.js` 拿掉每一處「Senior 就全部都有」；九份 `ui.js` 的名單與挑人不再分 Senior；`admin/people` 拿掉 Rank 那一段與升級前那一問；`team/src/ui.js` 的 `presidentTitles` 決定 President 還是 Co-President。
 - 測試：`scripts/db/smoke.sh` 最後一段「職位就是職級，每個人都能勾」，含兩條破壞測試。
 
+**同一天補的兩件（Paul 2026-11-28）：**
+
+- 側欄上自己的頭銜照真的職級寫。以前在 Senior 裡的人一律寫 President，Senior Adviser 也一樣，因為 `shared/auth.js` 的 `internalRow()` 為了權限判斷把 `board_role` 換成 president。現在每一頁組 `me` 的地方多帶一個 `rank`（真的職級，取 `rank_real`），`shared/rail.js` 的側欄印 `rank`，權限照舊看 `board`。組 `me` 的地方：九個後台資料夾的 `data.js`、`home/src/main.js`、`availability/src/main.js`、`passport/src/main.js`。之後新開一頁要畫側欄，`me` 記得也帶 `rank`，不帶的話會退回去印權限上的職級。
+- 工作區「人」分頁的名單照職級排：President、Senior Adviser、Director、Adviser、Associate，同一級裡在這個工作區的排前面，再照名字。九份 `ui.js` 的 `wsListRows()` 一起改。
+
 **上線前（Paul 做）：**
 
 1. 在正式 Supabase 跑 `supabase/migrations/2027-01-28-positions-are-ranks.sql`，看最下面那一張表 OVERALL 是 PASS。**先跑再 push**：程式先上線的話，Senior 裡的人會在畫面上少很多按鈕。

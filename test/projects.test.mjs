@@ -138,7 +138,7 @@ test("★ 一張名單多選：勾、全選、一次改成同一級（含沒有�
   assert.deepEqual(pk.sel, ["u1", "u4"]);
   pk = P.pkReduce(pk, people, [], { dataset: { act: "pk-blevel" }, value: "manage" });
   const h = P.wsListHTML("mp", { rows, people, pk, busy: false, mode: "one", acts });
-  assert.match(h, /data-act="pk-selall" data-ns="mp" data-ids="u1,u2,u3,u4"/, "全選選每一個人（在裡面的與不在的），在 Senior 裡的也一樣（2026-11-28 每個人都一樣）");
+  assert.match(h, /data-act="pk-selall" data-ns="mp" data-ids="u3,u1,u2,u4"/, "照職級排，President Cy 在最上面（2026-11-28）；全選選每一個人（在裡面的與不在的），在 Senior 裡的也一樣（2026-11-28 每個人都一樣）");
   assert.match(h, /class="ma-sel" data-act="pk-sel" data-ns="mp" value="u3"/, "在 Senior 裡的人也有勾、也有下拉");
   assert.match(h, /class="ma-sel" data-act="pk-sel" data-ns="mp" value="u4"[^>]* checked/, "不在裡面的人也勾得到");
   assert.doesNotMatch(h, /value="u2"[^>]* checked/);

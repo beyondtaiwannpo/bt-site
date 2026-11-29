@@ -17,7 +17,7 @@ export async function loadMe(userId) {
   if (!data) return null;
   return {
     role: data.role,
-    board: data.board_role || "member",
+    board: data.board_role || "member", rank: data.rank_real || data.board_role || "member",
     team: data.team || "",
     name: data.name_zh || data.name_en || "",
     // 2026-10-24 起職級四級。senior 是「Co-President 或 Senior Adviser」，跟資料庫的 is_senior() 同一條規則：

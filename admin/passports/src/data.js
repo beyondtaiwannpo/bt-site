@@ -17,7 +17,7 @@ export async function loadMe(userId) {
   if (!data) return null;
   return {
     role: data.role,
-    board: data.board_role || "member",
+    board: data.board_role || "member", rank: data.rank_real || data.board_role || "member",
     team: data.team || "",
     name: data.name_zh || data.name_en || "",
     senior: data.board_role === "president" || data.board_role === "senior_adviser",

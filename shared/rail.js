@@ -521,7 +521,7 @@ export function railHTML(group, tab, me, counts, L) {
   <label class="rail-burger" for="rail-toggle">${esc(tx(RT.menu, L))}</label>
   <nav class="rail" aria-label="${esc(tx(RT.groups, L))}">
     <div class="rail-me"><b>${esc(me && me.name || "")}</b>
-      <span>${esc(boardName(me && me.board, L))}・${teams.length ? esc(teams.join(tx(RT.list, L))) : esc(tx(RT.noTeam, L))}</span></div>
+      <span>${esc(boardName(me && (me.rank || me.board), L))}・${teams.length ? esc(teams.join(tx(RT.list, L))) : esc(tx(RT.noTeam, L))}</span></div>
     ${searchBoxHTML(group, L)}
     ${body}
   </nav>`;

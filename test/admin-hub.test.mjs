@@ -612,7 +612,7 @@ test("★ 成員分頁：一張名單，每一位幹部一行一個下拉（沒�
   assert.doesNotMatch(FORMS.membersPanelHTML(Object.assign({}, mp, { senior: true }), "", false), /members-cleanup|多餘/, "senior 打開也沒有清掉多餘指派");
   assert.match(h, /<span class="nm"><b>小新<\/b><span class="nm-en">Shin<\/span><\/span><span class="rk" title="Associate">AS<\/span>/, "職級是兩個字母的標，不是 pill");
   // 上面那一排：找名字、全勾看到的、全部取消、要改成哪一級、N 個人改成這一級。
-  assert.match(h, /<div class="ma-head">[\s\S]*<input id="mp-q" class="ma-find"[\s\S]*data-act="pk-selall" data-ns="mp" data-ids="u3,u1,u4"[\s\S]*data-act="pk-selnone"[\s\S]*<select id="mp-blevel" data-act="pk-blevel"[\s\S]*data-act="members-bulk" data-op="level" data-ns="mp" disabled>0 個人改成這一級<\/button><\/div>\s*<\/div>\s*<div class="ma-list">/);
+  assert.match(h, /<div class="ma-head">[\s\S]*<input id="mp-q" class="ma-find"[\s\S]*data-act="pk-selall" data-ns="mp" data-ids="u1,u3,u4"[\s\S]*data-act="pk-selnone"[\s\S]*<select id="mp-blevel" data-act="pk-blevel"[\s\S]*data-act="members-bulk" data-op="level" data-ns="mp" disabled>0 個人改成這一級<\/button><\/div>\s*<\/div>\s*<div class="ma-list">/);
   const picked = FORMS.membersPanelHTML(Object.assign({}, mp, { pk: { sel: ["u3", "u4"], blevel: "none" } }), "", false);
   assert.match(picked, /data-act="members-bulk" data-op="level" data-ns="mp">2 個人改成這一級/);
   assert.match(picked, /<select id="mp-blevel"[^>]*><option value="none" selected>沒有/);
@@ -765,7 +765,7 @@ test("成員分頁：在 Senior 裡的人不再置頂、不再鎖住，跟一般
   const h = FORMS.membersPanelHTML(mp, "", false);
   assert.doesNotMatch(h, /byrank|全部（Senior）/);
   const mei = h.indexOf('data-act="members-level" data-id="u3"'), paul = h.indexOf('data-act="members-level" data-id="u1"'), sa = h.indexOf('data-act="members-level" data-id="u5"');
-  assert.ok(mei > 0 && mei < paul && mei < sa, "有指派的 Mei 在前面，沒被派的兩位 Senior 在後面");
+  assert.ok(paul > 0 && paul < sa && sa < mei, "照職級排（2026-11-28）：President、Senior Adviser、Associate，有沒有被派都一樣");
   assert.match(h, /在這個工作區 1 人・名單共 3 人/, "在 Senior 裡但沒被派的人不算在裡面");
   for (const id of ["u1", "u5"]) assert.match(h, new RegExp(`<div class="ma-row ro-row out">[\\s\\S]*?data-act="members-level" data-id="${id}"[^>]*><option value="none" selected>沒有`), `${id} 不在裡面，下拉是「沒有」`);
   // 職級是 Co-President 但不在 Senior：一樣是一般的一列，有下拉。

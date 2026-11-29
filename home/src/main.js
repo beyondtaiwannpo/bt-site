@@ -156,7 +156,7 @@ function firstFree(d) {
 }
 
 // 側欄要的「我是誰」：跟後台 admin/src/data.js 的 loadMe() 同一個形狀。
-function railMe() { return { id: S.me, role: S.role, board: S.board, team: S.team, name: S.name, ws: S.ws, wsInfo: S.wsInfo || {}, senior: S.senior }; }
+function railMe() { return { id: S.me, role: S.role, board: S.board, rank: S.rank, team: S.team, name: S.name, ws: S.ws, wsInfo: S.wsInfo || {}, senior: S.senior }; }
 // Marketing 貼文核可的人：senior 或 Marketing 是「管」（跟資料庫的 mkt_can_approve() 同一條，2026-12-25）。
 const approver = () => RAIL.canManageWs(railMe(), "res:Marketing Team");
 async function loadWaiting() {
@@ -346,7 +346,7 @@ async function boot() {
     S.role = row.role || null; S.tz = row.tz || "Asia/Taipei"; S.ws = w.ws || {}; S.wsInfo = w.info || {};
     S.name = (lang() === "zh" ? (row.name_zh || row.name_en) : (row.name_en || row.name_zh)) || "";
     S.senior = ["president", "senior_adviser"].includes(row.board_role);
-    S.board = row.board_role || "member"; S.team = row.team || ""; S.row = row;
+    S.board = row.board_role || "member"; S.rank = row.rank_real || S.board; S.team = row.team || ""; S.row = row;
     if (S.role === "cadre") {
       await Promise.all([reload(), loadWaiting()]);
       // 我帶的 mentee（2026-12-07）：rc_my_pairs() 只回本人的配對；函式還不在（遷移檔沒跑）就當沒有。
