@@ -990,6 +990,12 @@ Paul 2026-11-28：「senior advisor is just the same as director, associate. It'
 - 側欄上自己的頭銜照真的職級寫。以前在 Senior 裡的人一律寫 President，Senior Adviser 也一樣，因為 `shared/auth.js` 的 `internalRow()` 為了權限判斷把 `board_role` 換成 president。現在每一頁組 `me` 的地方多帶一個 `rank`（真的職級，取 `rank_real`），`shared/rail.js` 的側欄印 `rank`，權限照舊看 `board`。組 `me` 的地方：九個後台資料夾的 `data.js`、`home/src/main.js`、`availability/src/main.js`、`passport/src/main.js`。之後新開一頁要畫側欄，`me` 記得也帶 `rank`，不帶的話會退回去印權限上的職級。
 - 工作區「人」分頁的名單照職級排：President、Senior Adviser、Director、Adviser、Associate，同一級裡在這個工作區的排前面，再照名字。九份 `ui.js` 的 `wsListRows()` 一起改。
 
+**再補三件（Paul 2026-11-28：「why is there no change」「after I tick, it goes all the way to the top」「make ticking… clicking like the whole box」）：**
+
+- 一次改好幾個人那一格拿掉「不動」那一顆，每一樣只剩沒有、看、改、管。大家在那一樣都同一級就亮那一級，不一樣就都不亮。點一顆，這幾個人那一樣就全部改成那一級，已經是那一級的人不重寫。再點一次自己點的那一顆就取消。沒點的不改。程式在 `admin/people/src/ui.js` 的 `wsDialogHTML()` 與 `main.js` 的 `dlg-set`。
+- 勾一個人、在那一格點一個等級，不會再跳回最上面。每一次畫面重畫，名單（`.ma-list`）、那一格（`.ro-dlg-body`）、誰開了哪幾樣那張表（`.wsg-wrap`）都捲回原本的位置。九個後台頁本來就在重畫前後叫 `railBefore()`、`railAfter()`，所以改 `shared/rail.js` 那兩支，九頁一起好。之後新的會捲動的框要加進 `KEEP_SCROLL`。
+- 名單一整行都點得到勾：`shared/rail.js` 的 `tickRow()`。點在名字（打開那個人的那一格）、按鈕、下拉上照舊做它自己的事。
+
 **上線前（Paul 做）：**
 
 1. 在正式 Supabase 跑 `supabase/migrations/2027-01-28-positions-are-ranks.sql`，看最下面那一張表 OVERALL 是 PASS。**先跑再 push**：程式先上線的話，Senior 裡的人會在畫面上少很多按鈕。

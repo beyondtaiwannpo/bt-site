@@ -74,10 +74,12 @@ test("★ 整個工作區：一張名單，點一個人在畫面中間跳出每�
   assert.deepEqual(P.wsDialogOps(cells, grp, all), [{ id: "a", ws: "custom:meetings", level: "edit" }, { id: "a", ws: "apps", level: "edit" }, { id: "a", ws: "project:x", level: "edit" }]);
   assert.match(P.wsGroupHTML("", cells, grp, people, { dlg: all }, false), /data-act="dlg-all" data-lv="edit" aria-pressed="true"[\s\S]*存（3 處要改）/);
   assert.deepEqual(P.wsDialogOps(cells, grp, { ids: ["a"], set: { apps: "none" } }), [{ id: "a", ws: "apps", level: null }], "「沒有」是移出");
-  // 一次改兩個人：多一顆「不動」，預設全部不動；選了「管」提醒一句。
+  // 一次改兩個人（2026-11-28 改）：沒有「不動」那一顆；大家同一級的那一樣亮那一級，不一樣的不亮；選了「管」提醒一句。
   const two = P.wsGroupHTML("", cells, grp, people, { dlg: { ids: ["a", "z"], set: { apps: "manage" } } }, false);
   assert.match(two, /一次改 2 個人（整個 BT）/);
-  assert.match(two, /data-act="dlg-set" data-ws="custom:calendar" data-lv="" aria-pressed="true">不動/);
+  assert.doesNotMatch(two, /data-lv=""|不動/, "沒有「不動」");
+  assert.doesNotMatch(two, /data-ws="custom:calendar" data-lv="[a-z]+" aria-pressed="true"/, "行事曆 a 是改、z 沒有，不一樣就不亮");
+  assert.match(two, /data-ws="custom:meetings" data-lv="none" aria-pressed="true"/, "會議兩個人都沒有，亮「沒有」");
   assert.match(two, /<div class="ro-dlg-row chg"><span class="lab"><b>[^<]+<\/b><\/span><div class="seg"[^>]*>[\s\S]*?data-ws="apps" data-lv="manage" aria-pressed="true"/);
   assert.match(two, /「管」的人可以再把別人加進這個工作區。/);
   assert.deepEqual(P.wsDialogOps(cells, grp, { ids: ["a", "z"], set: { apps: "view" } }), [{ id: "z", ws: "apps", level: "view" }], "a 已經是看，不重寫");

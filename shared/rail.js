@@ -435,6 +435,15 @@ function bindFly() {
   document.addEventListener("mouseover", placeFly);
   document.addEventListener("focusin", placeFly);
   document.addEventListener("keydown", jumpToSearch);
+  document.addEventListener("click", tickRow);
+}
+// 名單上一整行都點得到勾（2026-11-28 Paul：「can you make ticking… clicking like the whole box」）。
+// 點在名字（開那個人的那一格）、按鈕、下拉、連結上照舊做它自己的事；點其他地方就是勾或取消那一行的勾。
+export function tickRow(e) {
+  const t = e && e.target; if (!t || !t.closest) return;
+  const row = t.closest(".ma-row"); if (!row || t.closest("button, select, input, a, label, textarea")) return;
+  const box = row.querySelector("input.ma-sel"); if (!box || box.disabled) return;
+  box.click();
 }
 // 按 / 跳到側欄的搜尋框（2026-11-27 第三版，像 GitHub、Slack）。游標已經在某個可以打字的地方就不搶，按著 Ctrl、Cmd、Alt 也不算。
 // 搜尋那一頁自己有一格大的，側欄不畫（searchBoxHTML），那一頁按 / 跳到那一格。
@@ -623,9 +632,17 @@ export function shellHTML(nav, rail, body, tabs) {
 }
 
 // 側欄比螢幕矮的時候自己捲。重畫會把側欄整個換掉，捲到哪先記著再放回去。
-let railY = 0;
-export function railBefore(root) { const r = root && root.querySelector(".rail"); if (r) railY = r.scrollTop; }
+// 名單（.ma-list）、跳出來那一格（.ro-dlg-body）、誰開了哪幾樣那張表（.wsg-wrap）也一樣（2026-11-28 Paul：
+// 「whenever I tick people… it goes all the way to the top」）：同一頁（網址 # 一樣）重畫，每一格捲回原本的位置。
+let railY = 0, keepY = null;
+const KEEP_SCROLL = [".ma-list", ".ro-dlg-body", ".wsg-wrap"];
+const pageKey = () => typeof location === "undefined" ? "" : location.pathname + location.hash;
+export function railBefore(root) {
+  const r = root && root.querySelector(".rail"); if (r) railY = r.scrollTop;
+  keepY = root ? { at: pageKey(), tops: KEEP_SCROLL.map(q => [...root.querySelectorAll(q)].map(x => x.scrollTop)) } : null;
+}
 export function railAfter(root) {
+  if (root && keepY && keepY.at === pageKey()) KEEP_SCROLL.forEach((q, i) => [...root.querySelectorAll(q)].forEach((x, j) => { if (keepY.tops[i][j]) x.scrollTop = keepY.tops[i][j]; }));
   const r = root && root.querySelector(".rail");
   if (!r || r.scrollHeight <= r.clientHeight) return;
   r.scrollTop = railY;

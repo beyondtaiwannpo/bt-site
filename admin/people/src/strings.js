@@ -380,7 +380,7 @@ export const MINE = {
   "ws.dlgOne":        { zh: "「{name}」在 {ws} 的權限", en: "{name} in {ws}" },
   "ws.dlgOneSub":     { zh: "現在 {m} 樣裡有 {n} 樣。改好按存，存了之後可以復原。", en: "Has {n} of {m} items now. Press Save when done; you can undo afterwards." },
   "ws.dlgN":          { zh: "一次改 {n} 個人（{ws}）", en: "Change {n} {n:person|people} ({ws})" },
-  "ws.dlgNSub":       { zh: "每一樣預設「不動」，只有選了的那幾樣會改；已經是那一級的人不會重寫。", en: "Every item starts at \"No change\"; only the ones you pick change, and anyone already at that level is left alone." },
+  "ws.dlgNSub":       { zh: "點一樣的等級，這幾個人那一樣就全部改成那一級。沒點的不改，已經是那一級的人不用重寫。", en: "Pick a level for an item and everyone here gets that level for it. Items you leave alone stay as they are, and anyone already at that level is skipped." },
   "ws.dlgAll":        { zh: "全部改成", en: "Set all to" },
   "ws.dlgManage":     { zh: "「管」的人可以再把別人加進這個工作區。", en: "Manage lets them add other people to this workspace." },
   "ws.dlgSave":       { zh: "存（{n} 處要改）", en: "Save ({n} {n:change|changes})" },

@@ -150,3 +150,17 @@ test("★ 人分頁的名單照職級排：President、Senior Adviser、Director
   const out = UI.wsListRows(people, [{ user_id: "b", level: "edit" }]).map(x => x.id);
   assert.deepEqual(out, ["c", "e", "b", "f", "d", "a"], "同一級在裡面的（Bob）排在不在的（Ann）前面");
 });
+
+// 2026-11-28 Paul：「whenever I tick people… it goes all the way to the top」「make ticking… clicking like the whole box」
+test("★ 名單一整行點得到勾；點名字、按鈕、下拉不算", () => {
+  let clicked = 0;
+  const box = { disabled: false, click: () => clicked++ };
+  const row = { querySelector: q => q === "input.ma-sel" ? box : null };
+  const at = inside => ({ target: { closest: q => q === ".ma-row" ? row : (inside && q.includes(inside) ? {} : null) } });
+  RAIL.tickRow(at(null)); assert.equal(clicked, 1, "點空白的地方：勾");
+  RAIL.tickRow(at("button")); RAIL.tickRow(at("select")); assert.equal(clicked, 1, "點名字（按鈕）或下拉：不勾");
+  box.disabled = true; RAIL.tickRow(at(null)); assert.equal(clicked, 1, "存的時候不能勾");
+  const src = readFileSync("shared/rail.js", "utf8");
+  assert.match(src, /const KEEP_SCROLL = \[".ma-list", ".ro-dlg-body", ".wsg-wrap"\]/, "重畫之後名單與跳出來那一格捲回原本的位置");
+  assert.match(src, /document\.addEventListener\("click", tickRow\)/);
+});

@@ -601,7 +601,9 @@ document.addEventListener("click", async e => {
   if (act === "dlg-close") { closeDialog(); return; }
   if ((act === "dlg-all" || act === "dlg-set") && (S.wsDraft || {}).dlg) {
     const dlg = S.wsDraft.dlg, lv = b.dataset.lv || "", set = Object.assign({}, dlg.set);
-    for (const c of act === "dlg-all" ? grpCells() : grpCells().filter(x => x.id === b.dataset.ws)) { if (lv) set[c.id] = lv; else delete set[c.id]; }
+    // 好幾個人的時候，再點一次自己選的那一顆就是取消（這一樣不改）。沒有「不動」那一顆了（2026-11-28）。
+    const undo = act === "dlg-set" && dlg.ids.length > 1 && set[b.dataset.ws] === lv;
+    for (const c of act === "dlg-all" ? grpCells() : grpCells().filter(x => x.id === b.dataset.ws)) { if (lv && !undo) set[c.id] = lv; else delete set[c.id]; }
     S.wsDraft = Object.assign({}, S.wsDraft, { dlg: Object.assign({}, dlg, { set }) });
     S.dlgFocus = { act, ws: b.dataset.ws || "", lv }; render(); focusDialog(); return;
   }

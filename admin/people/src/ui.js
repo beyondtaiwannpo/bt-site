@@ -1351,17 +1351,20 @@ export function wsDialogOps(cells, grp, dlg) {
   }
   return ops;
 }
-// 畫面中間那一格。一個人：每一樣四顆（沒有・看・改・管），亮的是他現在的等級。好幾個人：多一顆「不動」，預設全部「不動」。
+// 畫面中間那一格。每一樣四顆（沒有・看・改・管）。一個人：亮的是他現在的等級。
+// 好幾個人（2026-11-28 Paul：「why is there no change… just change all 4 of them into that」）：沒有「不動」那一顆了。
+// 大家同一級的那一樣先亮著那一級，不一樣的不亮；點一顆就是這幾個人全部改成那一級，已經是的人不重寫；再點一次同一顆取消。沒點的那幾樣不改。
 // 最上面「全部改成」一次把每一樣改成同一級。改過的那幾樣名字底下畫橘線；存的鈕寫要改幾處。
 export function wsDialogHTML(wsName, cells, grp, people, dlg, busy, isTeam) {
   const dis = busy ? " disabled" : "";
   const ids = (dlg && dlg.ids) || [], one = ids.length === 1, set = (dlg && dlg.set) || {};
-  const rows = grpUnion(cells, grp), has = one ? ((rows.find(r => r.user_id === ids[0]) || {}).has || {}) : {};
+  const rows = grpUnion(cells, grp), hasOf = id => (rows.find(r => r.user_id === id) || {}).has || {}, has = one ? hasOf(ids[0]) : {};
   const nameOf = id => mpName((people || []).find(p => p.id === id) || rows.find(r => r.user_id === id) || {});
-  const cur = c => set[c.id] || (one ? (has[c.id] || "none") : "");
-  const changed = c => one ? !!set[c.id] && (set[c.id] === "none" ? !!has[c.id] : has[c.id] !== set[c.id]) : !!set[c.id];
-  const opts = one ? LEVELS4 : [""].concat(LEVELS4);
-  const seg = (act, extra, on, label) => `<div class="seg" role="group" aria-label="${esc(label)}">${opts.map(l => `<button type="button" data-act="${act}"${extra} data-lv="${l}" aria-pressed="${on(l) ? "true" : "false"}"${dis}>${esc(T(l ? "rl.lv." + l : "rl.keep"))}</button>`).join("")}</div>`;
+  // 好幾個人：大家在這一樣都是同一級才亮那一級（沒有也算一級）。
+  const common = c => { const v = ids.map(id => hasOf(id)[c.id] || "none"); return v.every(x => x === v[0]) ? v[0] : ""; };
+  const cur = c => set[c.id] || (one ? (has[c.id] || "none") : common(c));
+  const changed = c => one ? !!set[c.id] && (set[c.id] === "none" ? !!has[c.id] : has[c.id] !== set[c.id]) : !!set[c.id] && set[c.id] !== common(c);
+  const seg = (act, extra, on, label) => `<div class="seg" role="group" aria-label="${esc(label)}">${LEVELS4.map(l => `<button type="button" data-act="${act}"${extra} data-lv="${l}" aria-pressed="${on(l) ? "true" : "false"}"${dis}>${esc(T("rl.lv." + l))}</button>`).join("")}</div>`;
   const first = cells.length ? cur(cells[0]) : null, allVal = cells.every(c => cur(c) === first) ? first : null;
   const secOf = c => c.kind === "project" ? "pj" : WHOLE_BT_TOOLS.includes(c.id) ? "day" : "tool";
   const secName = k => T(k === "day" ? "ws.grpDay" : k === "pj" ? "ws.projects" : isTeam ? "ws.grpTeamTools" : "ws.grpTools");
