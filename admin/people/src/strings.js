@@ -213,6 +213,8 @@ export const MINE = {
   "ro.position":      { zh: "職位", en: "Position" },
   "ro.team":          { zh: "team", en: "team" },
   "ro.ws":            { zh: "工作區", en: "Workspaces" },
+  "ro.wsCount":       { zh: "{n} 個工作區", en: "{n} workspaces" },
+  "ro.wsSep":         { zh: "・", en: " · " },
   "ro.emptyFilter":   { zh: "這個篩選裡沒有人", en: "Nobody in this filter" },
   "ro.emptyFilterHint": { zh: "換一個 team 或屆別看看。", en: "Try another team or term." },
   "ro.empty":         { zh: "名單載不到或還沒有人", en: "The roster did not load or there is nobody yet" },

@@ -108,6 +108,8 @@ const ICON = {
   venues:    '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
   team:      '<path d="M5 21V4M5 5h11l-2 3.5 2 3.5H5"/>',
   search:    '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>',
+  // 提需求（2026-11-29 Paul：「why doesn't request have an icon」）：一架紙飛機，送出去的意思。
+  request:   '<path d="M21 3L3 10.5l7 2.5 2.5 7z"/><path d="M10 13l4.5-4.5"/>',
 };
 // 三段（2026-11-27 Paul：「there's me, there's my workspaces, there's BT, there's organizations, which is really confusing because they look the same level」）。
 //   「組織」那一段拿掉了：紀錄與場地是整個 BT 的，放進「整個 BT」；錢是 Sponsorship 的，畫在「我的工作區」的 Sponsorship 那一行底下；
@@ -148,7 +150,10 @@ export const AREAS = [
   //   在「人與權限 → 工作區」派人。這一行只畫給被派進去的人與 Co-President、Senior Adviser（areaWho）；
   //   某個 team「改」以上的人改自己 team 的資源庫與 BT 島，入口在他那個 team 那一行底下（teamRowsHTML），不在這一行。
   { key: "website",   sec: "me",   areaWho: "ws:custom:website", label: { zh: "對外網站", en: "Website" },    hint: { zh: "歷史之路、BT 島、網站上的活動與團隊頁", en: "History road, island, events and team page on the site" } },
-  { key: "marketing", sec: "ws",   label: { zh: "行銷",     en: "Marketing" },  hint: { zh: "大學介紹貼文、IG", en: "College posts, Instagram" } },
+  // 大學介紹貼文與 IG（2026-11-29 Paul：「what is the purpose of marketing tab? … it's not a project nor tool and it doesn't live under marketing」）：
+  //   原本自己一行畫在「我的工作區」最下面、標「指派」，跟上面 Teams 裡的 Marketing 是兩個地方。它是 Marketing Team 的工具，
+  //   所以畫在 Marketing Team 那一行底下（跟錢在 Sponsorship 底下同一個做法）。誰看得到沒有變（ITEMS 的 who）。
+  { key: "marketing", sec: "team", team: "Marketing Team", label: { zh: "貼文與 IG", en: "Posts & Instagram" }, hint: { zh: "大學介紹貼文、IG", en: "College posts, Instagram" } },
   // 這幾行不畫在側欄：人與權限與搜尋在頂欄，錢在 Sponsorship 那一行底下（teamRowsHTML）。
   // 人與權限只有 Co-President 與 Senior Adviser 的頂欄有；被派進「申請」工作區的一般幹部頂欄沒有，所以照舊畫在「我的工作區」最後（railHTML）。
   { key: "search",    sec: "top",  label: { zh: "搜尋",     en: "Search" },     hint: { zh: "會議紀錄、回饋表一次找", en: "Meeting notes and feedback at once" } },

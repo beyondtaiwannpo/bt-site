@@ -1003,6 +1003,16 @@ Paul 2026-11-28：「senior advisor is just the same as director, associate. It'
 3. 只跑一次。重跑的話，第 1 步會把你在 Senior 裡的人身上取消掉的格子補回來。
 4. 這一支**不會**替現在已經有的職位補預設，只管之後。現有的人要什麼，到工作區那一格勾。
 
+## 名單的工作區收成一行、提需求有圖示、貼文與 IG 搬到 Marketing 底下（2026-11-29）
+
+Paul 貼了三張圖：「the workspace took too much space in roster. Also why doesn't request have an icon. And what is the purpose of marketing tab? like right now its not a project nor tool and it doesn't live under marketing」。資料庫沒動，誰看得到什麼也沒動。
+
+1. **幹部名單的「工作區」那一欄。** 每個人都照實印被派的每一格之後（2026-11-28），一位 President 有三十幾個標籤，一行撐成一整個螢幕。現在三格以內照舊一格一個標籤；超過就收成一行「35 個工作區・管 35」，點那一行才打開整份。程式在 `admin/people/src/ui.js` 的 `wsCellHTML()`，要改「幾格以內不收」就改它上面那個 `WS_INLINE`。
+2. **側欄的「提需求」有圖示了**（一架紙飛機）。原因是 `shared/rail.js` 的 `ICON` 裡沒有 `request` 這一筆。之後在 `AREAS` 加一行新的，記得在 `ICON` 加同一個 key，`test/rail-tidy.test.mjs` 會擋沒有圖示的那一行。
+3. **「行銷」那一行拿掉，改叫「貼文與 IG」，畫在 Marketing 那一行底下。** 它原本自己一行在「我的工作區」最下面、標「指派」，跟上面 team 裡的 Marketing 是兩個地方，看不出它是誰的。它裡面是大學介紹貼文與 Instagram，是 Marketing Team 的工具，所以跟「錢在 Sponsorship 底下」「實習護照在 Internship 底下」同一個做法。點下去是大學介紹貼文，兩頁在內容區上方那一排。看得到的人沒有變：Marketing Team 的人，加上被派進「行銷需求單」的人（後者不在 Marketing 的話，側欄多一行 Marketing，標「部分」）。
+
+「我的工作區」現在只剩 team 那幾行，每一樣工具都掛在它的 team 底下或在最上面那一段。
+
 ## 後台拿掉多餘的說明句、往屆名單不用再勾人、需求單拆成兩邊（2026-11-28）
 
 Paul 2026-11-28 的原話三段：「everybody agreed to show on our team page, so there's no need to have these, tick everyone who's under 18」「there's a lot of these useless sentences throughout the website… right now we have how to use, so I don't even need those sentences」「when people need to request, that's a tool they can use. So it's going to be under whole BT. And marketing team is going to have one more project that says request from people」。

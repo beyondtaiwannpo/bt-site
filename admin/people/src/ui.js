@@ -943,6 +943,17 @@ export const NIL_UUID = "00000000-0000-0000-0000-000000000000";
 
 // 搜尋框右邊那顆「篩選」的圖示（2026-11-25：後台每一個搜尋框都是同一個樣子，篩選收在右邊那一顆裡，樣式在 admin.css 的 .fbx）。
 const FUNNEL = `<svg class="fbx-ic" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M3 5h14M6 10h8M8.5 15h3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+// 名單上「工作區」那一格（2026-11-29 Paul 貼著一位 President 的那一行，三十幾個標籤把一行撐成一整個螢幕：
+//   「the workspace took too much space in roster」）。三格以內照舊一格一個標籤；
+//   超過就收成一行「35 個工作區・管 35」，點了才打開整份（真的 <details>）。
+export const WS_INLINE = 3;
+export function wsCellHTML(ws, workspaces) {
+  const tags = ws.map(w => `<span class="tag">${esc(wsName(w.id, workspaces))}・${esc(levelLabel(w.level))}</span>`).join(" ");
+  if (ws.length <= WS_INLINE) return tags;
+  const by = ["manage", "edit", "view"].map(lv => [lv, ws.filter(w => (LEVELS.includes(w.level) ? w.level : "view") === lv).length]).filter(x => x[1]);
+  return `<details class="ro-wsd"><summary><b>${T("ro.wsCount", { n: ws.length })}</b><span class="mini">${by.map(([lv, n]) => `${esc(levelLabel(lv))} ${n}`).join(T("ro.wsSep"))}</span></summary><div class="ro-wsd-all">${tags}</div></details>`;
+}
+
 export function rosterHTML(people, terms, meId, isPres, msg, busy, filter, workspaces, after, bulk) {
   const list = people || [];
   const cur = currentTerm(terms);
@@ -1022,7 +1033,7 @@ export function rosterHTML(people, terms, meId, isPres, msg, busy, filter, works
         hasAccount(p) && p.role === "cadre" && !parseTeams(p.team).length
           ? `<div style="margin-top:6px"><select data-act="row-team" data-id="${esc(p.profile_id)}" aria-label="${esc(T("ro.setTeam"))}"${dis}><option value="">${T("ro.setTeam")}</option>${
               TEAMS.map(t => `<option value="${esc(t)}">${esc(t.replace(/\s*Team$/i, ""))}</option>`).join("")}</select></div>` : ""}</td>
-      <td>${ws.length ? ws.map(w => `<span class="tag">${esc(wsName(w.id, workspaces))}・${esc(levelLabel(w.level))}</span>`).join(" ") : `<span class="mini">${hasAccount(p) && p.role === "cadre" ? T("ro.noWs") : ""}</span>`}</td>
+      <td class="t-ws">${ws.length ? wsCellHTML(ws, workspaces) : `<span class="mini">${hasAccount(p) && p.role === "cadre" ? T("ro.noWs") : ""}</span>`}</td>
       <td class="t-act"><button class="btn quiet sm" data-act="person-edit" data-id="${esc(p.person_id)}"${dis}>${T("ro.edit")}</button></td>
     </tr>`;
   };

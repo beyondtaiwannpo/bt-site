@@ -1,0 +1,64 @@
+// 2026-11-29 Paul 貼了三張圖：
+//   「the workspace took too much space in roster. Also why doesn't request have an icon. And what is the purpose of marketing tab?
+//     like right now its not a project nor tool and it doesn't live under marketing」
+// 三件事各一條：名單的工作區那一格收起來、提需求有圖示、大學介紹貼文與 IG 搬到 Marketing Team 那一行底下。
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import * as RAIL from "../shared/rail.js";
+import { rosterHTML, wsCellHTML, WS_INLINE, setLang } from "../admin/people/src/ui.js";
+
+const cadre = (ws, extra) => ({ role: "cadre", board: "member", team: "", name: "測試", ws, ...extra });
+
+test("★ 名單的工作區那一格：三格以內照舊一格一個標籤，超過收成一行（幾個、每一級幾個），點了才打開整份", () => {
+  setLang("zh");
+  const few = [{ id: "apps", level: "view" }, { id: "res:Marketing Team", level: "edit" }, { id: "passport", level: "manage" }];
+  assert.equal(few.length, WS_INLINE);
+  const a = wsCellHTML(few, []);
+  assert.doesNotMatch(a, /<details/);
+  assert.equal((a.match(/<span class="tag">/g) || []).length, 3);
+  const many = RAIL.TEAMS.map(t => ({ id: "res:" + t, level: "manage" })).concat([{ id: "apps", level: "edit" }, { id: "passport", level: "view" }, { id: "custom:records", level: "view" }]);
+  const b = wsCellHTML(many, []);
+  assert.match(b, /^<details class="ro-wsd"><summary><b>9 個工作區<\/b><span class="mini">管 6・改 1・看 2<\/span><\/summary><div class="ro-wsd-all">/);
+  assert.doesNotMatch(b, /<details[^>]* open/, "預設收著");
+  assert.equal((b.match(/<span class="tag">/g) || []).length, 9, "打開之後每一格都還在，沒有少印");
+  setLang("en");
+  assert.match(wsCellHTML(many, []), /<b>9 workspaces<\/b><span class="mini">Manage 6 · Edit 1 · View 2<\/span>/);
+  setLang("zh");
+  // 名單那一列真的用這一支。
+  const p = { person_id: "p1", profile_id: "u1", role: "cadre", board_role: "president", name_zh: "甲", name_en: "A", team: "", positions: [{ term: "2026-27", title_zh: "", title_en: "Co-President", team: "" }], workspaces: many, maybe_dup: null };
+  const h = rosterHTML([p], [{ id: "2026-27", status: "current" }], "u9", true, "", false, null, []);
+  assert.match(h, /<td class="t-ws"><details class="ro-wsd">/);
+});
+
+test("★ 提需求那一行有圖示；側欄上每一行都有圖示", () => {
+  const me = cadre({ "custom:calendar": "view", "custom:meetings": "view", "custom:projects": "view", "custom:forms": "view", "custom:records": "view", passport: "view", "custom:website": "edit" });
+  const h = RAIL.railHTML("home", "home", me, {}, "en");
+  const row = h.slice(h.indexOf("<b>Request</b>") - 600, h.indexOf("<b>Request</b>"));
+  assert.match(row.slice(row.lastIndexOf("<a ")), /<svg class="rail-ico"[^>]*><path d="M21 3L3 10\.5l7 2\.5 2\.5 7z"\/>/);
+  assert.doesNotMatch(h, /<svg class="rail-ico"[^>]*><\/svg>/, "沒有空的圖示");
+});
+
+test("★ 大學介紹貼文與 IG 在 Marketing Team 那一行底下，不再自己一行標「指派」；誰看得到沒有變", () => {
+  const A = RAIL.AREAS.find(a => a.key === "marketing");
+  assert.deepEqual([A.sec, A.team], ["team", "Marketing Team"]);
+  assert.equal(RAIL.AREAS.filter(a => a.sec === "ws").length, 0, "「我的工作區」只剩 team 那幾行");
+  for (const k of ["posts", "ig"]) assert.equal(RAIL.ITEMS.find(i => i.group === "marketing" && i.key === k).who, "ws:res:Marketing Team|custom:marketing-requests");
+  // Marketing 的人：Marketing 那一行底下有「貼文與 IG」，連到 /admin/marketing/；整個側欄沒有「指派」那個小標。
+  const mk = cadre({ "res:Marketing Team": "edit" }, { team: "Marketing Team" });
+  const h = RAIL.railHTML("home", "home", mk, {}, "en");
+  assert.match(h, /<a class="rail-item rail-sub" href="\/admin\/marketing\/\?lang=en#posts">Posts &amp; Instagram<\/a>/);
+  assert.doesNotMatch(h, /Assigned/);
+  assert.doesNotMatch(h, /<b>Marketing<\/b><small>/, "沒有另外一行 Marketing");
+  // 在那一頁上：Marketing 那一行展開，「貼文與 IG」亮著；內容區上方那一排照樣有兩頁（側欄不列每一頁）。
+  const on = RAIL.railHTML("marketing", "ig", mk, {}, "zh");
+  assert.match(on, /rail-team here"[\s\S]*?<a class="rail-item rail-sub on" href="#posts" data-act="tab" data-t="posts" aria-current="page">貼文與 IG<\/a>/);
+  assert.match(RAIL.areaTabsHTML("marketing", "ig", mk, "zh"), /<nav class="area-tabs keep"[\s\S]*?大學介紹貼文[\s\S]*?class="area-tab on"[^>]*>Instagram</);
+  // 只被派進需求單的人（不在 Marketing）：多一行 Marketing，底下有這兩樣。
+  const rq = RAIL.railHTML("home", "home", cadre({ "custom:marketing-requests": "edit" }), {}, "en");
+  assert.match(rq, /<b>Marketing<\/b>/); assert.match(rq, /Posts &amp; Instagram/); assert.match(rq, /Requests from people/);
+  // 六個 team 都派了的人：收成 Teams 一行，Marketing 後面接這兩樣。
+  const all = cadre(Object.fromEntries(RAIL.TEAMS.map(t => ["res:" + t, "manage"]).concat([["custom:marketing-requests", "manage"]])));
+  assert.match(RAIL.railHTML("home", "home", all, {}, "en"), />Marketing<\/a><a class="rail-item rail-sub rail-sub2" href="\/admin\/marketing\/\?lang=en#posts">Posts &amp; Instagram<\/a><a class="rail-item rail-sub rail-sub2" href="\/admin\/\?lang=en#requests">Requests from people<\/a>/);
+  // 沒被派的幹部看不到。
+  assert.doesNotMatch(RAIL.railHTML("home", "home", cadre({ "res:Curriculum Team": "edit" }), {}, "en"), /Posts &amp; Instagram/);
+});
