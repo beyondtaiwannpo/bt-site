@@ -33,6 +33,13 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 #bt-root{position:relative;z-index:1;font-family:var(--body);color:var(--ink);line-height:1.55;
   max-width:1480px;margin:0 auto;padding:0 16px 72px}
+/* 連結的底色（2026-11-29 Paul 貼著紀錄的名錄：「why does the people I clicked becomes dark?」「why do we need a underscore?」）。
+   沒有自己顏色的連結以前是瀏覽器預設：沒點過藍色、點過變深紫色，所以名單上點過的人看起來比較暗。
+   現在一律是墨色，點過不變色。:where() 讓這一條最弱，有自己顏色的（.btn、.rail-item、.msg.err a…）照舊蓋得過它。
+   清單上當標題的那個名字（.fhead 裡的連結）不畫底線，滑過去才有；句子裡的連結照舊有底線，不然看不出哪幾個字點得下去。 */
+:where(#bt-root) a{color:var(--ink)}
+.fhead a{text-decoration:none}
+.fhead a:hover{text-decoration:underline;text-underline-offset:3px}
 /* :where() 是必要的，不是風格：讓 .btn 這類後面的規則蓋得過它（見 passport/index.html 同一條）。 */
 :where(#bt-root button){font-family:var(--body);cursor:pointer;border:none;background:none;color:inherit}
 #bt-root :focus-visible{outline:var(--ring);outline-offset:var(--ring-gap)}

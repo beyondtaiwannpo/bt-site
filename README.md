@@ -1013,6 +1013,8 @@ Paul 貼了三張圖：「the workspace took too much space in roster. Also why 
 
 「我的工作區」現在只剩 team 那幾行，每一樣工具都掛在它的 team 底下或在最上面那一段。
 
+4. **後台的連結一律墨色，點過不變色**（同一天，Paul 貼著紀錄的名錄：「why does the people I clicked becomes dark?」「why do we need a underscore?」）。名錄上的名字沒有自己的顏色，用的是瀏覽器預設：沒點過藍色、點過變深紫色。`admin/admin.css` 最上面多一條 `:where(#bt-root) a`，沒有自己顏色的連結都是墨色；清單上當標題的名字（`.fhead` 裡的連結）不畫底線，滑過去才有。句子裡的連結照舊有底線，不然看不出哪幾個字點得下去。
+
 ## 後台拿掉多餘的說明句、往屆名單不用再勾人、需求單拆成兩邊（2026-11-28）
 
 Paul 2026-11-28 的原話三段：「everybody agreed to show on our team page, so there's no need to have these, tick everyone who's under 18」「there's a lot of these useless sentences throughout the website… right now we have how to use, so I don't even need those sentences」「when people need to request, that's a tool they can use. So it's going to be under whole BT. And marketing team is going to have one more project that says request from people」。

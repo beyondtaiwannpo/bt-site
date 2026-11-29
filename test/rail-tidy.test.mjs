@@ -62,3 +62,13 @@ test("★ 大學介紹貼文與 IG 在 Marketing Team 那一行底下，不再�
   // 沒被派的幹部看不到。
   assert.doesNotMatch(RAIL.railHTML("home", "home", cadre({ "res:Curriculum Team": "edit" }), {}, "en"), /Posts &amp; Instagram/);
 });
+
+// 同一天 Paul 貼著紀錄的名錄：「why does the people I clicked becomes dark?」「why do we need a underscore?」
+test("★ 後台的連結一律墨色、點過不變色；清單上當標題的名字不畫底線", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync("admin/admin.css", "utf8");
+  assert.match(css, /^:where\(#bt-root\) a\{color:var\(--ink\)\}$/m, "最弱的一條，有自己顏色的照舊蓋得過");
+  assert.match(css, /^\.fhead a\{text-decoration:none\}$/m);
+  assert.match(css, /^\.fhead a:hover\{text-decoration:underline/m, "滑過去才有底線");
+  assert.doesNotMatch(css, /a:visited/, "不另外給點過的顏色");
+});
