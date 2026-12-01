@@ -1402,3 +1402,4 @@ a.rail-group.wshead.on{border-bottom:3px solid var(--bt-navy)}
 .rc-grad .form-foot{align-self:end;margin:0 0 12px}
 .rc-who .rc-pf-main > .section{margin-top:18px}
 .rc-who .rc-pf-main > .section:first-child{margin-top:0}
+.sc-split{margin-top:10px;padding:12px 14px;border:1px solid rgba(16,42,134,.16);border-radius:12px;background:rgba(255,255,255,.5)}

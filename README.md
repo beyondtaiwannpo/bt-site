@@ -1089,6 +1089,26 @@ Paul 載入名冊、點了幾種寫法之後（市立北一女中 300 人，還�
 
 Paul 要做的：跑 `2027-01-31-universities.sql`（OVERALL PASS，不改任何人的資料），push 之後到「還沒對到的寫法」按「把這 N 所大學加進來」。
 
+### 第三輪：明明是學校卻不在清單上的、兩所寫在同一格的（`supabase/migrations/2027-02-02-split-and-names.sql`，2026-12-01）
+
+Paul 看著「還沒對到的寫法」：「a pretty obvious school. For example, Taipei American School… the Ohio State University… Hsinchu International School… Northeastern… Pacific American School… Taipei European School… how are these not in the system? Also… there's one that has like Taipei First Girl High School and UWC Costa Rica. These are two different schools… So how do we solve that?」
+
+每一所不在的原因不一樣，所以是四件事：
+
+1. **國際學校與 UWC 沒有任何一份名冊收。** 教育部的高中名冊只有本國學制的高中，台北美國學校這種是外僑學校，不在裡面；教育部的外僑學校名冊 2026-12-01 抓不到檔。所以多一份**手寫的** `admin/records/more-schools.json`：台灣的國際學校 14 所加 UWC 十八所學院，每一所帶著大家會怎麼寫（中文名、縮寫）。「還沒對到的寫法」認得出這一份上的學校，跟大學一樣可以一列一列加或一次全加，加的時候那幾種寫法一起記成其他寫法，所以寫「台北美國學校」「TAS」的人也會換過去。
+   - **這一份是 Claude 照 Paul 資料裡出現過的學校整理的，不是官方名冊。** 校名有錯、要加一所，直接改那個 JSON（檔頭寫了怎麼加）。
+2. **大學名冊上的校名跟人寫的差一點。** 名冊上是「Ohio State University - Columbus」「University College London, University of London」，Northeastern University 則是中國與美國各一所；「校名一模一樣又只有一所才算」把它們都擋掉了。現在那一列多幾顆「加進來：某某（國家）」的按鈕（最多三顆）：只看有意義的字（the、of、at 不算），名冊上的校名跟人寫的一樣、或多一段校區的都列出來。**不自動加**，同名兩國的要人選。點了就把那一所加進來，人寫的那個字記成它的其他寫法。
+   - 加進來的校名是名冊上的寫法（Ohio State University - Columbus）。想改成大家習慣的叫法，到那一所學校的頁面改校名，舊的會留成其他寫法。
+3. **英文的寫法以前會亂建議。** 「是這一所嗎」那幾顆是照兩個字一組去比的，university、school、high 這些每一所都有的字會把分數撐起來，所以 The Ohio State University 會建議 Iowa State University。英文的寫法現在只看有辨識度的字，一邊要整個包在另一邊裡面才算像。中文的寫法照舊。
+4. **兩所學校寫在同一格。** 每一列多一顆「這是兩所學校」：打開之後照先後挑兩所（都要先在學校清單上），寫著那一格字的每一個人，讀過的學校兩所都記進去，名錄上印後面那一所。那一格字不會被記成任何一所的其他寫法。
+   - 找學校那一格現在打英文名、縮寫、「台北美國」都找得到（下拉清單的小字帶著英文名與其他寫法，臺的寫法多放一份台的）。
+
+資料庫：`sc_add_many()` 每一列多收 `names`（已經有人用的寫法不搶，學校已經在了就只補寫法）；新的 `sc_split(那一格字, 學校們)`（兩到四所、管得了紀錄）。沒有新的表。⚠ 之後如果重跑 `2027-01-31-universities.sql`，要再跑一次這一支。
+
+驗證：測試 1381 條；`scripts/db/smoke.sh` 多「一格字拆成兩所學校」那一段 14 項；本機瀏覽器：Paul 講的那幾所各自有對的按鈕，一次加進三所、台北美國學校的中文寫法跟著換過去，Ohio State、Northeastern（美國）、UCL 各點一顆加進來，「Taipei First Girls High School & UWC Costa Rica」拆成兩所之後那個人兩所都有、名錄印 UWC Costa Rica。
+
+Paul 要做的：跑 `2027-02-02-split-and-names.sql`（OVERALL PASS，不改任何人的資料），push 之後到「還沒對到的寫法」。沒跑之前，加學校照舊可以，但其他寫法不會一起記、拆學校那一顆會說要先跑這一支。
+
 ### 一個人的頁面與個人連結重排（2026-12-01）
 
 Paul：「can you renovate the whole people pages? The right now details its name, graduation year, and then current work and bio. It's on the top, and then there's labels, and then contact, and then schools… the sequence really isn't right. Also, you have to consider like when they're filling out their own profile, like what's the best sequence for them to fill out whatever information they have.」

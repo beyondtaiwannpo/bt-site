@@ -252,13 +252,13 @@ test("★ 大學：有人填的字跟名冊上的校名一樣才認（大小寫�
   assert.equal(SC.recognise("Emory University", idx).city, "Georgia");
   assert.equal(SC.recognise("Trinity College", idx), null, "愛爾蘭與美國各有一所，不猜");
   assert.equal(SC.recognise("NYU", idx), null); assert.equal(SC.recognise("", idx), null); assert.equal(SC.recognise("Emory University", null), null);
-  assert.deepEqual(SC.recogniseAll([{ name: "NYU", n: 3 }, { name: "Emory University", n: 6 }, { name: "National Taiwan University", n: 1 }], idx).map(h => h.name + "/" + h.country), ["Emory University/United States", "National Taiwan University/Taiwan"]);
+  assert.deepEqual(SC.recogniseAll([{ name: "NYU", n: 3 }, { name: "Emory University", n: 6 }, { name: "National Taiwan University", n: 1 }], { uni: idx }).map(h => h.name + "/" + h.country), ["Emory University/United States", "National Taiwan University/Taiwan"]);
   assert.equal(SC.uniIndex(null).size, 0);
   // 畫面：管的人、名冊載回來了才有「把這幾所大學加進來」；看的人沒有
   setLang("en");
-  const S = { schools: { can_manage: true, schools: LIST }, scTab: "tidy", untidy: [{ name: "Emory University", n: 6 }, { name: "NYU", n: 3 }], uniIndex: idx };
+  const S = { schools: { can_manage: true, schools: LIST }, scTab: "tidy", untidy: [{ name: "Emory University", n: 6 }, { name: "NYU", n: 3 }], uniIndex: { uni: idx, extra: SC.extraIndex([]), near: SC.nearIndex(UNI) } };
   const h = SC.schoolsHTML(S);
-  assert.match(h, /<b>1 of these is a university we recognise\.<\/b>/); assert.match(h, /data-act="sc-uni-all"[^>]*>Add 1 university</);
+  assert.match(h, /<b>1 of these is a school we recognise\.<\/b>/); assert.match(h, /data-act="sc-uni-all"[^>]*>Add 1 school</);
   assert.match(h, /data-act="sc-uni-add" data-raw="Emory University"[^>]*>Add as a university \(United States\)</);
   assert.equal((h.match(/data-act="sc-uni-add"/g) || []).length, 1, "NYU 那一列沒有");
   assert.doesNotMatch(SC.schoolsHTML({ ...S, uniIndex: null }), /sc-uni/, "名冊還沒載回來就不印");
@@ -325,4 +325,106 @@ test("★ 2027-01-31 那一支：一次加很多所要管得了紀錄、已經�
   const old = read("supabase/migrations/2027-01-30-mailing.sql").match(/create or replace function public\.ml_school_emails\(\)[\s\S]*?\nend \$\$;/)[0];
   assert.equal(body("ml_school_emails").replace("'country', s.country, ", ""), old);
   assert.ok(read("admin/records/src/data.js").includes('rpc("sc_add_many"'));
+});
+
+// ── 2026-12-01 第三輪：Paul 看著「還沒對到的寫法」 ──
+// 「a pretty obvious school. For example, Taipei American School… the Ohio State University… Hsinchu International School… Northeastern…
+//   Pacific American School… Taipei European School… how are these not in the system? … there's one that has like Taipei First Girl High School
+//   and UWC Costa Rica. These are two different schools… So how do we solve that?」
+const MORE = JSON.parse(read("admin/records/more-schools.json")).schools;
+
+test("★ 手寫的那一份（國際學校與 UWC）：Paul 講的那幾所都在；打中文名或縮寫也認得出來，加的時候其他寫法一起帶", () => {
+  const ex = SC.extraIndex(MORE);
+  for (const n of ["Taipei American School", "Taipei European School", "Hsinchu International School", "Pacific American School", "UWC Costa Rica"]) assert.equal(SC.recogniseExtra(n, ex).name, n, n);
+  const zh = SC.recogniseExtra("台北美國學校", ex);
+  assert.deepEqual([zh.name, zh.kind, zh.country, zh.city], ["Taipei American School", "high_school", "Taiwan", "臺北市"], "台與臺不分");
+  assert.ok(zh.names.includes("臺北美國學校") && zh.names.includes("TAS"), "加進來的時候中文名與縮寫一起記成其他寫法");
+  assert.equal(SC.recogniseExtra("uwcsea", ex).name, "UWC South East Asia"); assert.equal(SC.recogniseExtra("LPCUWC", ex).country, "Hong Kong");
+  assert.equal(SC.recogniseExtra("Some Other School", ex), null); assert.equal(SC.recogniseExtra("TAS", null), null);
+  // 檔案本身：每一所有名字、種類、國家；鑰匙不會指到兩所；沒有奇怪的字
+  assert.ok(MORE.length >= 25);
+  const seen = new Map();
+  for (const m of MORE) {
+    assert.ok(m.name && ["high_school", "university", "other"].includes(m.kind) && m.country && Array.isArray(m.names), JSON.stringify(m));
+    assert.ok(m.url === "" || /^https:\/\//.test(m.url), m.url);
+    for (const n of [m.name, ...m.names]) { assert.doesNotMatch(n, /[<>]|Province of China/); const k = SC.norm(n); assert.ok(!seen.has(k) || seen.get(k) === m.name, `${n} 指到兩所：${seen.get(k)} 與 ${m.name}`); seen.set(k, m.name); }
+  }
+  assert.equal(MORE.filter(m => /UWC|United World College/.test(m.name)).length, 18, "UWC 十八所學院");
+  // 兩份名冊一起認：手寫那一份先
+  const idx = { uni: SC.uniIndex(UNI), extra: ex, near: SC.nearIndex(UNI) };
+  assert.deepEqual(SC.recogniseAll([{ name: "TAS" }, { name: "Emory University" }, { name: "NYU" }], idx).map(h => h.name), ["Taipei American School", "Emory University"]);
+});
+
+test("★ 差一點的大學：The、校區、同名兩國的列成按鈕讓人點，不自動加；一個字的寫法不比", () => {
+  const list = [["Ohio State University - Columbus", "United States", "Ohio", "http://osu.example/"], ["Ohio State University Agricultural Technical Institute", "United States", "", ""],
+    ["Northeastern University", "China", "", ""], ["Northeastern University", "United States", "", ""], ["University College London, University of London", "United Kingdom", "", ""],
+    ["Iowa State University", "United States", "", ""], ["Brown University", "United States", "", ""], ["Texas A&M University - College Station", "United States", "", ""]];
+  const near = SC.nearIndex(list), names = r => SC.nearUnis(r, near, 3).map(x => x.name + "/" + x.country);
+  assert.deepEqual(names("The Ohio State University"), ["Ohio State University - Columbus/United States", "Ohio State University Agricultural Technical Institute/United States"]);
+  assert.deepEqual(names("Northeastern University"), ["Northeastern University/China", "Northeastern University/United States"], "同名兩國都列，讓人選");
+  assert.deepEqual(names("University College London"), ["University College London, University of London/United Kingdom"]);
+  assert.deepEqual(names("Texas A&M University"), ["Texas A&M University - College Station/United States"]);
+  assert.deepEqual(names("Brown"), [], "只有一個字的不比"); assert.deepEqual(names("Some School Nobody Knows"), []); assert.deepEqual(SC.nearUnis("x y", null, 3), []);
+  assert.deepEqual(SC.nearUnis("The Ohio State University", near, 3)[0], { raw: "The Ohio State University", name: "Ohio State University - Columbus", kind: "university", country: "United States", city: "Ohio", url: "http://osu.example/", names: ["The Ohio State University"] }, "人寫的那個字跟著記成其他寫法");
+  assert.equal(SC.words("The University of Texas at Austin"), "university texas austin"); assert.equal(SC.words("Texas A&M University - Commerce"), "texas a m university commerce");
+  // 畫面：那幾顆排在那一列；已經在清單上的那一所不重複列；看的人沒有
+  setLang("en");
+  const S = { schools: { can_manage: true, schools: LIST }, scTab: "tidy", untidy: [{ name: "The Ohio State University", n: 3 }, { name: "Northeastern University", n: 2 }], uniIndex: { uni: SC.uniIndex(list), extra: SC.extraIndex([]), near } };
+  const h = SC.schoolsHTML(S);
+  assert.match(h, /data-act="sc-near-add" data-raw="The Ohio State University" data-j="0"[^>]*>Add Ohio State University - Columbus \(United States\)</);
+  assert.equal((h.match(/data-act="sc-near-add" data-raw="Northeastern University"/g) || []).length, 2);
+  assert.doesNotMatch(h, /sc-uni-all/, "差一點的不算進「一次全加」：同名兩國的不能替人選");
+  const have = SC.schoolsHTML({ ...S, schools: { can_manage: true, schools: LIST.concat([school({ name: "Ohio State University - Columbus", code: null, kind: "university", country: "United States" })]) } });
+  assert.doesNotMatch(have, /Add Ohio State University - Columbus \(United States\)/);
+  assert.doesNotMatch(SC.schoolsHTML({ ...S, schools: { can_manage: false, schools: LIST } }), /sc-near-add|sc-split/);
+  const main = read("admin/records/src/main.js");
+  assert.ok(main.includes("...(h.names && h.names.length ? { names: h.names } : {})"), "加的時候把其他寫法一起送");
+  setLang("zh");
+});
+
+test("★ 英文的寫法不再亂建議：通用的字（university、school、high）不算，有辨識度的字要一邊整個包在另一邊裡", () => {
+  const L = [school({ name: "Iowa State University", code: null, kind: "university" }), school({ name: "The University of Texas at Austin", code: null, kind: "university" }),
+    school({ name: "私立奎山實驗高級中學", names: ["Taipei Kuei Shan School"] }), school({ name: "市立北一女中", names: ["Taipei First Girls High School", "TFG"] }),
+    school({ name: "University of Chicago", code: null, kind: "university" }), school({ name: "New York University", code: null, kind: "university" })];
+  const names = r => SC.suggest(r, L).map(s => s.name);
+  assert.deepEqual(names("The Ohio State University"), [], "以前會建議 Iowa State University");
+  assert.deepEqual(names("Taipei American School"), [], "以前會建議奎山");
+  assert.deepEqual(names("University of Texas-Austin"), ["The University of Texas at Austin"]);
+  assert.deepEqual(names("Taipei first girls high school"), ["市立北一女中"]);
+  assert.deepEqual(names("The University of Chicago"), ["University of Chicago"]);
+  assert.deepEqual(names("New York Univezity"), ["New York University"], "打錯一個字還是找得到");
+  assert.deepEqual(names("北一女"), ["市立北一女中"], "中文的寫法照舊");
+});
+
+test("★ 一格字是兩所學校：那一列打開兩格照先後挑；找學校那一格打英文名、縮寫、「台北美國」都找得到", () => {
+  setLang("en");
+  const list = LIST.concat([school({ name: "Taipei American School", code: null, names: ["臺北美國學校", "TAS"], city: "臺北市" })]);
+  const S = { schools: { can_manage: true, schools: list }, scTab: "tidy", untidy: [{ name: "Taipei First Girls High School & UWC Costa Rica", n: 2 }, { name: "CKHS", n: 1 }], uniIndex: null };
+  const closed = SC.schoolsHTML(S);
+  assert.equal((closed.match(/data-act="sc-split-open"/g) || []).length, 2, "每一列一顆「這是兩所學校」"); assert.doesNotMatch(closed, /data-scsplit/);
+  const open = SC.schoolsHTML({ ...S, scSplit: "Taipei First Girls High School & UWC Costa Rica" });
+  assert.equal((open.match(/data-scsplit/g) || []).length, 1, "只有那一列打開");
+  assert.match(open, /<label><i>Earlier school<\/i><input list="sc-all" name="a"[^>]*><\/label><label><i>Later school<\/i><input list="sc-all" name="b"/);
+  assert.match(open, /data-act="sc-split" data-raw="Taipei First Girls High School &amp; UWC Costa Rica"[^>]*>Split into these two</);
+  assert.match(open, /<option value="Taipei American School · 臺北市" label="臺北美國學校 · TAS · 台北美國學校"><\/option>/, "臺的寫法多放一份台的");
+  assert.equal(SC.pickHint({ name: "市立臺中一中", name_en: "", names: [] }), "市立台中一中");
+  assert.equal(SC.pickHint({ name: "X", names: [] }), "");
+  const main = read("admin/records/src/main.js"), data = read("admin/records/src/data.js");
+  assert.ok(main.includes("D.scSplit(b.dataset.raw, [a.id, c.id])") && main.includes("if (!a || !c || a.id === c.id)"));
+  assert.ok(data.includes('rpc("sc_split", { p_raw: raw, p_schools: schools })') && data.includes('fetch("more-schools.json"'));
+  setLang("zh");
+});
+
+test("★ 2027-02-02 那一支：加學校連其他寫法一起記（已經有人用的不搶）；拆學校兩到四所、名錄印最後一所、不記成其他寫法；門沒變", () => {
+  const U = read("supabase/migrations/2027-02-02-split-and-names.sql");
+  assert.deepEqual([...U.matchAll(/create or replace function public\.(\w+)\(/g)].map(m => m[1]), ["sc_add_many", "sc_split"]);
+  const body = fn => U.match(new RegExp(`create or replace function public\\.${fn}\\([^)]*\\)[\\s\\S]*?\\nend \\$\\$;`))[0];
+  for (const fn of ["sc_add_many", "sc_split"]) assert.match(body(fn), /begin\s+if not public\.rc_can_manage\(\) then raise exception 'not_records_manager'/, fn);
+  assert.match(body("sc_add_many"), /continue when exists \(select 1 from public\.sc_schools where norm = v_n\) or exists \(select 1 from public\.sc_names where norm = v_n\);/);
+  assert.match(body("sc_add_many"), /jsonb_array_length\(r->'names'\) > 20/);
+  assert.match(body("sc_split"), /array_length\(p_schools, 1\) < 2 or array_length\(p_schools, 1\) > 4/);
+  assert.match(body("sc_split"), /if public\.sc_find\(p_raw\) is not null then raise exception 'name_is_school'/, "本身就是一所學校的字不拆");
+  assert.match(body("sc_split"), /update public\.people set school = v_names\[array_length\(v_names, 1\)\]/);
+  assert.doesNotMatch(body("sc_split"), /sc_names/, "那一格字不是任何一所的名字，不記成其他寫法");
+  assert.doesNotMatch(U.slice(0, U.indexOf("-- ---------- 驗收")).replace(/--[^\n]*/g, ""), /create policy|alter table|create table|create trigger|grant (select|insert|update|delete)|net\.http/i);
 });

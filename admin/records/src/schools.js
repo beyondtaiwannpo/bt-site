@@ -46,9 +46,28 @@ export function alike(a, b) {
   return (2 * hit) / (A.length + B.length);
 }
 // 一種寫法最像哪幾所學校。校名、英文名、其他寫法都比；一邊包含另一邊的排最前面。回最多 n 所，太不像的不回。
+// 英文的寫法另外算（2026-12-01）：照兩個字一組去比的話，university、school、high 這些每一所都有的字會把分數撐起來，
+// 「The Ohio State University」會建議 Iowa State University、「Taipei American School」會建議奎山（Paul 貼的那張圖）。
+// 所以只看有辨識度的字：那幾個通用的字拿掉之後，一邊的字要整個包在另一邊裡面，而且重疊超過六成，才算像。
+const GENERIC = new Set(["university", "college", "school", "schools", "high", "senior", "junior", "institute", "national", "private", "public", "municipal"]);
+const distinct = s => words(s).split(" ").filter(w => w && !GENERIC.has(w));
+const LATIN = s => /[a-z]/i.test(s) && !/[\u3400-\u9fff]/.test(s);
+function latinScore(raw, s) {
+  const A = new Set(distinct(raw)); if (!A.size) return 0;
+  let best = 0;
+  for (const name of [s.name, s.name_en, ...(s.names || [])]) {
+    if (!name || !LATIN(name)) continue;
+    const B = new Set(distinct(name)); if (!B.size) continue;
+    const shared = [...A].filter(w => B.has(w)).length;
+    if (shared !== Math.min(A.size, B.size)) continue;   // 一邊要整個包在另一邊裡面
+    best = Math.max(best, shared / Math.max(A.size, B.size));
+  }
+  return best >= 0.6 ? best : 0;
+}
 export function suggest(raw, schools, n) {
   const k = loose(raw), nn = norm(raw);
   if (!nn) return [];
+  if (LATIN(String(raw))) return (schools || []).map(s => [latinScore(raw, s), s]).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0] || String(a[1].name).localeCompare(String(b[1].name))).slice(0, n || 3).map(x => x[1]);
   const score = s => {
     let best = 0;
     for (const name of [s.name, s.name_en, ...(s.names || [])]) {
@@ -68,6 +87,12 @@ export const guessKind = raw => /大學|學院|university|college|institute|\bU\
 
 // 下拉清單上一所學校的那一行（校名 · 縣市），選到之後用這一行反查是哪一所。
 export const pickLabel = s => [s.name, s.city].filter(Boolean).join(" · ");
+// 下拉清單上那一行旁邊的小字：英文名與其他寫法。瀏覽器拿打的字去比 value 與 label，所以打英文名、縮寫、「台北美國」都找得到（臺的寫法多放一份台的）。
+export function pickHint(s) {
+  const names = [s.name_en, ...(s.names || [])].filter(Boolean);
+  const tai = [s.name, ...names].filter(n => /臺/.test(n)).map(n => n.replace(/臺/g, "台"));
+  return [...new Set([...names, ...tai])].join(" · ");
+}
 export function pickMatch(schools, label) { const l = String(label || "").trim(); return l ? (schools || []).find(s => pickLabel(s) === l) || null : null; }
 
 // 清單的搜尋與篩選。f：{ city, type: public|private, kind, contacts: bool, people: bool }
@@ -125,7 +150,48 @@ export function recognise(raw, index) {
   const [name, country, state, url] = hit[0];
   return { raw, name, kind: "university", country: country || "", city: state || "", url: url || "" };
 }
-export const recogniseAll = (untidy, index) => (Array.isArray(untidy) ? untidy : []).map(r => recognise(r.name, index)).filter(Boolean);
+// ── 手寫的那一份（admin/records/more-schools.json）：教育部名冊與大學名冊都沒有的學校，台灣的國際學校與 UWC 的學院 ──
+// Paul 2026-12-01：「Taipei American School… Hsinchu International School… Pacific American School… Taipei European School. How are these not in the system?」
+// 回 Map：比對用的鑰匙（校名與每一種其他寫法）→ 那一所。
+export function extraIndex(list) {
+  const m = new Map();
+  for (const s of Array.isArray(list) ? list : []) for (const n of [s.name, ...(s.names || [])]) { const k = norm(n); if (k && !m.has(k)) m.set(k, s); }
+  return m;
+}
+// 一種寫法是不是那一份上的某一所。加進來的時候，那一所的每一種其他寫法（中文名、縮寫）連同這個寫法一起記。
+export function recogniseExtra(raw, index) {
+  const s = index && index.get(norm(raw));
+  if (!s) return null;
+  const names = [...new Set([...(s.names || []), raw].filter(n => norm(n) && norm(n) !== norm(s.name)))];
+  return { raw, name: s.name, kind: s.kind || "high_school", country: s.country || "", city: s.city || "", url: s.url || "", names };
+}
+// 認得出來的全部：手寫那一份先（它有其他寫法），再來是大學名冊上校名一模一樣的。idx：{ uni, extra }，兩個都可以沒有。
+export function recogniseAny(raw, idx) { return recogniseExtra(raw, idx && idx.extra) || recognise(raw, idx && idx.uni); }
+export const recogniseAll = (untidy, idx) => (Array.isArray(untidy) ? untidy : []).map(r => recogniseAny(r.name, idx)).filter(Boolean);
+
+// ── 差一點的大學（2026-12-01）：名冊上的校名跟人寫的差一個 The、一個校區、或同名的有兩個國家 ──
+// Paul：「the Ohio State University… Northeastern is a school as well… how are these not in the system?」
+// 名冊上是「Ohio State University - Columbus」「Northeastern University」（中國與美國各一所）「University College London, University of London」，
+// 校名一模一樣又只有一所才算的規則把它們全擋在外面。這裡不自動加：列成最多三顆按鈕讓人點，點了就把那一所加進來、把人寫的這個字記成它的其他寫法。
+// 比的時候只看字：小寫、& 當 and、標點當空白，the、of、at、in、and、for 這幾個字不算。
+const STOP = new Set(["the", "of", "at", "in", "and", "for"]);
+export function words(s) {
+  return String(s == null ? "" : s).normalize("NFKC").toLowerCase().replace(/&/g, " and ").replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(" ").filter(w => w && !STOP.has(w)).join(" ");
+}
+export function nearIndex(list) { return (Array.isArray(list) ? list : []).map(r => ({ k: words(r[0]), r })).filter(x => x.k); }
+const NEAR = new WeakMap();   // 每一份索引記著算過的寫法，重畫不用再掃一萬所
+// 回最多 n 所：字一樣的排前面，再來是名冊上的校名比人寫的多一段（校區、所屬的大學）的。人寫的只有一個字（Brown、Purdue）不比，太容易對錯。
+export function nearUnis(raw, near, n) {
+  if (!Array.isArray(near) || !near.length) return [];
+  let memo = NEAR.get(near); if (!memo) { memo = new Map(); NEAR.set(near, memo); }
+  if (memo.has(raw)) return memo.get(raw);
+  const k = words(raw);
+  const out = k.split(" ").length < 2 ? [] : near.filter(x => x.k === k || x.k.startsWith(k + " "))
+    .sort((a, b) => (a.k === k ? 0 : 1) - (b.k === k ? 0 : 1) || a.r[0].length - b.r[0].length || String(a.r[1]).localeCompare(String(b.r[1])))
+    .slice(0, n || 3).map(x => ({ raw, name: x.r[0], kind: "university", country: x.r[1] || "", city: x.r[2] || "", url: x.r[3] || "", names: [raw] }));
+  memo.set(raw, out);
+  return out;
+}
 
 // 「人」那幾頁的學校那一格打字時跳出來的建議（Paul 2026-12-01：打「北一女中」要跳出「市立北一女中」可以選；清單上沒有的照樣可以自己打）。
 // 瀏覽器會拿打的字去比 value 與 label，所以縣市、英文名、其他寫法放在 label，打 TFG 也找得到。
@@ -189,18 +255,27 @@ export function tidyHTML(S) {
   const manage = !!d.can_manage;
   // 名冊認得出來的大學（管的人才有；名冊還沒載回來就先不印，載回來了 main.js 會再畫一次）
   const idx = manage ? S.uniIndex : null, hits = idx ? recogniseAll(rows, idx) : [];
+  const have = new Set(list.map(s => norm(s.name)));
   const bulk = !hits.length ? "" : `<div class="note sc-uni" id="sc-uni"><p><b>${esc(T("sc.uniFound", { n: hits.length }))}</b> ${esc(T("sc.uniHint"))}</p>
       <div class="form-foot"><button type="button" class="btn sm" data-act="sc-uni-all"${S.busy ? " disabled" : ""}>${esc(T("sc.uniAll", { n: hits.length }))}</button></div></div>`;
   const row = (r, i) => {
     const sug = manage ? suggest(r.name, list, 3) : [];
-    const uni = idx ? recognise(r.name, idx) : null;
+    const uni = idx ? recogniseAny(r.name, idx) : null;
+    // 差一點的大學：名冊上已經在清單裡的那幾所不列（上面「是這一所嗎」會有）
+    const near = idx && !uni ? nearUnis(r.name, idx.near, 3).filter(x => !have.has(norm(x.name))) : [];
+    const splitting = manage && S.scSplit === r.name;
     return `<li data-tidy="${i}"><div class="fhead"><b>${esc(r.name)}</b> <span class="tag">${esc(T("sc.nPeople", { n: r.n }))}</span></div>
-      ${manage ? `<div class="sc-tidy">${uni ? `<button type="button" class="chip sm on" data-act="sc-uni-add" data-raw="${esc(r.name)}"${S.busy ? " disabled" : ""}>${esc(T("sc.uniAdd", { where: uni.country }))}</button>` : ""}${sug.length ? `<span class="mini">${esc(T("sc.tidyIs"))}</span>${sug.map(s => `<button type="button" class="chip sm" data-act="sc-link" data-raw="${esc(r.name)}" data-school="${esc(s.id)}"${S.busy ? " disabled" : ""}>${esc(pickLabel(s))}</button>`).join("")}` : ""}
+      ${manage ? `<div class="sc-tidy">${uni ? `<button type="button" class="chip sm on" data-act="sc-uni-add" data-raw="${esc(r.name)}"${S.busy ? " disabled" : ""}>${esc(T(uni.kind === "university" ? "sc.uniAdd" : "sc.extraAdd", { where: uni.country, name: uni.name }))}</button>` : ""}${
+        near.map((x, j) => `<button type="button" class="chip sm" data-act="sc-near-add" data-raw="${esc(r.name)}" data-j="${j}"${S.busy ? " disabled" : ""}>${esc(T("sc.nearAdd", { name: x.name, where: x.country }))}</button>`).join("")}${sug.length ? `<span class="mini">${esc(T("sc.tidyIs"))}</span>${sug.map(s => `<button type="button" class="chip sm" data-act="sc-link" data-raw="${esc(r.name)}" data-school="${esc(s.id)}"${S.busy ? " disabled" : ""}>${esc(pickLabel(s))}</button>`).join("")}` : ""}
         <span class="sc-pickrow"><input list="sc-all" class="sc-pick" placeholder="${esc(T("sc.tidyPickPh"))}" aria-label="${esc(T("sc.tidyPickPh"))}" data-noauto="1" autocomplete="off"><button type="button" class="btn ghost sm" data-act="sc-link-pick" data-raw="${esc(r.name)}"${S.busy ? " disabled" : ""}>${esc(T("sc.tidyPickBtn"))}</button>
-        <button type="button" class="btn quiet sm" data-act="sc-new-from" data-raw="${esc(r.name)}">${esc(T("sc.tidyNew"))}</button></span></div>` : ""}</li>`;
+        <button type="button" class="btn quiet sm" data-act="sc-new-from" data-raw="${esc(r.name)}">${esc(T("sc.tidyNew"))}</button>
+        <button type="button" class="btn quiet sm" data-act="sc-split-open" data-raw="${esc(r.name)}" aria-expanded="${splitting ? "true" : "false"}">${esc(T("sc.split"))}</button></span></div>
+        ${splitting ? `<div class="sc-split" data-scsplit><p class="mini">${esc(T("sc.splitHint"))}</p>
+          <div class="two"><label><i>${esc(T("sc.splitA"))}</i><input list="sc-all" name="a" data-noauto="1" autocomplete="off"></label><label><i>${esc(T("sc.splitB"))}</i><input list="sc-all" name="b" data-noauto="1" autocomplete="off"></label></div>
+          <div class="form-foot"><button type="button" class="btn sm" data-act="sc-split" data-raw="${esc(r.name)}"${S.busy ? " disabled" : ""}>${esc(T("sc.splitBtn"))}</button><button type="button" class="btn quiet sm" data-act="sc-split-open" data-raw="">${esc(T("common.cancel"))}</button></div></div>` : ""}` : ""}</li>`;
   };
   return `<div class="card"><p class="mini">${esc(T("sc.tidyHint"))}</p>${bulk}
-    <datalist id="sc-all">${list.map(s => `<option value="${esc(pickLabel(s))}"></option>`).join("")}</datalist>
+    <datalist id="sc-all">${list.map(s => { const h = pickHint(s); return `<option value="${esc(pickLabel(s))}"${h ? ` label="${esc(h)}"` : ""}></option>`; }).join("")}</datalist>
     <ul class="flist sc-tidylist">${rows.map(row).join("")}</ul></div>`;
 }
 

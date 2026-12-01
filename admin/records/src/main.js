@@ -30,6 +30,7 @@ let S = {
   // 學校（2026-12-01，schools.js）：清單那一包、一所學校、還沒對到的寫法、搜尋與篩選、印到第幾所、哪個分頁、加學校的草稿、正在改哪一列、加處室與聯絡人打到一半的字。
   // 寄信名單（2026-12-01，mailing.js）：見 ML.mailingHTML 上面那一行。
   ml: null,
+  scSplit: "",                                              // 「還沒對到的寫法」上哪一列正在拆成兩所學校（那一格字）
   scfOpen: false, uniIndex: null,                           // 學校清單的篩選面板開著沒；全世界大學名冊的索引（管的人打開「還沒對到的寫法」才載）
   schools: null, school: null, untidy: null, scErr: "", scStale: false, sq: "", sf: {}, scN: 0, scTab: "list", scNew: null, scEdit: "", scDraft: {},
 };
@@ -158,7 +159,8 @@ async function loadUntidy() {
   try { S.untidy = await D.scUntidy(); } catch (e) { S.untidy = []; S.msg = T("err.load") + D.says(e); }
   // 管的人：大學名冊在背景載，回來了再畫一次（那一顆「把認得出來的大學加進來」才會出現）。載不到不擋，只是沒有那一顆。
   if (S.schools && S.schools.can_manage && !S.uniIndex) {
-    D.loadUniversities().then(list => { S.uniIndex = SC.uniIndex(list); const a = document.activeElement; if (S.view === "schools" && !S.id && S.scTab === "tidy" && !S.busy && !(a && a.classList && a.classList.contains("sc-pick"))) render(); }).catch(() => {});
+    // 兩份名冊一起：全世界的大學（校名一模一樣的、差一點的），與手寫的那一份（國際學校與 UWC）。手寫那一份載不到就只用大學的。
+    Promise.all([D.loadUniversities(), D.loadMoreSchools().catch(() => [])]).then(([list, extra]) => { S.uniIndex = { uni: SC.uniIndex(list), extra: SC.extraIndex(extra), near: SC.nearIndex(list) }; const a = document.activeElement; if (S.view === "schools" && !S.id && S.scTab === "tidy" && !S.busy && !(a && a.classList && a.classList.contains("sc-pick"))) render(); }).catch(() => {});
   }
 }
 // 「人」那幾頁的學校那一格要的建議清單：放在 body 最後面（不在 #bt-root 裡，重畫不會把它洗掉），學校清單換了就換一份。
@@ -651,11 +653,14 @@ document.addEventListener("click", async e => {
   if (act === "sc-filters") { S.scfOpen = !S.scfOpen; render(); return; }
   if (act === "sc-unset") { const f = { ...(S.sf || {}) }; delete f[b.dataset.k]; if (b.dataset.k === "country") delete f.city; S.sf = f; S.scN = 0; render(); return; }
   // 認得出來的大學：一次全部加，或一列一列加。資料庫會跳過已經認得出來的。
-  if (act === "sc-uni-all" || act === "sc-uni-add") {
-    const all = SC.recogniseAll(S.untidy, S.uniIndex), hits = act === "sc-uni-all" ? all : all.filter(h => h.raw === b.dataset.raw);
+  if (act === "sc-uni-all" || act === "sc-uni-add" || act === "sc-near-add") {
+    const all = SC.recogniseAll(S.untidy, S.uniIndex);
+    // 差一點的大學（sc-near-add）：那一列的第幾顆。人寫的那個字跟著記成它的其他寫法（names），寫著它的人才會換過去。
+    const hits = act === "sc-uni-all" ? all : act === "sc-uni-add" ? all.filter(h => h.raw === b.dataset.raw)
+      : [SC.nearUnis(b.dataset.raw, (S.uniIndex || {}).near, 3).filter(x => !((S.schools || {}).schools || []).some(s => SC.norm(s.name) === SC.norm(x.name)))[Number(b.dataset.j)]].filter(Boolean);
     if (!hits.length) return;
     if (act === "sc-uni-all" && UI.needAsk(S, b, T("sc.uniAllAsk", { n: hits.length }))) return;
-    const r = await run("err.save", () => D.scAddMany(hits.map(h => ({ name: h.name, kind: h.kind, country: h.country, city: h.city, url: h.url }))));
+    const r = await run("err.save", () => D.scAddMany(hits.map(h => ({ name: h.name, kind: h.kind, country: h.country, city: h.city, url: h.url, ...(h.names && h.names.length ? { names: h.names } : {}) }))));
     if (r === undefined) return;
     S.dirStale = true; await Promise.all([loadSchools(), loadUntidy()]);
     S.msg = T("msg.scUniAdded", { added: r.added || 0 }); render(); return;
@@ -689,6 +694,17 @@ document.addEventListener("click", async e => {
     if (n === undefined) return;
     S.dirStale = true; await Promise.all([loadSchools(), loadUntidy()]);
     S.msg = T("msg.scLinked", { school: school.name, n }); render(); return;
+  }
+  // 一格字其實是兩所學校：打開那一列的兩格，照先後挑，拆。兩所都要先在清單上。
+  if (act === "sc-split-open") { S.scSplit = S.scSplit === b.dataset.raw ? "" : (b.dataset.raw || ""); S.msg = ""; render(); return; }
+  if (act === "sc-split") {
+    const list = (S.schools || {}).schools || [], v = vals("[data-scsplit]");
+    const a = SC.pickMatch(list, v.a), c = SC.pickMatch(list, v.b);
+    if (!a || !c || a.id === c.id) { S.msg = T("err.save") + T("sc.splitNeed"); render(); return; }
+    const n = await run("err.save", () => D.scSplit(b.dataset.raw, [a.id, c.id]));
+    if (n === undefined) return;
+    S.scSplit = ""; S.dirStale = true; await Promise.all([loadSchools(), loadUntidy()]);
+    S.msg = T("msg.scSplit", { n }); render(); return;
   }
   if (act === "sc-save") {
     const v = vals("[data-scedit]"), cur = (S.school || {}).school || {};

@@ -6138,6 +6138,33 @@ chkas "${PAUL}" "★ 人手填的英文名，名冊再進來不蓋" "MyOwnName" 
 chkas "${PAUL}" "重送同一份名冊：什麼都不變" "0|0|0" "select (r->>'added')||'|'||(r->>'updated')||'|'||(r->>'renamed') from public.sc_import('${TWLIST}'::jsonb) r"
 psql -d "${DB}" -q -c "delete from public.sc_schools where code in ('T901','T902','T90301'); delete from public.people where id='${TWP}';" >/dev/null 2>&1 || true
 chk "（收尾）台灣的大學的測試資料拿掉了" "0" "select count(*) from public.sc_schools where code in ('T901','T902','T90301')"
+echo "── 一格字拆成兩所學校、加學校連其他寫法一起記（2027-02-02-split-and-names.sql）──"
+SPM=supabase/migrations/2027-02-02-split-and-names.sql
+sp1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${SPM}" 2>&1 || true)
+if echo "${sp1}" | grep -q "OVERALL.*PASS" && ! echo "${sp1}" | grep -q "|FAIL"; then echo "  ok   拆學校那支驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 拆學校那支驗收表："; echo "${sp1}" | head -10; fail=$((fail+1)); fi
+SPX=88880000-0000-0000-0000-0000000008a1
+psql -d "${DB}" -q -c "insert into auth.users (id,email) values ('${SPX}','spx@example.com'); insert into public.profiles (id,name_zh,name_en,team,role,board_role) values ('${SPX}','拆校員','Sp Member','Mentorship Team','cadre','member');" >/dev/null 2>&1 || true
+# 三個人：一個寫中文名（要靠其他寫法才對得到）、兩個把兩所學校寫在同一格（大小寫不同）。
+SQ1=$(psql -d "${DB}" -X -A -t -q -c "insert into public.people (name_en, kind, school) values ('Sp One', 'guest', '煙霧美國學校') returning id" 2>&1 | tail -1 | tr -d ' \n')
+SQ2=$(psql -d "${DB}" -X -A -t -q -c "insert into public.people (name_en, kind, school) values ('Sp Two', 'guest', 'Smoke American School & Smoke UWC') returning id" 2>&1 | tail -1 | tr -d ' \n')
+SQ3=$(psql -d "${DB}" -X -A -t -q -c "insert into public.people (name_en, kind, school) values ('Sp Three', 'guest', 'smoke american school & smoke uwc') returning id" 2>&1 | tail -1 | tr -d ' \n')
+SPLIST='[{"name":"Smoke American School","kind":"high_school","country":"Taiwan","city":"臺北市","names":["煙霧美國學校","SAS"]},{"name":"Smoke UWC","kind":"high_school","country":"Costa Rica","names":[]}]'
+chkas "${PAUL}" "★ 加兩所，其他寫法一起記：寫中文名的那個人換成校名" "2|0|2|1" "select (r->>'added')||'|'||(r->>'skipped')||'|'||(r->>'names')||'|'||(r->>'people') from public.sc_add_many('${SPLIST}'::jsonb) r"
+chkas "${PAUL}" "寫中文名的人換了；兩所寫在一起的沒有被對走" "SmokeAmericanSchool|SmokeAmericanSchool&SmokeUWC" "select (select school from public.people where id='${SQ1}')||'|'||(select school from public.people where id='${SQ2}')"
+chkas "${PAUL}" "★ 學校已經在了再送一次：不加第二所，只補還沒有的寫法；已經有人用的寫法不搶" "0|1|1|SmokeAmericanSchool" "select (r->>'added')||'|'||(r->>'skipped')||'|'||(r->>'names')||'|'||(select s.name from public.sc_names n join public.sc_schools s on s.id = n.school_id where n.norm = public.sc_norm('SAS')) from public.sc_add_many('[{\"name\":\"Smoke UWC\",\"kind\":\"high_school\",\"country\":\"Costa Rica\",\"names\":[\"SAS\",\"Smoke United World College\",\"Smoke American School\"]}]'::jsonb) r"
+chkraise "其他寫法不是陣列的整批不收（bad_school_list）" "bad_school_list" "perform set_config('test.uid','${PAUL}',true); perform public.sc_add_many('[{\"name\":\"X School\",\"names\":\"nope\"}]'::jsonb);"
+SPA=$(psql -d "${DB}" -X -A -t -q -c "select id from public.sc_schools where name='Smoke American School'" | tr -d ' \n')
+SPB=$(psql -d "${DB}" -X -A -t -q -c "select id from public.sc_schools where name='Smoke UWC'" | tr -d ' \n')
+chkraise "★ 讀不到紀錄的幹部拆不了（not_records_manager）" "not_records_manager" "perform set_config('test.uid','${SPX}',true); perform public.sc_split('Smoke American School & Smoke UWC', array['${SPA}','${SPB}']::uuid[]);"
+chkraise "只給一所不拆（need_two_schools）" "need_two_schools" "perform set_config('test.uid','${PAUL}',true); perform public.sc_split('Smoke American School & Smoke UWC', array['${SPA}']::uuid[]);"
+chkraise "同一所給兩次不拆（need_two_schools）" "need_two_schools" "perform set_config('test.uid','${PAUL}',true); perform public.sc_split('Smoke American School & Smoke UWC', array['${SPA}','${SPA}']::uuid[]);"
+chkraise "有一所不存在不拆（no_such_school_rec）" "no_such_school_rec" "perform set_config('test.uid','${PAUL}',true); perform public.sc_split('Smoke American School & Smoke UWC', array['${SPA}','00000000-0000-0000-0000-000000000000']::uuid[]);"
+chkraise "本身就是一所學校的字不拆（name_is_school）" "name_is_school" "perform set_config('test.uid','${PAUL}',true); perform public.sc_split('SAS', array['${SPA}','${SPB}']::uuid[]);"
+chkas "${PAUL}" "★ 拆成兩所：大小寫不同的兩個人都算" "2" "select public.sc_split(' Smoke American School & Smoke UWC ', array['${SPA}','${SPB}']::uuid[])"
+chkas "${PAUL}" "★ 兩個人：讀過的學校兩所都在（先後照挑的順序），名錄印後面那一所，原本那一格字不見了" "SmokeUWC|SmokeAmericanSchool+SmokeUWC|SmokeUWC|2|0" "select (select school from public.people where id='${SQ2}')||'|'||(select string_agg(school, '+' order by case school when 'Smoke American School' then 1 else 2 end) from public.rc_schools where person_id='${SQ2}')||'|'||(select school from public.people where id='${SQ3}')||'|'||(select count(*) from public.rc_schools where person_id='${SQ3}')||'|'||(select count(*) from public.rc_schools where public.sc_norm(school) = public.sc_norm('Smoke American School & Smoke UWC'))"
+chkas "${PAUL}" "★ 那一格字沒有被記成任何一所的其他寫法，也不在還沒對到的清單上了" "0|false" "select (select count(*) from public.sc_names where norm = public.sc_norm('Smoke American School & Smoke UWC'))||'|'||(public.sc_untidy() @> '[{\"name\":\"Smoke American School & Smoke UWC\"}]')::text"
+psql -d "${DB}" -q -c "delete from public.sc_schools where name like 'Smoke %'; delete from public.people where id in ('${SQ1}','${SQ2}','${SQ3}'); delete from public.profiles where id='${SPX}'; delete from auth.users where id='${SPX}';" >/dev/null 2>&1 || true
+chk "（收尾）拆學校的測試資料拿掉了" "0|0" "select (select count(*) from public.sc_schools where name like 'Smoke %')||'|'||(select count(*) from public.people where id in ('${SQ1}','${SQ2}','${SQ3}'))"
 echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi
 exit "$fail"

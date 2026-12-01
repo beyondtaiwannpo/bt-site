@@ -1,0 +1,43 @@
+{
+  "_readme": [
+    "這個檔案是手寫的，可以直接改。它是教育部名冊與全世界大學名冊都沒有的學校：台灣的國際學校（外僑學校）與 UWC 的十八所學院。",
+    "用途：後台「紀錄」的「學校」那一頁，「還沒對到的寫法」上認得出這些學校，可以一次加進來。names 是大家會怎麼寫（中文名、縮寫），加進來的時候一起記成其他寫法。",
+    "要加一所：照下面的樣子加一列（name 用學校自己的正式名字；kind 是 high_school、university 或 other）。不確定的網址寧可空著。",
+    "2026-12-01 第一版是 Claude 照 Paul 資料裡出現過的學校整理的，教育部的外僑學校名冊那時候抓不到檔。校名有錯直接改這裡。"
+  ],
+  "updated": "2026-12-01",
+  "schools": [
+    { "name": "Taipei American School", "names": ["臺北美國學校", "TAS"], "kind": "high_school", "city": "臺北市", "country": "Taiwan", "url": "https://www.tas.edu.tw/" },
+    { "name": "Taipei European School", "names": ["臺北歐洲學校", "TES"], "kind": "high_school", "city": "臺北市", "country": "Taiwan", "url": "https://www.taipeieuropeanschool.com/" },
+    { "name": "Dominican International School", "names": ["道明外僑學校", "DIS", "Dominican International School Taipei"], "kind": "high_school", "city": "臺北市", "country": "Taiwan", "url": "" },
+    { "name": "Morrison Academy Taichung", "names": ["馬禮遜美國學校", "Morrison Academy", "Morrison", "Morrison Christian Academy", "Morrison Christian Academy in Taichung"], "kind": "high_school", "city": "臺中市", "country": "Taiwan", "url": "https://www.mca.org.tw/" },
+    { "name": "Morrison Academy Taipei", "names": ["馬禮遜美國學校臺北校區"], "kind": "high_school", "city": "新北市", "country": "Taiwan", "url": "https://www.mca.org.tw/" },
+    { "name": "Morrison Academy Kaohsiung", "names": ["馬禮遜美國學校高雄校區"], "kind": "high_school", "city": "高雄市", "country": "Taiwan", "url": "https://www.mca.org.tw/" },
+    { "name": "American School in Taichung", "names": ["台中美國學校", "AST"], "kind": "high_school", "city": "臺中市", "country": "Taiwan", "url": "" },
+    { "name": "Kaohsiung American School", "names": ["高雄美國學校", "KAS"], "kind": "high_school", "city": "高雄市", "country": "Taiwan", "url": "https://www.kas.tw/" },
+    { "name": "Hsinchu International School", "names": ["新竹國際學校"], "kind": "high_school", "city": "新竹市", "country": "Taiwan", "url": "" },
+    { "name": "Pacific American School", "names": ["亞太美國學校", "新竹縣亞太美國學校", "PAS"], "kind": "high_school", "city": "新竹縣", "country": "Taiwan", "url": "" },
+    { "name": "Hsinchu American School", "names": ["新竹美國學校"], "kind": "high_school", "city": "新竹市", "country": "Taiwan", "url": "" },
+    { "name": "Hsinchu County American School", "names": ["新竹縣美國學校"], "kind": "high_school", "city": "新竹縣", "country": "Taiwan", "url": "" },
+    { "name": "Asia American International Academy", "names": ["AAIA", "Aaia American international academy"], "kind": "high_school", "city": "新北市", "country": "Taiwan", "url": "" },
+    { "name": "CTBC International Academy", "names": ["CTBC International School"], "kind": "high_school", "city": "臺南市", "country": "Taiwan", "url": "" },
+    { "name": "UWC Atlantic", "names": ["UWC Atlantic College", "United World College of the Atlantic", "Atlantic College"], "kind": "high_school", "city": "", "country": "United Kingdom", "url": "" },
+    { "name": "Pearson College UWC", "names": ["UWC Pearson", "UWC Pearson College"], "kind": "high_school", "city": "", "country": "Canada", "url": "" },
+    { "name": "UWC South East Asia", "names": ["UWCSEA", "UWC SEA", "United World College of South East Asia"], "kind": "high_school", "city": "", "country": "Singapore", "url": "" },
+    { "name": "Waterford Kamhlaba UWC of Southern Africa", "names": ["UWC Waterford Kamhlaba", "Waterford Kamhlaba", "United World College Southern Africa", "UWCSA"], "kind": "high_school", "city": "", "country": "Eswatini", "url": "" },
+    { "name": "UWC-USA", "names": ["UWCUSA", "UWC USA", "United World College USA"], "kind": "high_school", "city": "", "country": "United States", "url": "" },
+    { "name": "UWC Adriatic", "names": ["United World College of the Adriatic"], "kind": "high_school", "city": "", "country": "Italy", "url": "" },
+    { "name": "Li Po Chun United World College of Hong Kong", "names": ["LPCUWC", "LPC UWC", "Li Po Chun UWC", "UWC Hong Kong"], "kind": "high_school", "city": "", "country": "Hong Kong", "url": "" },
+    { "name": "UWC Red Cross Nordic", "names": ["UWCRCN"], "kind": "high_school", "city": "", "country": "Norway", "url": "" },
+    { "name": "UWC Mahindra College", "names": ["UWC Mahindra", "MUWCI"], "kind": "high_school", "city": "", "country": "India", "url": "" },
+    { "name": "UWC Costa Rica", "names": ["UWCCR", "United World College Costa Rica", "United World College in Costa Rica", "United World College of Costa Rica"], "kind": "high_school", "city": "", "country": "Costa Rica", "url": "" },
+    { "name": "UWC Mostar", "names": ["United World College in Mostar"], "kind": "high_school", "city": "", "country": "Bosnia and Herzegovina", "url": "" },
+    { "name": "UWC Maastricht", "names": ["United World College Maastricht"], "kind": "high_school", "city": "", "country": "Netherlands", "url": "" },
+    { "name": "UWC Robert Bosch College", "names": ["UWCRBC", "UWC RBC"], "kind": "high_school", "city": "", "country": "Germany", "url": "" },
+    { "name": "UWC Dilijan", "names": ["United World College Dilijan"], "kind": "high_school", "city": "", "country": "Armenia", "url": "" },
+    { "name": "UWC Changshu China", "names": ["UWC Changshu", "United World College Changshu China"], "kind": "high_school", "city": "", "country": "China", "url": "" },
+    { "name": "UWC Thailand", "names": [], "kind": "high_school", "city": "", "country": "Thailand", "url": "" },
+    { "name": "UWC ISAK Japan", "names": ["ISAK"], "kind": "high_school", "city": "", "country": "Japan", "url": "" },
+    { "name": "UWC East Africa", "names": [], "kind": "high_school", "city": "", "country": "Tanzania", "url": "" }
+  ]
+}
