@@ -1089,6 +1089,16 @@ Paul 載入名冊、點了幾種寫法之後（市立北一女中 300 人，還�
 
 Paul 要做的：跑 `2027-01-31-universities.sql`（OVERALL PASS，不改任何人的資料），push 之後到「還沒對到的寫法」按「把這 N 所大學加進來」。
 
+### 一個人的學校只在「學校與工作」那一條改（2026-12-01）
+
+Paul 看著一個人的頁面，上面基本資料寫「私立延平中學」，名字底下印的卻是 University of Illinois：「I don't see the point of having that [school] on top. If we have that school databases and we can add them from that databases, why is there a text box we can keying」。
+
+- 那一格是 `people.school`（名錄上印的那一所），在有學校清單與「學校與工作」那一條之前就在了，後來沒有拿掉。同一件事兩個地方改，兩邊還會不一樣。
+- **改一個人的基本資料裡沒有「學校」那一格了**，剩中文名、英文名、畢業年、備註。存基本資料不送 `school`，資料庫沒收到這個鍵就不動名單上那一所。
+- 學校只在同一頁的「學校與工作」改：「加一所學校」那一格打字會跳出學校清單；勾「名錄上印這一所」就寫回 `people.school`。那一條上，名錄印的那一所後面標「名錄上印這一所」，其他學校各有一顆「名錄上改印這一所」。
+- 清單上沒有的校名照樣打得進去，存起來之後排在「還沒對到的寫法」。「加一個人」那張表單的學校那一格還在（新的人還沒有那一條）。
+- 資料庫沒有動。`people.school` 這一欄還在，名錄的學校那一欄與篩選照舊讀它。
+
 ### 台灣的大學有中文校名（`supabase/migrations/2027-02-01-tw-universities.sql`，2026-12-01）
 
 Paul 看到加進來的大學只有英文校名：「why taiwan [university] dont have a chinese name」。原因是認大學用的那份全世界名冊只有英文。

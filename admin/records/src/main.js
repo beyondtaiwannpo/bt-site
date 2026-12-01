@@ -841,8 +841,9 @@ document.addEventListener("click", async e => {
     S.dir = null; await loadBoot(); go("people/" + id); return;
   }
   if (act === "person-save") {
+    // 不送 school：那一格拿掉了，rc_save_person 沒收到這個鍵就不動名單上那一所。
     const v = vals("[data-pedit]");
-    const ok = await run("err.save", () => D.savePerson(S.id, { name_zh: v.name_zh, name_en: v.name_en, school: v.school, grad_year: v.grad_year || "", kind: UI.kindFromForm(((S.person || {}).person || {}).kind, v.hs), note: v.note }));
+    const ok = await run("err.save", () => D.savePerson(S.id, { name_zh: v.name_zh, name_en: v.name_en, grad_year: v.grad_year || "", kind: UI.kindFromForm(((S.person || {}).person || {}).kind, v.hs), note: v.note }));
     if (ok === undefined) return;
     S.dirStale = true; await loadPerson(); refreshBootQuietly(); S.msg = T("msg.saved"); render(); return;
   }
@@ -904,6 +905,12 @@ document.addEventListener("click", async e => {
     const ok = await run("err.delete", () => D.deleteContact(b.dataset.id));
     if (ok === undefined) return;
     await loadPerson(); render(); return;
+  }
+  // 名錄上印哪一所：基本資料沒有學校那一格了（2026-12-01），要換就在「學校與工作」那一條的那一列按。不帶別的鍵，那一列的年份與備註不動。
+  if (act === "school-list") {
+    const ok = await run("err.save", () => D.saveSchool(b.dataset.id, { make_current: true }));
+    if (ok === undefined) return;
+    S.dirStale = true; await loadPerson(); S.msg = T("msg.saved"); render(); return;
   }
   if (act === "school-del") {
     const ok = await run("err.delete", () => D.deleteSchool(b.dataset.id));

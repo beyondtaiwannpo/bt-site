@@ -1825,9 +1825,11 @@ export function personHTML(d, S) {
     // 2026-11-25：名字底下那一行印「現在在哪」（placesOf 的第一列），不是名單上那一格學校；還在那一所學校的才接著印畢業年。
     [p.name_zh && p.name_en ? esc(p.name_zh) : "", esc(nowAt || ""), p.grad_year && (!places.length || (places[0].from === "school" && places[0].name === (p.school || ""))) ? esc(String(p.grad_year)) : "",
      p.has_account ? esc(T("pp.hasAccount")) + (p.role ? ` (${esc(p.role)})` : "") : ""].filter(Boolean).join("・"), [], { act: "back-people", label: T("person.back") });
+  // 2026-12-01：基本資料沒有「學校」那一格了（Paul：「I don't see the point of having that [school] on top… if we have that school
+  // databases and we can add them from that databases, why is there a text box we can keying」）。那一格跟下面「學校與工作」那一條講的是同一件事，
+  // 兩邊還會不一樣（上面寫高中、名字底下印的是大學）。學校只在那一條改：加一所學校的時候從學校清單挑。
   const editInner = manage && !p.forgotten_at ? `<div data-pedit><div class="two"><label><i>${esc(T("person.nameZh"))}</i><input name="name_zh" value="${esc(p.name_zh || "")}" maxlength="60"></label><label><i>${esc(T("person.nameEn"))}</i><input name="name_en" value="${esc(p.name_en || "")}" maxlength="60"></label></div>
-      <div class="two"><label><i>${esc(T("person.school"))}</i><input name="school" value="${esc(p.school || "")}" maxlength="80" list="sc-names" autocomplete="off"></label><label><i>${esc(T("person.gradYear"))}</i><input name="grad_year" type="number" min="2000" max="2100" value="${esc(p.grad_year || "")}"></label></div>
-      <label><i>${esc(T("person.note"))}</i><input name="note" value="${esc(p.note || "")}" maxlength="500"></label>
+      <div class="two"><label><i>${esc(T("person.gradYear"))}</i><input name="grad_year" type="number" min="2000" max="2100" value="${esc(p.grad_year || "")}"></label><label><i>${esc(T("person.note"))}</i><input name="note" value="${esc(p.note || "")}" maxlength="500"></label></div>
       ${p.kind === "member" ? "" : hsCheckHTML(p.kind === "student", !!p.has_account)}
       <div class="form-foot"><button class="btn sm" data-act="person-save"${S.busy ? " disabled" : ""}>${esc(T("common.save"))}</button></div></div>` : "";
   // 個人檔案那一塊畫得出來的時候（有關係網的資料、人還在），基本資料放進它的右邊；畫不出來就照舊自己一塊。
@@ -1847,7 +1849,7 @@ export function personHTML(d, S) {
   const yrs = x => x.year_from && x.year_to ? T("school.years", { from: x.year_from, to: x.year_to }) : x.year_from ? T("school.from", { from: x.year_from }) : x.year_to ? T("school.to", { to: x.year_to }) : "";
   const placeRow = (x, i) => `<li><div class="fhead"><b>${esc(x.name)}</b>${i === 0 ? ` <span class="tag open">${esc(T("school.current"))}</span>` : ""}${x.from === "outcome" ? ` <span class="tag">${esc(T("okind." + x.kind))}</span>${x.year ? ` <span class="mini">${esc(String(x.year))}</span>` : ""}` : (yrs(x) ? ` <span class="mini">${esc(yrs(x))}</span>` : "")}</div><div class="fmeta">${x.from === "outcome"
       ? [x.extra, T("place.fromOutcome")].filter(Boolean).map(esc).join("・") + (manage && !p.forgotten_at ? ` <button class="btn quiet sm" data-act="out-del" data-id="${esc(x.id)}"${S.busy ? " disabled" : ""}>${esc(T("common.delete"))}</button>` : "")
-      : [x.note, T("ssrc." + x.source)].filter(Boolean).map(esc).join("・") + (manage && !p.forgotten_at ? ` <button class="btn quiet sm" data-act="school-del" data-id="${esc(x.id)}"${S.busy ? " disabled" : ""}>${esc(T("common.delete"))}</button>` : "")}</div></li>`;
+      : [x.note, T("ssrc." + x.source), x.listed ? T("school.listed") : ""].filter(Boolean).map(esc).join("・") + (manage && !p.forgotten_at ? `${x.listed ? "" : ` <button class="btn quiet sm" data-act="school-list" data-id="${esc(x.id)}"${S.busy ? " disabled" : ""}>${esc(T("school.useListed"))}</button>`} <button class="btn quiet sm" data-act="school-del" data-id="${esc(x.id)}"${S.busy ? " disabled" : ""}>${esc(T("common.delete"))}</button>` : "")}</div></li>`;
   const schList = places.length ? `<ul class="flist rc-places">${places.map(placeRow).join("")}</ul>` : `<div class="mini">${esc(T("person.noSchools"))}</div>`;
   const schAdd = manage && !p.forgotten_at ? `${foldStart("sadd", "data-sadd", T("school.add"), S)}
       <div class="two"><label><i>${esc(T("school.name"))}</i><input name="school" maxlength="80" list="sc-names" autocomplete="off"></label><label><i>${esc(T("school.note"))}</i><input name="note" maxlength="200"></label></div>

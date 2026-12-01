@@ -526,7 +526,15 @@ test("★ 現在在哪：去向（就讀、轉學、畢業、工作）與學校�
   const h = UI.personHTML(d, MGR);
   assert.match(h, /<li><div class="fhead"><b>University of Washington<\/b> <span class="tag open">現在<\/span> <span class="tag">就讀中<\/span><\/div><div class="fmeta">從去向來的，到「參與紀錄」改 <button class="btn quiet sm" data-act="out-del" data-id="o1">刪掉<\/button><\/div><\/li>/, "去向那一列在這裡也刪得掉（2026-11-25）");
   assert.equal(count(h, /<span class="tag open">現在<\/span>/g), 1);
-  assert.match(h, /<b>American International Academy<\/b><\/div><div class="fmeta">匯入 <button class="btn quiet sm" data-act="school-del" data-id="s1">/, "學校那一列管的人可以刪；去向那一列在去向那一塊改");
+  assert.match(h, /<b>American International Academy<\/b><\/div><div class="fmeta">匯入・名錄上印這一所 <button class="btn quiet sm" data-act="school-del" data-id="s1">/, "學校那一列管的人可以刪；名單上那一所有標出來（2026-12-01）");
+  // 2026-12-01 Paul：「I don't see the point of having that [school] on top… why is there a text box we can keying」。
+  // 基本資料沒有學校那一格了；要換名錄上印哪一所，在這一條不是名單上的那一列按。
+  const pedit = h.slice(at(h, "data-pedit"), at(h, 'data-act="person-save"'));
+  assert.doesNotMatch(pedit, /name="school"/, "基本資料沒有學校那一格"); assert.match(pedit, /name="grad_year"/); assert.match(pedit, /name="note"/);
+  assert.doesNotMatch(h, /data-act="school-list" data-id="s1"/, "已經是名單上那一所就沒有那一顆");
+  const two = UI.personHTML({ ...PERSON, person: { ...PERSON.person, school: "Listed" }, schools: [sch("s1", "Old", null, null), sch("s2", "Listed", null, null, true)], outcomes: [] }, MGR);
+  assert.match(two, /<b>Old<\/b><\/div><div class="fmeta">匯入 <button class="btn quiet sm" data-act="school-list" data-id="s1">名錄上改印這一所<\/button> <button class="btn quiet sm" data-act="school-del" data-id="s1">/);
+  assert.equal(count(two, /data-act="school-list"/g), 1);
   assert.equal(count(h.slice(at(h, "<ul class=\"flist rc-places\">"), at(h, "data-sadd")), /data-act="out-del"/g), 1, "這一條裡每一筆去向一顆刪除");
   const head = h.slice(0, at(h, "rc-profile"));
   assert.match(head, /University of Washington/); assert.doesNotMatch(head, /American International Academy|2022/, "頁首不再印高中與它的畢業年");
