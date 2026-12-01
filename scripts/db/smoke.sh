@@ -5991,6 +5991,59 @@ pr2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${PRM}" 2>&1 || true)
 if echo "${pr2}" | grep -q "OVERALL.*PASS" && ! echo "${pr2}" | grep -q "|FAIL"; then echo "  ok   ★ 裝回去、重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後驗收表沒有全 PASS"; echo "${pr2}" | head -16; fail=$((fail+1)); fi
 psql -d "${DB}" -q -c "delete from public.workspaces where id='project:pr-smoke'; delete from public.positions where person_id in (select id from public.people where profile_id in ('${PRA}','${PRD}','${PRS}','${PRX}')); delete from public.role_changes where target in ('${PRA}','${PRD}','${PRS}','${PRX}'); delete from public.assignments where user_id in ('${PRA}','${PRD}','${PRS}','${PRX}') or workspace_id='project:pr-smoke'; delete from public.people where profile_id in ('${PRA}','${PRD}','${PRS}','${PRX}'); delete from public.profiles where id in ('${PRA}','${PRD}','${PRS}','${PRX}'); delete from auth.users where id in ('${PRA}','${PRD}','${PRS}','${PRX}');" >/dev/null 2>&1 || true
 chk "（收尾）假的四個人拿掉了" "0" "select count(*) from public.profiles where id in ('${PRA}','${PRD}','${PRS}','${PRX}')"
+echo "── 學校：處室、聯絡人、同一所學校一個名字（2027-01-29-schools.sql）──"
+SCM=supabase/migrations/2027-01-29-schools.sql
+sc1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${SCM}" 2>&1 || true)
+if echo "${sc1}" | grep -q "OVERALL.*PASS" && ! echo "${sc1}" | grep -q "|FAIL"; then echo "  ok   學校那支驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 學校那支驗收表："; echo "${sc1}" | head -12; fail=$((fail+1)); fi
+scan=$(psql -d "${DB}" -X -A -t -q -c "set role anon; select count(*) from public.sc_contacts;" 2>&1 || true)
+if echo "${scan}" | grep -qi "permission denied"; then echo "  ok   ★ 沒登入的人碰不到學校的聯絡人表"; pass=$((pass+1)); else echo "  FAIL 沒登入的人讀得到 sc_contacts：${scan}"; fail=$((fail+1)); fi
+scau=$(psql -d "${DB}" -X -A -t -q -c "select set_config('test.uid','${PAUL}',false);" -c "set role authenticated; select count(*) from public.sc_schools;" 2>&1 || true)
+if echo "${scau}" | grep -qi "permission denied"; then echo "  ok   ★ 登入的人也不能直接讀表，只能走函式"; pass=$((pass+1)); else echo "  FAIL 登入的人直接讀得到 sc_schools：${scau}"; fail=$((fail+1)); fi
+# SCX：一般幹部，什麼都沒被派（讀不到紀錄）。
+SCX=88880000-0000-0000-0000-0000000005c1
+psql -d "${DB}" -q -v ON_ERROR_STOP=1 -c "insert into auth.users (id,email) values ('${SCX}','scx@example.com'); insert into public.profiles (id,name_zh,name_en,team,role,board_role) values ('${SCX}','學校員','Sc Member','Mentorship Team','cadre','member');" >/dev/null 2>&1 || true
+chkraise "★ 讀不到紀錄的幹部看不到學校清單（not_records_viewer）" "not_records_viewer" "perform set_config('test.uid','${SCX}',true); perform public.sc_list();"
+chkraise "★ 學員看不到還沒對到的寫法（not_records_viewer）" "not_records_viewer" "perform set_config('test.uid','${STU}',true); perform public.sc_untidy();"
+chkraise "★ 讀不到紀錄的幹部加不了學校（not_records_manager）" "not_records_manager" "perform set_config('test.uid','${SCX}',true); perform public.sc_save(null, '{\"name\":\"Nope High\"}'::jsonb);"
+chkraise "★ 讀不到紀錄的幹部送不了名冊（not_records_manager）" "not_records_manager" "perform set_config('test.uid','${SCX}',true); perform public.sc_import('[{\"code\":\"X1\",\"name\":\"Nope\"}]'::jsonb);"
+# 三個人，名冊進來之前就在：一個對得到（去掉市立之後只有一所）、一個對不到（縮寫）、一個同名兩所（不猜）。
+SP1=$(psql -d "${DB}" -X -A -t -q -c "select set_config('test.uid','${PAUL}',false);" -c "select public.rc_save_person(null, jsonb_build_object('name_en','Sc One','school','煙霧女中'))" 2>&1 | tail -1 | tr -d ' \n')
+SP2=$(psql -d "${DB}" -X -A -t -q -c "select set_config('test.uid','${PAUL}',false);" -c "select public.rc_save_person(null, jsonb_build_object('name_en','Sc Two','school','SMOKE GIRLS'))" 2>&1 | tail -1 | tr -d ' \n')
+SP3=$(psql -d "${DB}" -X -A -t -q -c "select set_config('test.uid','${PAUL}',false);" -c "select public.rc_save_person(null, jsonb_build_object('name_en','Sc Three','school','煙霧高中'))" 2>&1 | tail -1 | tr -d ' \n')
+chkas "${PAUL}" "名冊還沒進來：寫什麼就是什麼" "煙霧女中|煙霧高中|SMOKEGIRLS" "select string_agg(school, '|' order by name_en) from public.people where id in ('${SP1}','${SP2}','${SP3}')"
+SCLIST='[{"code":"S001","name":"市立煙霧女中","county":"臺北市","pub":true,"address":"100 臺北市","phone":"(02)1","url":"http://a.example"},{"code":"S002","name":"市立煙霧高中（臺北市）","county":"臺北市","pub":true},{"code":"S003","name":"市立煙霧高中（高雄市）","county":"高雄市","pub":true}]'
+chkas "${PAUL}" "★ 名冊進來：加三所，認得出來的那一個人換成校名" "3|0|0|1" "select (r->>'added')||'|'||(r->>'updated')||'|'||(r->>'renamed')||'|'||(r->>'people') from public.sc_import('${SCLIST}'::jsonb) r"
+chkas "${PAUL}" "★ 「煙霧女中」換成校名；縮寫與同名兩所的不動" "市立煙霧女中|煙霧高中|SMOKEGIRLS" "select string_agg(school, '|' order by name_en) from public.people where id in ('${SP1}','${SP2}','${SP3}')"
+chkas "${PAUL}" "讀過的學校那一列也換了，沒有多一列" "1|市立煙霧女中" "select count(*)||'|'||max(school) from public.rc_schools where person_id='${SP1}'"
+chkas "${PAUL}" "還沒對到的清單裡有那兩種寫法" "true|true|false" "select (public.sc_untidy() @> '[{\"name\":\"SMOKE GIRLS\"}]')::text||'|'||(public.sc_untidy() @> '[{\"name\":\"煙霧高中\"}]')::text||'|'||(public.sc_untidy() @> '[{\"name\":\"市立煙霧女中\"}]')::text"
+chkas "${PAUL}" "重送同一份名冊：什麼都不變" "0|0|0|0|3" "select (r->>'added')||'|'||(r->>'updated')||'|'||(r->>'renamed')||'|'||(r->>'people')||'|'||(select count(*) from public.sc_schools where code like 'S00%') from public.sc_import('${SCLIST}'::jsonb) r"
+SCG=$(psql -d "${DB}" -X -A -t -q -c "select id from public.sc_schools where code='S001'" | tr -d ' \n')
+SCH=$(psql -d "${DB}" -X -A -t -q -c "select id from public.sc_schools where code='S002'" | tr -d ' \n')
+chkraise "★ 讀不到紀錄的幹部不能把寫法指到學校（not_records_manager）" "not_records_manager" "perform set_config('test.uid','${SCX}',true); perform public.sc_link('SMOKE GIRLS', '${SCG}');"
+# ⚠ 函式改的東西，同一句 select 裡的子查詢看不到（同一句用的是開始那一刻的快照），所以「叫函式」與「讀結果」分兩句。
+chkas "${PAUL}" "★ 把「SMOKE GIRLS」指到那一所：回改了一個人" "1" "select public.sc_link(' smoke  girls ', '${SCG}')"
+chkas "${PAUL}" "★ 那個人馬上換成校名，讀過的學校也只有一列" "市立煙霧女中|1" "select (select school from public.people where id='${SP2}')||'|'||(select count(*) from public.rc_schools where person_id='${SP2}')"
+chkas "${PAUL}" "★ 之後再有人這樣寫，存進去就是校名（trigger）" "市立煙霧女中|市立煙霧女中" "select public.rc_save_person('${SP3}', jsonb_build_object('school','Smoke Girls')); select (select school from public.people where id='${SP3}')||'|'||(select string_agg(distinct school, ',') from public.rc_schools where person_id='${SP3}' and school like '市立%')"
+chkraise "一所學校的校名不能當另一所的其他寫法（name_is_school）" "name_is_school" "perform set_config('test.uid','${PAUL}',true); perform public.sc_link('市立煙霧高中（臺北市）', '${SCG}');"
+chkraise "同名的學校加不了第二所（school_exists）" "school_exists" "perform set_config('test.uid','${PAUL}',true); perform public.sc_save(null, '{\"name\":\"市立 煙霧女中\"}'::jsonb);"
+chkas "${PAUL}" "★ 名冊上改了校名（同一個代碼）：回改名一所" "1" "select public.sc_import('[{\"code\":\"S001\",\"name\":\"市立煙霧女高\",\"county\":\"臺北市\",\"pub\":true}]'::jsonb)->>'renamed'"
+chkas "${PAUL}" "★ 學校改名、舊校名變成其他寫法、三個人跟著換" "市立煙霧女高|3|1" "select (select name from public.sc_schools where id='${SCG}')||'|'||(select count(*) from public.people where school='市立煙霧女高')||'|'||(select count(*) from public.sc_names where school_id='${SCG}' and name='市立煙霧女中')"
+chkas "${PAUL}" "名冊只補空著的地址電話，人手填過的不蓋" "100臺北市|手改的" "select public.sc_save('${SCG}', '{\"phone\":\"手改的\"}'::jsonb); select public.sc_import('[{\"code\":\"S001\",\"name\":\"市立煙霧女高\",\"county\":\"臺北市\",\"pub\":true,\"address\":\"新地址\",\"phone\":\"(02)9\"}]'::jsonb); select address||'|'||phone from public.sc_schools where id='${SCG}'"
+chkraise "處室名稱不能空（need_dept_name）" "need_dept_name" "perform set_config('test.uid','${PAUL}',true); perform public.sc_dept_save(null, jsonb_build_object('school_id','${SCG}','name',' '));"
+chkraise "處室的 email 不像 email（bad_email）" "bad_email" "perform set_config('test.uid','${PAUL}',true); perform public.sc_dept_save(null, jsonb_build_object('school_id','${SCG}','name','輔導室','email','nope'));"
+SCD=$(psql -d "${DB}" -X -A -t -q -c "select set_config('test.uid','${PAUL}',false);" -c "select public.sc_dept_save(null, jsonb_build_object('school_id','${SCG}','name','輔導室','email','Guide@Smoke.example','phone','02 1234 #12'))" 2>&1 | tail -1 | tr -d ' \n')
+case "${SCD}" in ????????-*) echo "  ok   加了一個處室"; pass=$((pass+1));; *) echo "  FAIL 加處室失敗：${SCD}"; fail=$((fail+1));; esac
+chkraise "同一所學校同名的處室只能有一個（dept_exists）" "dept_exists" "perform set_config('test.uid','${PAUL}',true); perform public.sc_dept_save(null, jsonb_build_object('school_id','${SCG}','name',' 輔導室 '));"
+chkraise "聯絡人什麼都沒填（need_contact）" "need_contact" "perform set_config('test.uid','${PAUL}',true); perform public.sc_contact_save(null, jsonb_build_object('school_id','${SCG}','role','組長'));"
+SCD2=$(psql -d "${DB}" -X -A -t -q -c "select set_config('test.uid','${PAUL}',false);" -c "select public.sc_dept_save(null, jsonb_build_object('school_id','${SCH}','name','教務處'))" 2>&1 | tail -1 | tr -d ' \n')
+chkraise "★ 聯絡人不能掛到別所學校的處室（no_such_dept）" "no_such_dept" "perform set_config('test.uid','${PAUL}',true); perform public.sc_contact_save(null, jsonb_build_object('school_id','${SCG}','department_id','${SCD2}','name','王老師'));"
+chkas "${PAUL}" "★ 加一位聯絡人掛在處室底下，email 轉小寫；清單上的數字跟著變" "1|wang@smoke.example|1|1|2" "select public.sc_contact_save(null, jsonb_build_object('school_id','${SCG}','department_id','${SCD}','name','王老師','role','組長','email','Wang@Smoke.Example')); select (select count(*) from public.sc_contacts where department_id='${SCD}')||'|'||(select max(email) from public.sc_contacts where school_id='${SCG}')||'|'||(v->>'n_depts')||'|'||(v->>'n_contacts')||'|'||(v->>'n_emails') from jsonb_array_elements(public.sc_list()->'schools') v where v->>'id'='${SCG}'"
+chkas "${PAUL}" "一所學校的頁：處室、聯絡人、其他寫法、這所學校的人" "1|1|2|3" "select jsonb_array_length(g->'departments')||'|'||jsonb_array_length(g->'contacts')||'|'||jsonb_array_length(g->'names')||'|'||jsonb_array_length(g->'people') from public.sc_get('${SCG}') g"
+chkas "${PAUL}" "刪處室：聯絡人留著，變成直接掛在學校底下" "1|0" "select public.sc_dept_delete('${SCD}'); select (select count(*) from public.sc_contacts where school_id='${SCG}' and department_id is null)||'|'||(select count(*) from public.sc_departments where school_id='${SCG}')"
+chkraise "讀不到紀錄的幹部刪不了學校（not_records_manager）" "not_records_manager" "perform set_config('test.uid','${SCX}',true); perform public.sc_delete('${SCG}');"
+chkas "${PAUL}" "★ 刪學校：聯絡人與其他寫法一起刪；人的那一格字不動，回到還沒對到的清單" "0|0|3|true" "select public.sc_delete('${SCG}'); select (select count(*) from public.sc_contacts where school_id='${SCG}')||'|'||(select count(*) from public.sc_names where school_id='${SCG}')||'|'||(select count(*) from public.people where school='市立煙霧女高')||'|'||(public.sc_untidy() @> '[{\"name\":\"市立煙霧女高\",\"n\":3}]')::text"
+psql -d "${DB}" -q -c "delete from public.sc_schools where code like 'S00%'; delete from public.people where id in ('${SP1}','${SP2}','${SP3}'); delete from public.profiles where id='${SCX}'; delete from auth.users where id='${SCX}';" >/dev/null 2>&1 || true
+chk "（收尾）測試的學校與人拿掉了" "0|0" "select (select count(*) from public.sc_schools where code like 'S00%')||'|'||(select count(*) from public.people where id in ('${SP1}','${SP2}','${SP3}'))"
 echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi
 exit "$fail"

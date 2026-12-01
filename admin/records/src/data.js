@@ -98,8 +98,35 @@ export async function removePersonFile(path) {
   try { await supabase.storage.from("people").remove([path]); } catch (e) { /* 檔留著，不擋 */ }
 }
 
+// ── 學校（2026-12-01，supabase/migrations/2027-01-29-schools.sql）──
+// 看：讀得到紀錄的人；改：管得了紀錄的人。門在每一支函式第一句。
+export const scList        = () => rpc("sc_list");
+export const scGet         = id => rpc("sc_get", { p_id: id });
+export const scUntidy      = () => rpc("sc_untidy");
+export const scSave        = (id, p) => rpc("sc_save", { p_id: id || null, p });
+export const scDelete      = id => rpc("sc_delete", { p_id: id });
+export const scLink        = (raw, school) => rpc("sc_link", { p_raw: raw, p_school: school });
+export const scUnlink      = norm => rpc("sc_unlink", { p_norm: norm });
+export const scImport      = schools => rpc("sc_import", { p: schools });
+export const scDeptSave    = (id, p) => rpc("sc_dept_save", { p_id: id || null, p });
+export const scDeptDelete  = id => rpc("sc_dept_delete", { p_id: id });
+export const scContactSave = (id, p) => rpc("sc_contact_save", { p_id: id || null, p });
+export const scContactDelete = id => rpc("sc_contact_delete", { p_id: id });
+// 教育部名冊（scripts/schools/build.mjs 產生的那一份，跟這一頁同一個資料夾）。按「從教育部名冊更新」的時候才載。
+export async function loadSchoolDirectory() {
+  const res = await fetch("schools-directory.json", { cache: "no-cache" });
+  if (!res.ok) throw new Error("schools-directory.json " + res.status);
+  const d = await res.json();
+  if (!d || !Array.isArray(d.schools) || !d.schools.length) throw new Error("bad_school_list");
+  return d.schools;
+}
+
 // 資料庫回的代碼翻成人話。先命中先贏。
 const SAYS = [
+  // 學校：函式還不在（2027-01-29-schools.sql 沒跑）要排最前面，PostgREST 回的句子裡有函式的名字。
+  ["sc_list", "sc.noSql"], ["sc_get", "sc.noSql"], ["sc_untidy", "sc.noSql"], ["sc_import", "sc.noSql"],
+  ["school_exists", "says.schoolExists"], ["need_school_name", "says.needSchoolName"], ["name_is_school", "says.nameIsSchool"], ["need_dept_name", "says.needDeptName"],
+  ["dept_exists", "says.deptExists"], ["need_contact", "says.needContact"], ["bad_school_list", "says.badSchoolList"], ["no_such_school_rec", "says.notFound"], ["no_such_dept", "says.notFound"], ["no_such_contact", "says.notFound"],
   ["not_records_manager", "says.notManager"], ["not_records_viewer", "says.notViewer"],
   ["not_event_editor", "says.notEventEditor"], ["not_event_viewer", "says.notEventViewer"],
   ["not_form_creator", "says.notCreator"], ["not_form_editor", "says.notEditor"], ["not_form_owner", "says.notOwner"], ["not_form_reader", "says.notReader"],

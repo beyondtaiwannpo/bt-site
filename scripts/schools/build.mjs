@@ -31,6 +31,7 @@ import fs from "node:fs";
 const YEAR = "115";                     // 學年度。每年更新一次。
 const URL = `https://stats.moe.gov.tw/files/school/${YEAR}/high.json`;
 const OUT = "app/schools.json";
+const OUT_DIR = "admin/records/schools-directory.json";   // 後台「紀錄」的學校名冊用，見檔尾
 
 const local = process.argv[2];
 let text;
@@ -60,6 +61,13 @@ const rows = raw.map(r => ({
   // 「公立」/「私立」。BT 服務的是公立高中生，但私校學生也可以申請，
   // 所以兩種都留著，只是標出來 —— 之後要統計「來自公立學校的比例」用得到。
   pub: String(r["公/私立"] || "").trim() === "公立",
+  // 下面四個只給後台「紀錄」的學校名冊用（admin/records/schools-directory.json），不進註冊表單那一份。
+  // 代碼是教育部的學校代碼：校名會改（升格、改制），代碼不會，名冊更新的時候靠它認同一間。
+  code: String(r["代碼"] || "").trim(),
+  // 地址長這樣：「[220]新北市板橋區大觀路一段32號」。郵遞區號留著，括號拿掉。
+  address: String(r["地址"] || "").trim().replace(/^\[(\d+)\]/, "$1 "),
+  phone: String(r["電話"] || "").trim(),
+  url: String(r["網址"] || "").trim(),
 })).filter(r => r.name);
 
 if (rows.length < 400) throw new Error(`只抓到 ${rows.length} 間，太少了，資料來源可能改了格式`);
@@ -88,9 +96,28 @@ const out = {
   year: YEAR,
   source: URL,
   built: new Date().toISOString().slice(0, 10),
-  schools: rows,
+  schools: rows.map(r => ({ name: r.name, county: r.county, pub: r.pub, label: r.label })),
 };
 fs.writeFileSync(OUT, JSON.stringify(out, null, 0) + "\n");
+
+// 第二份：後台「紀錄」的學校名冊（2026-12-01）。同一批學校，多了代碼、地址、電話、網址。
+// 後台的「學校」那一頁有一顆「從教育部名冊更新」，按下去就是把這一份送進資料庫（sc_import）：
+// 沒有的學校加進去，有的只補空著的地址、電話、網址，人手改過的不會被蓋掉。
+// 這一份只有登入的幹部會載（那一頁才讀它），所以大一點沒關係；裡面都是教育部公開的資料，沒有任何人的個資。
+const codes = new Set(rows.map(r => r.code).filter(Boolean));
+if (codes.size !== rows.length) throw new Error(`學校代碼有空的或重複的（${codes.size}/${rows.length}），名冊更新會認錯學校`);
+fs.writeFileSync(OUT_DIR, JSON.stringify({
+  _readme: [
+    "這個檔案是產生出來的，不要手改。改了下次重跑腳本就會被蓋掉。",
+    "來源：教育部統計處「一般高級中等學校名錄」，" + YEAR + " 學年度。重新產生：node scripts/schools/build.mjs。",
+    "用途：後台「紀錄」的「學校」那一頁，按「從教育部名冊更新」的時候送進資料庫。",
+  ],
+  year: YEAR,
+  source: URL,
+  built: out.built,
+  schools: rows.map(r => ({ code: r.code, name: r.label, county: r.county, pub: r.pub, address: r.address, phone: r.phone, url: r.url })),
+}, null, 0) + "\n");
+console.log(`寫出 ${OUT_DIR}：${rows.length} 間學校、${(fs.statSync(OUT_DIR).size / 1024).toFixed(1)}KB`);
 
 const counties = new Set(rows.map(r => r.county));
 console.log(`寫出 ${OUT}：${rows.length} 間學校、${counties.size} 個縣市、` +

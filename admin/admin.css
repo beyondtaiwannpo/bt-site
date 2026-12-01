@@ -1381,3 +1381,10 @@ a.rail-group.wshead.on{border-bottom:3px solid var(--bt-navy)}
 @media (prefers-reduced-motion:reduce){
   .flist > li:has(.fhead a),.flist > li:has(.fhead a)::after,.table tbody tr:has(td.t-main a){transition:none}
 }
+
+/* 學校（2026-12-01，admin/records/src/schools.js）：還沒對到的寫法那一列的建議與挑學校、一所學校底下的處室卡。 */
+.sc-tidy{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:8px}
+.sc-pickrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.sc-pickrow .sc-pick{width:240px;max-width:100%}
+.sc-dept{margin-bottom:12px}
+.sc-dept .sc-contacts{margin-top:8px}

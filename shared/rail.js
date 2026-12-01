@@ -252,6 +252,8 @@ export const ITEMS = [
   // 紀錄
   { group: "records",   key: "overview",   area: "records",   who: "ws:records", ws: "custom:records", label: { zh: "活動", en: "Events" } },
   { group: "records",   key: "people",     area: "records",   who: "ws:records", ws: "custom:records", label: { zh: "人", en: "People" } },
+  // 學校（2026-12-01，2027-01-29-schools.sql）：每一所的處室與聯絡人，還有把學校的各種寫法對到同一所。跟名錄同一批人看得到。
+  { group: "records",   key: "schools",    area: "records",   who: "ws:records", ws: "custom:records", label: { zh: "學校", en: "Schools" } },
   { group: "records",   key: "yearly",     area: "records",   who: "ws:records", ws: "custom:records", label: { zh: "年度比較", en: "Year by year" } },
   { group: "forms",     key: "venues",     area: "records",   who: "ws:custom:venues", ws: "custom:venues", label: { zh: "場地", en: "Venues" } },
   // 錢
@@ -1583,6 +1585,28 @@ export const TOURS = [
       b: { zh: "同一種活動排在一起，一屆一欄，看哪一種變好了。", en: "Each kind of event lined up across terms, one column per term, so you can see which got better." } },
     { at: "[data-act='yr-csv']", t: { zh: "帶走數字", en: "Take the numbers with you" },
       b: { zh: "「下載 CSV」用 Excel 或 Google 試算表打開，每一場的「下一次改什麼」也在裡面。", en: "Download CSV opens in Excel or Google Sheets, with each review's what-we-change line included." } },
+  ] },
+
+  // ── 學校（2026-12-01）──
+  { id: "record-school", page: "records:schools", when: "[data-act='back-schools']", steps: [
+    { at: AT_HEAD, t: { zh: "一所學校", en: "One school" },
+      b: { zh: "這所學校的處室、聯絡人、其他寫法，還有紀錄裡這所學校的人，都在這一頁。", en: "This school's departments, contacts and other names, and the people in Records who went here, are all on this page." } },
+    { at: "#sc-depts", t: { zh: "處室與聯絡人", en: "Departments and contacts" },
+      b: { zh: "按「加一個處室」填名稱、email、電話。聯絡人可以掛在處室底下，也可以直接掛在學校底下。這些不會出現在對外頁面。", en: "Press Add a department and fill in its name, email and phone. A contact can sit under a department or straight under the school. None of this appears on a public page." } },
+    { at: "#sc-names", t: { zh: "其他寫法", en: "Other names" },
+      b: { zh: "大家習慣怎麼叫這所學校就加在這裡，例如北一女、TFG。之後有人這樣填，存進去就是校名。", en: "Add the names people actually use for this school, such as 北一女 or TFG. From then on, anyone who types one of them is saved under the official name." } },
+    { at: "#sc-people", t: { zh: "這所學校的人", en: "People from this school" },
+      b: { zh: "現在在這裡的與讀過這裡的人。點名字到他那一頁。", en: "People who are here now and people who went here earlier. Click a name to open that person." } },
+  ] },
+  { id: "records-schools", page: "records:schools", steps: [
+    { at: AT_HEAD, t: { zh: "每一所學校一頁", en: "One page per school" },
+      b: { zh: "高中來自教育部名冊，大學與海外的學校自己加。每一所記處室與聯絡人，要聯絡學校的時候從這裡找。", en: "High schools come from the Ministry of Education list; universities and overseas schools are added by hand. Each school keeps its departments and contacts for when you need to reach it." } },
+    { at: ["#sc-find", ".main .empty"], t: { zh: "找學校", en: "Find a school" },
+      b: { zh: "打校名、縣市或大家習慣的叫法。紀錄裡有人的、有聯絡人的學校排在前面。", en: "Type the name, the city or a name people commonly use. Schools with people in Records or with contacts come first." } },
+    { at: [".main nav.ptabs [data-act='sc-tab'][data-t='tidy']", AT_HEAD], t: { zh: "還沒對到的寫法", en: "Names to tidy" },
+      b: { zh: "有人填過、但對不到學校的字排在這裡。點一下它是哪一所，寫著這個寫法的人全部換成校名，之後也自動換。", en: "School names people typed that match no school wait here. Pick the school once: everyone with that spelling changes to the official name, and it is matched automatically afterwards." } },
+    { at: ["[data-act='sc-import']", AT_HEAD], t: { zh: "教育部名冊", en: "The Ministry list" },
+      b: { zh: "名冊一學年出一次新的。按「從教育部名冊更新」，新學校加進來、改了校名的跟著改，你填的處室與聯絡人不會動。", en: "The list is reissued once a school year. Press Update from the Ministry list: new schools are added and renames followed. Departments and contacts you entered are not touched." } },
   ] },
 
   // ── 場地 ──

@@ -1,0 +1,232 @@
+// 後台「紀錄」的「學校」那一頁（2026-12-01，supabase/migrations/2027-01-29-schools.sql）。
+//
+// Paul 2026-11-30：「build a school records that we can add different [departments] onto it. It keeps tracks of their contacts.
+//   Second of all, find a way to make sure schools are the same to solve the problem with different names.」
+//
+// 這一支只有畫面與純函式（輸入資料、輸出 HTML 字串），不碰資料庫也不碰 DOM；按鈕背後的事在 main.js，門在資料庫。
+// 三個畫面：
+//   學校清單（#schools）：搜尋與篩選，每一所帶幾個人、幾個處室、幾位聯絡人。
+//   還沒對到的寫法（#schools 的第二個分頁）：有人填過、但對不到任何一所學校的字。點一下是哪一所，之後都算那一所。
+//   一所學校（#schools/<id>）：基本資料、其他寫法、處室與聯絡人、這所學校的人。
+// **esc 是自己的一份**，不從別的檔 import（跟其他後台畫面同一條規矩）。
+import { T } from "./strings.js";
+import { pageHead, msgHTML, sectionHTML, emptyHTML, skeletonHTML, foldStart } from "./ui.js";
+
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const opt = (v, label, cur) => `<option value="${esc(v)}"${String(v) === String(cur == null ? "" : cur) ? " selected" : ""}>${esc(label)}</option>`;
+
+export const KINDS = ["high_school", "university", "other"];
+export const PAGE = 100;
+// 處室名稱的建議（打字的時候跳出來，也可以自己打別的）。學校自己就是這樣叫的，所以中英文畫面都是這幾個字。
+// 之後要「寄給每一所學校的輔導室」的時候，名稱一致才篩得出來。
+export const DEPTS = ["校長室", "教務處", "學務處", "輔導室", "總務處", "圖書館", "國際教育", "升學輔導", "英文科", "秘書室"];
+
+// ── 比對用的兩把鑰匙。**規則跟資料庫的 sc_norm()、sc_loose() 同一份**（test/schools.test.mjs 逐條對）。 ──
+// 資料庫那一份決定存進去的字會不會被換成校名；這一份只用來在「還沒對到的寫法」上猜是哪一所，猜錯了不會改到任何資料。
+export function norm(s) {
+  return String(s == null ? "" : s).normalize("NFKC").toLowerCase().replace(/台/g, "臺").replace(/[\s.,'’"()[\]\-_/・·、，。:;]+/g, "");
+}
+const CITY = "臺北|新北|桃園|臺中|臺南|高雄|基隆|新竹|嘉義|苗栗|彰化|南投|雲林|屏東|宜蘭|花蓮|臺東|澎湖|金門|連江";
+const HEAD = new RegExp(`^((${CITY})[市縣]立?)?(國立|市立|縣立|私立|財團法人|天主教)*`);
+const TAIL = new RegExp(`(${CITY})[市縣]$`);   // 名冊上同名的學校後面補了縣市（「市立中山高中（高雄市）」），比的時候不算
+export function loose(s) {
+  const n = norm(s);
+  return n.replace(HEAD, "").replace(TAIL, "").replace(/(高級中等學校|高級中學|高中|中學)$/, "高中") || n;
+}
+// 兩個字串像不像：相鄰兩個字一組，看重疊多少（0 到 1）。「北一女」與「北一女中」是 0.8。
+function bigrams(s) { const out = []; for (let i = 0; i < s.length - 1; i++) out.push(s.slice(i, i + 2)); return out; }
+export function alike(a, b) {
+  if (!a || !b) return 0;
+  if (a === b) return 1;
+  const A = bigrams(a), B = bigrams(b);
+  if (!A.length || !B.length) return 0;
+  const left = B.slice(); let hit = 0;
+  for (const g of A) { const i = left.indexOf(g); if (i >= 0) { hit++; left.splice(i, 1); } }
+  return (2 * hit) / (A.length + B.length);
+}
+// 一種寫法最像哪幾所學校。校名、英文名、其他寫法都比；一邊包含另一邊的排最前面。回最多 n 所，太不像的不回。
+export function suggest(raw, schools, n) {
+  const k = loose(raw), nn = norm(raw);
+  if (!nn) return [];
+  const score = s => {
+    let best = 0;
+    for (const name of [s.name, s.name_en, ...(s.names || [])]) {
+      if (!name) continue;
+      const a = loose(name), b = norm(name);
+      if (a === k || b === nn) return 1;
+      const short = Math.min(a.length, k.length);
+      if (short >= 2 && (a.includes(k) || k.includes(a))) best = Math.max(best, 0.7 + 0.3 * short / Math.max(a.length, k.length));
+      best = Math.max(best, alike(a, k) * 0.9);
+    }
+    return best;
+  };
+  return (schools || []).map(s => [score(s), s]).filter(x => x[0] >= 0.5).sort((a, b) => b[0] - a[0] || String(a[1].name).localeCompare(String(b[1].name))).slice(0, n || 3).map(x => x[1]);
+}
+// 一種寫法看起來是不是大學（加成新學校的時候先幫忙選好種類）。
+export const guessKind = raw => /大學|學院|university|college|institute|\bU\b/i.test(String(raw || "")) ? "university" : /高中|中學|女中|high|school|academy/i.test(String(raw || "")) ? "high_school" : "other";
+
+// 下拉清單上一所學校的那一行（校名 · 縣市），選到之後用這一行反查是哪一所。
+export const pickLabel = s => [s.name, s.city].filter(Boolean).join(" · ");
+export function pickMatch(schools, label) { const l = String(label || "").trim(); return l ? (schools || []).find(s => pickLabel(s) === l) || null : null; }
+
+// 清單的搜尋與篩選。f：{ city, type: public|private, kind, contacts: bool, people: bool }
+export function filterSchools(schools, q, f) {
+  const qq = norm(q), x = f || {};
+  return (Array.isArray(schools) ? schools : []).filter(s => {
+    if (qq && !(norm(s.name).includes(qq) || norm(s.name_en).includes(qq) || norm(s.city).includes(qq) || String(s.code || "").includes(qq) || (s.names || []).some(a => norm(a).includes(qq)))) return false;
+    if (x.city && s.city !== x.city) return false;
+    if (x.type === "public" && s.is_public !== true) return false;
+    if (x.type === "private" && s.is_public !== false) return false;
+    if (x.kind && s.kind !== x.kind) return false;
+    if (x.contacts && !(s.n_contacts || s.n_depts)) return false;
+    if (x.people && !s.n_people) return false;
+    return true;
+  }).sort(byUse);
+}
+// 排法：紀錄裡有人的、有聯絡人或處室的排前面（人多的更前面），其他照校名。五百所裡真的在用的那幾十所不用翻就看得到。
+const used = s => (s.n_people || 0) + (s.n_contacts || 0) + (s.n_depts || 0) > 0 ? 1 : 0;
+function byUse(a, b) {
+  return used(b) - used(a) || (b.n_people || 0) - (a.n_people || 0) || String(a.name || "").localeCompare(String(b.name || ""), "zh-Hant");
+}
+export function cityOptions(schools) {
+  const m = new Map();
+  for (const s of schools || []) if (s.city) m.set(s.city, (m.get(s.city) || 0) + 1);
+  return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+}
+const typeTag = s => s.is_public === true ? `<span class="tag">${esc(T("sc.public"))}</span>` : s.is_public === false ? `<span class="tag">${esc(T("sc.private"))}</span>` : "";
+const kindTag = s => s.kind && s.kind !== "high_school" ? `<span class="tag">${esc(T("sc.kind." + s.kind))}</span>` : "";
+
+// ── 加一所學校（清單上方那一塊；也是「加成一所新的學校」的落點）──
+export function newFormHTML(draft, busy) {
+  const d = draft || {};
+  return `<div class="card" data-scnew>
+    <p class="mini">${esc(T("sc.newHint"))}</p>
+    <div class="two"><label><i>${esc(T("sc.f.name"))}</i><input name="name" maxlength="120" value="${esc(d.name || "")}"></label><label><i>${esc(T("sc.f.nameEn"))}</i><input name="name_en" maxlength="120" value="${esc(d.name_en || "")}"></label></div>
+    <div class="two"><label><i>${esc(T("sc.f.kind"))}</i><select name="kind">${KINDS.map(k => opt(k, T("sc.kind." + k), d.kind || "high_school")).join("")}</select></label>
+      <label><i>${esc(T("sc.f.public"))}</i><select name="is_public">${opt("", T("sc.f.unknown"), d.is_public || "")}${opt("true", T("sc.public"), d.is_public || "")}${opt("false", T("sc.private"), d.is_public || "")}</select></label></div>
+    <div class="two"><label><i>${esc(T("sc.f.city"))}</i><input name="city" maxlength="60" value="${esc(d.city || "")}"></label><label><i>${esc(T("sc.f.country"))}</i><input name="country" maxlength="60" value="${esc(d.country == null ? "Taiwan" : d.country)}"></label></div>
+    <div class="form-foot"><button class="btn sm" data-act="sc-new-save"${busy ? " disabled" : ""}>${esc(T("sc.new"))}</button><button class="btn quiet sm" data-act="sc-new">${esc(T("common.cancel"))}</button></div>
+  </div>`;
+}
+
+// ── 學校清單 ──
+export function listHTML(S) {
+  const d = S.schools, list = (d && d.schools) || [], f = S.sf || {};
+  if (!list.length) return emptyHTML(T("sc.empty"), esc(T("sc.emptyHint")), d && d.can_manage ? { act: "sc-import", label: T("sc.importFirst") } : null);
+  const hits = filterSchools(list, S.sq, f), shown = hits.slice(0, S.scN || PAGE);
+  const active = !!(S.sq || f.city || f.type || f.kind || f.contacts || f.people);
+  const box = (name, label, any, opts) => `<label><i>${esc(label)}</i><select name="${name}" class="sc-filter" data-noauto="1">${opt("", any, f[name] || "")}${opts.map(([v, l]) => opt(v, l, f[name] || "")).join("")}</select></label>`;
+  const chip = (k, label) => `<button type="button" class="chip sm${f[k] ? " on" : ""}" aria-pressed="${f[k] ? "true" : "false"}" data-act="sc-quick" data-k="${k}">${esc(label)}</button>`;
+  const row = s => `<li><div class="fhead"><a href="#schools/${esc(s.id)}" data-act="open-school" data-id="${esc(s.id)}"><b>${esc(s.name)}</b></a> ${s.city ? `<span class="tag">${esc(s.city)}</span>` : ""} ${typeTag(s)} ${kindTag(s)}</div>
+      <div class="fmeta">${[s.name_en, s.n_people ? T("sc.nPeople", { n: s.n_people }) : "", s.n_depts ? T("sc.nDepts", { n: s.n_depts }) : "", s.n_contacts ? T("sc.nContacts", { n: s.n_contacts }) : "",
+        (s.names || []).length ? T("sc.also") + s.names.join(T("punct.list")) : ""].filter(Boolean).map(v => esc(String(v))).join("・")}</div></li>`;
+  return `<div class="card">
+    <div class="fbx">
+      <div class="fbx-row"><input type="search" id="sc-find" class="sc-find" value="${esc(S.sq || "")}" placeholder="${esc(T("sc.searchPh"))}" aria-label="${esc(T("sc.search"))}" autocomplete="off" data-noauto="1"></div>
+      <div class="fbx-panel"><div class="fbx-grid">${box("city", T("sc.city"), T("sc.anyCity"), cityOptions(list).map(([c, n]) => [c, `${c} (${n})`]))}${
+        box("type", T("sc.type"), T("sc.anyType"), [["public", T("sc.public")], ["private", T("sc.private")]])}${
+        box("kind", T("sc.kind"), T("sc.anyKind"), KINDS.map(k => [k, T("sc.kind." + k)]))}</div>
+        <div class="fbx-toggles">${chip("contacts", T("sc.withContacts"))}${chip("people", T("sc.withPeople"))}</div></div>
+    </div>
+    <div class="row rc-dirbar"><b>${esc(active ? T("sc.countOf", { n: hits.length, total: list.length }) : T("sc.count", { n: list.length }))}</b>${active ? ` <button class="btn quiet sm" data-act="sc-clear">${esc(T("dir.clear"))}</button>` : ""}</div>
+    ${hits.length ? `<ul class="flist">${shown.map(row).join("")}</ul>${hits.length > shown.length ? `<div class="form-foot"><button class="btn ghost sm" data-act="sc-more">${esc(T("sc.more", { n: Math.min(PAGE, hits.length - shown.length) }))}</button></div>` : ""}` : `<div class="mini">${esc(T("sc.noHit"))}</div>`}
+  </div>`;
+}
+
+// ── 還沒對到的寫法 ──
+export function tidyHTML(S) {
+  const d = S.schools || {}, list = d.schools || [], rows = S.untidy;
+  if (!Array.isArray(rows)) return skeletonHTML();
+  if (!rows.length) return `<div class="card"><div class="mini">${esc(T("sc.tidyNone"))}</div></div>`;
+  const manage = !!d.can_manage;
+  const row = (r, i) => {
+    const sug = manage ? suggest(r.name, list, 3) : [];
+    return `<li data-tidy="${i}"><div class="fhead"><b>${esc(r.name)}</b> <span class="tag">${esc(T("sc.nPeople", { n: r.n }))}</span></div>
+      ${manage ? `<div class="sc-tidy">${sug.length ? `<span class="mini">${esc(T("sc.tidyIs"))}</span>${sug.map(s => `<button type="button" class="chip sm" data-act="sc-link" data-raw="${esc(r.name)}" data-school="${esc(s.id)}"${S.busy ? " disabled" : ""}>${esc(pickLabel(s))}</button>`).join("")}` : ""}
+        <span class="sc-pickrow"><input list="sc-all" class="sc-pick" placeholder="${esc(T("sc.tidyPickPh"))}" aria-label="${esc(T("sc.tidyPickPh"))}" data-noauto="1" autocomplete="off"><button type="button" class="btn ghost sm" data-act="sc-link-pick" data-raw="${esc(r.name)}"${S.busy ? " disabled" : ""}>${esc(T("sc.tidyPickBtn"))}</button>
+        <button type="button" class="btn quiet sm" data-act="sc-new-from" data-raw="${esc(r.name)}">${esc(T("sc.tidyNew"))}</button></span></div>` : ""}</li>`;
+  };
+  return `<div class="card"><p class="mini">${esc(T("sc.tidyHint"))}</p>
+    <datalist id="sc-all">${list.map(s => `<option value="${esc(pickLabel(s))}"></option>`).join("")}</datalist>
+    <ul class="flist sc-tidylist">${rows.map(row).join("")}</ul></div>`;
+}
+
+// ── 「學校」那一頁：兩個分頁 ──
+export function schoolsHTML(S) {
+  const d = S.schools;
+  if (S.scErr) return pageHead(T("sc.title"), "", []) + `<div class="msg err" role="status"><span class="msg-k">${esc(T("msg.err"))}</span><span>${esc(S.scErr)}</span></div>`;
+  if (!d) return pageHead(T("sc.title"), "", []) + msgHTML(S.msg) + skeletonHTML();
+  const list = d.schools || [], tab = S.scTab === "tidy" ? "tidy" : "list";
+  const acts = d.can_manage && list.length ? [{ act: "sc-new", label: T("sc.new") }, { act: "sc-import", label: T("sc.import") }] : [];
+  const tabs = [["list", T("sc.tabList", { n: list.length })], ["tidy", T("sc.tabTidy", { n: Array.isArray(S.untidy) ? S.untidy.length : (d.n_untidy || 0) })]];
+  const tabHTML = !list.length ? "" : `<nav class="subtabs ptabs" aria-label="${esc(T("sc.title"))}">${tabs.map(([k, l]) => `<button type="button" class="subtab${k === tab ? " on" : ""}"${k === tab ? ' aria-current="page"' : ""} data-act="sc-tab" data-t="${k}">${esc(l)}</button>`).join("")}</nav>`;
+  return pageHead(T("sc.title"), "", acts) + msgHTML(S.msg) + (S.scNew && d.can_manage ? newFormHTML(S.scNew, S.busy) : "") + tabHTML + (tab === "tidy" && list.length ? tidyHTML(S) : listHTML(S));
+}
+
+// ── 一所學校 ──
+const mail = v => v ? `<a href="mailto:${esc(v)}">${esc(v)}</a>` : "";
+const tel = v => v ? `<a href="tel:${esc(String(v).replace(/[^\d+#,]/g, ""))}">${esc(v)}</a>` : "";
+const web = v => { const u = /^https?:\/\//i.test(v || "") ? v : (v ? "https://" + v : ""); return u ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(String(v).replace(/^https?:\/\//i, "").replace(/\/$/, ""))}</a>` : ""; };
+
+function deptFields(x) {
+  return `<div class="two"><label><i>${esc(T("sc.d.name"))}</i><input name="name" maxlength="80" list="sc-depts" value="${esc(x.name || "")}"></label><label><i>${esc(T("sc.d.email"))}</i><input name="email" type="email" maxlength="120" value="${esc(x.email || "")}"></label></div>
+    <div class="two"><label><i>${esc(T("sc.d.phone"))}</i><input name="phone" maxlength="60" value="${esc(x.phone || "")}"></label><label><i>${esc(T("sc.d.note"))}</i><input name="note" maxlength="500" value="${esc(x.note || "")}"></label></div>`;
+}
+function contactFields(x, depts) {
+  return `<div class="two"><label><i>${esc(T("sc.c.name"))}</i><input name="name" maxlength="80" value="${esc(x.name || "")}"></label><label><i>${esc(T("sc.c.role"))}</i><input name="role" maxlength="80" value="${esc(x.role || "")}"></label></div>
+    <div class="two"><label><i>${esc(T("sc.c.email"))}</i><input name="email" type="email" maxlength="120" value="${esc(x.email || "")}"></label><label><i>${esc(T("sc.c.phone"))}</i><input name="phone" maxlength="60" value="${esc(x.phone || "")}"></label></div>
+    <div class="two"><label><i>${esc(T("sc.c.dept"))}</i><select name="department_id">${opt("", T("sc.c.none"), x.department_id || "")}${(depts || []).map(d => opt(d.id, d.name, x.department_id || "")).join("")}</select></label><label><i>${esc(T("sc.c.note"))}</i><input name="note" maxlength="500" value="${esc(x.note || "")}"></label></div>`;
+}
+
+export function schoolHTML(d, S) {
+  const s = d.school || {}, manage = !!d.can_manage, busy = S.busy ? " disabled" : "";
+  const depts = d.departments || [], contacts = d.contacts || [], names = d.names || [], people = d.people || [];
+  const lede = [s.city, s.country && s.country !== "Taiwan" ? s.country : "", s.is_public === true ? T("sc.public") : s.is_public === false ? T("sc.private") : "", T("sc.kind." + (s.kind || "other"))].filter(Boolean).map(esc).join("・");
+  // 基本資料：管的人是一張表單；看的人是幾行字
+  const about = manage ? `<div data-scedit>
+      <div class="two"><label><i>${esc(T("sc.f.name"))}</i><input name="name" maxlength="120" value="${esc(s.name || "")}"${s.code ? " disabled" : ""}></label><label><i>${esc(T("sc.f.nameEn"))}</i><input name="name_en" maxlength="120" value="${esc(s.name_en || "")}"></label></div>
+      ${s.code ? `<p class="mini">${esc(T("sc.officialName"))}</p>` : ""}
+      <div class="two"><label><i>${esc(T("sc.f.kind"))}</i><select name="kind">${KINDS.map(k => opt(k, T("sc.kind." + k), s.kind)).join("")}</select></label>
+        <label><i>${esc(T("sc.f.public"))}</i><select name="is_public">${opt("", T("sc.f.unknown"), s.is_public == null ? "" : String(s.is_public))}${opt("true", T("sc.public"), String(s.is_public))}${opt("false", T("sc.private"), String(s.is_public))}</select></label></div>
+      <div class="two"><label><i>${esc(T("sc.f.city"))}</i><input name="city" maxlength="60" value="${esc(s.city || "")}"></label><label><i>${esc(T("sc.f.country"))}</i><input name="country" maxlength="60" value="${esc(s.country || "")}"></label></div>
+      <div class="two"><label><i>${esc(T("sc.f.address"))}</i><input name="address" maxlength="200" value="${esc(s.address || "")}"></label><label><i>${esc(T("sc.f.phone"))}</i><input name="phone" maxlength="60" value="${esc(s.phone || "")}"></label></div>
+      <label><i>${esc(T("sc.f.url"))}</i><input name="url" maxlength="200" value="${esc(s.url || "")}"></label>
+      <label><i>${esc(T("sc.f.notes"))}</i><textarea name="notes" rows="3" maxlength="4000">${esc(s.notes || "")}</textarea></label>
+      <div class="form-foot"><button class="btn sm" data-act="sc-save"${busy}>${esc(T("common.save"))}</button>${s.url ? `<span class="mini">${web(s.url)}</span>` : ""}</div></div>`
+    : `<ul class="flist">${[[T("sc.f.nameEn"), esc(s.name_en)], [T("sc.f.address"), esc(s.address)], [T("sc.f.phone"), tel(s.phone)], [T("sc.f.url"), web(s.url)], [T("sc.f.notes"), esc(s.notes)]].filter(x => x[1]).map(([k, v]) => `<li><div class="fmeta">${esc(k)}</div><div>${v}</div></li>`).join("")}</ul>`;
+  // 其他寫法
+  const nameChips = names.length ? `<div class="fbx-chips">${names.map(a => manage
+      ? `<button type="button" class="chip sm on" data-act="sc-unlink" data-norm="${esc(a.norm)}" aria-label="${esc(T("sc.nameRemove", { name: a.name }))}"${busy}>${esc(a.name)} ×</button>`
+      : `<span class="chip sm">${esc(a.name)}</span>`).join("")}</div>` : `<div class="mini">${esc(T("sc.noNames"))}</div>`;
+  const nameAdd = manage ? `${foldStart("scname", "data-scname", T("sc.nameAdd"), S)}
+      <label><i>${esc(T("sc.nameAdd"))}</i><input name="alias" maxlength="120"></label>
+      <div class="form-foot"><button class="btn sm" data-act="sc-name-add"${busy}>${esc(T("sc.nameAddBtn"))}</button></div></div></details>` : "";
+  // 處室與聯絡人
+  const editing = S.scEdit || "";
+  const contactRow = c => editing === "contact:" + c.id && manage
+    ? `<li data-scc="${esc(c.id)}">${contactFields(c, depts)}<div class="form-foot"><button class="btn sm" data-act="sc-contact-save" data-id="${esc(c.id)}"${busy}>${esc(T("common.save"))}</button><button class="btn quiet sm" data-act="sc-edit" data-k="">${esc(T("common.cancel"))}</button></div></li>`
+    : `<li><div class="fhead"><b>${esc(c.name || c.email || c.phone)}</b>${c.role ? ` <span class="tag">${esc(c.role)}</span>` : ""}</div>
+        <div class="fmeta">${[mail(c.email), tel(c.phone), esc(c.note)].filter(Boolean).join("・")}${manage ? ` <button class="btn quiet sm" data-act="sc-edit" data-k="contact:${esc(c.id)}">${esc(T("common.edit"))}</button><button class="btn quiet sm" data-act="sc-contact-del" data-id="${esc(c.id)}"${busy}>${esc(T("common.delete"))}</button>` : ""}</div></li>`;
+  const contactList = list => list.length ? `<ul class="flist sc-contacts">${list.map(contactRow).join("")}</ul>` : "";
+  const deptCard = x => `<div class="card sc-dept">${editing === "dept:" + x.id && manage
+      ? `<div data-scd="${esc(x.id)}">${deptFields(x)}<div class="form-foot"><button class="btn sm" data-act="sc-dept-save" data-id="${esc(x.id)}"${busy}>${esc(T("common.save"))}</button><button class="btn quiet sm" data-act="sc-edit" data-k="">${esc(T("common.cancel"))}</button></div></div>`
+      : `<div class="fhead"><b>${esc(x.name)}</b></div><div class="fmeta">${[mail(x.email), tel(x.phone), esc(x.note)].filter(Boolean).join("・")}${manage ? ` <button class="btn quiet sm" data-act="sc-edit" data-k="dept:${esc(x.id)}">${esc(T("common.edit"))}</button><button class="btn quiet sm" data-act="sc-dept-del" data-id="${esc(x.id)}"${busy}>${esc(T("common.delete"))}</button>` : ""}</div>`}
+      ${contactList(contacts.filter(c => c.department_id === x.id))}</div>`;
+  const loose_ = contacts.filter(c => !c.department_id || !depts.some(x => x.id === c.department_id));
+  const deptAdd = manage ? `${foldStart("scdept", "data-scdadd", T("sc.deptAdd"), S)}${deptFields((S.scDraft || {}).dept || {})}
+      <div class="form-foot"><button class="btn sm" data-act="sc-dept-add"${busy}>${esc(T("sc.deptAdd"))}</button></div></div></details>
+    ${foldStart("sccontact", "data-sccadd", T("sc.contactAdd"), S)}${contactFields((S.scDraft || {}).contact || {}, depts)}
+      <div class="form-foot"><button class="btn sm" data-act="sc-contact-add"${busy}>${esc(T("sc.contactAdd"))}</button></div></div></details>` : "";
+  const deptHTML = `<datalist id="sc-depts">${DEPTS.map(n => `<option value="${esc(n)}"></option>`).join("")}</datalist>
+    ${depts.length || contacts.length ? "" : `<div class="mini">${esc(T("sc.noDepts"))}</div>`}${depts.map(deptCard).join("")}
+    ${loose_.length ? `<div class="card sc-dept"><div class="fhead"><b>${esc(T("sc.general"))}</b></div>${contactList(loose_)}</div>` : ""}${deptAdd}`;
+  // 這所學校的人
+  const peopleHTML = people.length ? `<ul class="flist">${people.map(p => `<li><div class="fhead"><a href="#people/${esc(p.id)}" data-act="open-person" data-id="${esc(p.id)}"><b>${esc(p.name || T("common.noName"))}</b></a> <span class="tag${p.current ? " open" : ""}">${esc(T(p.current ? "sc.now" : "sc.past"))}</span></div><div class="fmeta">${esc(p.grad_year ? String(p.grad_year) : "")}</div></li>`).join("")}</ul>`
+    : `<div class="mini">${esc(T("sc.noPeople"))}</div>`;
+  return pageHead(esc(s.name || ""), lede, [], { act: "back-schools", label: T("sc.back") }) + msgHTML(S.msg)
+    + sectionHTML(T("sc.depts"), deptHTML, { id: "sc-depts" })
+    + sectionHTML(T("sc.about"), about, { id: "sc-about" })
+    + sectionHTML(T("sc.names", { n: names.length }), `<p class="mini">${esc(T("sc.namesHint"))}</p>${nameChips}${nameAdd}`, { id: "sc-names" })
+    + sectionHTML(T("sc.people", { n: people.length }), peopleHTML, { id: "sc-people" })
+    + (manage ? `<div class="form-foot"><button class="btn quiet sm" data-act="sc-del" data-id="${esc(s.id)}"${busy}>${esc(T("sc.del"))}</button></div>` : "");
+}

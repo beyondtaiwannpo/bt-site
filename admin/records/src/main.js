@@ -1,12 +1,13 @@
 // 後台「紀錄」的邏輯（2026-12-01，BT Records）：活動記分卡、回饋表、人、年度比較。
 //
 // 網址：#overview（記分卡清單）、#overview/<活動 id>（一場）、#forms、#forms/<id>/<questions|people|results|log>、
-//       #people、#people/<人 id>、#yearly。
+//       #people、#people/<人 id>、#yearly、#schools（學校清單與還沒對到的寫法）、#schools/<學校 id>。
 // 狀態只有一個 S，畫面只從 S 產生。每一顆按鈕背後都是資料庫的一支函式，門在那裡；這裡少畫一顆按鈕不是安全機制。
 import * as AUTH from "../../../shared/auth.js";
 import { navHTML } from "../../../shared/nav.js";
 import * as D from "./data.js";
 import * as UI from "./ui.js";
+import * as SC from "./schools.js";
 import { T, lang, setLang, pickLang, STORE_KEY } from "./strings.js";
 
 const HERE = "/admin/records/";
@@ -25,6 +26,8 @@ let S = {
   // 題目畫布（2026-11-13，shared/forms.js）：questions 是引擎形狀的題目（從 results.questions 轉），
   // fx 是 { mode: edit|preview, menuAt: 哪一條「＋」開著, filter: 打在 / 後面的字, logicOpen: 哪幾題的邏輯面板開著 }。
   questions: [], fx: null,
+  // 學校（2026-12-01，schools.js）：清單那一包、一所學校、還沒對到的寫法、搜尋與篩選、印到第幾所、哪個分頁、加學校的草稿、正在改哪一列、加處室與聯絡人打到一半的字。
+  schools: null, school: null, untidy: null, scErr: "", scStale: false, sq: "", sf: {}, scN: 0, scTab: "list", scNew: null, scEdit: "", scDraft: {},
 };
 const newFx = () => ({ mode: "edit", menuAt: null, filter: "", logicOpen: new Set() });
 S.fx = newFx();
@@ -49,6 +52,8 @@ function body() {
   if (S.view === "forms") return UI.formsListHTML(S.boot, S.msg, S.busy, S.newDraft);
   if (S.view === "people" && S.id) return S.person ? UI.personHTML(S.person, S) : UI.msgHTML(S.msg) + UI.skeletonHTML();
   if (S.view === "people") return UI.peopleHTML(S.boot, S);
+  if (S.view === "schools" && S.id) return S.school ? SC.schoolHTML(S.school, S) : UI.msgHTML(S.msg) + UI.skeletonHTML();
+  if (S.view === "schools") return SC.schoolsHTML(S);
   if (S.view === "yearly") return UI.yearlyHTML(S);   // 2026-12-04：從 boot.events 算，不另外問資料庫
   return UI.overviewHTML(S.boot, S.msg);
 }
@@ -109,7 +114,7 @@ async function boot(retried) {
     S.downErr = String(e && e.message || e); S.down = true; render();
   }
 }
-const VIEWS = ["overview", "forms", "people", "yearly"];
+const VIEWS = ["overview", "forms", "people", "schools", "yearly"];
 function parseHash() {
   const parts = (location.hash.slice(1) || new URLSearchParams(location.search).get("tab") || "overview").split("/");
   S.view = VIEWS.includes(parts[0]) ? parts[0] : "overview";
@@ -137,6 +142,19 @@ async function loadPerson() {
   const [person, , terms] = await Promise.all([D.loadPerson(S.id), needDir ? (dirFlight || loadDir()) : null, D.loadPersonTerms(S.id).catch(() => null)]);
   S.person = person; S.personTerms = terms;
 }
+// 學校清單。函式還不在（2027-01-29-schools.sql 沒跑）就在那一頁說一句，別的分頁照樣能用。
+async function loadSchools() {
+  S.scErr = "";
+  try { S.schools = await D.scList(); }
+  catch (e) { S.schools = null; S.scErr = /sc_list/.test(String(e && e.message || e)) ? T("sc.noSql") : T("err.load") + D.says(e); }
+  S.scStale = false;
+}
+async function loadUntidy() {
+  try { S.untidy = await D.scUntidy(); } catch (e) { S.untidy = []; S.msg = T("err.load") + D.says(e); }
+}
+async function loadSchool() { S.school = await D.scGet(S.id); }
+// 處室、聯絡人、其他寫法改過之後：這一所重拿，清單那一包舊了（回清單的時候重拿）。
+async function afterSchoolEdit(msg) { S.scStale = true; S.scEdit = ""; S.scDraft = {}; await loadSchool(); S.msg = msg || T("msg.saved"); render(); }
 async function loadBoot(p) {
   try { S.boot = await (p || D.loadBootstrap()); }
   catch (e) { S.boot = { events: [], forms: [], terms: [], people: [], duplicates: [], counts: {}, can_manage: false, can_view: false }; S.msg = T("err.load") + D.says(e); }
@@ -147,11 +165,14 @@ async function openRoute(keepMsg) {
   if (S.view !== "overview" || !S.id) S.event = null;
   if (S.view !== "forms" || S.id !== (S.results && S.results.form && S.results.form.id)) S.results = null;
   if (S.view !== "people" || !S.id) { S.person = null; S.personTerms = null; S.labNew = null; }
+  if (S.view !== "schools" || !S.id) { S.school = null; S.scEdit = ""; S.scDraft = {}; }
   render();
   try {
     if (S.view === "overview" && S.id) { S.event = await D.loadEvent(S.id); if (S.event && S.event.can_edit && !Array.isArray(S.dir)) { await loadDir(); } }
     else if (S.view === "forms" && S.id) { const other = !S.aud || S.aud._id !== S.id; setResults(await D.loadResults(S.id)); if (other) { resetAud(); S.fx = newFx(); } }
     else if (S.view === "people" && S.id) await loadPerson();
+    else if (S.view === "schools" && S.id) await loadSchool();
+    else if (S.view === "schools") { if (!S.schools || S.scStale) await loadSchools(); if (S.scTab === "tidy" && S.schools) await loadUntidy(); }
     else if (S.view === "people" && (!Array.isArray(S.dir) || S.dirStale)) { await (!S.dirStale && dirFlight ? dirFlight : loadDir()); S.dirStale = false; }
   } catch (e) { S.msg = T("err.load") + D.says(e); }
   S.busy = false;
@@ -560,6 +581,99 @@ document.addEventListener("click", async e => {
   if (act === "yr-csv") { download(UI.yearlyCSV((S.boot || {}).events || [], S.yf), "bt-yearly.csv"); return; }
   if (act === "yr-clear") { S.yf = { metric: (S.yf || {}).metric }; render(); return; }
 
+  // ── 學校（2026-12-01，schools.js）。每一顆背後是 sc_* 函式，門在資料庫（看：讀得到紀錄；改：管得了紀錄）。 ──
+  if (act === "open-school") { e.preventDefault(); go("schools/" + b.dataset.id); return; }
+  if (act === "back-schools") { go("schools"); return; }
+  if (act === "sc-tab") { S.scTab = b.dataset.t === "tidy" ? "tidy" : "list"; S.msg = ""; render(); if (S.scTab === "tidy") { await loadUntidy(); render(); } return; }
+  if (act === "sc-more") { S.scN = (S.scN || SC.PAGE) + SC.PAGE; render(); return; }
+  if (act === "sc-clear") { S.sf = {}; S.sq = ""; S.scN = 0; render(); return; }
+  if (act === "sc-quick") { const k = b.dataset.k; S.sf = { ...(S.sf || {}), [k]: !(S.sf || {})[k] }; S.scN = 0; render(); return; }
+  if (act === "sc-new") { S.scNew = S.scNew ? null : {}; S.msg = ""; render(); return; }
+  if (act === "sc-new-from") { S.scNew = { name: b.dataset.raw, kind: SC.guessKind(b.dataset.raw) }; S.msg = ""; render(); window.scrollTo(0, 0); return; }
+  if (act === "sc-new-save") {
+    const v = vals("[data-scnew]");
+    S.scNew = { ...v };   // 沒存成的時候重畫，打的字還在
+    if (!String(v.name || "").trim()) { S.msg = T("err.save") + T("says.needSchoolName"); render(); return; }
+    const id = await run("err.save", () => D.scSave(null, { name: v.name, name_en: v.name_en, kind: v.kind, is_public: v.is_public, city: v.city, country: v.country }));
+    if (id === undefined) return;
+    S.scNew = null; S.scStale = true; S.untidy = null; go("schools/" + id); return;
+  }
+  // 教育部名冊：第一次是載入，之後是更新（名冊一學年出一次新的，scripts/schools/build.mjs 重跑之後再按）。
+  if (act === "sc-import") {
+    if (UI.needAsk(S, b, T("sc.importAsk"))) return;
+    const r = await run("err.scImport", async () => D.scImport(await D.loadSchoolDirectory()));
+    if (r === undefined) return;
+    S.dirStale = true; S.untidy = null; await loadSchools(); if (S.scTab === "tidy") await loadUntidy();
+    S.msg = T("msg.scImported", { added: r.added || 0, updated: r.updated || 0, people: r.people || 0 }); render(); return;
+  }
+  // 還沒對到的寫法：點建議的那一所，或從清單挑一所。寫著這個寫法的人馬上換成校名。
+  if (act === "sc-link" || act === "sc-link-pick") {
+    const list = (S.schools || {}).schools || [];
+    const li = b.closest("li"), typed = act === "sc-link-pick" && li ? (li.querySelector(".sc-pick") || {}).value : "";
+    const school = act === "sc-link" ? list.find(x => x.id === b.dataset.school) : SC.pickMatch(list, typed);
+    if (!school) { S.msg = T("err.save") + T("sc.tidyNoPick"); render(); return; }
+    const n = await run("err.save", () => D.scLink(b.dataset.raw, school.id));
+    if (n === undefined) return;
+    S.dirStale = true; await Promise.all([loadSchools(), loadUntidy()]);
+    S.msg = T("msg.scLinked", { school: school.name, n }); render(); return;
+  }
+  if (act === "sc-save") {
+    const v = vals("[data-scedit]"), cur = (S.school || {}).school || {};
+    const p = { name_en: v.name_en, kind: v.kind, is_public: v.is_public, city: v.city, country: v.country, address: v.address, phone: v.phone, url: v.url, notes: v.notes };
+    if (!cur.code) p.name = v.name;   // 教育部名冊上的校名跟著名冊走，這裡不送
+    Object.assign(cur, p, { is_public: v.is_public === "true" ? true : v.is_public === "false" ? false : null });   // 沒存成的時候重畫，打的字還在
+    const ok = await run("err.save", () => D.scSave(S.id, p));
+    if (ok === undefined) return;
+    S.dirStale = true; await afterSchoolEdit(); return;
+  }
+  if (act === "sc-del") {
+    if (UI.needAsk(S, b, T("sc.delAsk", { name: ((S.school || {}).school || {}).name || "" }))) return;
+    const ok = await run("err.delete", () => D.scDelete(S.id));
+    if (ok === undefined) return;
+    S.scStale = true; S.untidy = null; go("schools"); return;
+  }
+  if (act === "sc-name-add") {
+    const v = vals("[data-scname]");
+    if (!String(v.alias || "").trim()) { S.msg = T("err.save") + T("says.needSchoolName"); render(); return; }
+    const n = await run("err.save", () => D.scLink(v.alias, S.id));
+    if (n === undefined) return;
+    S.dirStale = true; S.untidy = null; await afterSchoolEdit(T("msg.scLinked", { school: ((S.school || {}).school || {}).name || "", n })); return;
+  }
+  if (act === "sc-unlink") {
+    const ok = await run("err.delete", () => D.scUnlink(b.dataset.norm));
+    if (ok === undefined) return;
+    S.untidy = null; await afterSchoolEdit(T("msg.scUnlinked")); return;
+  }
+  if (act === "sc-edit") { S.scEdit = b.dataset.k || ""; S.msg = ""; render(); return; }
+  if (act === "sc-dept-add" || act === "sc-dept-save") {
+    const add = act === "sc-dept-add", v = vals(add ? "[data-scdadd]" : `[data-scd="${b.dataset.id}"]`);
+    if (add) S.scDraft = { ...S.scDraft, dept: v };
+    if (!String(v.name || "").trim()) { S.msg = T("err.save") + T("says.needDeptName"); render(); return; }
+    const ok = await run("err.save", () => D.scDeptSave(add ? null : b.dataset.id, add ? { ...v, school_id: S.id } : v));
+    if (ok === undefined) return;
+    await afterSchoolEdit(); return;
+  }
+  if (act === "sc-dept-del") {
+    if (UI.needAsk(S, b, T("sc.deptDelAsk"))) return;
+    const ok = await run("err.delete", () => D.scDeptDelete(b.dataset.id));
+    if (ok === undefined) return;
+    await afterSchoolEdit(T("msg.deleted")); return;
+  }
+  if (act === "sc-contact-add" || act === "sc-contact-save") {
+    const add = act === "sc-contact-add", v = vals(add ? "[data-sccadd]" : `[data-scc="${b.dataset.id}"]`);
+    if (add) S.scDraft = { ...S.scDraft, contact: v };
+    if (!String(v.name || v.email || v.phone || "").trim()) { S.msg = T("err.save") + T("says.needContact"); render(); return; }
+    const ok = await run("err.save", () => D.scContactSave(add ? null : b.dataset.id, add ? { ...v, school_id: S.id } : v));
+    if (ok === undefined) return;
+    await afterSchoolEdit(); return;
+  }
+  if (act === "sc-contact-del") {
+    if (UI.needAsk(S, b, T("sc.contactDelAsk"))) return;
+    const ok = await run("err.delete", () => D.scContactDelete(b.dataset.id));
+    if (ok === undefined) return;
+    await afterSchoolEdit(T("msg.deleted")); return;
+  }
+
   // ── 人 ──
   if (act === "ptab") { S.ptab = b.dataset.t; S.msg = ""; render(); return; }
   if (act === "dir-clear") { S.df = {}; S.pq = ""; S.people = []; S.dirN = 0; render(); return; }
@@ -836,6 +950,7 @@ document.addEventListener("change", e => {
     if (el.checked && cur.length >= 6) UI.toast(T("mrg.max"));
     render(); return;
   }
+  if (el.classList.contains("sc-filter")) { S.sf = { ...(S.sf || {}), [el.name]: el.value }; S.scN = 0; render(); return; }
   if (el.classList.contains("rc-yfilter")) { S.yf = { ...(S.yf || {}), [el.name]: el.value }; render(); return; }
   if (!el.classList.contains("rc-dfilter")) return;
   S.df = { ...(S.df || {}), [el.name]: el.value }; S.dirN = 0; render();
@@ -853,6 +968,17 @@ document.addEventListener("input", e => {
       const again = document.getElementById("rc-pfind");
       if (again) { again.focus(); const n = again.value.length; try { again.setSelectionRange(n, n); } catch (x) { /* search 型的欄位有的瀏覽器不給 */ } }
     }, 300);
+    return;
+  }
+  // 學校清單的搜尋：整份已經在手上，在瀏覽器裡篩。
+  if (el.classList.contains("sc-find")) {
+    S.sq = el.value; S.scN = 0;
+    clearTimeout(findTimer);
+    findTimer = setTimeout(() => {
+      render();
+      const again = document.getElementById("sc-find");
+      if (again) { again.focus(); const n = again.value.length; try { again.setSelectionRange(n, n); } catch (x) { /* search 型的欄位有的瀏覽器不給 */ } }
+    }, 200);
     return;
   }
   if (el.classList.contains("tf-find")) {
