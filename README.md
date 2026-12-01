@@ -1089,6 +1089,41 @@ Paul 載入名冊、點了幾種寫法之後（市立北一女中 300 人，還�
 
 Paul 要做的：跑 `2027-01-31-universities.sql`（OVERALL PASS，不改任何人的資料），push 之後到「還沒對到的寫法」按「把這 N 所大學加進來」。
 
+### 一個人的頁面與個人連結重排（2026-12-01）
+
+Paul：「can you renovate the whole people pages? The right now details its name, graduation year, and then current work and bio. It's on the top, and then there's labels, and then contact, and then schools… the sequence really isn't right. Also, you have to consider like when they're filling out their own profile, like what's the best sequence for them to fill out whatever information they have.」
+
+兩邊用同一條順序：**他是誰 → 念過哪裡 → 現在在做什麼 → 一段介紹**，聯絡方式在後台排前面（打開一個人多半是要找他），在他自己填的表單排最後。
+
+**後台一個人的頁面，「基本資料」分頁**（`admin/records/src/ui.js` 的 `personHTML`）：
+
+1. 個人檔案：照片，右邊是中英文名字（一顆「存起來」），**標籤接在名字底下**。
+2. 聯絡方式。
+3. 學校與工作那一條，**畢業年搬到這一條的最上面**。
+4. 現在：職稱、單位、專長領域、城市、國家（`personNowHTML`）。
+5. 一段簡短的介紹（`personBioHTML`）。
+6. BT 自己的備註，標明是內部用的。
+
+- 畢業年與備註不在名字那張表單裡了，**改了就存**（`data-autosave="pp-save"`，`main.js` 的 `savePersonField` 只送得出這兩個鍵）。畢業年要是 2000 到 2100 的四位數或空著，不是就不送。
+- 現在與介紹照舊是改了就存（`pf-save`），只是拆成兩塊。
+- 看的人（不能改的人）同一個順序，只讀；沒有備註那一塊。
+- 遷移檔還沒跑、畫不出個人檔案的舊資料庫照舊是一張表單（名字、畢業年、備註、一顆存起來）。
+- 其他三個分頁（參與紀錄、故事與同意、設定）沒有動。
+
+**他自己填的個人連結 `/profile/`**（`profile/src/ui.js`），照舊五步：
+
+1. 關於你：名字、現在在哪裡。**只剩四格**。
+2. 學歷：高中那一格打字會跳出全國高中的建議（`app/schools.json`，走到這一步才載），清單上沒有的照樣打得進去。
+3. 工作：現在的職稱、單位、專長，還有以前的工作。
+4. 你的故事：**自我介紹搬到這一步的最上面**，後面接故事題。
+5. **聯絡方式與同意**：六格聯絡方式從第一步搬到這裡，跟「BT 可以做的事」放同一步。
+
+- 理由：一打開就先問電話與 LINE，人還沒開始寫就走了。前兩步把念過哪裡、做過什麼想過一遍之後再寫介紹最順。怎麼找到你、BT 可以拿你的資料做什麼，是同一件事的兩半。
+- **沒有動的**：六題故事的字、五個勾的字、「我已滿 18 歲」永遠不預先勾、送出去的那一份（`toPayload`）、資料庫。只有格子在哪一步變了（`stepOf`），所以 email 格式的檢查現在發生在最後一步。
+- 新的對外字只有最後一步的標題「聯絡方式與同意／Contact and permissions」。
+
+驗證：測試 1376 條；本機瀏覽器：後台那一頁七塊照上面的順序、畢業年與備註改了就存（1800 被擋）；個人連結五步各自的格子對、最後一步打錯 email 會擋、存好之後後台的現在、介紹、聯絡方式都看得到剛填的。資料庫沒有動，不用跑遷移檔。
+
 ### 一個人的學校只在「學校與工作」那一條改（2026-12-01）
 
 Paul 看著一個人的頁面，上面基本資料寫「私立延平中學」，名字底下印的卻是 University of Illinois：「I don't see the point of having that [school] on top. If we have that school databases and we can add them from that databases, why is there a text box we can keying」。

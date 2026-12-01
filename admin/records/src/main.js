@@ -251,6 +251,7 @@ const byIds = (qs, ids) => ids.map(id => qs.find(q => q.id === id)).filter(Boole
 const liveBox = (sel, box) => root().querySelector(sel) || box;
 async function onAutosave(act, box, field) {
   if (act === "pf-save") return saveProfileField(box, field);
+  if (act === "pp-save") return savePersonField(box, field);
   if (!S.results) return;
   if (act === "rc-save") {
     // 表單設定：p_questions 送 null，題目不動。
@@ -310,6 +311,22 @@ async function saveProfileField(box, field) {
     if (S.person && S.id === id) S.person.profile = Object.assign({}, S.person.profile, r.patch);
     S.dirStale = true;
     UI.autosaveState(liveBox(`[data-autosave="pf-save"][data-part="${box.dataset.part || "profile"}"]`, box), "saved"); UI.toast(T("msg.saved"));
+  } catch (e) { UI.autosaveState(box, "failed"); UI.toast(T("err.save") + D.says(e)); }
+}
+// 畢業年與 BT 自己的備註（2026-12-01，人的頁面重排）：這兩格不在名字那張表單裡了，改了就存，只送那一格（rc_save_person 只改有給的鍵）。
+// 送得出去的鍵只有這兩個；名字與「現在還在念高中」照舊走那一顆「存起來」。
+async function savePersonField(box, field) {
+  if (!S.person || !field || !["grad_year", "note"].includes(field.name)) return;
+  const id = S.id, k = field.name, v = String(field.value || "").trim(), key = `pp:${id}:${k}`;
+  if (!dirty.changed(key, v)) return;
+  if (k === "grad_year" && v && !(/^\d{4}$/.test(v) && Number(v) >= 2000 && Number(v) <= 2100)) { UI.autosaveState(box, "failed"); UI.toast(T("err.save") + T("says.badGradYear")); return; }
+  UI.autosaveState(box, "saving");
+  try {
+    await D.savePerson(id, { [k]: v });
+    dirty.mark(key, v);
+    if (S.person && S.id === id) S.person.person = Object.assign({}, S.person.person, { [k]: k === "grad_year" ? (v ? Number(v) : null) : v });
+    S.dirStale = true;
+    UI.autosaveState(liveBox(`[data-autosave="pp-save"][data-part="${box.dataset.part}"]`, box), "saved"); UI.toast(T("msg.saved"));
   } catch (e) { UI.autosaveState(box, "failed"); UI.toast(T("err.save") + D.says(e)); }
 }
 // 照片（2027-01-03）：瀏覽器端先縮到最長邊 800 的 JPEG（canvas，不用函式庫；透明的地方補白）→ 傳到 Storage 的 people bucket
@@ -843,7 +860,11 @@ document.addEventListener("click", async e => {
   if (act === "person-save") {
     // 不送 school：那一格拿掉了，rc_save_person 沒收到這個鍵就不動名單上那一所。
     const v = vals("[data-pedit]");
-    const ok = await run("err.save", () => D.savePerson(S.id, { name_zh: v.name_zh, name_en: v.name_en, grad_year: v.grad_year || "", kind: UI.kindFromForm(((S.person || {}).person || {}).kind, v.hs), note: v.note }));
+    // 畢業年與備註在這張表單裡才送（2026-12-01 起它們有自己的位置、改了就存；遷移檔沒跑的舊畫面還是同一張表單）。
+    const patch = { name_zh: v.name_zh, name_en: v.name_en, kind: UI.kindFromForm(((S.person || {}).person || {}).kind, v.hs) };
+    if ("grad_year" in v) patch.grad_year = v.grad_year || "";
+    if ("note" in v) patch.note = v.note;
+    const ok = await run("err.save", () => D.savePerson(S.id, patch));
     if (ok === undefined) return;
     S.dirStale = true; await loadPerson(); refreshBootQuietly(); S.msg = T("msg.saved"); render(); return;
   }

@@ -160,7 +160,11 @@ test("送出前的檢查：名字至少一個、email 的格式、年份四位�
   assert.equal(P.validate(P.setField(s, "story.wish17", "x".repeat(3001))).step, 4);
   // 只看某一步的時候，別步的錯不算
   assert.equal(P.validate(P.setField(s, "bio", "字".repeat(601)), 1).ok, true);
-  assert.deepEqual([P.stepOf("name_en"), P.stepOf("contacts.ig"), P.stepOf("school"), P.stepOf("education.0.year"), P.stepOf("bio"), P.stepOf("career.2.title"), P.stepOf("story.turning"), P.stepOf("share_story"), P.stepOf("adult")], [1, 1, 2, 2, 3, 3, 4, 5, 5]);
+  assert.deepEqual([P.stepOf("name_en"), P.stepOf("contacts.ig"), P.stepOf("school"), P.stepOf("education.0.year"), P.stepOf("bio"), P.stepOf("career.2.title"), P.stepOf("story.turning"), P.stepOf("share_story"), P.stepOf("adult")], [1, 5, 2, 2, 4, 3, 4, 5, 5],
+    "2026-12-01 重排：聯絡方式搬到最後一步、自我介紹搬到故事那一步（Paul：「what's the best sequence for them to fill out」）");
+  assert.equal(P.validate(P.setField(s, "contacts.email", "nope"), 1).ok, true, "第一步不再檢查 email：那一格在最後一步");
+  assert.equal(P.validate(P.setField(s, "contacts.email", "nope"), 5).errors["contacts.email"], "bad_email");
+  assert.equal(P.validate(P.setField(s, "bio", "字".repeat(601)), 3).ok, true); assert.equal(P.validate(P.setField(s, "bio", "字".repeat(601)), 4).ok, false);
 });
 
 test("每一種錯誤代碼兩種語言各有一句人話，放得到格子的放在那一格", () => {
@@ -188,7 +192,7 @@ test("每一種錯誤代碼兩種語言各有一句人話，放得到格子的�
   for (const c of ["bad_link", "too_many", "too_many_rows", "bad_list", "too_long:row", "something else"]) assert.equal(P.errorField({ message: c }), "", c + " 對不到格子，放最上面");
   // 那一格底下真的印得出那一句
   const s = P.fromServer(SERVER);
-  assert.match(P.formHTML(s, { step: 1, en: false, errors: { "contacts.email": "bad_email" } }), /id="pf-contacts-email"[^>]*aria-invalid="true"[^>]*aria-describedby="pf-contacts-email-h pf-contacts-email-e"[\s\S]*id="pf-contacts-email-e" role="alert">email 的格式不對/);
+  assert.match(P.formHTML(s, { step: 5, en: false, errors: { "contacts.email": "bad_email" } }), /id="pf-contacts-email"[^>]*aria-invalid="true"[^>]*aria-describedby="pf-contacts-email-h pf-contacts-email-e"[\s\S]*id="pf-contacts-email-e" role="alert">email 的格式不對/);
   assert.match(P.formHTML(s, { step: 1, en: true, errors: { city: "too_long:city" } }), /id="pf-city-e" role="alert">“Current city” is too long/);
   // 網路斷掉與不認得的錯誤：也各有一句，而且說他打的字還在
   for (const m of ["TypeError: Failed to fetch", "NetworkError when attempting to fetch resource.", "Load failed"]) {
@@ -235,7 +239,8 @@ test("★ 六題故事的字跟定稿一字不差，兩種語言都是；每一�
       assert.ok(h.includes(`<textarea id="pf-story-${k}" name="story.${k}" maxlength="3000"`), k);
       assert.ok(!h.includes(WANT[k][en ? 0 : 1]) || WANT[k][0] === WANT[k][1], "一次只印一種語言");
     }
-    assert.equal((h.match(/<textarea/g) || []).length, 6);
+    assert.equal((h.match(/<textarea/g) || []).length, 7, "六題各一格，最上面多一格自我介紹（2026-12-01 從工作那一步搬來）");
+    assert.ok(h.indexOf('name="bio"') < h.indexOf('name="story.highschool"'), "自我介紹排在故事題前面");
     assert.match(h, en ? /Short, honest answers are better than polished ones/ : /短短幾句老實話就很好/);
     assert.match(h, en ? /only reuses what you write here if you agree in the next step/ : /一定要你在下一步同意才行/);
   }
@@ -321,12 +326,20 @@ test("第一步：用名字打招呼、說 BT 是誰、為什麼問、大概多�
   assert.doesNotMatch(P.formHTML(s, { step: 1, en: true, meta: { events: [] } }), /speaking at/);
   // 沒有名字就不硬叫
   assert.match(P.formHTML(P.blank(), { step: 1, en: false }), /<p class="pf-hi">你好。<\/p>/);
-  // 第一步的十格都在、都有 label、帶著原本的值；input 沒有 type=file
-  for (const [name, val] of [["name_en", "Test Speaker"], ["name_zh", "測試講者"], ["city", "Madison"], ["country", "USA"], ["contacts.email", "speaker@example.com"], ["contacts.phone", "+1 608 555 0100"], ["contacts.linkedin", ""], ["contacts.ig", ""], ["contacts.line", ""], ["contacts.website", ""]]) {
+  // 2026-12-01 重排：第一步只剩名字與在哪裡四格（一打開就問電話與 LINE，人還沒開始寫就走了）；聯絡方式六格在最後一步，跟同意放一起。
+  // 每一格都有 label、帶著原本的值；input 沒有 type=file
+  const last = P.formHTML(s, { step: 5, en: false, meta: {} });
+  const has = (h, name, val) => {
     const id = P.fieldId(name);
-    assert.ok(zh.includes(`<label class="pf-l" for="${id}">`), name + " 有 label");
-    assert.match(zh, new RegExp(`id="${id}" name="${name.replace(".", "\\.")}"[^>]* value="${val.replace(/[+]/g, "\\+")}"`), name);
-  }
+    assert.ok(h.includes(`<label class="pf-l" for="${id}">`), name + " 有 label");
+    assert.match(h, new RegExp(`id="${id}" name="${name.replace(".", "\\.")}"[^>]* value="${val.replace(/[+]/g, "\\+")}"`), name);
+  };
+  for (const [name, val] of [["name_en", "Test Speaker"], ["name_zh", "測試講者"], ["city", "Madison"], ["country", "USA"]]) has(zh, name, val);
+  for (const [name, val] of [["contacts.email", "speaker@example.com"], ["contacts.phone", "+1 608 555 0100"], ["contacts.linkedin", ""], ["contacts.ig", ""], ["contacts.line", ""], ["contacts.website", ""]]) has(last, name, val);
+  assert.doesNotMatch(zh, /name="contacts\./, "第一步沒有聯絡方式");
+  assert.equal((zh.match(/<input /g) || []).length, 4, "第一步四格");
+  assert.ok(last.indexOf('name="contacts.email"') < last.indexOf('name="share_profile"'), "最後一步：先聯絡方式，再同意");
+  assert.match(last, /<h2 id="pf-h" tabindex="-1">聯絡方式與同意<\/h2>/); assert.match(P.formHTML(s, { step: 5, en: true, meta: {} }), /<h2 id="pf-h" tabindex="-1">Contact and permissions<\/h2>/);
   assert.doesNotMatch(allSteps(s, false) + allSteps(s, true), /type="file"/, "這一頁不收檔案");
   // 照片：有就小小一張加一句，沒有就一句
   assert.match(zh, /這一頁沒辦法上傳照片。需要照片的時候，BT 會另外跟你要。/); assert.doesNotMatch(zh, /<img/);
@@ -363,9 +376,14 @@ test("五步：進度、上一步與下一步、最後一步才有儲存；學�
   assert.match(edu, /id="pf-education-0-year" name="education\.0\.year" maxlength="4"[^>]*inputmode="numeric"[^>]* value="2019"/);
   assert.match(edu, /data-del="education\.0" aria-label="拿掉第 1 所學校"/); assert.match(edu, /data-add="education">加一所學校/);
   assert.doesNotMatch(edu, new RegExp(ID1), "列的 id 不印在畫面上，留在狀態裡");
-  // 第三步：職稱、單位、專長、自我介紹（600 字、有字數）、以前的工作
-  const work = P.formHTML(s, { step: 3, en: true });
-  assert.match(work, /<textarea id="pf-bio" name="bio" maxlength="600"[^>]*aria-describedby="pf-bio-h"/); assert.match(work, /id="pf-bio-c">12 \/ 600</);
+  // 第三步：職稱、單位、專長、以前的工作。自我介紹（600 字、有字數）2026-12-01 搬到第四步的最上面
+  const work = P.formHTML(s, { step: 3, en: true }), story = P.formHTML(s, { step: 4, en: true });
+  assert.doesNotMatch(work, /name="bio"/);
+  assert.match(story, /<textarea id="pf-bio" name="bio" maxlength="600"[^>]*aria-describedby="pf-bio-h"/); assert.match(story, /id="pf-bio-c">12 \/ 600</);
+  // 第二步的高中那一格打字有建議（全國高中的名冊），但還是一格可以自己打的字
+  assert.match(edu, /id="pf-school" name="school" maxlength="120"[^>]* list="pf-schools"/);
+  assert.equal(P.schoolsDatalistHTML([{ name: "市立北一女中", county: "臺北市", label: "市立北一女中" }, { label: 'X"<b>' }]), '<datalist id="pf-schools"><option value="市立北一女中" label="臺北市"></option><option value="X&quot;&lt;b&gt;"></option></datalist>');
+  assert.equal(P.schoolsDatalistHTML(null), '<datalist id="pf-schools"></datalist>');
   assert.match(work, /BT uses it to match you with students&#39; questions/);
   assert.match(work, /name="career\.0\.institution"[^>]* value="Old Example Ltd"/); assert.match(work, /data-add="career">Add a role/);
   assert.equal(P.countText("字字字", 600), "3 / 600");

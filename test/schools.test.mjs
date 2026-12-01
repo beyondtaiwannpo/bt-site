@@ -232,7 +232,7 @@ test("★ 「人」那幾頁的學校那一格：打字有建議（校名、縣�
   const ui = read("admin/records/src/ui.js");
   assert.equal((ui.match(/<input name="school"[^>]* list="sc-names" autocomplete="off">/g) || []).length, 3, "加人、過去的活動加人、加一所讀過的學校（改一個人那一格 2026-12-01 拿掉了）");
   const main0 = read("admin/records/src/main.js");
-  assert.ok(main0.includes("D.savePerson(S.id, { name_zh: v.name_zh, name_en: v.name_en, grad_year:"), "存基本資料不送 school，名單上那一所不會被清掉");
+  assert.ok(main0.includes("const patch = { name_zh: v.name_zh, name_en: v.name_en, kind:") && !/patch\.school|school: v\.school/.test(main0.slice(main0.indexOf('if (act === "person-save")'), main0.indexOf('if (act === "merge")'))), "存基本資料不送 school，名單上那一所不會被清掉");
   assert.ok(main0.includes('D.saveSchool(b.dataset.id, { make_current: true })'), "換名錄上印哪一所：只送 make_current，那一列的年份與備註不動");
   assert.match(ui, /<input name="institution" maxlength="120" list="sc-names" autocomplete="off">/, "去向的學校也有");
   assert.doesNotMatch(ui, /<select name="school"/, "不是下拉：清單上沒有的學校照樣打得進去");

@@ -1395,3 +1395,10 @@ a.rail-group.wshead.on{border-bottom:3px solid var(--bt-navy)}
 .ml-pick{margin-top:4px}
 .ml-batches .fmeta{display:flex;flex-wrap:wrap;gap:8px}
 .ml-record{margin-top:18px;padding-top:14px;border-top:1px solid rgba(16,42,134,.12)}
+
+/* 人的頁面重排（2026-12-01）：照片旁邊只剩名字那張表單（不用底線隔開下一塊）；畢業年在「學校與工作」最上面，跟那一條之間留一點空。 */
+.rc-who .rc-pf-main [data-pedit]{margin:0;padding:0;border-bottom:0}
+.rc-grad{margin:0 0 14px;padding:0 0 12px;border-bottom:1px dotted rgba(16,42,134,.16)}
+.rc-grad .form-foot{align-self:end;margin:0 0 12px}
+.rc-who .rc-pf-main > .section{margin-top:18px}
+.rc-who .rc-pf-main > .section:first-child{margin-top:0}

@@ -144,7 +144,8 @@ test("★ 畫面不再印「種類」：一個人的頁面與名錄的列都只�
   assert.match(add, /幹部不用在這裡加，他們登入就有。/);
   const m = read("admin/records/src/main.js");
   assert.match(m, /D\.savePerson\(null, \{ name_zh: v\.name_zh, name_en: v\.name_en, email: v\.email, kind: UI\.kindFromForm\("", v\.hs\), school/);
-  assert.match(m, /kind: UI\.kindFromForm\(\(\(S\.person \|\| \{\}\)\.person \|\| \{\}\)\.kind, v\.hs\), note: v\.note/);
+  assert.ok(m.includes("const patch = { name_zh: v.name_zh, name_en: v.name_en, kind: UI.kindFromForm(((S.person || {}).person || {}).kind, v.hs) };"));
+  assert.ok(m.includes('if ("note" in v) patch.note = v.note;') && m.includes('if ("grad_year" in v) patch.grad_year = v.grad_year || "";'), "畢業年與備註在那張表單裡才送");
   // 活動頁的清單那一行：沒有學校的人第二段是標籤，不是種類
   assert.equal(UI.dirLabel(DIR[0]), "Mia Member · 幹部"); assert.equal(UI.dirLabel(DIR[2]), "Sam Student · Test High · 2030");
   assert.equal(UI.dirLabel({ id: "x", name: "No Labels", kind: "guest", labels: [] }), "No Labels");
@@ -154,7 +155,10 @@ test("★ 一個人的頁面：四個分頁（基本資料、參與紀錄、故�
   const h = UI.personHTML(PERSON, MGR);
   // 2026-11-24：十幾塊收成四個分頁。順序：他是誰 → BT 跟他的關係與時間軸 → 他自己寫的與同意的。
   // 2026-11-25：個人檔案排到最上面，基本資料在它的右邊（Paul：「her profile is like at the very last」）。
-  const order = ['id="rc-profile"', "data-pedit", 'name="job_title"', 'id="rc-labels"', "data-cadd", "data-sadd", "data-paddev", 'id="rc-speaking"', "data-oadd", 'id="rc-story"', 'id="rc-consent"', 'id="rc-link-sec"'];
+  // 2026-12-01 重排（Paul：「renovate the whole people pages… the sequence really isn't right」）：他是誰（照片、名字、標籤）→ 怎麼找到他 → 念過哪裡（畢業年在這裡）
+  // → 現在在做什麼 → 一段介紹 → BT 自己的備註。跟他自己在個人連結上填的順序同一條。
+  const order = ['id="rc-profile"', "data-pedit", 'id="rc-labels"', "data-cadd", 'id="rc-schools"', 'name="grad_year"', "data-sadd", 'id="rc-now"', 'name="job_title"', 'id="rc-bio"', 'name="bio"', 'id="rc-note"', 'data-part="note"',
+    "data-paddev", 'id="rc-speaking"', "data-oadd", 'id="rc-story"', 'id="rc-consent"', 'id="rc-link-sec"'];
   const tabp = k => at(h, `<div class="tabp" data-ptabs="rc-person" data-tabp="${k}"`);
   assert.ok(tabp("details") < at(h, 'id="rc-profile"') && at(h, "data-sadd") < tabp("bt") && tabp("bt") < at(h, "data-paddev") && at(h, "data-oadd") < tabp("voice") && tabp("voice") < at(h, 'id="rc-story"'));
   assert.deepEqual([...h.matchAll(/data-ptab="rc-person" class="subtab(?: on)?" data-tab="([a-z]+)"/g)].map(m => m[1]), ["details", "bt", "voice", "settings"], "Co-President 四個都有");
@@ -176,18 +180,29 @@ test("★ 個人檔案與關係：管的人每一格改了就存（一格一格�
   const m = UI.personHTML(PERSON, MGR), v = UI.personHTML(PERSON, VIEWER);
   const sec = (h, id, next) => h.slice(at(h, `id="${id}"`), at(h, `id="${next}"`));
   const mp = sec(m, "rc-profile", "rc-story"), vp = sec(v, "rc-profile", "rc-story");
-  assert.match(mp, /<div class="rc-pf-f" data-autosave="pf-save" data-part="profile">/);
+  assert.match(mp, /<div class="rc-pf-f" data-autosave="pf-save" data-part="now">/); assert.match(mp, /<div class="rc-pf-f" data-autosave="pf-save" data-part="bio">/);
   for (const [name, val] of [["job_title", "Engineer"], ["job_org", "Acme Labs"], ["city", "Taipei"], ["country", "Taiwan"], ["field", "Machine learning"]])
     assert.match(mp, new RegExp(`<input name="${name}" value="${val}" maxlength="\\d+" autocomplete="off">`));
-  assert.match(mp, /<textarea name="bio" rows="4" maxlength="600">第一行\n第二行<\/textarea>/);
-  assert.match(mp, /<span class="autosave" data-for="pf-save">改了就存<\/span>/); assert.doesNotMatch(mp.slice(at(mp, 'class="rc-pf-f"'), at(mp, 'id="rc-labels"')), /data-act="[^"]*save"/, "現在的工作與介紹那幾格沒有「存起來」那顆鈕");
-  assert.match(mp, /<div class="rc-pf-main"><h3 class="rc-pf-h">基本資料<\/h3><div data-pedit>[^]*data-act="person-save"[^]*<h3 class="rc-pf-h">現在的工作與介紹<\/h3>\s*<div class="rc-pf-f" data-autosave="pf-save" data-part="profile">/, "右邊那一欄：先基本資料（有自己的儲存），再現在的工作與介紹");
+  assert.match(mp, /<textarea name="bio" rows="4" maxlength="600" aria-label="一段簡短的介紹">第一行\n第二行<\/textarea>/);
+  assert.match(mp, /<span class="autosave" data-for="pf-save">改了就存<\/span>/); assert.doesNotMatch(mp.slice(at(mp, 'id="rc-now"'), at(mp, 'id="rc-note"')), /data-act="[^"]*save"/, "現在與介紹那幾格沒有「存起來」那顆鈕");
+  assert.match(mp, /<div class="rc-pf-main"><div data-pedit>[^]*?data-act="person-save"[^]*?<\/div><\/div><section class="section" id="rc-labels">/, "照片右邊那一欄：名字（有自己的儲存），底下接標籤");
+  // 畢業年在「學校與工作」最上面、BT 自己的備註在最下面，兩格都是改了就存（pp-save），不在名字那張表單裡
+  const pedit0 = m.slice(at(m, "data-pedit"), at(m, 'data-act="person-save"'));
+  assert.doesNotMatch(pedit0, /name="grad_year"|name="note"|name="school"/);
+  assert.match(sec(m, "rc-schools", "rc-now"), /<div class="rc-grad" data-autosave="pp-save" data-part="grad">[^]*?<input name="grad_year" type="number" min="2000" max="2100" value="[^"]*">[^]*?<span class="autosave" data-for="pp-save">/);
+  assert.ok(at(m, 'data-part="grad"') < at(m, "rc-places") || at(m, 'data-part="grad"') < at(m, "data-sadd"), "畢業年在那一條的最上面");
+  assert.match(m.slice(at(m, 'id="rc-note"')), /BT 自己的備註[^]*?內部用的。不會出現在他的個人連結，也不會出現在任何對外頁面。[^]*?<div data-autosave="pp-save" data-part="note"><label><i>備註<\/i><input name="note" value="[^"]*" maxlength="500">/);
+  assert.doesNotMatch(v, /id="rc-note"|data-autosave="pp-save"/, "看的人沒有備註那一塊，也改不了畢業年");
+  const mj = read("admin/records/src/main.js");
+  assert.ok(mj.includes('if (!S.person || !field || !["grad_year", "note"].includes(field.name)) return;'), "這條自動儲存只送得出畢業年與備註");
+  assert.ok(mj.includes("await D.savePerson(id, { [k]: v });"));
   assert.equal(count(m, /data-pedit/g), 1, "基本資料只畫一次，不會上面一份、下面又一份"); assert.doesNotMatch(vp, /data-pedit|rc-pf-main/, "看的人沒有那幾格");
   assert.match(mp, /<img class="rc-photo" src="https:\/\/x\.supabase\.co\/storage\/v1\/object\/public\/people\/p1\/1-abc\.jpg" alt="">/);
   assert.match(mp, /<input type="file" accept="image\/jpeg,image\/png,image\/webp" data-act="pf-photo" data-noauto="1">/); assert.match(mp, /換一張照片/); assert.match(mp, /data-act="pf-photo-clear"/);
   assert.match(mp, /他自己在 2026-12-01 填過這一份。/);
   assert.doesNotMatch(vp, /<input|<textarea|<select|data-autosave|data-act=/, "看的人那一塊沒有任何一格、任何一顆鈕");
-  assert.match(vp, /<div>Engineer・Acme Labs<\/div><div>Machine learning<\/div><div>Taipei, Taiwan<\/div><p class="rc-a">第一行<br>第二行<\/p>/);
+  assert.match(vp, /id="rc-now">[^]*?<div>Engineer・Acme Labs<\/div><div>Machine learning<\/div><div>Taipei, Taiwan<\/div>/); assert.match(vp, /id="rc-bio">[^]*?<p class="rc-a">第一行<br>第二行<\/p>/);
+  assert.ok(at(vp, 'id="rc-now"') < at(vp, 'id="rc-bio"'), "看的人也是先現在、再介紹");
   assert.match(sec(UI.personHTML({ ...PERSON, profile: { ...PROFILE, photo_url: null } }, MGR), "rc-profile", "rc-story"), /<span class="rc-photo" aria-hidden="true">N<\/span>[\s\S]*放一張照片/, "沒有照片：圓裡是名字的第一個字，沒有「拿掉照片」");
   assert.doesNotMatch(sec(UI.personHTML({ ...PERSON, profile: { ...PROFILE, photo_url: null } }, MGR), "rc-profile", "rc-story"), /pf-photo-clear/);
   assert.match(sec(UI.personHTML({ ...PERSON, profile: { story: {}, rel_open: "unknown" } }, VIEWER), "rc-profile", "rc-story"), /還沒有資料。/);
@@ -222,7 +237,7 @@ test("★ 自動儲存只送得出個人檔案那六個鍵；關係那四格 202
   for (const k of ["share_profile", "share_story", "offer_speak", "offer_mentor", "contact_ok", "photo_url", "story", "rel_owner", "rel_owner_who", "rel_open", "rel_last_contact", "rel_note", "hs", ""]) assert.equal(UI.profileFieldPatch(k, true), null, `${k} 不走自動儲存`);
   assert.equal(UI.personRelHTML, undefined); assert.equal(UI.teamOf, undefined);
   const m = read("admin/records/src/main.js");
-  assert.match(m, /if \(act === "pf-save"\) return saveProfileField\(box, field\);\n  if \(!S\.results\) return;/, "個人檔案的自動儲存排在「沒有打開表單就不存」那一句前面");
+  assert.match(m, /if \(act === "pf-save"\) return saveProfileField\(box, field\);\n  if \(act === "pp-save"\) return savePersonField\(box, field\);\n  if \(!S\.results\) return;/, "個人檔案與畢業年、備註的自動儲存排在「沒有打開表單就不存」那一句前面");
   assert.match(m, /const id = S\.id, r = UI\.profileFieldPatch\(field\.name, field\.value\);/); assert.match(m, /await D\.saveProfile\(id, r\.patch\);/);
 });
 
@@ -530,7 +545,7 @@ test("★ 現在在哪：去向（就讀、轉學、畢業、工作）與學校�
   // 2026-12-01 Paul：「I don't see the point of having that [school] on top… why is there a text box we can keying」。
   // 基本資料沒有學校那一格了；要換名錄上印哪一所，在這一條不是名單上的那一列按。
   const pedit = h.slice(at(h, "data-pedit"), at(h, 'data-act="person-save"'));
-  assert.doesNotMatch(pedit, /name="school"/, "基本資料沒有學校那一格"); assert.match(pedit, /name="grad_year"/); assert.match(pedit, /name="note"/);
+  assert.doesNotMatch(pedit, /name="school"/, "基本資料沒有學校那一格"); assert.match(pedit, /name="name_zh"/); assert.match(pedit, /name="name_en"/);
   assert.doesNotMatch(h, /data-act="school-list" data-id="s1"/, "已經是名單上那一所就沒有那一顆");
   const two = UI.personHTML({ ...PERSON, person: { ...PERSON.person, school: "Listed" }, schools: [sch("s1", "Old", null, null), sch("s2", "Listed", null, null, true)], outcomes: [] }, MGR);
   assert.match(two, /<b>Old<\/b><\/div><div class="fmeta">匯入 <button class="btn quiet sm" data-act="school-list" data-id="s1">名錄上改印這一所<\/button> <button class="btn quiet sm" data-act="school-del" data-id="s1">/);

@@ -73,7 +73,7 @@ export const CONSENT = {
 // 畫面上其他的字：[中文, 英文]。{x} 是要代入的值。
 export const TX = {
   title: ["你在 Beyond Taiwan 的資料", "Your details with Beyond Taiwan"],
-  s_about: ["關於你", "About you"], s_education: ["學歷", "Education"], s_work: ["工作", "Work"], s_story: ["你的故事", "Your story"], s_consent: ["BT 可以做什麼", "What BT may do"],
+  s_about: ["關於你", "About you"], s_education: ["學歷", "Education"], s_work: ["工作", "Work"], s_story: ["你的故事", "Your story"], s_consent: ["聯絡方式與同意", "Contact and permissions"],
   stepOf: ["第 {i} 步，共 {n} 步", "Step {i} of {n}"], stepsNav: ["填寫步驟", "Steps"],
   hello: ["{name}，你好。", "Hello {name},"], helloPlain: ["你好。", "Hello,"],
   who: ["Beyond Taiwan（BT）是學生自己在經營的非營利組織，幫台灣的公立高中生申請國外的大學。",
@@ -363,13 +363,13 @@ function setStory(s) {
 // ── 檢查 ────────────────────────────────────────────────────────────────
 export const isEmail = v => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(str(v).trim());
 const yearOk = v => { const y = str(v).trim(); return y === "" || (/^\d{4}$/.test(y) && Number(y) >= 1950 && Number(y) <= 2100); };
-// 一格的路徑在第幾步（1 到 5）。
+// 一格的路徑在第幾步（1 到 5）。2026-12-01 重排：關於你（名字、在哪裡）、學歷、工作、故事（介紹在最上面）、聯絡方式與同意。
 export function stepOf(path) {
   const p = String(path || "").split(".")[0];
   if (p === "education" || p === "school") return 2;
-  if (p === "career" || ["job_title", "job_org", "field", "bio"].includes(p)) return 3;
-  if (p === "story" || p === "ans") return 4;
-  if (FLAGS.includes(p) || p === "adult") return 5;
+  if (p === "career" || ["job_title", "job_org", "field"].includes(p)) return 3;
+  if (p === "story" || p === "ans" || p === "bio") return 4;
+  if (FLAGS.includes(p) || p === "adult" || p === "contacts") return 5;
   return 1;
 }
 // 送出前（或按下一步前）看一遍。回 { ok, errors: { 路徑: 代碼 }, step: 第一個有錯的那一步 }。
@@ -473,6 +473,11 @@ export function draftLoad(token, base, store) {
 export function draftClear(token, store) { try { if (ss(store)) ss(store).removeItem(draftKey(token)); } catch (e) { /* 同上 */ } }
 
 // ── 畫面 ────────────────────────────────────────────────────────────────
+// 高中那一格打字時跳出來的建議：全國高中的名冊（app/schools.json，註冊表單用的同一份，本來就是公開的）。
+// 只是建議，清單上沒有的學校照樣打得進去。main.js 走到「學歷」那一步才去拿，拿不到就沒有建議。
+export function schoolsDatalistHTML(list) {
+  return `<datalist id="pf-schools">${(Array.isArray(list) ? list : []).map(x => `<option value="${esc(x.label || x.name || "")}"${x.county ? ` label="${esc(x.county)}"` : ""}></option>`).join("")}</datalist>`;
+}
 export const fieldId = path => "pf-" + String(path).replace(/\./g, "-");
 export const countText = (value, max) => `${[...str(value)].length} / ${max}`;
 const errLine = (path, code, en) => `<p class="pf-err" id="${fieldId(path)}-e" role="alert"${code ? "" : " hidden"}>${code ? mail(errorText(code, en)) : ""}</p>`;
@@ -481,7 +486,7 @@ const describedBy = (path, hasHint, code) => { const ids = [hasHint ? fieldId(pa
 // 一格文字。o：{ label, hint, type, max, auto, mode, area, rows, counter, lang, required }
 function field(path, value, errors, en, o) {
   const id = fieldId(path), code = (errors || {})[path], hint = o.hint || "";
-  const common = `id="${id}" name="${esc(path)}" maxlength="${o.max}"${o.auto ? ` autocomplete="${o.auto}"` : ' autocomplete="off"'}${o.mode ? ` inputmode="${o.mode}"` : ""}${o.plain ? ' spellcheck="false" autocapitalize="off" autocorrect="off"' : ""}${o.lang ? ` lang="${o.lang}"` : ""}${o.required ? ' aria-required="true"' : ""}${code ? ' aria-invalid="true"' : ""}${describedBy(path, !!hint || !!o.counter, code)}`;
+  const common = `id="${id}" name="${esc(path)}" maxlength="${o.max}"${o.auto ? ` autocomplete="${o.auto}"` : ' autocomplete="off"'}${o.mode ? ` inputmode="${o.mode}"` : ""}${o.plain ? ' spellcheck="false" autocapitalize="off" autocorrect="off"' : ""}${o.lang ? ` lang="${o.lang}"` : ""}${o.list ? ` list="${o.list}"` : ""}${o.required ? ' aria-required="true"' : ""}${code ? ' aria-invalid="true"' : ""}${describedBy(path, !!hint || !!o.counter, code)}`;
   const control = o.area
     ? `<textarea ${common} rows="${o.rows || 4}">${esc(value)}</textarea>`
     : `<input type="${o.type || "text"}" ${common} value="${esc(value)}">`;
@@ -520,8 +525,13 @@ function aboutHTML(s, v) {
     <div class="pf-grid">
       ${text("city", s, v.errors, en, { auto: "address-level2" })}
       ${text("country", s, v.errors, en, { auto: "country-name" })}
-    </div>
-    <h3 class="pf-sub">${esc(t("contactsH", en))}</h3>
+    </div>`;
+}
+// 聯絡方式那六格。2026-12-01 從第一步搬到最後一步（Paul：「consider like when they're filling out their own profile, what's the best sequence」）：
+// 一打開就先問電話與 LINE 的話，人還沒開始寫就走了；跟「BT 可以拿你的資料做什麼」放同一步，是同一件事的兩半（怎麼找到你、可以做什麼）。
+function contactsHTML(s, v) {
+  const en = v.en;
+  return `<h3 class="pf-sub">${esc(t("contactsH", en))}</h3>
     <p class="pf-h">${esc(t("contactsLead", en))}</p>
     <div class="pf-grid">
       ${text("contacts.email", s, v.errors, en, { type: "email", max: LIMITS.contact, auto: "email", mode: "email", plain: true, hint: t("emailHint", en), wide: true })}
@@ -556,7 +566,7 @@ function rowsHTML(list, s, v) {
 }
 function educationHTML(s, v) {
   return `<p class="pf-lead">${esc(t("eduLead", v.en))}</p>
-    ${text("school", s, v.errors, v.en, {})}
+    ${text("school", s, v.errors, v.en, { list: "pf-schools" })}
     <h3 class="pf-sub">${esc(t("eduH", v.en))}</h3>
     ${rowsHTML("education", s, v)}`;
 }
@@ -568,11 +578,12 @@ function workHTML(s, v) {
       ${text("job_title", s, v.errors, en, { auto: "organization-title" })}
       ${text("job_org", s, v.errors, en, { auto: "organization" })}
       ${text("field", s, v.errors, en, { hint: t("fieldHint", en), wide: true })}
-      ${text("bio", s, v.errors, en, { area: true, rows: 5, hint: t("bioHint", en), counter: true, wide: true })}
     </div>
     <h3 class="pf-sub">${esc(t("careerH", en))}</h3>
     ${rowsHTML("career", s, v)}`;
 }
+// 2026-12-01：簡短的自我介紹從「工作」搬到這一步的最上面。前兩步剛把念過哪裡、做過什麼想過一遍，這時候寫一段介紹最順；故事題接在後面。
+const bioHTML = (s, v) => text("bio", s, v.errors, v.en, { area: true, rows: 5, hint: t("bioHint", v.en), counter: true, wide: true });
 function storyHTML(s, v) {
   if (s.set) {
     // 2027-01-26：BT 給這一條連結的那一套題目。題目是那一套的語言（一套只有一種），所以包一層 lang，讀螢幕的人念得對。
@@ -582,15 +593,18 @@ function storyHTML(s, v) {
       const h = F.questionHTML(it, (s.answers || {})[it.id], { en, err: code ? errorText(code, en) : "", required: e.required.has(it.id) });
       return e.hidden.has(it.id) ? h.replace(/^<div class="fx-q/, '<div hidden class="fx-q') : h;
     }).join("");
-    return `<p class="pf-lead">${esc(s.set.intro || t("storyLeadSet", en))}</p>
+    return `${bioHTML(s, v)}
+    <p class="pf-lead">${esc(s.set.intro || t("storyLeadSet", en))}</p>
     <div class="fx-form pf-set" lang="${s.set.lang === "en" ? "en" : "zh-Hant"}">${items}</div>`;
   }
-  return `<p class="pf-lead">${esc(t("storyLead", v.en))}</p>
+  return `${bioHTML(s, v)}
+    <p class="pf-lead">${esc(t("storyLead", v.en))}</p>
     ${STORY_KEYS.map(k => field("story." + k, s.story[k], v.errors, v.en, { label: STORY[k][v.en ? 1 : 0], max: LIMITS.story, area: true, rows: 5 })).join("")}`;
 }
 function consentHTML(s, v) {
   const en = v.en, m = v.meta || {}, one = k => tick(k, s[k] === true, v.errors, en, { title: CONSENT[k][en ? 1 : 0][0], help: CONSENT[k][en ? 1 : 0][1] });
-  return `<p class="pf-lead">${esc(t("consentLead", en))}</p>
+  return `${contactsHTML(s, v)}
+    <p class="pf-lead">${esc(t("consentLead", en))}</p>
     ${m.done_at ? `<p class="pf-h">${esc(t("consentAgain", en))}</p>` : ""}
     <h3 class="pf-sub">${esc(t("mayH", en))}</h3>
     ${one("share_profile")}${one("share_story")}${one("contact_ok")}

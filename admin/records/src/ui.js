@@ -1718,27 +1718,44 @@ export function placesOf(d) {
 // details 是 personHTML 給的那一段，有自己的「儲存」），接著才是現在的工作、城市、領域、介紹（改了就存）。
 export function personProfileHTML(d, S, canEdit, details) {
   const p = d.person || {}, pf = d.profile || {};
-  const done = pf.done_at ? `<span class="mini">${esc(T("pf.selfDone", { day: fmtDay(pf.done_at) }))}</span>` : "";
+  // 看的人：只有照片（名字與標籤在頁首）。沒有照片就不畫這一塊；連現在在做什麼、介紹都沒有的人，照舊印一句「還沒有資料」。
   if (!canEdit) {
-    const lines = [[pf.job_title, pf.job_org].filter(Boolean).join("・"), pf.field, [pf.city, pf.country].filter(Boolean).join(", ")].filter(Boolean);
-    const any = pf.photo_url || lines.length || pf.bio;
-    return sectionHTML(T("pf.title"), any ? `<div class="rc-pf">${photoHTML(pf.photo_url, p.name)}<div class="rc-pf-f">${lines.map(l => `<div>${esc(l)}</div>`).join("")}${pf.bio ? `<p class="rc-a">${brText(pf.bio)}</p>` : ""}${done}</div></div>` : `<div class="mini">${esc(T("pf.empty"))}</div>`, { id: "rc-profile" });
+    if (pf.photo_url) return sectionHTML(T("pf.title"), `<div class="rc-pf">${photoHTML(pf.photo_url, p.name)}</div>`, { id: "rc-profile" });
+    const any = pf.job_title || pf.job_org || pf.field || pf.city || pf.country || pf.bio;
+    return any ? "" : sectionHTML(T("pf.title"), `<div class="mini">${esc(T("pf.empty"))}</div>`, { id: "rc-profile" });
   }
-  const inp = (name, key, max) => `<label><i>${esc(T(key))}</i><input name="${name}" value="${esc(pf[name] || "")}" maxlength="${max}" autocomplete="off"></label>`;
-  return sectionHTML(T("pf.title"), `<div class="rc-pf">
+  return sectionHTML(T("pf.title"), `<div class="rc-pf rc-who">
       <div class="rc-pf-photo">${photoHTML(pf.photo_url, p.name)}
         <label class="hi-upload"><i>${esc(T(pf.photo_url ? "pf.photoChange" : "pf.photoPick"))}</i><input type="file" accept="image/jpeg,image/png,image/webp" data-act="pf-photo" data-noauto="1"${S.busy ? " disabled" : ""}></label>
         <div class="mini" data-pf-up>${esc(T("pf.photoHint"))}</div>
         ${pf.photo_url ? `<button class="btn quiet sm" data-act="pf-photo-clear"${S.busy ? " disabled" : ""}>${esc(T("pf.photoClear"))}</button>` : ""}
       </div>
-      <div class="rc-pf-main">${details ? `<h3 class="rc-pf-h">${esc(T("person.edit"))}</h3>${details}<h3 class="rc-pf-h">${esc(T("pf.work"))}</h3>` : ""}
-      <div class="rc-pf-f" data-autosave="pf-save" data-part="profile">
+      <div class="rc-pf-main">${details || ""}</div></div>`, { id: "rc-profile" });
+}
+// 「現在」那一塊：職稱、單位、領域、城市、國家。管的人改了就存（一格一格送）；看的人只讀，都空的就不畫。
+export function personNowHTML(d, S, canEdit) {
+  const pf = d.profile || {};
+  if (!canEdit) {
+    const lines = [[pf.job_title, pf.job_org].filter(Boolean).join("・"), pf.field, [pf.city, pf.country].filter(Boolean).join(", ")].filter(Boolean);
+    return lines.length ? sectionHTML(T("pf.now"), `<div class="rc-pf-f">${lines.map(l => `<div>${esc(l)}</div>`).join("")}</div>`, { id: "rc-now" }) : "";
+  }
+  const inp = (name, key, max) => `<label><i>${esc(T(key))}</i><input name="${name}" value="${esc(pf[name] || "")}" maxlength="${max}" autocomplete="off"></label>`;
+  return sectionHTML(T("pf.now"), `<div class="rc-pf-f" data-autosave="pf-save" data-part="now">
         <div class="two">${inp("job_title", "pf.jobTitle", 120)}${inp("job_org", "pf.jobOrg", 120)}</div>
-        <div class="two">${inp("city", "pf.city", 80)}${inp("country", "pf.country", 80)}</div>
         ${inp("field", "pf.field", 120)}
-        <label><i>${esc(T("pf.bio"))}</i><textarea name="bio" rows="4" maxlength="600">${esc(pf.bio || "")}</textarea></label>
+        <div class="two">${inp("city", "pf.city", 80)}${inp("country", "pf.country", 80)}</div>
+        <div class="form-foot">${autosaveHint("pf-save")}</div>
+      </div>`, { id: "rc-now" });
+}
+// 一段介紹：長的字放最後。他自己在個人連結上寫過的話，旁邊印哪一天存的。
+export function personBioHTML(d, S, canEdit) {
+  const pf = d.profile || {};
+  const done = pf.done_at ? `<span class="mini">${esc(T("pf.selfDone", { day: fmtDay(pf.done_at) }))}</span>` : "";
+  if (!canEdit) return pf.bio ? sectionHTML(T("pf.bio"), `<p class="rc-a">${brText(pf.bio)}</p>${done}`, { id: "rc-bio" }) : "";
+  return sectionHTML(T("pf.bio"), `<div class="rc-pf-f" data-autosave="pf-save" data-part="bio">
+        <textarea name="bio" rows="4" maxlength="600" aria-label="${esc(T("pf.bio"))}">${esc(pf.bio || "")}</textarea>
         <div class="form-foot">${autosaveHint("pf-save")}${done}</div>
-      </div></div></div>`, { id: "rc-profile" });
+      </div>`, { id: "rc-bio" });
 }
 // 他的故事一列一列：{ label（當時問的那一句）, answer, set（哪一套，內建六題是空的）}。
 // 2027-01-26 起一個人可能答過好幾套（BT 換給他另一套，之前寫的還在）：story_q 記著每一個鍵當時的題目。
@@ -1828,13 +1845,25 @@ export function personHTML(d, S) {
   // 2026-12-01：基本資料沒有「學校」那一格了（Paul：「I don't see the point of having that [school] on top… if we have that school
   // databases and we can add them from that databases, why is there a text box we can keying」）。那一格跟下面「學校與工作」那一條講的是同一件事，
   // 兩邊還會不一樣（上面寫高中、名字底下印的是大學）。學校只在那一條改：加一所學校的時候從學校清單挑。
-  const editInner = manage && !p.forgotten_at ? `<div data-pedit><div class="two"><label><i>${esc(T("person.nameZh"))}</i><input name="name_zh" value="${esc(p.name_zh || "")}" maxlength="60"></label><label><i>${esc(T("person.nameEn"))}</i><input name="name_en" value="${esc(p.name_en || "")}" maxlength="60"></label></div>
-      <div class="two"><label><i>${esc(T("person.gradYear"))}</i><input name="grad_year" type="number" min="2000" max="2100" value="${esc(p.grad_year || "")}"></label><label><i>${esc(T("person.note"))}</i><input name="note" value="${esc(p.note || "")}" maxlength="500"></label></div>
-      ${p.kind === "member" ? "" : hsCheckHTML(p.kind === "student", !!p.has_account)}
-      <div class="form-foot"><button class="btn sm" data-act="person-save"${S.busy ? " disabled" : ""}>${esc(T("common.save"))}</button></div></div>` : "";
-  // 個人檔案那一塊畫得出來的時候（有關係網的資料、人還在），基本資料放進它的右邊；畫不出來就照舊自己一塊。
+  // 2026-12-01 Paul：「renovate the whole people pages… name, graduation year, and then current work and bio. It's on the top, and then there's
+  // labels, and then contact, and then schools… the sequence really isn't right」。這個分頁照「他是誰、怎麼找到他、念過哪裡、現在在做什麼、
+  // 一段介紹」排，跟他自己在個人連結上填的順序同一條；BT 自己的備註放最後。所以基本資料拆成三處：
+  //   名字（與「現在還在念高中」那一格）留在照片旁邊，有一顆「存起來」；畢業年搬到「學校與工作」最上面、備註在最下面，這兩格改了就存。
+  //   標籤接在名字底下（同一欄，照片的右邊）：打開一個人第一眼就是「他是誰、對 BT 來說是什麼」。看的人沒有那張表單，標籤照舊自己一塊。
   const inProfile = hasNetwork(d) && !!d.profile && !p.forgotten_at && canEdit;
+  const nameRow = `<div class="two"><label><i>${esc(T("person.nameZh"))}</i><input name="name_zh" value="${esc(p.name_zh || "")}" maxlength="60"></label><label><i>${esc(T("person.nameEn"))}</i><input name="name_en" value="${esc(p.name_en || "")}" maxlength="60"></label></div>`;
+  const hsRow = p.kind === "member" ? "" : hsCheckHTML(p.kind === "student", !!p.has_account);
+  const saveRow = `<div class="form-foot"><button class="btn sm" data-act="person-save"${S.busy ? " disabled" : ""}>${esc(T("common.save"))}</button></div>`;
+  const gradInput = `<label><i>${esc(T("person.gradYear"))}</i><input name="grad_year" type="number" min="2000" max="2100" value="${esc(p.grad_year || "")}"></label>`;
+  const noteInput = `<label><i>${esc(T("person.note"))}</i><input name="note" value="${esc(p.note || "")}" maxlength="500"></label>`;
+  // 個人檔案那一塊畫得出來的時候（有關係網的資料、人還在）：名字在照片旁邊，畢業年與備註各自在自己的位置。
+  // 畫不出來（遷移檔還沒跑）就照舊一張表單：名字、畢業年、備註、一顆存起來。
+  const editInner = !(manage && !p.forgotten_at) ? "" : inProfile
+    ? `<div data-pedit>${nameRow}${hsRow}${saveRow}</div>`
+    : `<div data-pedit>${nameRow}<div class="two">${gradInput}${noteInput}</div>${hsRow}${saveRow}</div>`;
   const edit = editInner && !inProfile ? sectionHTML(T("person.edit"), editInner) : "";
+  const gradBox = inProfile ? `<div class="rc-grad" data-autosave="pp-save" data-part="grad"><div class="two">${gradInput}<span class="form-foot">${autosaveHint("pp-save")}</span></div></div>` : "";
+  const noteHTML = inProfile ? sectionHTML(T("person.noteTitle"), `<p class="mini">${esc(T("person.noteHint"))}</p><div data-autosave="pp-save" data-part="note">${noteInput}<div class="form-foot">${autosaveHint("pp-save")}</div></div>`, { id: "rc-note" }) : "";
   // 聯絡方式（2026-12-12）：email、LINE、LinkedIn 這些一種一列，原本塞在備註裡。只有管紀錄的人看得到（rc_person 只給他們 identities）。
   const cts = contactsOf(d.identities, p.login_email);
   const ctList = cts.length ? `<ul class="flist rc-contacts">${cts.map(c => { const href = contactHref(c.kind, c.value);
@@ -1856,7 +1885,7 @@ export function personHTML(d, S) {
       <div class="two"><label><i>${esc(T("school.yearFrom"))}</i><input name="year_from" type="number" min="2000" max="2100"></label><label><i>${esc(T("school.yearTo"))}</i><input name="year_to" type="number" min="2000" max="2100"></label></div>
       <label class="check"><input type="checkbox" name="make_current" data-noauto="1"${sch.length ? "" : " checked"}><span>${esc(T("school.makeCurrent"))}</span></label>
       <div class="form-foot"><button class="btn sm" data-act="school-add"${S.busy ? " disabled" : ""}>${esc(T("school.addBtn"))}</button><span class="mini">${esc(T("school.addHint"))}</span></div></div></details>` : "";
-  const schHTML = sectionHTML(T("person.schools", { n: places.length }), schList + schAdd);
+  const schHTML = sectionHTML(T("person.schools", { n: places.length }), gradBox + schList + schAdd, { id: "rc-schools" });
   const aliasHTML = (d.aliases || []).length ? `<div class="mini rc-alias">${esc(T("person.aliases"))}${esc(T("punct.colon"))}${d.aliases.map(esc).join(esc(T("punct.list")))}</div>` : "";
   const posHTML = personTermsHTML(d, S);
   const parts = d.participation || [];
@@ -1888,7 +1917,8 @@ export function personHTML(d, S) {
   // 遷移檔還沒跑的那一句提醒（network）留在分頁外面。看不到的那一塊是空字串，整個分頁都空的就不畫那個分頁。
   const on = network == null;
   return head + aliasHTML + msgHTML(S.msg) + (network || "") + RAIL.pageTabsHTML("rc-person", [
-    { key: "details", label: T("ptab.details"), body: (on ? personProfileHTML(d, S, canEdit, inProfile ? editInner : "") : "") + edit + (on ? personLabelsHTML(d, S, canEdit) : "") + ctHTML + schHTML },
+    { key: "details", label: T("ptab.details"), body: (on ? personProfileHTML(d, S, canEdit, inProfile ? editInner + personLabelsHTML(d, S, canEdit) : "") : "") + edit + (on && !inProfile ? personLabelsHTML(d, S, canEdit) : "") + ctHTML + schHTML
+      + (on ? personNowHTML(d, S, canEdit) + personBioHTML(d, S, canEdit) : "") + noteHTML },
     { key: "bt", label: T("ptab.bt"), body: posHTML + partHTML + (on ? personSpeakingHTML(d) : "") + pairHTML + outHTML, n: parts.length },
     { key: "voice", label: T("ptab.voice"), body: (on ? personStoryHTML(d) + personConsentHTML(d, S, canEdit) + personLinkHTML(d, S, canEdit) : "") + respHTML },
     { key: "settings", label: T("ptab.settings"), body: forget },

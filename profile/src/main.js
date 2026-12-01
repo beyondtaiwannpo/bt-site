@@ -23,8 +23,21 @@ const urlToken = () => new URLSearchParams(location.search).get("t") || "";
 const token = () => urlToken() || S.tok;
 const meta = () => { const d = S.data || {}, pf = d.profile || {}; return { events: d.events, photo_url: pf.photo_url, expires_at: d.expires_at, done_at: pf.done_at, self: S.self, account: S.account }; };
 
+// 「學歷」那一步的高中那一格要的建議清單：第一次走到那一步才拿，放在 body 最後面（不在 #pf-root 裡，重畫不會洗掉）。
+// 拿不到不擋，那一格照舊可以自己打。這一趟不帶連結上的 token，也不帶任何他填的東西。
+let schoolsAsked = false;
+function wantSchools() {
+  if (schoolsAsked || S.view !== "form" || S.step !== 2) return;
+  schoolsAsked = true;
+  fetch("../app/schools.json").then(r => (r.ok ? r.json() : null)).then(d => {
+    if (!d || !Array.isArray(d.schools) || document.getElementById("pf-schools")) return;
+    const t = document.createElement("template"); t.innerHTML = UI.schoolsDatalistHTML(d.schools);
+    document.body.appendChild(t.content);
+  }).catch(() => {});
+}
 function render() {
   const el = root(); if (!el) return;
+  wantSchools();
   if (S.view === "wrong") el.innerHTML = UI.wrongLinkHTML(isEn());
   else if (S.view === "nomine") el.innerHTML = UI.noMineHTML(isEn(), S.mine);
   else if (S.view === "fail") el.innerHTML = UI.loadFailHTML(isEn(), S.offline);

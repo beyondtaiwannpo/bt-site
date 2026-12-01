@@ -879,7 +879,10 @@ export const MINE = {
   "pp.hsHint":        { zh: "勾了的話，他的去向不會連名字公開，也不能開個人連結（未成年不對外）。", en: "If ticked, their outcomes are never public with a name and no personal link can be made (minors are never shown publicly)." },
   // 個人檔案
   "pf.title":         { zh: "個人檔案", en: "Profile" },
-  "pf.work":          { zh: "現在的工作與介紹", en: "Current work and bio" },
+  "pf.now":           { zh: "現在", en: "Now" },
+  "person.noteTitle": { zh: "BT 自己的備註", en: "BT's internal note" },
+  "person.noteHint":  { zh: "內部用的。不會出現在他的個人連結，也不會出現在任何對外頁面。", en: "Internal only. It does not appear on their personal link or on any public page." },
+  "says.badGradYear": { zh: "畢業年要是 2000 到 2100 之間的四位數，或是空著。", en: "Graduation year must be a four-digit year from 2000 to 2100, or blank." },
   "pf.photoPick":     { zh: "放一張照片", en: "Add a photo" },
   "pf.photoChange":   { zh: "換一張照片", en: "Change the photo" },
   "pf.photoClear":    { zh: "拿掉照片", en: "Remove photo" },
