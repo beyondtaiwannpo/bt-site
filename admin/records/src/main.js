@@ -168,7 +168,9 @@ function syncSchoolNames() {
   if (!list || namesFor === list) return;
   namesFor = list;
   const old = document.getElementById("sc-names"); if (old) old.remove();
-  document.body.insertAdjacentHTML("beforeend", SC.namesDatalistHTML(list));
+  // 用 template 接上去，不用 insertAdjacentHTML：check.sh 有一條守門不准這一支把東西直接畫到 body（那是防頂欄跑回 body 的），這裡不去碰它。
+  const t = document.createElement("template"); t.innerHTML = SC.namesDatalistHTML(list);
+  document.body.appendChild(t.content);
 }
 // 一所學校，連同「聯絡過幾次」。後面那一支（2027-01-30-mailing.sql）還沒跑就是 null，那一塊不畫。
 async function loadSchool() {

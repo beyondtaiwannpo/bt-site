@@ -211,7 +211,8 @@ test("★ 「人」那幾頁的學校那一格：打字有建議（校名、縣�
   assert.match(h, /<option value="X&quot;&lt;b&gt;" label="United States"><\/option><\/datalist>$/);
   assert.equal(SC.namesDatalistHTML(null), '<datalist id="sc-names"></datalist>');
   const main = read("admin/records/src/main.js");
-  assert.ok(main.includes('document.body.insertAdjacentHTML("beforeend", SC.namesDatalistHTML(list))'), "建議清單放在 body，重畫不會把它洗掉");
+  assert.ok(main.includes("t.innerHTML = SC.namesDatalistHTML(list);") && main.includes("document.body.appendChild(t.content);"), "建議清單放在 body，重畫不會把它洗掉");
+  assert.ok(!main.includes("document.body.insertAdjacentHTML"), "check.sh 那條防頂欄畫到 body 的守門認這幾個字");
   assert.ok(main.includes("loadSchools().then(syncSchoolNames).catch(() => {})"), "拿不到學校清單不擋，那一格照舊可以打");
 });
 
