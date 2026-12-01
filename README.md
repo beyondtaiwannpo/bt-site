@@ -951,11 +951,74 @@ Paul 2026-11-27 看了上一版之後講了幾件事：「我的」跟「整個 
 
 **已知的小事（沒做）**：「記一場會議」從 team 頁按，team 沒有先選好；team 那一行滑過去沒有「這個 team 的會議」。
 
+## 寄信名單：挑出收件人，帶到 BT 的 Gmail 去寄（`supabase/migrations/2027-01-30-mailing.sql`，2026-12-01）
+
+Paul 2026-11-30：「we wanted to have a mail system where we can just pull out from all the schools, all the records, all the people, and then… go to BT [email] and then just email them straight away. So right now, what we have to do is we have to search up, for example, 400 different schools and then put them into emails.」
+
+**網站不寄信。** 這是 Paul 照提案拍板的（2026-11-30「Yes, as recommended」）：網站只負責挑出名單，寄出去的那一下是在 BT 的 Gmail 裡按的。GOALS「不自己做電子報群發」那一條沒有變，理由也一樣：一次群發被標成垃圾信，弄壞的是寄件網域的信譽，會連累錄取通知信。這一批的遷移檔裡沒有任何寄信的東西，`test/mailing.test.mjs` 守著。
+
+### 怎麼用
+
+後台「紀錄」多一頁 **寄信名單**（`/admin/records/#mailing`），排在「學校」後面。三步：
+
+1. **挑要寄給誰。**
+   - 學校：照縣市、公私立、種類、處室篩。例如「每一所公立高中的輔導室」。可以只要處室的信箱、或只要有名字的聯絡人。也可以選一筆以前的聯絡紀錄，那一次聯絡過的學校就不再列。
+   - 人（只有管得了紀錄的人看得到這一邊）：篩選跟名錄同一套（標籤、活動、屆別、team、學校、畢業年）。
+2. **檢查名單。** 同一個 email 只出現一次。不想寄的把勾拿掉。
+3. **帶到 Gmail。** 可以先填主旨。名單五十個一批，每一批兩顆：
+   - 「在 Gmail 開一封」：開 `beyondtaiwan2020@gmail.com` 的寫信頁，收件人是 BT 自己，其他人全部放密件副本，收到的人看不到彼此。內文在 Gmail 裡寫，按傳送才寄出去。
+   - 「複製 email」：貼到別的地方用。另外有「下載 CSV」（名字、學校、處室、職稱、email）。
+   寄完按「記下來」，寫這一次是為了什麼。之後挑名單可以跳過這些學校，每一所學校的頁面也多一塊「聯絡過」。
+
+**要知道的限制**：BT 的 Gmail 是免費帳號，一天大約寄得出 500 個收件人。四百所學校是八批，一天寄得完；超過 500 那一頁會提醒要分兩天。一批五十個是因為收件人放在網址裡，太長 Gmail 開不起來。瀏覽器要登入 BT 那個 Google 帳號，網址有帶 `authuser`，登了好幾個帳號也會開對的那一個。
+
+### 誰的 email 拿得到，是資料庫決定的
+
+- **學校的信箱**（`ml_school_emails()`）：讀得到紀錄的人，跟學校那一頁看得到聯絡人的是同一批。
+- **人的 email**（`ml_people_emails()`）：只有管得了紀錄的人，跟現在「只有管的人查得到 email」同一道門。而且：
+  - 現在還在念高中的學員，**一定要他自己在帳號裡勾過電子報**（`profiles.newsletter_opt_in`）才給。當過志工也一樣要勾。
+  - 跟 BT 一起做事的人不用勾：幹部、校友、實習生的帳號，任何一屆有職位的，當過 mentor、講者、主辦、志工的，BT 給了教授、招生官、聯絡人這類標籤的。
+  - 其他人（以前的學員、mentee、來賓）一樣要勾過才給。沒有帳號的人沒有地方勾，所以不給。
+- 不給的那些人，資料庫**只回原因不回 email**。畫面上只看得到「沒勾電子報、不列出來的有幾個人」，想印也印不出來。
+
+這條規則是 Paul 定的（「Emailing students. I would only allow students who ticked the newsletter box. School staff and partner contacts have no such limit.」），「以前的學員也要勾」是程式端照同一個方向補的：他們當初留 email 是為了報名，不是為了收之後的信。要放寬先問 Paul。
+
+### 資料庫
+
+兩張表 `sc_outreach`（一次聯絡：標題、日期、備註、幾個 email）、`sc_outreach_schools`（那一次有哪幾所學校），都不開給前端。**只記學校，不記是哪幾個人。** 按了「記下來」才寫，不會自動記。
+
+| 函式 | 做什麼 | 誰 |
+|---|---|---|
+| `ml_school_emails()` | 學校那一邊的每一個 email | 讀得到紀錄 |
+| `ml_people_emails()` | 人那一邊，可以寄的才有 email | 管得了紀錄 |
+| `sc_outreach_list()`、`sc_outreach_of(學校)` | 聯絡紀錄、一所學校被聯絡過哪幾次 | 讀得到紀錄 |
+| `sc_outreach_save`、`sc_outreach_delete` | 記一筆、刪一筆 | 管得了紀錄 |
+
+既有的門、RLS、角色、函式都沒有改。畫面在 `admin/records/src/mailing.js`（純函式），按鈕在 `main.js` 的「寄信名單」那一段。
+
+### 驗證
+
+- `node --test test/*.test.mjs`：1369 條，`test/mailing.test.mjs` 九條是這一批的。
+- `scripts/db/smoke.sh` 多「寄信名單」那一段 22 項：沒勾電子報的高中學員與沒有帳號的以前學員不回 email、整包回來的字裡找不到那兩個 email、幹部與合作的聯絡人不用勾、讀不到紀錄的幹部四支都被擋、聯絡紀錄的每一道檢查。
+- 本機瀏覽器（本機 Supabase）：兩個學校 email 挑出來、取消勾選一個、Gmail 的網址對（密件副本、BT 的帳號、主旨）、記一筆聯絡紀錄之後那所學校的頁面看得到、人那一邊 16 個 email 而 9 個沒勾的沒有列。**沒有真的開 Gmail 寄過。**
+
+### Paul 要做的
+
+1. 先跑過 `2027-01-29-schools.sql`，再跑 `supabase/migrations/2027-01-30-mailing.sql`，最下面那張表 OVERALL 要是 PASS。這一支不改任何人的資料。沒跑之前那一頁會寫一句要先跑哪兩支。
+2. 學校的 email 要先有：到「學校」那一頁幫要聯絡的學校加處室與聯絡人。名冊上沒有這些。
+3. 第一次用的時候先拿兩三個自己的信箱試一批，確認 Gmail 開的是 BT 的帳號、收件人在密件副本。
+
+### 還沒做的
+
+- 把一張現成的學校聯絡人試算表匯進來（Paul 還沒說有沒有這張表）。現在只能一所一所加。
+- 內文不會帶進 Gmail（中文內文放進網址會太長）。要每一批都一樣的內文，在 Gmail 裡存成範本。
+- 每一所學校各寄一封、帶校名與聯絡人名字的那種寄法。那要網站自己寄，是另一個決定（GOALS 那一條）。
+
 ## 紀錄裡的學校：處室、聯絡人，同一所學校一個名字（`supabase/migrations/2027-01-29-schools.sql`，2026-12-01）
 
 Paul 2026-11-30：「build a school records that we can add different [departments] onto it. It keeps tracks of their contacts. Second of all, find a way to make sure schools are the same to solve the problem with different names.」起因有兩個：辦活動要寄給學校，每次都要重新查四百所學校的處室與信箱；紀錄裡同一所學校有很多種寫法（北一女、北一女中、TFG、Taipei First Girls），用學校篩人的時候被拆成好幾群。
 
-這是三件事裡的前兩件。第三件（從學校、紀錄、人挑收件人，一鍵帶到 BT 的 Gmail 去寄）還沒做，見這一節最後。
+這是三件事裡的前兩件。第三件（挑收件人，帶到 BT 的 Gmail 去寄）在上面那一節「寄信名單」。
 
 ### 畫面在哪裡
 
@@ -1030,8 +1093,6 @@ Paul 2026-11-30：「build a school records that we can add different [departmen
 
 ### 還沒做的
 
-- **收件人挑選與寄信**（三件事的第三件）。Paul 2026-11-30 照提案定的方向：網站只負責挑出名單（學校照縣市、公私立、處室篩；人照標籤、活動、屆別篩），然後複製 email 或帶到 BT 的 Gmail 去寄，**網站自己不群發**（GOALS「不自己做電子報群發」那一條不變）。學員只寄給勾了電子報同意的人，學校的老師與合作單位的聯絡人沒有這個限制。BT 的 Gmail 是免費帳號，一天大約 500 個收件人，四百所學校要分批。
-- 每一所學校「哪一次活動聯絡過」的紀錄，跟寄信那一批一起做。
 - 兩所學校合併（手動加重複了的時候）。現在的做法是刪掉其中一所，它的校名會回到還沒對到的寫法，再指到對的那一所。
 
 ## 職位就是職級，每個人都能勾（`supabase/migrations/2027-01-28-positions-are-ranks.sql`，2026-11-28）

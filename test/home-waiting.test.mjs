@@ -146,8 +146,8 @@ test("側欄：最上面一段（首頁、行事曆、會議、專案、表單�
   assert.equal(RAIL.ITEMS.find(i => i.group === "forms" && i.key === "forms").label.en, "Recruitment"); assert.equal(RAIL.ITEMS.find(i => i.key === "teams"), undefined);
   // 2026-11-28 Paul：「put venue into records」。場地是紀錄的最後一個分頁，誰看得到照舊是 custom:venues。
   assert.deepEqual(RAIL.visibleItems("records", { role: "cadre", board: "member", team: "", ws: DAY }).map(i => i.key), ["venues"], "沒被派進紀錄的人：紀錄那一行只有場地");
-  assert.deepEqual(RAIL.visibleItems("records", { role: "cadre", board: "member", team: "", ws: { ...DAY, records: "view" } }).map(i => i.key), ["overview", "people", "schools", "yearly", "venues"]);
-  assert.deepEqual(RAIL.visibleItems("records", { role: "cadre", board: "member", team: "", ws: { records: "view" } }).map(i => i.key), ["overview", "people", "schools", "yearly"], "沒開場地的人沒有那一頁");
+  assert.deepEqual(RAIL.visibleItems("records", { role: "cadre", board: "member", team: "", ws: { ...DAY, records: "view" } }).map(i => i.key), ["overview", "people", "schools", "mailing", "yearly", "venues"]);
+  assert.deepEqual(RAIL.visibleItems("records", { role: "cadre", board: "member", team: "", ws: { records: "view" } }).map(i => i.key), ["overview", "people", "schools", "mailing", "yearly"], "沒開場地的人沒有那一頁");
   const me = { role: "cadre", board: "member", team: "Curriculum Team", name: "a", ws: { ...DAY, "custom:meeting-templates": "edit" } };
   assert.deepEqual(RAIL.visibleItems("calendar", me).map(i => i.label.zh), ["行事曆", "時間看板"]);
   assert.deepEqual(RAIL.visibleItems("meetings", me).map(i => i.label.zh), ["會議", "會議範本"]);

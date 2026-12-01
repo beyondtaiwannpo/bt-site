@@ -112,6 +112,14 @@ export const scDeptSave    = (id, p) => rpc("sc_dept_save", { p_id: id || null, 
 export const scDeptDelete  = id => rpc("sc_dept_delete", { p_id: id });
 export const scContactSave = (id, p) => rpc("sc_contact_save", { p_id: id || null, p });
 export const scContactDelete = id => rpc("sc_contact_delete", { p_id: id });
+// 寄信名單（2026-12-01，2027-01-30-mailing.sql）。網站不寄信，這幾支只讀 email 與記「聯絡過哪些學校」。
+// 人的 email 只有管得了紀錄的人叫得到，而且學員沒勾電子報的不會回來（門與同意都在資料庫）。
+export const mlSchoolEmails = () => rpc("ml_school_emails");
+export const mlPeopleEmails = () => rpc("ml_people_emails");
+export const scOutreachList = () => rpc("sc_outreach_list");
+export const scOutreachOf   = school => rpc("sc_outreach_of", { p_school: school });
+export const scOutreachSave = p => rpc("sc_outreach_save", { p });
+export const scOutreachDelete = id => rpc("sc_outreach_delete", { p_id: id });
 // 教育部名冊（scripts/schools/build.mjs 產生的那一份，跟這一頁同一個資料夾）。按「從教育部名冊更新」的時候才載。
 export async function loadSchoolDirectory() {
   const res = await fetch("schools-directory.json", { cache: "no-cache" });
@@ -124,6 +132,7 @@ export async function loadSchoolDirectory() {
 // 資料庫回的代碼翻成人話。先命中先贏。
 const SAYS = [
   // 學校：函式還不在（2027-01-29-schools.sql 沒跑）要排最前面，PostgREST 回的句子裡有函式的名字。
+  ["ml_school_emails", "ml.noSql"], ["ml_people_emails", "ml.noSql"], ["sc_outreach", "ml.noSql"], ["need_outreach_title", "says.needOutreachTitle"],
   ["sc_list", "sc.noSql"], ["sc_get", "sc.noSql"], ["sc_untidy", "sc.noSql"], ["sc_import", "sc.noSql"],
   ["school_exists", "says.schoolExists"], ["need_school_name", "says.needSchoolName"], ["name_is_school", "says.nameIsSchool"], ["need_dept_name", "says.needDeptName"],
   ["dept_exists", "says.deptExists"], ["need_contact", "says.needContact"], ["bad_school_list", "says.badSchoolList"], ["no_such_school_rec", "says.notFound"], ["no_such_dept", "says.notFound"], ["no_such_contact", "says.notFound"],

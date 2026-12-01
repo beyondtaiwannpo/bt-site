@@ -254,6 +254,8 @@ export const ITEMS = [
   { group: "records",   key: "people",     area: "records",   who: "ws:records", ws: "custom:records", label: { zh: "人", en: "People" } },
   // 學校（2026-12-01，2027-01-29-schools.sql）：每一所的處室與聯絡人，還有把學校的各種寫法對到同一所。跟名錄同一批人看得到。
   { group: "records",   key: "schools",    area: "records",   who: "ws:records", ws: "custom:records", label: { zh: "學校", en: "Schools" } },
+  // 寄信名單（2026-12-01，2027-01-30-mailing.sql）：從學校與人挑出收件人，帶到 BT 的 Gmail 去寄。網站自己不寄。
+  { group: "records",   key: "mailing",    area: "records",   who: "ws:records", ws: "custom:records", label: { zh: "寄信名單", en: "Mailing list" } },
   { group: "records",   key: "yearly",     area: "records",   who: "ws:records", ws: "custom:records", label: { zh: "年度比較", en: "Year by year" } },
   { group: "forms",     key: "venues",     area: "records",   who: "ws:custom:venues", ws: "custom:venues", label: { zh: "場地", en: "Venues" } },
   // 錢
@@ -1607,6 +1609,17 @@ export const TOURS = [
       b: { zh: "有人填過、但對不到學校的字排在這裡。點一下它是哪一所，寫著這個寫法的人全部換成校名，之後也自動換。", en: "School names people typed that match no school wait here. Pick the school once: everyone with that spelling changes to the official name, and it is matched automatically afterwards." } },
     { at: ["[data-act='sc-import']", AT_HEAD], t: { zh: "教育部名冊", en: "The Ministry list" },
       b: { zh: "名冊一學年出一次新的。按「從教育部名冊更新」，新學校加進來、改了校名的跟著改，你填的處室與聯絡人不會動。", en: "The list is reissued once a school year. Press Update from the Ministry list: new schools are added and renames followed. Departments and contacts you entered are not touched." } },
+  ] },
+  // ── 寄信名單（2026-12-01）──
+  { id: "records-mailing", page: "records:mailing", steps: [
+    { at: AT_HEAD, t: { zh: "挑名單，到 Gmail 寄", en: "Pick the list, send from Gmail" },
+      b: { zh: "這一頁把要寄的人挑出來，再帶到 BT 的 Gmail。網站自己不寄信，按傳送的是你，在 Gmail 裡。", en: "This page picks who to write to and hands the list to BT's Gmail. The site sends nothing; you press Send, in Gmail." } },
+    { at: ["#ml-who", AT_HEAD], t: { zh: "挑要寄給誰", en: "Choose who" },
+      b: { zh: "學校可以照縣市、公私立、處室篩，例如每一所公立高中的輔導室。管紀錄的人還可以挑人；學員要自己勾過電子報才會出現。", en: "Filter schools by city, public or private, and department, such as every public school's counselling office. Records managers can also pick people; students appear only if they ticked the newsletter box." } },
+    { at: ["#ml-list", AT_HEAD], t: { zh: "檢查名單", en: "Check the list" },
+      b: { zh: "同一個 email 只會出現一次。不想寄的那幾個把勾拿掉。", en: "Each address appears once. Untick anyone you do not want to write to." } },
+    { at: ["#ml-send", "#ml-list", AT_HEAD], t: { zh: "一批一批開", en: "Open batch by batch" },
+      b: { zh: "按「在 Gmail 開一封」，收件人已經放在密件副本。一批五十個，免費的 Gmail 一天大約五百個。寄完按「記下來」，下次就能跳過這些學校。", en: "Press Open in Gmail and the recipients are already in BCC. Fifty per batch; a free Gmail account reaches about 500 a day. Then press Record so you can leave these schools out next time." } },
   ] },
 
   // ── 場地 ──

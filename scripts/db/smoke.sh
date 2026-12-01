@@ -6044,6 +6044,62 @@ chkraise "讀不到紀錄的幹部刪不了學校（not_records_manager）" "not
 chkas "${PAUL}" "★ 刪學校：聯絡人與其他寫法一起刪；人的那一格字不動，回到還沒對到的清單" "0|0|3|true" "select public.sc_delete('${SCG}'); select (select count(*) from public.sc_contacts where school_id='${SCG}')||'|'||(select count(*) from public.sc_names where school_id='${SCG}')||'|'||(select count(*) from public.people where school='市立煙霧女高')||'|'||(public.sc_untidy() @> '[{\"name\":\"市立煙霧女高\",\"n\":3}]')::text"
 psql -d "${DB}" -q -c "delete from public.sc_schools where code like 'S00%'; delete from public.people where id in ('${SP1}','${SP2}','${SP3}'); delete from public.profiles where id='${SCX}'; delete from auth.users where id='${SCX}';" >/dev/null 2>&1 || true
 chk "（收尾）測試的學校與人拿掉了" "0|0" "select (select count(*) from public.sc_schools where code like 'S00%')||'|'||(select count(*) from public.people where id in ('${SP1}','${SP2}','${SP3}'))"
+echo "── 寄信名單：誰的 email 拿得到、聯絡紀錄（2027-01-30-mailing.sql）──"
+MLM=supabase/migrations/2027-01-30-mailing.sql
+ml1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${MLM}" 2>&1 || true)
+if echo "${ml1}" | grep -q "OVERALL.*PASS" && ! echo "${ml1}" | grep -q "|FAIL"; then echo "  ok   寄信名單那支驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 寄信名單那支驗收表："; echo "${ml1}" | head -14; fail=$((fail+1)); fi
+# MLX：什麼都沒被派的幹部。MLS1：還在念高中的學員、沒勾電子報。MLS2：還在念高中的學員、勾了。MLC：幹部。
+MLX=88880000-0000-0000-0000-0000000006a1
+MLS1=88880000-0000-0000-0000-0000000006a2
+MLS2=88880000-0000-0000-0000-0000000006a3
+MLC=88880000-0000-0000-0000-0000000006a4
+psql -d "${DB}" -q -v ON_ERROR_STOP=1 <<SQL >/dev/null 2>&1 || true
+insert into auth.users (id,email) values ('${MLX}','mlx@example.com'), ('${MLS1}','ML-S1@Example.com'), ('${MLS2}','ml-s2@example.com'), ('${MLC}','ml-c@example.com');
+insert into public.profiles (id,name_zh,name_en,team,role,board_role) values ('${MLX}','名單員','Ml Member','Mentorship Team','cadre','member'), ('${MLC}','名單幹部','Ml Cadre','Curriculum Team','cadre','member');
+insert into public.profiles (id,name_zh,name_en,role,newsletter_opt_in) values ('${MLS1}','沒勾學員','Ml NoTick','student',false), ('${MLS2}','有勾學員','Ml Ticked','student',true);
+insert into public.people (name_en, kind, profile_id) select 'Ml NoTick', 'student', '${MLS1}' where not exists (select 1 from public.people where profile_id='${MLS1}');
+insert into public.people (name_en, kind, profile_id) select 'Ml Ticked', 'student', '${MLS2}' where not exists (select 1 from public.people where profile_id='${MLS2}');
+insert into public.people (name_en, kind, profile_id) select 'Ml Cadre', 'member', '${MLC}' where not exists (select 1 from public.people where profile_id='${MLC}');
+update public.people set kind='student' where profile_id in ('${MLS1}','${MLS2}');
+SQL
+mlid() { psql -d "${DB}" -X -A -t -q -c "$1" 2>&1 | tail -1 | tr -d ' \n'; }
+MP1=$(mlid "select id from public.people where profile_id='${MLS1}'")
+MP2=$(mlid "select id from public.people where profile_id='${MLS2}'")
+MPC=$(mlid "select id from public.people where profile_id='${MLC}'")
+# 沒有帳號的三個人：以前的學員（沒有地方勾）、合作的聯絡人（BT 給了標籤）、沒有 email 的來賓。
+MPF=$(mlid "insert into public.people (name_en, kind, email) values ('Ml Former', 'guest', 'former@example.com') returning id")
+MPP=$(mlid "insert into public.people (name_en, kind, email) values ('Ml Partner', 'guest', 'Partner@Example.com') returning id")
+MPN=$(mlid "insert into public.people (name_en, kind) values ('Ml Nomail', 'guest') returning id")
+psql -d "${DB}" -q -c "insert into public.rc_labels (person_id, label) values ('${MPP}', 'connection'), ('${MPN}', 'connection'), ('${MPF}', 'student');" >/dev/null 2>&1 || true
+mlrow() { echo "select coalesce(x->>'email','-')||'/'||coalesce(x->>'why','-') from jsonb_array_elements(public.ml_people_emails()) x where x->>'id'='$1'"; }
+chkraise "★ 讀不到紀錄的幹部拿不到人的 email（not_records_manager）" "not_records_manager" "perform set_config('test.uid','${MLX}',true); perform public.ml_people_emails();"
+chkraise "★ 學員拿不到人的 email（not_records_manager）" "not_records_manager" "perform set_config('test.uid','${STU}',true); perform public.ml_people_emails();"
+chkraise "★ 讀不到紀錄的幹部拿不到學校的 email（not_records_viewer）" "not_records_viewer" "perform set_config('test.uid','${MLX}',true); perform public.ml_school_emails();"
+chkraise "★ 讀不到紀錄的幹部看不到聯絡紀錄（not_records_viewer）" "not_records_viewer" "perform set_config('test.uid','${MLX}',true); perform public.sc_outreach_list();"
+chkas "${PAUL}" "★ 還在念高中的學員沒勾電子報：不回 email，只回原因" "-/no_consent" "$(mlrow "${MP1}")"
+chkas "${PAUL}" "★ 勾了電子報的學員：回 email（小寫）" "ml-s2@example.com/-" "$(mlrow "${MP2}")"
+chkas "${PAUL}" "幹部不用勾" "ml-c@example.com/-" "$(mlrow "${MPC}")"
+chkas "${PAUL}" "★ 以前的學員、沒有帳號：沒有地方勾，不回 email" "-/no_consent" "$(mlrow "${MPF}")"
+chkas "${PAUL}" "合作的聯絡人（BT 給了標籤）：回名單上的 email" "partner@example.com/-" "$(mlrow "${MPP}")"
+chkas "${PAUL}" "沒有 email 的人：原因是 no_email" "-/no_email" "$(mlrow "${MPN}")"
+chkas "${PAUL}" "★ 還在念高中的學員就算當過志工，沒勾還是不回" "-/no_consent" "insert into public.rc_labels (person_id, label) values ('${MP1}', 'volunteer') on conflict do nothing; $(mlrow "${MP1}")"
+chkas "${PAUL}" "★ 整包回來的東西裡沒有那兩個人的 email" "false|false" "select (public.ml_people_emails()::text ilike '%ml-s1@example.com%')::text||'|'||(public.ml_people_emails()::text ilike '%former@example.com%')::text"
+# 學校的 email：兩所學校，一所有處室信箱與一位聯絡人，一所只有沒 email 的聯絡人。
+MLA=$(psql -d "${DB}" -X -A -t -q -c "select set_config('test.uid','${PAUL}',false);" -c "select public.sc_save(null, '{\"name\":\"Ml 高中\",\"city\":\"臺北市\",\"is_public\":\"true\"}'::jsonb)" 2>&1 | tail -1 | tr -d ' \n')
+MLB=$(psql -d "${DB}" -X -A -t -q -c "select set_config('test.uid','${PAUL}',false);" -c "select public.sc_save(null, '{\"name\":\"Ml 大學\",\"kind\":\"university\"}'::jsonb)" 2>&1 | tail -1 | tr -d ' \n')
+MLD=$(psql -d "${DB}" -X -A -t -q -c "select set_config('test.uid','${PAUL}',false);" -c "select public.sc_dept_save(null, jsonb_build_object('school_id','${MLA}','name','輔導室','email','guide@ml.example'))" 2>&1 | tail -1 | tr -d ' \n')
+psql -d "${DB}" -X -A -t -q -c "select set_config('test.uid','${PAUL}',false);" -c "select public.sc_contact_save(null, jsonb_build_object('school_id','${MLA}','department_id','${MLD}','name','林老師','role','主任','email','lin@ml.example'))" -c "select public.sc_contact_save(null, jsonb_build_object('school_id','${MLB}','name','總機','phone','02 1'))" >/dev/null 2>&1 || true
+chkas "${PAUL}" "★ 學校的 email：處室信箱與聯絡人各一列，沒有 email 的聯絡人不列" "2|dept:輔導室::guide@ml.example|contact:輔導室:林老師:lin@ml.example" "select count(*)||'|'||string_agg((x->>'src')||':'||(x->>'dept')||':'||(x->>'who')||':'||(x->>'email'), '|' order by x->>'src' desc) from jsonb_array_elements(public.ml_school_emails()) x where x->>'school_id' in ('${MLA}','${MLB}')"
+chkraise "讀不到紀錄的幹部記不了聯絡紀錄（not_records_manager）" "not_records_manager" "perform set_config('test.uid','${MLX}',true); perform public.sc_outreach_save(jsonb_build_object('title','x','school_ids',jsonb_build_array('${MLA}')));"
+chkraise "聯絡紀錄要有標題（need_outreach_title）" "need_outreach_title" "perform set_config('test.uid','${PAUL}',true); perform public.sc_outreach_save(jsonb_build_object('title',' ','school_ids',jsonb_build_array('${MLA}')));"
+MLO=$(psql -d "${DB}" -X -A -t -q -c "select set_config('test.uid','${PAUL}',false);" -c "select public.sc_outreach_save(jsonb_build_object('title','Smoke invite','school_ids',jsonb_build_array('${MLA}','${MLA}','00000000-0000-0000-0000-000000000000'),'n_emails',2))" 2>&1 | tail -1 | tr -d ' \n')
+case "${MLO}" in ????????-*) echo "  ok   記了一筆聯絡紀錄"; pass=$((pass+1));; *) echo "  FAIL 記聯絡紀錄失敗：${MLO}"; fail=$((fail+1));; esac
+chkas "${PAUL}" "★ 聯絡紀錄：重複與不存在的學校不算，那一所的頁面看得到，另一所看不到" "1|2|Smokeinvite|0" "select (select count(*) from public.sc_outreach_schools where outreach_id='${MLO}')||'|'||(select e->>'n_emails' from jsonb_array_elements(public.sc_outreach_list()->'entries') e where e->>'id'='${MLO}')||'|'||(public.sc_outreach_of('${MLA}')->0->>'title')||'|'||jsonb_array_length(public.sc_outreach_of('${MLB}'))"
+chkraise "讀不到紀錄的幹部刪不了聯絡紀錄（not_records_manager）" "not_records_manager" "perform set_config('test.uid','${MLX}',true); perform public.sc_outreach_delete('${MLO}');"
+chkas "${PAUL}" "刪學校：那一所從聯絡紀錄裡拿掉，紀錄本身留著" "1|0" "select public.sc_delete('${MLA}'); select (select count(*) from public.sc_outreach where id='${MLO}')||'|'||(select count(*) from public.sc_outreach_schools where outreach_id='${MLO}')"
+chkas "${PAUL}" "刪聯絡紀錄" "0" "select public.sc_outreach_delete('${MLO}'); select count(*) from public.sc_outreach where id='${MLO}'"
+psql -d "${DB}" -q -c "delete from public.sc_schools where id in ('${MLA}','${MLB}'); delete from public.people where id in ('${MPF}','${MPP}','${MPN}') or profile_id in ('${MLS1}','${MLS2}','${MLC}','${MLX}'); delete from public.profiles where id in ('${MLX}','${MLS1}','${MLS2}','${MLC}'); delete from auth.users where id in ('${MLX}','${MLS1}','${MLS2}','${MLC}');" >/dev/null 2>&1 || true
+chk "（收尾）寄信名單的測試資料拿掉了" "0|0" "select (select count(*) from public.profiles where id in ('${MLX}','${MLS1}','${MLS2}','${MLC}'))||'|'||(select count(*) from public.people where id in ('${MPF}','${MPP}','${MPN}'))"
 echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi
 exit "$fail"

@@ -1,13 +1,14 @@
 // 後台「紀錄」的邏輯（2026-12-01，BT Records）：活動記分卡、回饋表、人、年度比較。
 //
 // 網址：#overview（記分卡清單）、#overview/<活動 id>（一場）、#forms、#forms/<id>/<questions|people|results|log>、
-//       #people、#people/<人 id>、#yearly、#schools（學校清單與還沒對到的寫法）、#schools/<學校 id>。
+//       #people、#people/<人 id>、#yearly、#schools（學校清單與還沒對到的寫法）、#schools/<學校 id>、#mailing（寄信名單）。
 // 狀態只有一個 S，畫面只從 S 產生。每一顆按鈕背後都是資料庫的一支函式，門在那裡；這裡少畫一顆按鈕不是安全機制。
 import * as AUTH from "../../../shared/auth.js";
 import { navHTML } from "../../../shared/nav.js";
 import * as D from "./data.js";
 import * as UI from "./ui.js";
 import * as SC from "./schools.js";
+import * as ML from "./mailing.js";
 import { T, lang, setLang, pickLang, STORE_KEY } from "./strings.js";
 
 const HERE = "/admin/records/";
@@ -27,6 +28,8 @@ let S = {
   // fx 是 { mode: edit|preview, menuAt: 哪一條「＋」開著, filter: 打在 / 後面的字, logicOpen: 哪幾題的邏輯面板開著 }。
   questions: [], fx: null,
   // 學校（2026-12-01，schools.js）：清單那一包、一所學校、還沒對到的寫法、搜尋與篩選、印到第幾所、哪個分頁、加學校的草稿、正在改哪一列、加處室與聯絡人打到一半的字。
+  // 寄信名單（2026-12-01，mailing.js）：見 ML.mailingHTML 上面那一行。
+  ml: null,
   schools: null, school: null, untidy: null, scErr: "", scStale: false, sq: "", sf: {}, scN: 0, scTab: "list", scNew: null, scEdit: "", scDraft: {},
 };
 const newFx = () => ({ mode: "edit", menuAt: null, filter: "", logicOpen: new Set() });
@@ -54,6 +57,7 @@ function body() {
   if (S.view === "people") return UI.peopleHTML(S.boot, S);
   if (S.view === "schools" && S.id) return S.school ? SC.schoolHTML(S.school, S) : UI.msgHTML(S.msg) + UI.skeletonHTML();
   if (S.view === "schools") return SC.schoolsHTML(S);
+  if (S.view === "mailing") return ML.mailingHTML(S);
   if (S.view === "yearly") return UI.yearlyHTML(S);   // 2026-12-04：從 boot.events 算，不另外問資料庫
   return UI.overviewHTML(S.boot, S.msg);
 }
@@ -114,7 +118,7 @@ async function boot(retried) {
     S.downErr = String(e && e.message || e); S.down = true; render();
   }
 }
-const VIEWS = ["overview", "forms", "people", "schools", "yearly"];
+const VIEWS = ["overview", "forms", "people", "schools", "mailing", "yearly"];
 function parseHash() {
   const parts = (location.hash.slice(1) || new URLSearchParams(location.search).get("tab") || "overview").split("/");
   S.view = VIEWS.includes(parts[0]) ? parts[0] : "overview";
@@ -152,7 +156,28 @@ async function loadSchools() {
 async function loadUntidy() {
   try { S.untidy = await D.scUntidy(); } catch (e) { S.untidy = []; S.msg = T("err.load") + D.says(e); }
 }
-async function loadSchool() { S.school = await D.scGet(S.id); }
+// 一所學校，連同「聯絡過幾次」。後面那一支（2027-01-30-mailing.sql）還沒跑就是 null，那一塊不畫。
+async function loadSchool() {
+  const [school, contacted] = await Promise.all([D.scGet(S.id), D.scOutreachOf(S.id).catch(() => null)]);
+  S.school = Object.assign(school, { contacted });
+}
+// 寄信名單要的東西：學校的 email、聯絡紀錄；管的人多拿人的 email 與名錄（人那一邊的篩選跟名錄同一套）。
+// 挑到一半的篩選、取消勾選的、主旨留著（換頁回來還在），只有資料重拿。
+async function loadMailing() {
+  const keep = S.ml && !S.ml.err ? S.ml : {};
+  try {
+    const [rows, log] = await Promise.all([D.mlSchoolEmails(), D.scOutreachList()]);
+    const manage = !!(log && log.can_manage);
+    const [people] = await Promise.all([manage ? D.mlPeopleEmails() : null, manage && !Array.isArray(S.dir) ? (dirFlight || loadDir()) : null]);
+    S.ml = { src: "schools", sf: {}, pf: {}, pq: "", off: [], n: 0, subject: "", title: "", ...keep, rows: rows || [], log: (log && log.entries) || [], people, can_manage: manage, err: "" };
+  } catch (e) { S.ml = { err: /ml_school_emails|sc_outreach_list|ml_people_emails/.test(String(e && e.message || e)) ? T("ml.noSql") : T("err.load") + D.says(e) }; }
+}
+// 現在這份名單（跟畫面上勾著的一樣）。按鈕按下去的那一刻才算，不存在 S 裡。
+function mlPicked() {
+  const M = S.ml || {}, people = M.can_manage && M.src === "people";
+  const rows = people ? ML.peopleRows(S.dir, M.people, M.pq, M.pf).rows : ML.schoolRows(M.rows, M.sf, M.log);
+  return ML.picked(rows, M.off);
+}
 // 處室、聯絡人、其他寫法改過之後：這一所重拿，清單那一包舊了（回清單的時候重拿）。
 async function afterSchoolEdit(msg) { S.scStale = true; S.scEdit = ""; S.scDraft = {}; await loadSchool(); S.msg = msg || T("msg.saved"); render(); }
 async function loadBoot(p) {
@@ -172,6 +197,7 @@ async function openRoute(keepMsg) {
     else if (S.view === "forms" && S.id) { const other = !S.aud || S.aud._id !== S.id; setResults(await D.loadResults(S.id)); if (other) { resetAud(); S.fx = newFx(); } }
     else if (S.view === "people" && S.id) await loadPerson();
     else if (S.view === "schools" && S.id) await loadSchool();
+    else if (S.view === "mailing") await loadMailing();
     else if (S.view === "schools") { if (!S.schools || S.scStale) await loadSchools(); if (S.scTab === "tidy" && S.schools) await loadUntidy(); }
     else if (S.view === "people" && (!Array.isArray(S.dir) || S.dirStale)) { await (!S.dirStale && dirFlight ? dirFlight : loadDir()); S.dirStale = false; }
   } catch (e) { S.msg = T("err.load") + D.says(e); }
@@ -674,6 +700,38 @@ document.addEventListener("click", async e => {
     await afterSchoolEdit(T("msg.deleted")); return;
   }
 
+  // ── 寄信名單（2026-12-01，mailing.js）。網站不寄信：這裡只有挑名單、複製、開 Gmail 的寫信頁、記一筆聯絡紀錄。 ──
+  if (act === "ml-src") { S.ml.src = b.dataset.t === "people" ? "people" : "schools"; S.ml.off = []; S.ml.n = 0; S.msg = ""; render(); return; }
+  if (act === "ml-quick") { const k = b.dataset.k; S.ml.sf = { ...(S.ml.sf || {}), [k]: !(S.ml.sf || {})[k] }; S.ml.n = 0; render(); return; }
+  if (act === "ml-more") { S.ml.n = (S.ml.n || ML.PAGE) + ML.PAGE; render(); return; }
+  if (act === "ml-all") { S.ml.off = []; render(); return; }
+  if (act === "ml-open" || act === "ml-copy" || act === "ml-csv") {
+    const list = mlPicked(), groups = ML.batches(list, ML.BATCH);
+    const subj = (document.getElementById("ml-subject") || {}).value || ""; S.ml.subject = subj;
+    if (act === "ml-csv") { download(ML.listCSV(list), "bt-mailing-list.csv"); return; }
+    const emails = (b.dataset.i === "all" ? list : groups[Number(b.dataset.i)] || []).map(r => r.email);
+    if (!emails.length) return;
+    if (act === "ml-open") { window.open(ML.gmailURL(emails, subj), "_blank", "noopener"); return; }
+    try { await navigator.clipboard.writeText(emails.join(", ")); UI.toast(T("msg.mlCopied", { n: emails.length })); }
+    catch (x) { UI.toast(T("err.mlCopy")); }
+    return;
+  }
+  if (act === "ml-record") {
+    const v = vals("[data-mlrec]"), list = mlPicked(), ids = ML.schoolIds(list);
+    S.ml.title = v.title || ""; S.ml.subject = (document.getElementById("ml-subject") || {}).value || "";
+    if (!String(v.title || "").trim()) { S.msg = T("err.save") + T("says.needOutreachTitle"); render(); return; }
+    const ok = await run("err.save", () => D.scOutreachSave({ title: v.title, note: v.note || "", school_ids: ids, n_emails: list.length, n_people: 0 }));
+    if (ok === undefined) return;
+    S.ml.title = ""; await loadMailing(); S.msg = T("msg.mlRecorded"); render(); return;
+  }
+  if (act === "ml-log-del") {
+    if (UI.needAsk(S, b, T("ml.logDelAsk"))) return;
+    const ok = await run("err.delete", () => D.scOutreachDelete(b.dataset.id));
+    if (ok === undefined) return;
+    if ((S.ml.sf || {}).skip === b.dataset.id) S.ml.sf = { ...S.ml.sf, skip: "" };
+    await loadMailing(); S.msg = T("msg.deleted"); render(); return;
+  }
+
   // ── 人 ──
   if (act === "ptab") { S.ptab = b.dataset.t; S.msg = ""; render(); return; }
   if (act === "dir-clear") { S.df = {}; S.pq = ""; S.people = []; S.dirN = 0; render(); return; }
@@ -950,6 +1008,13 @@ document.addEventListener("change", e => {
     if (el.checked && cur.length >= 6) UI.toast(T("mrg.max"));
     render(); return;
   }
+  // 寄信名單：篩選改了就重畫；取消勾選的那幾個 email 記在 S.ml.off（換篩選不會忘記）。
+  if (el.classList.contains("ml-sf")) { S.ml.sf = { ...(S.ml.sf || {}), [el.name]: el.value }; S.ml.n = 0; render(); return; }
+  if (el.classList.contains("ml-pf")) { S.ml.pf = { ...(S.ml.pf || {}), [el.name]: el.value }; S.ml.n = 0; render(); return; }
+  if (el.classList.contains("ml-row")) {
+    const off = (S.ml.off || []).filter(x => x !== el.value); if (!el.checked) off.push(el.value);
+    S.ml.subject = (document.getElementById("ml-subject") || {}).value || S.ml.subject || ""; S.ml.off = off; render(); return;
+  }
   if (el.classList.contains("sc-filter")) { S.sf = { ...(S.sf || {}), [el.name]: el.value }; S.scN = 0; render(); return; }
   if (el.classList.contains("rc-yfilter")) { S.yf = { ...(S.yf || {}), [el.name]: el.value }; render(); return; }
   if (!el.classList.contains("rc-dfilter")) return;
@@ -968,6 +1033,16 @@ document.addEventListener("input", e => {
       const again = document.getElementById("rc-pfind");
       if (again) { again.focus(); const n = again.value.length; try { again.setSelectionRange(n, n); } catch (x) { /* search 型的欄位有的瀏覽器不給 */ } }
     }, 300);
+    return;
+  }
+  if (el.classList.contains("ml-find")) {
+    S.ml.pq = el.value; S.ml.n = 0;
+    clearTimeout(findTimer);
+    findTimer = setTimeout(() => {
+      render();
+      const again = document.getElementById("ml-find");
+      if (again) { again.focus(); const n = again.value.length; try { again.setSelectionRange(n, n); } catch (x) { /* search 型的欄位有的瀏覽器不給 */ } }
+    }, 200);
     return;
   }
   // 學校清單的搜尋：整份已經在手上，在瀏覽器裡篩。

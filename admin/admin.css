@@ -1388,3 +1388,10 @@ a.rail-group.wshead.on{border-bottom:3px solid var(--bt-navy)}
 .sc-pickrow .sc-pick{width:240px;max-width:100%}
 .sc-dept{margin-bottom:12px}
 .sc-dept .sc-contacts{margin-top:8px}
+
+/* 寄信名單（2026-12-01，admin/records/src/mailing.js）：名單每一列前面一格勾選；每一批兩顆按鈕；記一筆聯絡紀錄那一塊跟上面隔開。 */
+.ml-rows > li{display:flex;align-items:flex-start;gap:10px}
+.ml-rows > li > div{flex:1;min-width:0}
+.ml-pick{margin-top:4px}
+.ml-batches .fmeta{display:flex;flex-wrap:wrap;gap:8px}
+.ml-record{margin-top:18px;padding-top:14px;border-top:1px solid rgba(16,42,134,.12)}

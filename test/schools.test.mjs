@@ -158,7 +158,7 @@ test("★ 側欄與資料層接上了：紀錄多一頁學校（跟名錄同一�
     assert.ok(data.includes(`rpc("${fn}"`), `data.js 沒有叫 ${fn}`);
     assert.match(SQL, new RegExp(`grant execute on function[^;]*public\\.${fn}\\(`), `${fn} 沒有開給登入的人`);
   }
-  assert.ok(main.includes('const VIEWS = ["overview", "forms", "people", "schools", "yearly"]'), "main.js 的 VIEWS 沒有 schools");
+  assert.ok(main.includes('const VIEWS = ["overview", "forms", "people", "schools", "mailing", "yearly"]'), "main.js 的 VIEWS 沒有 schools");
   assert.ok(main.includes("if (!cur.code) p.name = v.name;"), "名冊上的校名不從這一頁送");
   // 沒跑遷移檔：那一頁說一句要跑哪一支，不是整頁壞掉
   assert.ok(main.includes('/sc_list/.test(String(e && e.message || e)) ? T("sc.noSql")'), "沒跑遷移檔的那一句不見了");

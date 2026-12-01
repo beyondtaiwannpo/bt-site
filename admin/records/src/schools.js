@@ -11,6 +11,7 @@
 // **esc 是自己的一份**，不從別的檔 import（跟其他後台畫面同一條規矩）。
 import { T } from "./strings.js";
 import { pageHead, msgHTML, sectionHTML, emptyHTML, skeletonHTML, foldStart } from "./ui.js";
+import { contactedHTML } from "./mailing.js";
 
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const opt = (v, label, cur) => `<option value="${esc(v)}"${String(v) === String(cur == null ? "" : cur) ? " selected" : ""}>${esc(label)}</option>`;
@@ -227,6 +228,7 @@ export function schoolHTML(d, S) {
     + sectionHTML(T("sc.depts"), deptHTML, { id: "sc-depts" })
     + sectionHTML(T("sc.about"), about, { id: "sc-about" })
     + sectionHTML(T("sc.names", { n: names.length }), `<p class="mini">${esc(T("sc.namesHint"))}</p>${nameChips}${nameAdd}`, { id: "sc-names" })
+    + contactedHTML(d.contacted)
     + sectionHTML(T("sc.people", { n: people.length }), peopleHTML, { id: "sc-people" })
     + (manage ? `<div class="form-foot"><button class="btn quiet sm" data-act="sc-del" data-id="${esc(s.id)}"${busy}>${esc(T("sc.del"))}</button></div>` : "");
 }
