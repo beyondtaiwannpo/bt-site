@@ -6120,6 +6120,24 @@ chkas "${PAUL}" "寄信名單那一列多了國家" "UnitedStates|Ohio|universit
 chkraise "讀不到紀錄的幹部照舊拿不到學校的 email（not_records_viewer）" "not_records_viewer" "perform set_config('test.uid','${UNX}',true); perform public.ml_school_emails();"
 psql -d "${DB}" -q -c "delete from public.sc_schools where name like 'Smoke %'; delete from public.people where id='${UP1}'; delete from public.profiles where id='${UNX}'; delete from auth.users where id='${UNX}';" >/dev/null 2>&1 || true
 chk "（收尾）大學的測試資料拿掉了" "0" "select count(*) from public.sc_schools where name like 'Smoke %'"
+echo "── 台灣的大學從教育部名冊來，有中文校名（2027-02-01-tw-universities.sql）──"
+TWM=supabase/migrations/2027-02-01-tw-universities.sql
+tw1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${TWM}" 2>&1 || true)
+if echo "${tw1}" | grep -q "OVERALL.*PASS" && ! echo "${tw1}" | grep -q "|FAIL"; then echo "  ok   台灣的大學那支驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 台灣的大學那支驗收表："; echo "${tw1}" | head -10; fail=$((fail+1)); fi
+# 先有一所用英文名自己加的大學（前一批的做法），底下掛一位聯絡人，還有一個人的學校寫著英文名。
+TWE=$(psql -d "${DB}" -X -A -t -q -c "select set_config('test.uid','${PAUL}',false);" -c "select public.sc_save(null, '{\"name\":\"Smoke National University\",\"kind\":\"university\"}'::jsonb)" 2>&1 | tail -1 | tr -d ' \n')
+psql -d "${DB}" -X -A -t -q -c "select set_config('test.uid','${PAUL}',false);" -c "select public.sc_contact_save(null, jsonb_build_object('school_id','${TWE}','name','Prof. Smoke','email','prof@smoke.example'))" >/dev/null 2>&1 || true
+TWP=$(psql -d "${DB}" -X -A -t -q -c "insert into public.people (name_en, kind, school) values ('Tw One', 'guest', 'Smoke National University') returning id" 2>&1 | tail -1 | tr -d ' \n')
+chkraise "種類不對的名冊整批不收（bad_school_list）" "bad_school_list" "perform set_config('test.uid','${PAUL}',true); perform public.sc_import('[{\"code\":\"T900\",\"name\":\"煙霧大學\",\"kind\":\"nope\"}]'::jsonb);"
+TWLIST='[{"code":"T901","name":"國立煙霧大學","name_en":"Smoke National University","kind":"university","county":"臺北市","pub":true,"url":"http://www.smoke.example"},{"code":"T902","name":"煙霧科技大學","kind":"university","county":"高雄市","pub":false},{"code":"T90301","name":"市立煙霧二中","county":"臺北市","pub":true}]'
+chkas "${PAUL}" "★ 名冊進來：兩所新的，用英文名加的那一所被認成同一所（改名一所）" "2|1|1" "select (r->>'added')||'|'||(r->>'updated')||'|'||(r->>'renamed') from public.sc_import('${TWLIST}'::jsonb) r"
+chkas "${PAUL}" "★ 那一所變成中文校名、英文名留著、聯絡人還在、沒有變成兩所" "國立煙霧大學|SmokeNationalUniversity|T901|university|1|1" "select s.name||'|'||s.name_en||'|'||s.code||'|'||s.kind||'|'||(select count(*) from public.sc_contacts c where c.school_id = s.id)||'|'||(select count(*) from public.sc_schools where name ilike '%煙霧大學' or name = 'Smoke National University') from public.sc_schools s where s.id='${TWE}'"
+chkas "${PAUL}" "★ 寫著英文名的人換成中文校名；之後再寫英文名也是它" "國立煙霧大學|國立煙霧大學" "select (select school from public.people where id='${TWP}')||'|'||public.sc_canon(' smoke national university ')"
+chkas "${PAUL}" "沒帶種類的那一列是高中，帶的是大學；沒有英文名的留空" "high_school|university|" "select (select kind from public.sc_schools where code='T90301')||'|'||(select kind from public.sc_schools where code='T902')||'|'||(select name_en from public.sc_schools where code='T902')"
+chkas "${PAUL}" "★ 人手填的英文名，名冊再進來不蓋" "MyOwnName" "select public.sc_save((select id from public.sc_schools where code='T902'), '{\"name_en\":\"My Own Name\"}'::jsonb); select public.sc_import('[{\"code\":\"T902\",\"name\":\"煙霧科技大學\",\"name_en\":\"From The List\",\"kind\":\"university\",\"county\":\"高雄市\",\"pub\":false}]'::jsonb); select name_en from public.sc_schools where code='T902'"
+chkas "${PAUL}" "重送同一份名冊：什麼都不變" "0|0|0" "select (r->>'added')||'|'||(r->>'updated')||'|'||(r->>'renamed') from public.sc_import('${TWLIST}'::jsonb) r"
+psql -d "${DB}" -q -c "delete from public.sc_schools where code in ('T901','T902','T90301'); delete from public.people where id='${TWP}';" >/dev/null 2>&1 || true
+chk "（收尾）台灣的大學的測試資料拿掉了" "0" "select count(*) from public.sc_schools where code in ('T901','T902','T90301')"
 echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi
 exit "$fail"

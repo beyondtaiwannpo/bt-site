@@ -183,15 +183,39 @@ test("★ 遷移檔：四張表不開給前端；讀要 rc_can_view、寫要 rc_
   assert.match(body("sc_contact_save"), /rc_log_it\('sc_contact_save', v_school, null, p - 'email' - 'phone'\)/);
 });
 
-test("教育部名冊那一份：每一所有代碼、校名、縣市、公私立；跟註冊表單那一份是同一批學校", () => {
+test("教育部名冊那一份：每一所有代碼、校名、縣市、公私立；高中跟註冊表單那一份是同一批；大學有中文校名", () => {
   const dir = JSON.parse(read("admin/records/schools-directory.json")), app = JSON.parse(read("app/schools.json"));
-  assert.ok(dir.schools.length >= 400); assert.equal(dir.schools.length, app.schools.length);
-  assert.equal(new Set(dir.schools.map(s => s.code)).size, dir.schools.length, "代碼不重複");
+  const hs = dir.schools.filter(s => !s.kind), uni = dir.schools.filter(s => s.kind === "university");
+  assert.equal(hs.length + uni.length, dir.schools.length, "只有高中（沒有 kind）與大學兩種");
+  assert.ok(hs.length >= 400); assert.equal(hs.length, app.schools.length);
+  assert.equal(new Set(dir.schools.map(s => s.code)).size, dir.schools.length, "代碼不重複（高中六碼、大學四碼）");
   assert.equal(new Set(dir.schools.map(s => s.name)).size, dir.schools.length, "校名不重複（同名的補了縣市）");
   for (const s of dir.schools) assert.ok(s.code && s.name && s.county && typeof s.pub === "boolean", JSON.stringify(s));
-  assert.deepEqual(dir.schools.map(s => s.name).sort(), app.schools.map(s => s.label).sort());
-  assert.deepEqual(Object.keys(app.schools[0]), ["name", "county", "pub", "label"], "註冊表單那一份沒有多帶地址電話");
+  assert.deepEqual(hs.map(s => s.name).sort(), app.schools.map(s => s.label).sort());
+  assert.deepEqual(Object.keys(app.schools[0]), ["name", "county", "pub", "label"], "註冊表單那一份沒有多帶地址電話，也沒有大學");
   assert.equal(dir.year, app.year);
+  // Paul 2026-12-01：「why taiwan [university] dont have a chinese name」。大專校院從教育部的名錄來，校名是中文；英文名用網域借來的，借不到是空的。
+  assert.ok(uni.length >= 100);
+  for (const u of uni) { assert.match(u.name, /[\u4e00-\u9fff]/, u.name); assert.equal(u.code.length, 4); assert.equal(typeof u.name_en, "string"); }
+  const ntu = uni.find(u => u.name === "國立臺灣大學");
+  assert.deepEqual([ntu.name_en, ntu.county, ntu.pub], ["National Taiwan University", "臺北市", true]);
+  const en = uni.map(u => u.name_en).filter(Boolean);
+  assert.ok(en.length >= 40); assert.equal(new Set(en).size, en.length, "英文名不會借給兩所");
+  for (const n of en) assert.doesNotMatch(n, /[\u4e00-\u9fff<>]/);
+});
+
+test("★ 2027-02-01 那一支：sc_import 每一列可以帶種類與英文名；之前用英文名加的那一所會被認成同一所；門沒變", () => {
+  const U = read("supabase/migrations/2027-02-01-tw-universities.sql");
+  assert.deepEqual([...U.matchAll(/create or replace function public\.(\w+)\(/g)].map(m => m[1]), ["sc_import"], "只重寫這一支");
+  const body = U.match(/create or replace function public\.sc_import\(p jsonb\)[\s\S]*?\nend \$\$;/)[0];
+  assert.match(body, /begin\s+if not public\.rc_can_manage\(\) then raise exception 'not_records_manager'/);
+  assert.match(body, /v_kind not in \('high_school', 'university', 'other'\) then\s+raise exception 'bad_school_list'/);
+  assert.match(body, /if not found and v_en <> '' then select \* into v from public\.sc_schools where norm = public\.sc_norm\(v_en\) and code is null; end if;/);
+  assert.match(body, /name_en = case when name_en = '' then v_en else name_en end/, "人手填過的英文名不蓋");
+  assert.doesNotMatch(U.slice(0, U.indexOf("-- ---------- 驗收")).replace(/--[^\n]*/g, ""), /create policy|alter table|create table|grant (select|insert|update|delete)|create trigger/i);
+  // 跟 2027-01-29 那版比：地址電話網址只補空的那三行還在
+  for (const col of ["address", "phone", "url"]) assert.ok(body.includes(`${col} = case when ${col} = '' then trim(coalesce(r->>'${col}', '')) else ${col} end`), col);
+  assert.match(read("scripts/schools/build.mjs"), /https:\/\/stats\.moe\.gov\.tw\/files\/opendata\/u1_new\.json/);
 });
 
 // ── 2026-12-01 第二輪（Paul 用過之後）：學校那一格有建議但照樣可以自己打、大學、篩選收在右邊那一顆裡 ──

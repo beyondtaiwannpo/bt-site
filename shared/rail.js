@@ -1602,7 +1602,7 @@ export const TOURS = [
   ] },
   { id: "records-schools", page: "records:schools", steps: [
     { at: AT_HEAD, t: { zh: "每一所學校一頁", en: "One page per school" },
-      b: { zh: "高中來自教育部名冊，大學與海外的學校自己加。每一所記處室與聯絡人，要聯絡學校的時候從這裡找。", en: "High schools come from the Ministry of Education list; universities and overseas schools are added by hand. Each school keeps its departments and contacts for when you need to reach it." } },
+      b: { zh: "台灣的高中與大學來自教育部名冊，海外的學校從「還沒對到的寫法」加。每一所記處室與聯絡人，要聯絡學校的時候從這裡找。", en: "Taiwan's high schools and universities come from the Ministry of Education lists; overseas schools are added from Names to tidy. Each school keeps its departments and contacts for when you need to reach it." } },
     { at: ["#sc-find", ".main .empty"], t: { zh: "找學校", en: "Find a school" },
       b: { zh: "打校名、縣市或大家習慣的叫法。紀錄裡有人的、有聯絡人的學校排在前面。", en: "Type the name, the city or a name people commonly use. Schools with people in Records or with contacts come first." } },
     { at: [".main nav.ptabs [data-act='sc-tab'][data-t='tidy']", AT_HEAD], t: { zh: "還沒對到的寫法", en: "Names to tidy" },
