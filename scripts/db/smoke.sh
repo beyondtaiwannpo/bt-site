@@ -6100,6 +6100,26 @@ chkas "${PAUL}" "刪學校：那一所從聯絡紀錄裡拿掉，紀錄本身留
 chkas "${PAUL}" "刪聯絡紀錄" "0" "select public.sc_outreach_delete('${MLO}'); select count(*) from public.sc_outreach where id='${MLO}'"
 psql -d "${DB}" -q -c "delete from public.sc_schools where id in ('${MLA}','${MLB}'); delete from public.people where id in ('${MPF}','${MPP}','${MPN}') or profile_id in ('${MLS1}','${MLS2}','${MLC}','${MLX}'); delete from public.profiles where id in ('${MLX}','${MLS1}','${MLS2}','${MLC}'); delete from auth.users where id in ('${MLX}','${MLS1}','${MLS2}','${MLC}');" >/dev/null 2>&1 || true
 chk "（收尾）寄信名單的測試資料拿掉了" "0|0" "select (select count(*) from public.profiles where id in ('${MLX}','${MLS1}','${MLS2}','${MLC}'))||'|'||(select count(*) from public.people where id in ('${MPF}','${MPP}','${MPN}'))"
+echo "── 學校裡的大學：一次加很多所、寄信名單照國家篩（2027-01-31-universities.sql）──"
+UNM=supabase/migrations/2027-01-31-universities.sql
+un1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${UNM}" 2>&1 || true)
+if echo "${un1}" | grep -q "OVERALL.*PASS" && ! echo "${un1}" | grep -q "|FAIL"; then echo "  ok   大學那支驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 大學那支驗收表："; echo "${un1}" | head -10; fail=$((fail+1)); fi
+UNX=88880000-0000-0000-0000-0000000007a1
+psql -d "${DB}" -q -c "insert into auth.users (id,email) values ('${UNX}','unx@example.com'); insert into public.profiles (id,name_zh,name_en,team,role,board_role) values ('${UNX}','大學員','Un Member','Mentorship Team','cadre','member');" >/dev/null 2>&1 || true
+UP1=$(psql -d "${DB}" -X -A -t -q -c "insert into public.people (name_en, kind, school) values ('Un One', 'guest', 'smoke  state university') returning id" 2>&1 | tail -1 | tr -d ' \n')
+chkraise "★ 讀不到紀錄的幹部不能一次加很多所學校（not_records_manager）" "not_records_manager" "perform set_config('test.uid','${UNX}',true); perform public.sc_add_many('[{\"name\":\"Nope University\"}]'::jsonb);"
+chkraise "空的清單不收（bad_school_list）" "bad_school_list" "perform set_config('test.uid','${PAUL}',true); perform public.sc_add_many('[]'::jsonb);"
+chkraise "種類不對的不收（bad_school_list）" "bad_school_list" "perform set_config('test.uid','${PAUL}',true); perform public.sc_add_many('[{\"name\":\"X University\",\"kind\":\"nope\"}]'::jsonb);"
+UNLIST='[{"name":"Smoke State University","kind":"university","country":"United States","city":"Ohio","url":"http://smoke.example/"},{"name":"Smoke Institute of Technology","country":"Japan"}]'
+chkas "${PAUL}" "★ 加兩所大學：預設種類是大學，國家與網站帶進來" "2|0|1" "select (r->>'added')||'|'||(r->>'skipped')||'|'||(r->>'people') from public.sc_add_many('${UNLIST}'::jsonb) r"
+chkas "${PAUL}" "★ 寫法只差大小寫與空白的那個人換成校名" "SmokeStateUniversity|university|UnitedStates|Ohio|http://smoke.example/|Japan" "select (select school from public.people where id='${UP1}')||'|'||s.kind||'|'||s.country||'|'||s.city||'|'||s.url||'|'||(select country from public.sc_schools where name='Smoke Institute of Technology') from public.sc_schools s where s.name='Smoke State University'"
+chkas "${PAUL}" "★ 再送一次：兩所都認得出來，不加第二所" "0|2|2" "select (r->>'added')||'|'||(r->>'skipped')||'|'||(select count(*) from public.sc_schools where name like 'Smoke %') from public.sc_add_many('${UNLIST}'::jsonb) r"
+UNS=$(psql -d "${DB}" -X -A -t -q -c "select id from public.sc_schools where name='Smoke State University'" | tr -d ' \n')
+psql -d "${DB}" -X -A -t -q -c "select set_config('test.uid','${PAUL}',false);" -c "select public.sc_dept_save(null, jsonb_build_object('school_id','${UNS}','name','Admissions','email','admit@smoke.example'))" >/dev/null 2>&1 || true
+chkas "${PAUL}" "寄信名單那一列多了國家" "UnitedStates|Ohio|university" "select (x->>'country')||'|'||(x->>'city')||'|'||(x->>'kind') from jsonb_array_elements(public.ml_school_emails()) x where x->>'email'='admit@smoke.example'"
+chkraise "讀不到紀錄的幹部照舊拿不到學校的 email（not_records_viewer）" "not_records_viewer" "perform set_config('test.uid','${UNX}',true); perform public.ml_school_emails();"
+psql -d "${DB}" -q -c "delete from public.sc_schools where name like 'Smoke %'; delete from public.people where id='${UP1}'; delete from public.profiles where id='${UNX}'; delete from auth.users where id='${UNX}';" >/dev/null 2>&1 || true
+chk "（收尾）大學的測試資料拿掉了" "0" "select count(*) from public.sc_schools where name like 'Smoke %'"
 echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi
 exit "$fail"

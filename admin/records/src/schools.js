@@ -75,6 +75,7 @@ export function filterSchools(schools, q, f) {
   const qq = norm(q), x = f || {};
   return (Array.isArray(schools) ? schools : []).filter(s => {
     if (qq && !(norm(s.name).includes(qq) || norm(s.name_en).includes(qq) || norm(s.city).includes(qq) || String(s.code || "").includes(qq) || (s.names || []).some(a => norm(a).includes(qq)))) return false;
+    if (x.country && (s.country || "") !== x.country) return false;
     if (x.city && s.city !== x.city) return false;
     if (x.type === "public" && s.is_public !== true) return false;
     if (x.type === "private" && s.is_public !== false) return false;
@@ -89,12 +90,51 @@ const used = s => (s.n_people || 0) + (s.n_contacts || 0) + (s.n_depts || 0) > 0
 function byUse(a, b) {
   return used(b) - used(a) || (b.n_people || 0) - (a.n_people || 0) || String(a.name || "").localeCompare(String(b.name || ""), "zh-Hant");
 }
-export function cityOptions(schools) {
+// 縣市的選項跟著國家走：選了國家就只列那個國家的城市（有了大學之後，縣市那一格不再只有台灣的縣市）。
+export function cityOptions(schools, country) {
   const m = new Map();
-  for (const s of schools || []) if (s.city) m.set(s.city, (m.get(s.city) || 0) + 1);
+  for (const s of schools || []) if (s.city && (!country || (s.country || "") === country)) m.set(s.city, (m.get(s.city) || 0) + 1);
   return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 }
+export function countryOptions(schools) {
+  const m = new Map();
+  for (const s of schools || []) if (s.country) m.set(s.country, (m.get(s.country) || 0) + 1);
+  return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+}
+// 現在開著哪幾個篩選，各自印成什麼字（搜尋框底下那排可以按掉的 chip）。跟名錄同一個做法。
+export const FILTERS = ["kind", "country", "city", "type", "contacts", "people"];
+export function activeFilters(f) {
+  const x = f || {};
+  const text = k => k === "kind" ? T("sc.kind." + x.kind) : k === "type" ? T(x.type === "private" ? "sc.private" : "sc.public") : k === "contacts" ? T("sc.withContacts") : k === "people" ? T("sc.withPeople") : String(x[k]);
+  return FILTERS.filter(k => x[k]).map(k => ({ k, text: text(k) }));
+}
+// 搜尋框右邊那顆「篩選」的圖示（三條由長到短的橫線），跟名錄那一顆同一個。
+const FUNNEL = `<svg class="fbx-ic" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M3 5h14M6 10h8M8.5 15h3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+
+// ── 全世界大學的名冊（admin/records/universities.json）：認出「還沒對到的寫法」裡哪些是大學 ──
+// list 是 [[校名, 國家, 州省, 網站], ...]。回 Map：比對用的鑰匙 → 叫這個名字的每一所（同名不同國家的會有好幾所）。
+export function uniIndex(list) {
+  const m = new Map();
+  for (const r of Array.isArray(list) ? list : []) { const k = norm(r[0]); if (!k) continue; if (!m.has(k)) m.set(k, []); m.get(k).push(r); }
+  return m;
+}
+// 一種寫法是不是名冊上的某一所大學。校名一樣（大小寫、空白、標點不算）而且名冊上只有一所叫這個名字才算；同名兩所的不猜。
+export function recognise(raw, index) {
+  const hit = index && index.get(norm(raw));
+  if (!hit || hit.length !== 1) return null;
+  const [name, country, state, url] = hit[0];
+  return { raw, name, kind: "university", country: country || "", city: state || "", url: url || "" };
+}
+export const recogniseAll = (untidy, index) => (Array.isArray(untidy) ? untidy : []).map(r => recognise(r.name, index)).filter(Boolean);
+
+// 「人」那幾頁的學校那一格打字時跳出來的建議（Paul 2026-12-01：打「北一女中」要跳出「市立北一女中」可以選；清單上沒有的照樣可以自己打）。
+// 瀏覽器會拿打的字去比 value 與 label，所以縣市、英文名、其他寫法放在 label，打 TFG 也找得到。
+export function namesDatalistHTML(schools) {
+  return `<datalist id="sc-names">${(schools || []).map(s => `<option value="${esc(s.name)}" label="${esc([s.city, s.country && s.country !== "Taiwan" ? s.country : "", s.name_en, ...(s.names || [])].filter(Boolean).join(" · "))}"></option>`).join("")}</datalist>`;
+}
 const typeTag = s => s.is_public === true ? `<span class="tag">${esc(T("sc.public"))}</span>` : s.is_public === false ? `<span class="tag">${esc(T("sc.private"))}</span>` : "";
+// 地點那一個標籤：台灣的學校印縣市；海外的印國家（有城市就一起印）。
+const placeTag = s => { const t = s.country && s.country !== "Taiwan" ? [s.city, s.country].filter(Boolean).join(", ") : s.city; return t ? `<span class="tag">${esc(t)}</span>` : ""; };
 const kindTag = s => s.kind && s.kind !== "high_school" ? `<span class="tag">${esc(T("sc.kind." + s.kind))}</span>` : "";
 
 // ── 加一所學校（清單上方那一塊；也是「加成一所新的學校」的落點）──
@@ -115,19 +155,25 @@ export function listHTML(S) {
   const d = S.schools, list = (d && d.schools) || [], f = S.sf || {};
   if (!list.length) return emptyHTML(T("sc.empty"), esc(T("sc.emptyHint")), d && d.can_manage ? { act: "sc-import", label: T("sc.importFirst") } : null);
   const hits = filterSchools(list, S.sq, f), shown = hits.slice(0, S.scN || PAGE);
-  const active = !!(S.sq || f.city || f.type || f.kind || f.contacts || f.people);
+  const on = activeFilters(f), active = !!(S.sq || on.length);
   const box = (name, label, any, opts) => `<label><i>${esc(label)}</i><select name="${name}" class="sc-filter" data-noauto="1">${opt("", any, f[name] || "")}${opts.map(([v, l]) => opt(v, l, f[name] || "")).join("")}</select></label>`;
   const chip = (k, label) => `<button type="button" class="chip sm${f[k] ? " on" : ""}" aria-pressed="${f[k] ? "true" : "false"}" data-act="sc-quick" data-k="${k}">${esc(label)}</button>`;
-  const row = s => `<li><div class="fhead"><a href="#schools/${esc(s.id)}" data-act="open-school" data-id="${esc(s.id)}"><b>${esc(s.name)}</b></a> ${s.city ? `<span class="tag">${esc(s.city)}</span>` : ""} ${typeTag(s)} ${kindTag(s)}</div>
+  // 篩選收在搜尋框右邊那一顆裡，開著的篩選印成底下一排 chip，按一下就拿掉（Paul 2026-12-01：「just like any other records, the filter should be on the right」）。
+  const panel = !S.scfOpen ? "" : `<div class="fbx-panel" id="sc-filters"><div class="fbx-grid">${
+        box("kind", T("sc.kind"), T("sc.anyKind"), KINDS.map(k => [k, T("sc.kind." + k)]))}${
+        box("country", T("sc.country"), T("sc.anyCountry"), countryOptions(list).map(([c, n]) => [c, `${c} (${n})`]))}${
+        box("city", T("sc.city"), T("sc.anyCity"), cityOptions(list, f.country).map(([c, n]) => [c, `${c} (${n})`]))}${
+        box("type", T("sc.type"), T("sc.anyType"), [["public", T("sc.public")], ["private", T("sc.private")]])}</div>
+      <div class="fbx-toggles">${chip("contacts", T("sc.withContacts"))}${chip("people", T("sc.withPeople"))}</div>
+      <div class="fbx-foot">${on.length ? `<button type="button" class="btn quiet sm" data-act="sc-clear">${esc(T("dir.clear"))}</button>` : ""}<button type="button" class="btn ghost sm" data-act="sc-filters">${esc(T("dir.filtersDone"))}</button></div></div>`;
+  const chips = on.length ? `<div class="fbx-chips">${on.map(c => `<button type="button" class="chip sm on" data-act="sc-unset" data-k="${esc(c.k)}" aria-label="${esc(T("dir.unset", { what: c.text }))}">${esc(c.text)} ×</button>`).join("")}</div>` : "";
+  const row = s => `<li><div class="fhead"><a href="#schools/${esc(s.id)}" data-act="open-school" data-id="${esc(s.id)}"><b>${esc(s.name)}</b></a> ${placeTag(s)} ${typeTag(s)} ${kindTag(s)}</div>
       <div class="fmeta">${[s.name_en, s.n_people ? T("sc.nPeople", { n: s.n_people }) : "", s.n_depts ? T("sc.nDepts", { n: s.n_depts }) : "", s.n_contacts ? T("sc.nContacts", { n: s.n_contacts }) : "",
         (s.names || []).length ? T("sc.also") + s.names.join(T("punct.list")) : ""].filter(Boolean).map(v => esc(String(v))).join("・")}</div></li>`;
   return `<div class="card">
     <div class="fbx">
-      <div class="fbx-row"><input type="search" id="sc-find" class="sc-find" value="${esc(S.sq || "")}" placeholder="${esc(T("sc.searchPh"))}" aria-label="${esc(T("sc.search"))}" autocomplete="off" data-noauto="1"></div>
-      <div class="fbx-panel"><div class="fbx-grid">${box("city", T("sc.city"), T("sc.anyCity"), cityOptions(list).map(([c, n]) => [c, `${c} (${n})`]))}${
-        box("type", T("sc.type"), T("sc.anyType"), [["public", T("sc.public")], ["private", T("sc.private")]])}${
-        box("kind", T("sc.kind"), T("sc.anyKind"), KINDS.map(k => [k, T("sc.kind." + k)]))}</div>
-        <div class="fbx-toggles">${chip("contacts", T("sc.withContacts"))}${chip("people", T("sc.withPeople"))}</div></div>
+      <div class="fbx-row"><input type="search" id="sc-find" class="sc-find" value="${esc(S.sq || "")}" placeholder="${esc(T("sc.searchPh"))}" aria-label="${esc(T("sc.search"))}" autocomplete="off" data-noauto="1"><button type="button" class="fbx-btn${on.length ? " on" : ""}" data-act="sc-filters" aria-expanded="${S.scfOpen ? "true" : "false"}" aria-controls="sc-filters">${FUNNEL}<span>${esc(T("dir.filters"))}</span>${on.length ? `<b class="fbx-n">${on.length}</b>` : ""}</button></div>
+      ${chips}${panel}
     </div>
     <div class="row rc-dirbar"><b>${esc(active ? T("sc.countOf", { n: hits.length, total: list.length }) : T("sc.count", { n: list.length }))}</b>${active ? ` <button class="btn quiet sm" data-act="sc-clear">${esc(T("dir.clear"))}</button>` : ""}</div>
     ${hits.length ? `<ul class="flist">${shown.map(row).join("")}</ul>${hits.length > shown.length ? `<div class="form-foot"><button class="btn ghost sm" data-act="sc-more">${esc(T("sc.more", { n: Math.min(PAGE, hits.length - shown.length) }))}</button></div>` : ""}` : `<div class="mini">${esc(T("sc.noHit"))}</div>`}
@@ -140,14 +186,19 @@ export function tidyHTML(S) {
   if (!Array.isArray(rows)) return skeletonHTML();
   if (!rows.length) return `<div class="card"><div class="mini">${esc(T("sc.tidyNone"))}</div></div>`;
   const manage = !!d.can_manage;
+  // 名冊認得出來的大學（管的人才有；名冊還沒載回來就先不印，載回來了 main.js 會再畫一次）
+  const idx = manage ? S.uniIndex : null, hits = idx ? recogniseAll(rows, idx) : [];
+  const bulk = !hits.length ? "" : `<div class="note sc-uni" id="sc-uni"><p><b>${esc(T("sc.uniFound", { n: hits.length }))}</b> ${esc(T("sc.uniHint"))}</p>
+      <div class="form-foot"><button type="button" class="btn sm" data-act="sc-uni-all"${S.busy ? " disabled" : ""}>${esc(T("sc.uniAll", { n: hits.length }))}</button></div></div>`;
   const row = (r, i) => {
     const sug = manage ? suggest(r.name, list, 3) : [];
+    const uni = idx ? recognise(r.name, idx) : null;
     return `<li data-tidy="${i}"><div class="fhead"><b>${esc(r.name)}</b> <span class="tag">${esc(T("sc.nPeople", { n: r.n }))}</span></div>
-      ${manage ? `<div class="sc-tidy">${sug.length ? `<span class="mini">${esc(T("sc.tidyIs"))}</span>${sug.map(s => `<button type="button" class="chip sm" data-act="sc-link" data-raw="${esc(r.name)}" data-school="${esc(s.id)}"${S.busy ? " disabled" : ""}>${esc(pickLabel(s))}</button>`).join("")}` : ""}
+      ${manage ? `<div class="sc-tidy">${uni ? `<button type="button" class="chip sm on" data-act="sc-uni-add" data-raw="${esc(r.name)}"${S.busy ? " disabled" : ""}>${esc(T("sc.uniAdd", { where: uni.country }))}</button>` : ""}${sug.length ? `<span class="mini">${esc(T("sc.tidyIs"))}</span>${sug.map(s => `<button type="button" class="chip sm" data-act="sc-link" data-raw="${esc(r.name)}" data-school="${esc(s.id)}"${S.busy ? " disabled" : ""}>${esc(pickLabel(s))}</button>`).join("")}` : ""}
         <span class="sc-pickrow"><input list="sc-all" class="sc-pick" placeholder="${esc(T("sc.tidyPickPh"))}" aria-label="${esc(T("sc.tidyPickPh"))}" data-noauto="1" autocomplete="off"><button type="button" class="btn ghost sm" data-act="sc-link-pick" data-raw="${esc(r.name)}"${S.busy ? " disabled" : ""}>${esc(T("sc.tidyPickBtn"))}</button>
         <button type="button" class="btn quiet sm" data-act="sc-new-from" data-raw="${esc(r.name)}">${esc(T("sc.tidyNew"))}</button></span></div>` : ""}</li>`;
   };
-  return `<div class="card"><p class="mini">${esc(T("sc.tidyHint"))}</p>
+  return `<div class="card"><p class="mini">${esc(T("sc.tidyHint"))}</p>${bulk}
     <datalist id="sc-all">${list.map(s => `<option value="${esc(pickLabel(s))}"></option>`).join("")}</datalist>
     <ul class="flist sc-tidylist">${rows.map(row).join("")}</ul></div>`;
 }

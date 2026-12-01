@@ -193,3 +193,105 @@ test("教育部名冊那一份：每一所有代碼、校名、縣市、公私�
   assert.deepEqual(Object.keys(app.schools[0]), ["name", "county", "pub", "label"], "註冊表單那一份沒有多帶地址電話");
   assert.equal(dir.year, app.year);
 });
+
+// ── 2026-12-01 第二輪（Paul 用過之後）：學校那一格有建議但照樣可以自己打、大學、篩選收在右邊那一顆裡 ──
+// 「If I type 北一女中, it's gonna come up with 市立北一女中, and I get to choose it. But also, if the [school] is not on the list, I wanted to be able to edit it」
+// 「right now on the ministry, there's only high school… Vanderbilt, [NYU], all these university, how do we count that?」
+// 「right now it says cities, and there's only Taiwan city… just like any other records, the filter should be on the right」
+const UNI = [["New York University", "United States", "", "http://www.nyu.edu/"], ["Emory University", "United States", "Georgia", "http://www.emory.edu/"],
+  ["Trinity College", "Ireland", "", ""], ["Trinity College", "United States", "", ""], ["National Taiwan University", "Taiwan", "", "http://www.ntu.edu.tw/"]];
+
+test("★ 「人」那幾頁的學校那一格：打字有建議（校名、縣市、英文名、其他寫法都比得到），但還是一格可以自己打的字", () => {
+  const ui = read("admin/records/src/ui.js");
+  assert.equal((ui.match(/<input name="school"[^>]* list="sc-names" autocomplete="off">/g) || []).length, 4, "加人、過去的活動加人、改一個人、加一所讀過的學校");
+  assert.match(ui, /<input name="institution" maxlength="120" list="sc-names" autocomplete="off">/, "去向的學校也有");
+  assert.doesNotMatch(ui, /<select name="school"/, "不是下拉：清單上沒有的學校照樣打得進去");
+  const h = SC.namesDatalistHTML([{ name: "市立北一女中", city: "臺北市", country: "Taiwan", name_en: "Taipei First Girls High School", names: ["TFG", "北一女"] }, { name: `X"<b>`, city: "", country: "United States", names: [] }]);
+  assert.match(h, /^<datalist id="sc-names"><option value="市立北一女中" label="臺北市 · Taipei First Girls High School · TFG · 北一女"><\/option>/);
+  assert.match(h, /<option value="X&quot;&lt;b&gt;" label="United States"><\/option><\/datalist>$/);
+  assert.equal(SC.namesDatalistHTML(null), '<datalist id="sc-names"></datalist>');
+  const main = read("admin/records/src/main.js");
+  assert.ok(main.includes('document.body.insertAdjacentHTML("beforeend", SC.namesDatalistHTML(list))'), "建議清單放在 body，重畫不會把它洗掉");
+  assert.ok(main.includes("loadSchools().then(syncSchoolNames).catch(() => {})"), "拿不到學校清單不擋，那一格照舊可以打");
+});
+
+test("★ 大學：有人填的字跟名冊上的校名一樣才認（大小寫空白不算）；同名兩所的不猜；縮寫不認", () => {
+  const idx = SC.uniIndex(UNI);
+  assert.deepEqual(SC.recognise("new york  university", idx), { raw: "new york  university", name: "New York University", kind: "university", country: "United States", city: "", url: "http://www.nyu.edu/" });
+  assert.equal(SC.recognise("Emory University", idx).city, "Georgia");
+  assert.equal(SC.recognise("Trinity College", idx), null, "愛爾蘭與美國各有一所，不猜");
+  assert.equal(SC.recognise("NYU", idx), null); assert.equal(SC.recognise("", idx), null); assert.equal(SC.recognise("Emory University", null), null);
+  assert.deepEqual(SC.recogniseAll([{ name: "NYU", n: 3 }, { name: "Emory University", n: 6 }, { name: "National Taiwan University", n: 1 }], idx).map(h => h.name + "/" + h.country), ["Emory University/United States", "National Taiwan University/Taiwan"]);
+  assert.equal(SC.uniIndex(null).size, 0);
+  // 畫面：管的人、名冊載回來了才有「把這幾所大學加進來」；看的人沒有
+  setLang("en");
+  const S = { schools: { can_manage: true, schools: LIST }, scTab: "tidy", untidy: [{ name: "Emory University", n: 6 }, { name: "NYU", n: 3 }], uniIndex: idx };
+  const h = SC.schoolsHTML(S);
+  assert.match(h, /<b>1 of these is a university we recognise\.<\/b>/); assert.match(h, /data-act="sc-uni-all"[^>]*>Add 1 university</);
+  assert.match(h, /data-act="sc-uni-add" data-raw="Emory University"[^>]*>Add as a university \(United States\)</);
+  assert.equal((h.match(/data-act="sc-uni-add"/g) || []).length, 1, "NYU 那一列沒有");
+  assert.doesNotMatch(SC.schoolsHTML({ ...S, uniIndex: null }), /sc-uni/, "名冊還沒載回來就不印");
+  assert.doesNotMatch(SC.schoolsHTML({ ...S, schools: { can_manage: false, schools: LIST } }), /sc-uni/);
+  setLang("zh");
+});
+
+test("★ 全世界大學的名冊：沒有「Province of China」；台灣的大學在裡面；每一列是校名、國家、州省、網站，字都是乾淨的", () => {
+  const txt = read("admin/records/universities.json"), d = JSON.parse(txt);
+  assert.doesNotMatch(txt, /Province of China/i);
+  assert.ok(d.list.length > 5000); assert.equal(d.license, "MIT");
+  assert.ok(d.list.filter(r => r[1] === "Taiwan").length > 50);
+  assert.ok(d.list.some(r => r[0] === "National Taiwan University" && r[1] === "Taiwan"));
+  for (const n of ["New York University", "Vanderbilt University", "Emory University", "Boston University"]) assert.equal(d.list.filter(r => r[0] === n).length, 1, n);
+  for (const r of d.list) {
+    assert.ok(Array.isArray(r) && r.length === 4 && r.every(v => typeof v === "string"), JSON.stringify(r));
+    assert.ok(r[0].length >= 2 && r[0].length <= 120 && !/[<>{}\\]/.test(r[0]) && !/[,()]/.test(r[1]), JSON.stringify(r));
+    assert.ok(r[3] === "" || /^https?:\/\//.test(r[3]), r[3]);
+  }
+  assert.ok(Buffer.byteLength(txt) < 1024 * 1024, "一百萬位元組以內（只有管的人打開那一頁才載）");
+  const script = read("scripts/schools/build-universities.mjs");
+  assert.match(script, /"Taiwan, Province of China": "Taiwan"/); assert.match(script, /if \(unknown\.size\) throw new Error/);
+});
+
+test("★ 學校清單的篩選收在搜尋框右邊那一顆裡；多了國家，縣市的選項跟著國家走", () => {
+  setLang("en");
+  const list = LIST.concat([school({ name: "New York University", code: null, kind: "university", is_public: null, city: "New York", country: "United States" })]);
+  const S = { schools: { can_manage: true, schools: list, n_untidy: 0 }, sf: {}, sq: "" };
+  const closed = SC.schoolsHTML(S);
+  assert.match(closed, /id="sc-find"[^>]*><button type="button" class="fbx-btn" data-act="sc-filters" aria-expanded="false" aria-controls="sc-filters"><svg[^>]*>.*?<\/svg><span>Filters<\/span><\/button>/s);
+  assert.doesNotMatch(closed, /class="fbx-panel"|<select/, "收著的時候沒有下拉");
+  const open = SC.schoolsHTML({ ...S, scfOpen: true, sf: { country: "United States", people: true } });
+  assert.match(open, /class="fbx-btn on"[^>]*aria-expanded="true"[\s\S]*?<b class="fbx-n">2<\/b>/);
+  assert.match(open, /data-act="sc-unset" data-k="country"[^>]*>United States ×</); assert.match(open, /data-act="sc-unset" data-k="people"/);
+  const names = [...open.matchAll(/<select name="(\w+)"/g)].map(m => m[1]);
+  assert.deepEqual(names, ["kind", "country", "city", "type"]);
+  assert.match(open, /<option value="United States" selected>United States \(1\)<\/option>/);
+  const city = open.slice(open.indexOf('<select name="city"'), open.indexOf('<select name="type"'));
+  assert.match(city, /New York \(1\)/); assert.doesNotMatch(city, /臺北市/, "選了美國就不列台灣的縣市");
+  assert.match(open, /data-act="sc-clear"/); assert.match(open, />Done</);
+  // 純函式
+  assert.deepEqual(SC.filterSchools(list, "", { country: "United States" }).map(s => s.name), ["New York University"]);
+  assert.deepEqual(SC.countryOptions(list)[0], ["Taiwan", 6]);
+  assert.deepEqual(SC.cityOptions(list, "Taiwan").map(x => x[0]).includes("New York"), false); assert.equal(SC.cityOptions(list).length, 5);
+  assert.deepEqual(SC.activeFilters({ kind: "university", type: "private", contacts: true, city: "" }).map(c => c.text), ["University", "Private", "Has contacts"]);
+  // 清單上：海外的學校印國家，台灣的印縣市
+  assert.match(closed, /<b>New York University<\/b><\/a> <span class="tag">New York, United States<\/span>/); assert.match(closed, /<b>市立北一女中<\/b><\/a> <span class="tag">臺北市<\/span>/);
+  const main = read("admin/records/src/main.js");
+  assert.ok(main.includes('...(el.name === "country" ? { city: "" } : {})'), "換了國家，縣市那一格清掉");
+  setLang("zh");
+});
+
+test("★ 2027-01-31 那一支：一次加很多所要管得了紀錄、已經認得出來的不重複加；學校的 email 多回國家；沒有重寫別的函式", () => {
+  const U = read("supabase/migrations/2027-01-31-universities.sql");
+  const body = fn => U.match(new RegExp(`create or replace function public\\.${fn}\\([^)]*\\)[\\s\\S]*?\\nend \\$\\$;`))[0];
+  assert.match(body("sc_add_many"), /begin\s+if not public\.rc_can_manage\(\) then raise exception 'not_records_manager'/);
+  assert.match(body("sc_add_many"), /if public\.sc_find\(v_name\) is not null then v_skipped := v_skipped \+ 1; continue; end if;/);
+  assert.match(body("sc_add_many"), /jsonb_array_length\(p\) > 2000/);
+  assert.match(body("ml_school_emails"), /begin\s+if not public\.rc_can_view\(\) then raise exception 'not_records_viewer'/);
+  assert.match(body("ml_school_emails"), /'country', s\.country/);
+  assert.deepEqual([...U.matchAll(/create or replace function public\.(\w+)\(/g)].map(m => m[1]), ["sc_add_many", "ml_school_emails"]);
+  assert.doesNotMatch(U.slice(0, U.indexOf("-- ---------- 驗收")).replace(/--[^\n]*/g, ""), /create policy|alter table|create table|grant (select|insert|update|delete)|net\.http|mail_outbox/i);
+  // 兩支 ml_school_emails 除了 country 那一格之外一模一樣
+  const old = read("supabase/migrations/2027-01-30-mailing.sql").match(/create or replace function public\.ml_school_emails\(\)[\s\S]*?\nend \$\$;/)[0];
+  assert.equal(body("ml_school_emails").replace("'country', s.country, ", ""), old);
+  assert.ok(read("admin/records/src/data.js").includes('rpc("sc_add_many"'));
+});

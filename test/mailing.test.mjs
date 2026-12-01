@@ -167,3 +167,16 @@ test("側欄：紀錄多一頁寄信名單，排在學校後面，跟名錄同�
   assert.equal(RAIL.pickTour("records:mailing", () => false).id, "records-mailing");
   assert.ok(read("admin/records/src/main.js").includes('const VIEWS = ["overview", "forms", "people", "schools", "mailing", "yearly"]'));
 });
+
+// 2026-12-01 第二輪：有了大學之後，寄信名單也可以照國家篩，縣市跟著國家走。
+test("寄信名單照國家篩；國家那一欄還沒有（2027-01-31 那一支沒跑）就沒有那個下拉", () => {
+  const rows = ROWS.map(r => ({ ...r, country: "Taiwan" })).concat([{ school_id: "u", school: "New York University", city: "New York", country: "United States", kind: "university", is_public: null, src: "dept", dept: "Admissions", who: "", role: "", email: "admissions@nyu.example" }]);
+  assert.deepEqual(ML.schoolRows(rows, { country: "United States" }, []).map(r => r.email), ["admissions@nyu.example"]);
+  assert.deepEqual(ML.schoolOptions(rows, "United States").city, [["New York", 1]]);
+  assert.deepEqual(ML.schoolOptions(rows).country[0], ["Taiwan", 5]);
+  setLang("en");
+  const S = { ml: { rows, log: [], people: [], can_manage: true, src: "schools", sf: {}, pf: {}, off: [] }, dir: [], boot: { events: [] } };
+  assert.match(ML.mailingHTML(S), /<select name="country" class="ml-sf"/);
+  assert.doesNotMatch(ML.mailingHTML({ ...S, ml: { ...S.ml, rows: ROWS } }), /<select name="country"/);
+  setLang("zh");
+});

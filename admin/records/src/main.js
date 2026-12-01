@@ -30,6 +30,7 @@ let S = {
   // 學校（2026-12-01，schools.js）：清單那一包、一所學校、還沒對到的寫法、搜尋與篩選、印到第幾所、哪個分頁、加學校的草稿、正在改哪一列、加處室與聯絡人打到一半的字。
   // 寄信名單（2026-12-01，mailing.js）：見 ML.mailingHTML 上面那一行。
   ml: null,
+  scfOpen: false, uniIndex: null,                           // 學校清單的篩選面板開著沒；全世界大學名冊的索引（管的人打開「還沒對到的寫法」才載）
   schools: null, school: null, untidy: null, scErr: "", scStale: false, sq: "", sf: {}, scN: 0, scTab: "list", scNew: null, scEdit: "", scDraft: {},
 };
 const newFx = () => ({ mode: "edit", menuAt: null, filter: "", logicOpen: new Set() });
@@ -155,6 +156,19 @@ async function loadSchools() {
 }
 async function loadUntidy() {
   try { S.untidy = await D.scUntidy(); } catch (e) { S.untidy = []; S.msg = T("err.load") + D.says(e); }
+  // 管的人：大學名冊在背景載，回來了再畫一次（那一顆「把認得出來的大學加進來」才會出現）。載不到不擋，只是沒有那一顆。
+  if (S.schools && S.schools.can_manage && !S.uniIndex) {
+    D.loadUniversities().then(list => { S.uniIndex = SC.uniIndex(list); const a = document.activeElement; if (S.view === "schools" && !S.id && S.scTab === "tidy" && !S.busy && !(a && a.classList && a.classList.contains("sc-pick"))) render(); }).catch(() => {});
+  }
+}
+// 「人」那幾頁的學校那一格要的建議清單：放在 body 最後面（不在 #bt-root 裡，重畫不會把它洗掉），學校清單換了就換一份。
+let namesFor = null;
+function syncSchoolNames() {
+  const list = (S.schools && S.schools.schools) || null;
+  if (!list || namesFor === list) return;
+  namesFor = list;
+  const old = document.getElementById("sc-names"); if (old) old.remove();
+  document.body.insertAdjacentHTML("beforeend", SC.namesDatalistHTML(list));
 }
 // 一所學校，連同「聯絡過幾次」。後面那一支（2027-01-30-mailing.sql）還沒跑就是 null，那一塊不畫。
 async function loadSchool() {
@@ -203,6 +217,8 @@ async function openRoute(keepMsg) {
   } catch (e) { S.msg = T("err.load") + D.says(e); }
   S.busy = false;
   render();
+  // 進到「人」那幾頁：學校清單在背景拿（已經有就不拿），學校那一格打字的時候才有建議。拿不到不擋，那一格照舊可以自己打。
+  if (S.view === "people" && S.boot && S.boot.can_view) { if (S.schools && !S.scStale) syncSchoolNames(); else loadSchools().then(syncSchoolNames).catch(() => {}); }
 }
 function resetAud() {
   const a = (S.results && S.results.audience) || [];
@@ -613,6 +629,18 @@ document.addEventListener("click", async e => {
   if (act === "sc-tab") { S.scTab = b.dataset.t === "tidy" ? "tidy" : "list"; S.msg = ""; render(); if (S.scTab === "tidy") { await loadUntidy(); render(); } return; }
   if (act === "sc-more") { S.scN = (S.scN || SC.PAGE) + SC.PAGE; render(); return; }
   if (act === "sc-clear") { S.sf = {}; S.sq = ""; S.scN = 0; render(); return; }
+  if (act === "sc-filters") { S.scfOpen = !S.scfOpen; render(); return; }
+  if (act === "sc-unset") { const f = { ...(S.sf || {}) }; delete f[b.dataset.k]; if (b.dataset.k === "country") delete f.city; S.sf = f; S.scN = 0; render(); return; }
+  // 認得出來的大學：一次全部加，或一列一列加。資料庫會跳過已經認得出來的。
+  if (act === "sc-uni-all" || act === "sc-uni-add") {
+    const all = SC.recogniseAll(S.untidy, S.uniIndex), hits = act === "sc-uni-all" ? all : all.filter(h => h.raw === b.dataset.raw);
+    if (!hits.length) return;
+    if (act === "sc-uni-all" && UI.needAsk(S, b, T("sc.uniAllAsk", { n: hits.length }))) return;
+    const r = await run("err.save", () => D.scAddMany(hits.map(h => ({ name: h.name, kind: h.kind, country: h.country, city: h.city, url: h.url }))));
+    if (r === undefined) return;
+    S.dirStale = true; await Promise.all([loadSchools(), loadUntidy()]);
+    S.msg = T("msg.scUniAdded", { added: r.added || 0 }); render(); return;
+  }
   if (act === "sc-quick") { const k = b.dataset.k; S.sf = { ...(S.sf || {}), [k]: !(S.sf || {})[k] }; S.scN = 0; render(); return; }
   if (act === "sc-new") { S.scNew = S.scNew ? null : {}; S.msg = ""; render(); return; }
   if (act === "sc-new-from") { S.scNew = { name: b.dataset.raw, kind: SC.guessKind(b.dataset.raw) }; S.msg = ""; render(); window.scrollTo(0, 0); return; }
@@ -1009,13 +1037,14 @@ document.addEventListener("change", e => {
     render(); return;
   }
   // 寄信名單：篩選改了就重畫；取消勾選的那幾個 email 記在 S.ml.off（換篩選不會忘記）。
-  if (el.classList.contains("ml-sf")) { S.ml.sf = { ...(S.ml.sf || {}), [el.name]: el.value }; S.ml.n = 0; render(); return; }
+  if (el.classList.contains("ml-sf")) { S.ml.sf = { ...(S.ml.sf || {}), [el.name]: el.value, ...(el.name === "country" ? { city: "" } : {}) }; S.ml.n = 0; render(); return; }
   if (el.classList.contains("ml-pf")) { S.ml.pf = { ...(S.ml.pf || {}), [el.name]: el.value }; S.ml.n = 0; render(); return; }
   if (el.classList.contains("ml-row")) {
     const off = (S.ml.off || []).filter(x => x !== el.value); if (!el.checked) off.push(el.value);
     S.ml.subject = (document.getElementById("ml-subject") || {}).value || S.ml.subject || ""; S.ml.off = off; render(); return;
   }
-  if (el.classList.contains("sc-filter")) { S.sf = { ...(S.sf || {}), [el.name]: el.value }; S.scN = 0; render(); return; }
+  // 學校清單的篩選：換了國家，縣市那一格清掉（上一個國家的城市在新的國家裡找不到）。
+  if (el.classList.contains("sc-filter")) { S.sf = { ...(S.sf || {}), [el.name]: el.value, ...(el.name === "country" ? { city: "" } : {}) }; S.scN = 0; render(); return; }
   if (el.classList.contains("rc-yfilter")) { S.yf = { ...(S.yf || {}), [el.name]: el.value }; render(); return; }
   if (!el.classList.contains("rc-dfilter")) return;
   S.df = { ...(S.df || {}), [el.name]: el.value }; S.dirN = 0; render();

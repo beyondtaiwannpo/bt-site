@@ -1063,6 +1063,32 @@ Paul 2026-11-30：「build a school records that we can add different [departmen
 - 刪掉一所學校，它的處室、聯絡人、其他寫法一起刪；人的那一格字不動，會回到「還沒對到的寫法」。
 - 前端猜「最像哪幾所」用的規則（`admin/records/src/schools.js` 的 `norm()`、`loose()`）跟資料庫的 `sc_norm()`、`sc_loose()` 是同一份，`test/schools.test.mjs` 逐條對。改一邊要改另一邊。前端猜錯不會改到資料，資料庫那一份才決定存進去的字。
 
+### 第二輪：學校那一格有建議、大學、篩選收在右邊（`supabase/migrations/2027-01-31-universities.sql`，2026-12-01）
+
+Paul 載入名冊、點了幾種寫法之後（市立北一女中 300 人，還沒對到的寫法 591 種）回來講三件事：
+
+1. 「If I type 北一女中, it's gonna come up with 市立北一女中, and I get to choose it. But also, if the [school] is not on the list, I wanted to be able to edit it, and then it just shows up.」
+   - 「人」那幾頁每一格學校（加一個人、改一個人、加一所讀過的學校、去向的學校）打字的時候會跳出學校清單的建議，校名、縣市、英文名、其他寫法都比得到（打 TFG 會跳出市立北一女中）。
+   - **它還是一格可以自己打的字，不是下拉。** 清單上沒有的學校照樣存得進去，之後排在「還沒對到的寫法」。
+   - 建議清單（`<datalist id="sc-names">`）掛在 `<body>` 最後面，不在 `#bt-root` 裡，頁面重畫不會把它洗掉。學校清單拿不到的時候那一格只是沒有建議。
+2. 「right now on the ministry, there's only high school… Vanderbilt, [NYU], all these university, how do we count that? There's a lot of like professor, admission officer that can be linked to that school as well.」
+   - 新的名冊 `admin/records/universities.json`：全世界大約一萬所大學（校名、國家、州省、網站），`node scripts/schools/build-universities.mjs` 從 github.com/Hipo/university-domains-list（MIT 授權）產生。**這份名冊不灌進資料庫**，只拿來認「還沒對到的寫法」：有人填的字跟名冊上的校名一樣（大小寫、空白、標點不算），而且名冊上只有一所叫這個名字，那一列就多一顆「加成大學」，最上面有一顆「把這 N 所大學加進來」一次全加，國家與網站一起帶進來。
+   - 所以資料庫裡只有紀錄裡真的有人填過的大學，加上之後自己加的。加進來之後跟高中一樣有處室與聯絡人，教授與招生官掛在這裡。
+   - 縮寫（NYU、UBC、KCIS）名冊認不出來，照舊在那一頁點是哪一所。同名不同國家的（Trinity College）不猜。
+   - 名冊七百多 KB，只有管的人打開「還沒對到的寫法」才載。
+   - **來源把台灣寫成「Taiwan, Province of China」，腳本一律改成 Taiwan**（還有 South Korea、Russia、Vietnam 這幾個）。新的來源檔如果多了帶逗號或括號的國家名，腳本會停下來要人決定怎麼寫，測試也守著那幾個字不會出現在檔案裡。
+   - 台灣的大學在這一份裡只有英文校名（教育部的大專校院名錄 2026-12-01 抓不到檔）。「國立臺灣大學」「台大」要在那一所學校的頁面加成其他寫法。
+3. 「right now it says cities, and there's only Taiwan city… just like any other records, the filter should be on the right.」
+   - 學校清單的篩選收進搜尋框右邊那一顆「篩選」，開著的篩選印成底下一排可以按掉的標籤，跟名錄一樣。
+   - 多了「國家」。縣市的選項跟著國家走：選了美國就只列美國的城市，換國家的時候縣市那一格清掉。清單上海外的學校印國家，台灣的印縣市。
+   - 寄信名單的學校那一邊也多了國家（`ml_school_emails()` 多回一欄），同樣縣市跟著國家走。
+
+資料庫：`sc_add_many(清單)`（管得了紀錄，一次最多 2000 所，已經認得出來的跳過）；`ml_school_emails()` 多回 `country`，其他一個字沒改。⚠ 之後如果重跑 `2027-01-30-mailing.sql`，要再跑一次 `2027-01-31-universities.sql`。
+
+驗證：測試 1375 條；`scripts/db/smoke.sh` 多「學校裡的大學」那一段 10 項；本機瀏覽器：三種大學寫法被認出來、一次加進來之後寫成「new york  university」的那個人變成 New York University、篩美國只剩三所、打「北一女中」存起來是市立北一女中、打一個清單上沒有的校名照樣存得進去。
+
+Paul 要做的：跑 `2027-01-31-universities.sql`（OVERALL PASS，不改任何人的資料），push 之後到「還沒對到的寫法」按「把這 N 所大學加進來」。
+
 ### 資料庫
 
 四張表：`sc_schools`、`sc_names`（其他寫法）、`sc_departments`、`sc_contacts`。四張都不開給前端，只走函式：
@@ -1094,6 +1120,8 @@ Paul 2026-11-30：「build a school records that we can add different [departmen
 ### 還沒做的
 
 - 兩所學校合併（手動加重複了的時候）。現在的做法是刪掉其中一所，它的校名會回到還沒對到的寫法，再指到對的那一所。
+- 高中的英文校名（National Experimental High School at Hsinchu Science Park、Mingdao High School）沒有名冊可以對，要一所一所點。
+- 台灣的大學的中文校名（見上面第二輪第 2 點）。
 
 ## 職位就是職級，每個人都能勾（`supabase/migrations/2027-01-28-positions-are-ranks.sql`，2026-11-28）
 

@@ -28,6 +28,7 @@ export function schoolRows(rows, f, log) {
   const x = f || {};
   const skip = x.skip ? new Set((((log || []).find(o => o.id === x.skip) || {}).schools) || []) : null;
   return (Array.isArray(rows) ? rows : []).filter(r => {
+    if (x.country && (r.country || "") !== x.country) return false;
     if (x.city && r.city !== x.city) return false;
     if (x.type === "public" && r.is_public !== true) return false;
     if (x.type === "private" && r.is_public !== false) return false;
@@ -39,9 +40,10 @@ export function schoolRows(rows, f, log) {
     return true;
   }).map(r => ({ key: "s:" + r.school_id + ":" + r.email, email: r.email, name: r.who || r.dept || r.school, sub: [r.school, r.dept, r.role].filter(Boolean).join(" · "), school_id: r.school_id, school: r.school, dept: r.dept, role: r.role }));
 }
-export function schoolOptions(rows) {
+// 縣市的選項跟著國家走（選了國家就只列那個國家的城市）。country 那一欄要 2027-01-31-universities.sql 跑過才有，沒有就沒有那個下拉。
+export function schoolOptions(rows, country) {
   const count = pick => { const m = new Map(); for (const r of rows || []) { const v = pick(r); if (v) m.set(v, (m.get(v) || 0) + 1); } return [...m].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0]), "zh-Hant")); };
-  return { city: count(r => r.city), dept: count(r => r.dept), kind: count(r => r.kind) };
+  return { country: count(r => r.country), city: count(r => !country || (r.country || "") === country ? r.city : ""), dept: count(r => r.dept), kind: count(r => r.kind) };
 }
 
 // ── 人那一邊 ──
@@ -85,10 +87,10 @@ export const schoolIds = rows => [...new Set((rows || []).map(r => r.school_id).
 
 // ── 畫面 ──
 function schoolFilters(M, rows, log) {
-  const f = M.sf || {}, o = schoolOptions(rows);
+  const f = M.sf || {}, o = schoolOptions(rows, f.country);
   const box = (name, label, any, opts) => `<label><i>${esc(label)}</i><select name="${name}" class="ml-sf" data-noauto="1">${opt("", any, f[name] || "")}${opts.map(([v, l]) => opt(v, l, f[name] || "")).join("")}</select></label>`;
   const chip = (k, label) => `<button type="button" class="chip sm${f[k] ? "" : " on"}" aria-pressed="${f[k] ? "false" : "true"}" data-act="ml-quick" data-k="${k}">${esc(label)}</button>`;
-  return `<div class="fbx-panel"><div class="fbx-grid">${box("city", T("sc.city"), T("sc.anyCity"), o.city.map(([c, n]) => [c, `${c} (${n})`]))}${
+  return `<div class="fbx-panel"><div class="fbx-grid">${o.country.length ? box("country", T("sc.country"), T("sc.anyCountry"), o.country.map(([c, n]) => [c, `${c} (${n})`])) : ""}${box("city", T("sc.city"), T("sc.anyCity"), o.city.map(([c, n]) => [c, `${c} (${n})`]))}${
       box("type", T("sc.type"), T("sc.anyType"), [["public", T("sc.public")], ["private", T("sc.private")]])}${
       box("kind", T("sc.kind"), T("sc.anyKind"), o.kind.map(([k]) => [k, T("sc.kind." + k)]))}${
       box("dept", T("ml.dept"), T("ml.anyDept"), o.dept.map(([d, n]) => [d, `${d} (${n})`]).concat([[NO_DEPT, T("ml.noDept")]]))}${
