@@ -91,7 +91,10 @@ test("★ 學校清單：空的時候管的人才有「載入教育部名冊」�
   assert.match(h, /<a href="#schools\/s-市立北一女中" data-act="open-school" data-id="s-市立北一女中"><b>市立北一女中<\/b><\/a>/);
   assert.match(h, /class="subtab on"[^>]*data-t="list">Schools \(6\)</); assert.match(h, /data-t="tidy">Names to tidy \(2\)</);
   assert.match(h, /data-act="sc-new">Add a school</); assert.match(h, /data-act="sc-import">Update from the Ministry list</);
-  assert.match(h, /Also: TFG/);
+  // Paul 2026-12-01：「this page dont have to show other names」。清單上不印其他寫法，但打其他寫法照樣找得到那一所。
+  assert.doesNotMatch(h, /Also:|TFG/, "清單上不印其他寫法");
+  assert.match(SC.schoolsHTML({ ...S, sq: "tfg" }), /<b>市立北一女中<\/b>/);
+  assert.doesNotMatch(SC.schoolsHTML({ ...S, sq: "tfg" }), /市立建國中學/);
   const v = SC.schoolsHTML({ ...S, schools: { ...S.schools, can_manage: false } });
   assert.doesNotMatch(v, /sc-new|sc-import/, "看的人沒有加學校與更新名冊");
   assert.match(SC.schoolsHTML({ scErr: "The school tables are not there yet." }), /class="msg err"/);

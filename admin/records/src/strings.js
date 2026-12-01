@@ -1011,7 +1011,6 @@ export const MINE = {
   "sc.nPeople":       { zh: "{n} 個人", en: "{n} {n:person|people}" },
   "sc.nDepts":        { zh: "{n} 個處室", en: "{n} {n:department|departments}" },
   "sc.nContacts":     { zh: "{n} 位聯絡人", en: "{n} {n:contact|contacts}" },
-  "sc.also":          { zh: "也叫：", en: "Also: " },
   "sc.empty":         { zh: "還沒有學校", en: "No schools yet" },
   "sc.emptyHint":     { zh: "先把教育部的名冊載進來（台灣的高中與大專校院）。海外的學校之後從「還沒對到的寫法」加，或自己加。", en: "Start by loading the Ministry of Education lists of Taiwan's high schools and universities. Overseas schools are added later from Names to tidy, or by hand." },
   "sc.import":        { zh: "從教育部名冊更新", en: "Update from the Ministry list" },

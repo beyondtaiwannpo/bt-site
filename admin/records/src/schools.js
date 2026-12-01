@@ -167,9 +167,10 @@ export function listHTML(S) {
       <div class="fbx-toggles">${chip("contacts", T("sc.withContacts"))}${chip("people", T("sc.withPeople"))}</div>
       <div class="fbx-foot">${on.length ? `<button type="button" class="btn quiet sm" data-act="sc-clear">${esc(T("dir.clear"))}</button>` : ""}<button type="button" class="btn ghost sm" data-act="sc-filters">${esc(T("dir.filtersDone"))}</button></div></div>`;
   const chips = on.length ? `<div class="fbx-chips">${on.map(c => `<button type="button" class="chip sm on" data-act="sc-unset" data-k="${esc(c.k)}" aria-label="${esc(T("dir.unset", { what: c.text }))}">${esc(c.text)} ×</button>`).join("")}</div>` : "";
+  // 其他寫法不印在清單上（Paul 2026-12-01：「this page dont have to show other names」；連了兩百多種之後一所學校一格會印四五行）。
+  // 搜尋照舊比得到其他寫法（filterSchools），要看有哪些就點進那一所學校。
   const row = s => `<li><div class="fhead"><a href="#schools/${esc(s.id)}" data-act="open-school" data-id="${esc(s.id)}"><b>${esc(s.name)}</b></a> ${placeTag(s)} ${typeTag(s)} ${kindTag(s)}</div>
-      <div class="fmeta">${[s.name_en, s.n_people ? T("sc.nPeople", { n: s.n_people }) : "", s.n_depts ? T("sc.nDepts", { n: s.n_depts }) : "", s.n_contacts ? T("sc.nContacts", { n: s.n_contacts }) : "",
-        (s.names || []).length ? T("sc.also") + s.names.join(T("punct.list")) : ""].filter(Boolean).map(v => esc(String(v))).join("・")}</div></li>`;
+      <div class="fmeta">${[s.name_en, s.n_people ? T("sc.nPeople", { n: s.n_people }) : "", s.n_depts ? T("sc.nDepts", { n: s.n_depts }) : "", s.n_contacts ? T("sc.nContacts", { n: s.n_contacts }) : ""].filter(Boolean).map(v => esc(String(v))).join("・")}</div></li>`;
   return `<div class="card">
     <div class="fbx">
       <div class="fbx-row"><input type="search" id="sc-find" class="sc-find" value="${esc(S.sq || "")}" placeholder="${esc(T("sc.searchPh"))}" aria-label="${esc(T("sc.search"))}" autocomplete="off" data-noauto="1"><button type="button" class="fbx-btn${on.length ? " on" : ""}" data-act="sc-filters" aria-expanded="${S.scfOpen ? "true" : "false"}" aria-controls="sc-filters">${FUNNEL}<span>${esc(T("dir.filters"))}</span>${on.length ? `<b class="fbx-n">${on.length}</b>` : ""}</button></div>
