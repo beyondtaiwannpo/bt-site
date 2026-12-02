@@ -152,3 +152,66 @@ test("★ 頁面照後台的規矩：一個資料夾、讀三個共用檔、不 
   }
   assert.match(readFileSync("app/src/nav.js", "utf8"), /"admin-search": "\.\.\/admin\/search\/"/, "登入完回得來");
 });
+
+// ── 人（2026-12-01）：讀得到紀錄的人，打名字或學校也找得到人。名錄是紀錄那一頁本來就在用的 rc_directory（門在資料庫），這裡只在瀏覽器裡比字。 ──
+const PEOPLE = [
+  { id: "a1", name: "Aaron Chen", name_zh: "陳亞倫", name_en: "Aaron Chen", school: "市立北一女中", grad_year: 2025, schools: ["市立北一女中", "UWC Costa Rica"], aliases: ["Ya-Lun Chen"] },
+  { id: "b2", name: "Betty Wang", name_zh: "王貝蒂", name_en: "Betty Wang", school: "Taipei American School", grad_year: null, schools: [], aliases: [] },
+  { id: "c3", name: "王小明", name_zh: "王小明", name_en: "", school: "Aaron Academy", grad_year: 2024, schools: [], aliases: [] },
+  { id: "d4", name: "", name_zh: "", name_en: "", school: "", schools: [], aliases: [] },
+];
+const SP = (q, extra) => Object.assign({ q, f: { sources: [], kind: "", event: "", from: "", to: "" }, people: PEOPLE, res: { terms: [q], results: [] }, opts: {} }, extra || {});
+
+test("★ 人：名字、中文名、別的寫法、學校、讀過的學校都對得上；大小寫與空白不算；名字對上的排前面", () => {
+  assert.deepEqual(UI.peopleHits(PEOPLE, "aaron").map(p => p.id), ["a1", "c3"], "名字對上的在學校對上的前面");
+  assert.deepEqual(UI.peopleHits(PEOPLE, "王").map(p => p.id), ["b2", "c3"]);
+  assert.deepEqual(UI.peopleHits(PEOPLE, "ya-lun").map(p => p.id), ["a1"], "別的寫法");
+  assert.deepEqual(UI.peopleHits(PEOPLE, "TAIPEI  american").map(p => p.id), ["b2"]);
+  assert.deepEqual(UI.peopleHits(PEOPLE, "uwc costa rica").map(p => p.id), ["a1"], "讀過的學校也算");
+  assert.deepEqual(UI.peopleHits(PEOPLE, "zzz"), []);
+});
+
+test("人：一個英文字母不找（太多），一個中文字找；名錄還沒回來或讀不到就是空的", () => {
+  assert.deepEqual(UI.peopleHits(PEOPLE, "a"), []);
+  assert.deepEqual(UI.peopleHits(PEOPLE, "  "), []);
+  assert.equal(UI.peopleHits(PEOPLE, "陳").length, 1);
+  assert.deepEqual(UI.peopleHits(null, "aaron"), []);
+});
+
+test("★ 人：每一位連到紀錄裡他那一頁；「看全部」把打的字帶去名錄", () => {
+  assert.equal(UI.personHref("a1"), "../records/?lang=zh#people/a1");
+  assert.equal(UI.peopleAllHref("北一女 中"), "../records/?pq=" + encodeURIComponent("北一女 中") + "&lang=zh#people");
+});
+
+test("★ 人那一段：名字是別人打的字，一律跳脫；最多印八位，多的給一條去名錄的連結", () => {
+  const evil = [{ id: "x", name: '<img src=x onerror=alert(1)>', name_zh: "", school: '"><script>', schools: [], aliases: [] }];
+  const html = UI.peopleHTML(SP("img", { people: evil }));
+  assert.ok(!html.includes("<img") && !html.includes("<script>"));
+  const many = Array.from({ length: 30 }, (_, i) => ({ id: "p" + i, name: "Lin " + i, school: "", schools: [], aliases: [] }));
+  const big = UI.peopleHTML(SP("lin", { people: many }));
+  assert.equal((big.match(/class="sx-person"/g) || []).length, UI.PEOPLE_MAX);
+  assert.match(big, /30/);
+  assert.ok(big.includes(UI.peopleAllHref("lin").replace(/&/g, "&amp;")));
+  assert.ok(!UI.peopleHTML(SP("aaron")).includes("sx-pall"), "八位以內不用那一條連結");
+});
+
+test("人那一段：沒有打字、沒有人對上、名錄沒回來、開了篩選（篩選講的是紀錄不是人）都不畫", () => {
+  assert.equal(UI.peopleHTML(SP("")), "");
+  assert.equal(UI.peopleHTML(SP("zzz")), "");
+  assert.equal(UI.peopleHTML(SP("aaron", { people: null })), "");
+  assert.equal(UI.peopleHTML(SP("aaron", { f: { sources: ["meeting"], kind: "", event: "", from: "", to: "" } })), "");
+  assert.match(UI.peopleHTML(SP("aaron")), /Aaron/);
+});
+
+test("★ 紀錄裡沒有提到、但有人對上：不印「找不到」", () => {
+  assert.ok(!UI.resultsHTML(SP("aaron")).includes(UI.T("r.none")));
+  assert.ok(UI.resultsHTML(SP("zzz")).includes(UI.T("r.none")));
+  assert.ok(UI.resultsHTML(SP("aaron", { people: null })).includes(UI.T("r.none")), "讀不到名錄的人照舊");
+});
+
+test("★ 人從紀錄的名錄來（rc_directory，門在資料庫），沒有新的資料庫函式；只有讀得到紀錄的人才問", () => {
+  const data = readFileSync("admin/search/src/data.js", "utf8"), main = readFileSync("admin/search/src/main.js", "utf8");
+  assert.match(data, /rpc\("rc_directory"\)/);
+  assert.match(main, /UI\.wsLevel\(S\.me, "records"\)/);
+  assert.match(readFileSync("admin/records/src/main.js", "utf8"), /get\("pq"\)/, "紀錄的名錄認得帶過去的字");
+});

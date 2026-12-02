@@ -98,6 +98,9 @@ async function boot(retried) {
     S.user = who.user;
     if (!S.user) { render(); return; }
     parseHash();
+    // 後台的搜尋「看全部」帶過來的字（2026-12-01，admin/search 的 peopleAllHref）：放進名錄那一格，網址上的拿掉，重新整理不會一直卡著它。
+    { const u = new URL(location.href), pq = String(u.searchParams.get("pq") || "").trim().slice(0, 200);
+      if (pq) { if (S.view === "people" && !S.id) S.pq = pq; u.searchParams.delete("pq"); history.replaceState(null, "", u.pathname + u.search + u.hash); } }
     // 速度（2026-11-25）：這一頁要的資料跟「我是誰」一起問，不排隊。名錄那一頁連名錄也一起。
     // 資料庫自己守門（不是幹部拿到 not_cadre、讀不到名錄的人拿到空的），所以先問不會多給任何人東西；下面不是幹部就整包丟掉。
     const bootP = D.loadBootstrap(), dirP = S.view === "people" && !S.id ? D.loadDirectory() : null;

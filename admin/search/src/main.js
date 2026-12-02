@@ -23,6 +23,7 @@ let S = {
   ask: null,           // search_ask_status()
   askErr: "",
   aiSel: null,         // Co-President 正在勾的「哪幾種給 AI 讀」（還沒存）
+  people: null,        // 紀錄的名錄（rc_directory）。讀不到紀錄的人不問，一直是 null
 };
 let runSeq = 0;        // 每一次搜尋一個號碼：使用者又搜了一次，舊的那一次回來就丟掉
 
@@ -56,6 +57,9 @@ async function boot(retried) {
     parseHash();
     render();
     UI.checkVersion("../../");
+    // 人（2026-12-01）：側欄看得到「紀錄」的人，名錄在背景拿（正式站一趟一秒多），不擋搜尋。回來了再畫一次，對得上的人就出現在最上面。
+    // 讀不到紀錄的人不問；就算問了，資料庫回的也是空的（rc_directory 的門）。
+    if (UI.wsLevel(S.me, "records")) D.loadPeople().then(list => { S.people = list; if (S.loaded) render(); });
     await loadOptions();
     S.loaded = true;
     render();

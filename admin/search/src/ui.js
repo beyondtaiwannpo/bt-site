@@ -618,6 +618,7 @@ export function noAccessHTML(me) {
 // ═══════════════════════════════════════════════════════════════════════
 // 搜尋（2026-11-26）。Paul：要找一份舊的紀錄得一場一場會議點開來看，所以大家漸漸不用這些資料庫了。
 // 一個框找遍會議紀錄、回饋表、內部表單、活動檢討；最上面先給整理，底下是連回原本那一頁的清單。
+// 2026-12-01：讀得到紀錄的人，打名字或學校還多一段「人」（見下面 peopleHits）。
 // 資料庫那一半在 supabase/migrations/2027-01-21-smart-search.sql：**每一筆都先問原本那一頁的門**，
 // 這裡拿到的就是這個人讀得到的。這一半只是純函式加畫面。**少畫一筆不是安全機制，門在資料庫。**
 // ═══════════════════════════════════════════════════════════════════════
@@ -761,10 +762,57 @@ export function hitHTML(h, i, terms) {
   </article>`;
 }
 
+// ── 人（2026-12-01）。Paul 在側欄的搜尋框打名字找不到人：這個框本來只找四種紀錄，人在紀錄的名錄裡。 ──
+// 讀得到紀錄的人（側欄看得到「紀錄」的那些人），打名字或學校，最上面多一段對得上的人，每一位連到紀錄裡他那一頁。
+// 名錄是 rc_directory 整份拿回來在瀏覽器裡比字，跟紀錄的名錄那一格同一種比法（大小寫與空白不算；名字、別的寫法、學校、讀過的學校），
+// 所以兩邊找到的是同一批人。**少畫一段不是安全機制**：讀不到紀錄的人，資料庫回的名錄本來就是空的。
+// 篩選（找哪裡、日期、活動）講的是紀錄不是人，所以開了任何一個篩選就不畫這一段。
+export const PEOPLE_MAX = 8;
+const pnorm = v => String(v == null ? "" : v).toLowerCase().replace(/\s+/g, "");
+const pIn = (v, qq) => pnorm(v).includes(qq);
+const pNameHit = (p, qq) => pIn(p.name, qq) || pIn(p.name_zh, qq) || pIn(p.name_en, qq) || (p.aliases || []).some(a => pIn(a, qq));
+const pSchoolHit = (p, qq) => pIn(p.school, qq) || (p.schools || []).some(a => pIn(a, qq));
+// 一個英文字母會對上大半份名錄，不找；中文一個字（姓）就找。
+const pQuery = q => { const qq = pnorm(q); return qq.length >= 2 || /[^\x00-\x7f]/.test(qq) ? qq : ""; };
+export function peopleHits(list, q) {
+  const qq = pQuery(q);
+  if (!qq || !Array.isArray(list)) return [];
+  const byName = [], bySchool = [];
+  for (const p of list) { if (pNameHit(p, qq)) byName.push(p); else if (pSchoolHit(p, qq)) bySchool.push(p); }
+  return byName.concat(bySchool);
+}
+export const personHref = id => withLang(`../records/#people/${encodeURIComponent(String(id || ""))}`);
+// 「看全部」：打的字帶去紀錄的名錄（admin/records/src/main.js 開頁的時候讀 ?pq=）。
+export const peopleAllHref = q => withLang(`../records/?pq=${encodeURIComponent(String(q || "").trim())}#people`);
+function personHTML(p, q, qq) {
+  const name = p.name || p.name_zh || p.name_en || "";
+  const other = p.name_zh && p.name_zh !== name ? p.name_zh : "";
+  // 對上的是畫面上沒印的那一個（別的寫法、以前讀過的學校），就把它印出來，不然人會看不懂為什麼這一位在這裡。
+  const shown = pIn(name, qq) || pIn(other, qq);
+  const aka = shown ? "" : ((p.aliases || []).find(a => pIn(a, qq)) || (pIn(p.name_en, qq) ? p.name_en : ""));
+  const past = shown || aka || pIn(p.school, qq) ? "" : ((p.schools || []).find(a => pIn(a, qq)) || "");
+  const meta = [other ? markHTML(other, [q]) : "", aka ? esc(T("p.aka", { v: "\u0000" })).replace("\u0000", markHTML(aka, [q])) : "",
+    p.school ? markHTML(p.school, [q]) : "", past && past !== p.school ? markHTML(past, [q]) : "", p.grad_year ? esc(String(p.grad_year)) : ""].filter(Boolean).join(" · ");
+  return `<a class="sx-person" href="${esc(personHref(p.id))}"><b>${name ? markHTML(name, [q]) : esc(T("p.noName"))}</b>${meta ? `<span class="mini">${meta}</span>` : ""}</a>`;
+}
+export function peopleHTML(S) {
+  if (!S || !S.q || hasFilters(S.f)) return "";
+  const q = String(S.q).trim(), hits = peopleHits(S.people, q);
+  if (!hits.length) return "";
+  const qq = pnorm(q);
+  return `<section class="sx-people" aria-label="${esc(T("p.count", { n: hits.length }))}">
+    <div class="sx-count" role="status">${esc(T("p.count", { n: hits.length }))}</div>
+    <div class="sx-plist">${hits.slice(0, PEOPLE_MAX).map(p => personHTML(p, q, qq)).join("")}</div>
+    ${hits.length > PEOPLE_MAX ? `<a class="sx-pall" href="${esc(peopleAllHref(q))}">${esc(T("p.all", { n: hits.length }))}</a>` : ""}
+  </section>`;
+}
+
 export function resultsHTML(S) {
-  if (!S.q) return emptyHTML(T("r.start"), esc(T("r.startHint")));
+  if (!S.q) return emptyHTML(T("r.start"), esc(T("r.startHint")) + (Array.isArray(S.people) && S.people.length ? `<br>${esc(T("p.hint"))}` : ""));
   if (S.busy && !S.res) return skeletonHTML();
   const hits = hitsOf(S), terms = termsOf(S);
+  // 紀錄裡沒有提到，但上面有人對上：說一句就好，不印整塊「找不到」。
+  if (!hits.length && peopleHTML(S)) return `<p class="mini sx-ponly">${esc(T("p.only"))}</p>`;
   if (!hits.length) return emptyHTML(T("r.none"), esc(T("r.noneHint")));
   return `<div class="sx-count" role="status">${esc(T("r.count", { n: hits.length }))}</div><div class="sx-list">${hits.map((h, i) => hitHTML(h, i, terms)).join("")}</div>`;
 }
@@ -788,6 +836,7 @@ export function pageHTML(S) {
     + msgHTML(S.msg)
     + searchBoxHTML(S)
     + filtersHTML(S)
+    + peopleHTML(S)
     + summaryHTML(S)
     + resultsHTML(S)
     + settingsHTML(S);

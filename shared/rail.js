@@ -1051,7 +1051,7 @@ export const TOURS = [
   // ── 搜尋（/admin/search/）──
   { id: "search", page: "search:search", steps: [
     { at: ".sx-box", t: { zh: "打一個詞", en: "Type a word" },
-      b: { zh: "一次找會議紀錄、回饋表、內部表單、活動檢討。打兩個以上的詞，每一個都要提到才算。英文跟中文分開找，bootcamp 跟探索營要各找一次。", en: "One box searches meeting notes, feedback forms, internal forms and event reviews. With two or more words, each one has to appear. English and Chinese are matched separately, so try both." } },
+      b: { zh: "一次找會議紀錄、回饋表、內部表單、活動檢討。打兩個以上的詞，每一個都要提到才算。英文跟中文分開找。讀得到紀錄的人，打名字或學校也找得到人。", en: "One box searches meeting notes, feedback forms, internal forms and event reviews. Two or more words must all appear. English and Chinese are matched separately. If you can open Records, a name or a school also finds people." } },
     { at: ".sx-filters", t: { zh: "縮小範圍", en: "Narrow it down" },
       b: { zh: "「找哪裡」挑要找哪幾種，日期只找一段時間。讀得到回饋表的人還多兩格：活動與回饋表的種類。", en: "Where to look picks which kinds to search, and the dates limit it to a period. If you can read feedback forms you also get Event and Feedback form type." } },
     { at: ".sx-sum", t: { zh: "最上面的整理", en: "The summary at the top" },

@@ -1312,6 +1312,15 @@ a.rail-group.wshead.on{border-bottom:3px solid var(--bt-navy)}
 .sx-off{margin-top:4px}
 .sx-count{font-size:13px;font-weight:600;margin:0 0 8px}
 .sx-list{display:flex;flex-direction:column;gap:10px;margin:0 0 22px}
+.sx-people{margin:0 0 22px}
+.sx-plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px}
+.sx-person{display:flex;flex-direction:column;gap:2px;min-width:0;padding:10px 14px;border-radius:14px;text-decoration:none;color:var(--ink);
+  background:rgba(255,255,255,.55);border:1px solid rgba(16,42,134,.14);overflow-wrap:anywhere}
+.sx-person:hover,.sx-person:focus-visible{border-color:var(--bt-orange);box-shadow:0 0 0 3px rgba(255,196,108,.45);outline:none}
+.sx-person b{font-size:15.5px;font-weight:600}
+.sx-person mark{background:rgba(255,196,108,.6);color:inherit;border-radius:3px;padding:0 1px}
+.sx-pall{display:inline-block;margin-top:10px;font-size:14px;font-weight:600}
+.sx-ponly{margin:0 0 22px}
 .sx-hit{background:rgba(255,255,255,.55);border:1px solid rgba(16,42,134,.14);border-radius:14px;padding:12px 16px;outline:none}
 .sx-hit.on,.sx-hit:focus-visible{border-color:var(--bt-orange);box-shadow:0 0 0 3px rgba(255,196,108,.45)}
 .sx-top{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:0 0 4px}
