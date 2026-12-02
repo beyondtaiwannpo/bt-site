@@ -68,9 +68,14 @@ export const submit        = (id, answers) => rpc("tf_submit", { p_form: id, p_a
 export const loadMyForms   = () => rpc("my_forms");
 export const attachEventForm = eventId => rpc("attach_event_form", { p_event: eventId });
 export const createFeedback  = (eventId, title) => rpc("rc_save_form", { p_form: null, p_data: { title, kind: "post-event", event_id: eventId, lang: lang() }, p_questions: [] });
+// 個人連結的題目（2026-12-02）：同一支 rc_save_form，kind 是 profile，不掛活動。門在資料庫：管得了紀錄的人才建得了，其他人回 not_form_creator。
+// 那個代碼在這一頁原本講的是內部表單，所以這裡換成自己的一句（says.notRecEditor）。
+export const createPersonal  = title => rpc("rc_save_form", { p_form: null, p_data: { title, kind: "profile", lang: lang() }, p_questions: [] })
+  .catch(err => { throw (String((err && err.message) || err).includes("not_form_creator") ? new Error("not_records_editor_for_set") : err); });
 
 // 資料庫回的代碼翻成人話。先命中先贏。
 const SAYS = [
+  ["not_records_editor_for_set", "says.notRecEditor"],
   ["not_form_creator", "says.notCreator"],
   ["not_form_editor", "says.notEditor"],
   ["not_form_owner", "says.notOwner"],

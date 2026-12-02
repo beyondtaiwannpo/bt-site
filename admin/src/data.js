@@ -694,8 +694,10 @@ export const reorderEventSpeakers = (eventId, ids) => rpcV("reorder_event_speake
 // 拿掉一位，回他的照片網址（main.js 拿去把 Storage 的檔也刪掉；沒有照片是 null）。
 export const deleteEventSpeaker = id => rpcV("delete_event_speaker", { p_id: id });
 // 從紀錄（Records）找人：叫的是 Records 原本那一支 rc_find_people()，沒有新的讀取權限。
-// 讀不到名錄的人（不是 Co-President、Senior Adviser，也不在紀錄工作區）資料庫回空陣列；叫不到也當成空的。
-export const findPeople = q => rpcV("rc_find_people", { p_q: q || "" }).then(r => (Array.isArray(r) ? r : []), () => []);
+// 讀不到名錄的人（不是 Co-President、Senior Adviser，也不在紀錄工作區）資料庫回空陣列。
+// 2026-12-02：出錯的時候回 null，不再當成空的。以前兩種都回空陣列，正式站那一支逾時（資料庫跑太久被取消）畫面上寫的是「紀錄裡沒有找到」，
+// Paul 以為名單裡沒有這個人（「I can't find anyone in add a speaker right now」）。沒找到與沒找成是兩件事，後面那一種還會讓人去按「加成新的人」加出重複的。
+export const findPeople = q => rpcV("rc_find_people", { p_q: q || "" }).then(r => (Array.isArray(r) ? r : []), () => null);
 // 講者與紀錄接起來（2026-11-25）：在活動的「講者」分頁就把一個新的人加進名單、開他的個人連結、照他填的更新講者卡。
 // 三支都是 Records 原本的函式（rc_save_person、rc_person、rc_profile_link），門沒有變：管得了紀錄的人才叫得動，其他人資料庫會回 not_records_manager。
 // 沒有新的讀取或寫入權限，沒有遷移檔。Records 那一邊自己也有一份（admin/records/src/data.js，資料夾之間不互相 import）。

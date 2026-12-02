@@ -868,27 +868,34 @@ export function buildListHTML(boot, msg, busy, newDraft) {
 // 三種表單本來在三個地方（報名表在活動與專案裡、回饋表在紀錄裡、內部表單在這裡），這一頁把「我管得到的」排成一張清單：
 // 每一份前面一個類型的標，後面寫是哪一場活動的、開著沒、收了幾份。最下面「建一份」先選類型。
 // all 是 my_forms() 回的（data.js loadMyForms）；pick = { kind: 建一份選了哪一種, filter: 清單只看哪一種 }。純函式，test/forms-hub.test.mjs 測。
-export const ALL_KINDS = ["signup", "feedback", "internal"];
+// 2026-12-02 多一種「個人連結」（Paul 看著清單：「for personal link, it's under all forms… they don't have a label or category for personal link.
+//   Can you make that another tab, like sign up, feedback, internal? It should be a separate category so we know it's a form for personal link」）。
+//   個人連結的故事題在資料庫裡是回饋表那張表的其中一種（rc_forms.kind = 'profile'），my_forms() 把它跟回饋表一起回來，所以以前標成「回饋表」、
+//   後面寫「沒有掛在活動上・收到 0 份」，兩句都不對：它不跟活動走，答案也不是一份一份收的（寫在那個人的個人檔案裡）。
+//   這裡只是把那一種另外標出來，資料庫沒有動，誰看得到、誰改得動都跟以前一樣。
+export const ALL_KINDS = ["signup", "feedback", "personal", "internal"];
 const tName = o => o ? ((lang() === "zh" ? (o.title_zh || o.title_en) : (o.title_en || o.title_zh)) || o.slug || "") : "";
 // 三種表單排成一張清單，最近改過的在最上面。
 export function allRows(all) {
   const a = all || {};
   const one = (kind, f) => ({ kind, id: f.id, title: f.title || "", status: f.status || "draft", updated_at: f.updated_at || "", can_edit: !!f.can_edit,
     event: f.event || null, project: f.project || null, total: f.total, received: f.received, responses: f.responses, recipients: f.recipients });
-  return [...(a.signup || []).map(f => one("signup", f)), ...(a.feedback || []).map(f => one("feedback", f)), ...(a.internal || []).map(f => one("internal", f))]
+  return [...(a.signup || []).map(f => one("signup", f)), ...(a.feedback || []).map(f => one(f.kind === "profile" ? "personal" : "feedback", f)), ...(a.internal || []).map(f => one("internal", f))]
     .sort((x, y) => String(y.updated_at).localeCompare(String(x.updated_at)));
 }
-// 一份點下去到哪：報名表到後台的報名表頁、回饋表到紀錄那一頁、內部表單是這個資料夾自己的 #build/<id>。
+// 一份點下去到哪：報名表到後台的報名表頁、回饋表與個人連結的題目到紀錄那一頁、內部表單是這個資料夾自己的 #build/<id>。
 export function allHref(r) {
   if (r.kind === "signup") return withLang("/admin/#forms/" + encodeURIComponent(r.id));
-  if (r.kind === "feedback") return withLang("/admin/records/#forms/" + encodeURIComponent(r.id));
+  if (r.kind === "feedback" || r.kind === "personal") return withLang("/admin/records/#forms/" + encodeURIComponent(r.id));
   return "#build/" + encodeURIComponent(r.id);
 }
 function allRowHTML(r) {
-  const of = r.event ? T("all.ofEvent", { event: esc(tName(r.event)) }) : r.project ? T("all.ofProject", { project: esc(tName(r.project)) }) : r.kind === "internal" ? "" : esc(T("all.noEvent"));
+  // 個人連結的題目不跟活動走、也不是一份一份收的，後面那一行改講它怎麼送出去。
+  const of = r.kind === "personal" ? esc(T("all.personalHow"))
+    : r.event ? T("all.ofEvent", { event: esc(tName(r.event)) }) : r.project ? T("all.ofProject", { project: esc(tName(r.project)) }) : r.kind === "internal" ? "" : esc(T("all.noEvent"));
   const hidden = r.kind === "signup" && r.event && ["draft", "ready"].includes(r.event.status) ? esc(T("all.evDraft")) : "";
   const n = r.kind === "signup" ? T("all.apps", { n: r.total || 0, r: r.received || 0 })
-    : r.kind === "feedback" ? T("all.replies", { n: r.responses || 0 }) : T("all.sent", { n: r.responses || 0, of: r.recipients || 0 });
+    : r.kind === "feedback" ? T("all.replies", { n: r.responses || 0 }) : r.kind === "personal" ? "" : T("all.sent", { n: r.responses || 0, of: r.recipients || 0 });
   const link = r.kind === "internal" ? `href="${esc(allHref(r))}" data-act="open-form" data-id="${esc(r.id)}"` : `href="${esc(allHref(r))}"`;
   return `<li class="all-row"><div class="fhead"><span class="tag kind k-${r.kind}">${esc(T("all.k." + r.kind))}</span><a ${link}><b>${esc(r.title || T("common.noName"))}</b></a> ${statusTag(r.status)}${r.can_edit ? "" : ` <span class="tag">${esc(T("all.viewOnly"))}</span>`}</div>
       <div class="fmeta">${[of, esc(n), hidden].filter(Boolean).join("・")}</div></li>`;
@@ -915,6 +922,9 @@ export function newFormHTML(all, pick, busy) {
         `<option value="${esc(e.id)}">${esc(tName(e))}${p.kind === "signup" && e.has_form ? " " + esc(T("all.hasForm")) : ""}</option>`).join("")}</select></label>
       <div class="form-foot"><button class="btn" data-act="all-make"${busy ? " disabled" : ""}>${esc(busy ? T("all.making") : T(p.kind === "signup" ? "all.makeSignup" : "all.makeFeedback"))}</button></div>`
       : `<p class="note">${esc(T("all.noEvents"))}</p>`;
+  } else if (p.kind === "personal") {
+    // 不用選活動。誰建得了由資料庫決定（管得了紀錄的人），建不了的時候那一句會講。
+    more = `<p class="mini">${esc(T("all.personalWho"))}</p><div class="form-foot"><button class="btn" data-act="all-make"${busy ? " disabled" : ""}>${esc(busy ? T("all.making") : T("all.makePersonal"))}</button></div>`;
   } else if (p.kind === "internal") {
     more = all && all.can_create_internal ? `<div class="form-foot"><a class="btn" href="#build" data-act="all-internal">${esc(T("all.goInternal"))}</a></div>` : `<p class="note">${esc(T("all.cantInternal"))}</p>`;
   }

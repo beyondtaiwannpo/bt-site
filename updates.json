@@ -11,6 +11,70 @@
   ],
   "updates": [
     {
+      "id": "2026-12-02-speaker-search-fixed",
+      "date": "2026-12-02",
+      "kind": "fixed",
+      "area": {
+        "zh": "活動",
+        "en": "Events"
+      },
+      "title": {
+        "zh": "加講者的時候找得到人了",
+        "en": "Finding a person when you add a speaker works again"
+      },
+      "body": {
+        "zh": "在活動的「講者」分頁從紀錄裡找人，打名字會說「紀錄裡沒有找到」。其實是資料庫找太久被取消，不是沒有這個人。現在找得快了；有帳號的幹部，名字寫在帳號上的也找得到。以後真的沒找成，畫面會直接講，不會說成沒有這個人。",
+        "en": "Searching Records from an event's Speakers tab said nobody was found. The database search was taking too long and being cancelled, so the person was there all along. It is fast now and also finds cadres whose name is only on their account. If a search fails again, the page says so."
+      },
+      "steps": {
+        "zh": [
+          "到一場活動的「講者」分頁，打開「加一位」。",
+          "在「從紀錄裡找人」打名字，按「找」。",
+          "點找到的那個人，名字與學校會帶進下面那幾格，再按存。"
+        ],
+        "en": [
+          "Open an event's Speakers tab and open Add a speaker.",
+          "Type a name under Find someone in Records and press Search.",
+          "Press the person you want. Their name and school fill in below, then save."
+        ]
+      },
+      "link": "admin/#events"
+    },
+    {
+      "id": "2026-12-02-forms-personal-link",
+      "date": "2026-12-02",
+      "kind": "better",
+      "area": {
+        "zh": "表單",
+        "en": "Forms"
+      },
+      "title": {
+        "zh": "「所有表單」多一種：個人連結",
+        "en": "All forms has a new kind: Personal link"
+      },
+      "body": {
+        "zh": "個人連結上「你的故事」那一步問的題目，以前在「所有表單」裡標成回饋表，看不出是哪一種。現在自己一種，上面那一排多一顆「個人連結」，改得動紀錄的人也可以在這裡建一套新的。",
+        "en": "The question sets for the story step of a personal link used to be tagged Feedback in All forms, so you could not tell them apart. They now have their own kind and their own chip, and people who can edit Records can make a new set here."
+      },
+      "steps": {
+        "zh": [
+          "到「表單」的「所有表單」，按上面那一排的「個人連結」。",
+          "點一套打開，改題目；狀態是開放的那幾套才挑得到。",
+          "要傳給一個人：到紀錄打開他的頁面，在「故事與同意」開個人連結，挑這一套，複製連結傳給他。",
+          "要建一套新的：在下面「建一份」選「個人連結」，按「建一套個人連結的題目」。"
+        ],
+        "en": [
+          "Open All forms under Forms and press the Personal link chip at the top.",
+          "Press a set to open it and edit the questions. Only sets that are open can be picked.",
+          "To send it: open the person in Records, make a personal link under Story and consent, pick this set and copy the link.",
+          "To make a new set: under Make a form pick Personal link, then press Make a personal link question set."
+        ]
+      },
+      "shot": "2026-12-02-forms-personal-link.jpg",
+      "before": "2026-12-02-forms-personal-link-before.jpg",
+      "link": "admin/team-forms/#all"
+    },
+    {
       "id": "2026-12-02-people-search-names-first",
       "date": "2026-12-02",
       "kind": "better",

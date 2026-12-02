@@ -6201,6 +6201,28 @@ chk "★ 信尾（一般與家長）寫著新信箱" "t|t" "select (public.mail_
 chk "★ 誰叫得到哪一支沒有變（每一支函式的權限跟換之前一樣）" "${CEACL}" "select md5(string_agg(proname || coalesce(proacl::text,''), ',' order by oid)) from pg_proc where pronamespace='public'::regnamespace"
 ce2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${CEM}" 2>&1 || true)
 if echo "${ce2}" | grep -q "OVERALL.*PASS"; then echo "  ok   重跑一次照樣 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑："; echo "${ce2}"; fail=$((fail+1)); fi
+echo "── 後台找人改快，回的東西與門不變（2027-02-05-find-people-fast.sql）──"
+# 正式站那一支逾時（Paul 2026-12-02：「I can't find anyone in add a speaker right now」）。這一段守的是「改快之後誰拿到什麼沒有變」：
+# 先把舊的那一支照原樣留一份叫 rc_find_people_old，跑完新的，再拿六個身分、三種找法逐一比。量快慢不在這裡（本機太快，量不出來），在 README 那一節。
+FPM=supabase/migrations/2027-02-05-find-people-fast.sql
+psql -d "${DB}" -X -A -t -q -c "do \$\$ begin execute replace(pg_get_functiondef('public.rc_find_people(text)'::regprocedure), 'FUNCTION public.rc_find_people(', 'FUNCTION public.rc_find_people_old('); end \$\$;" >/dev/null 2>&1 || true
+chk "（跑之前）舊的那一支留了一份來比" "1" "select count(*) from pg_proc where pronamespace='public'::regnamespace and proname='rc_find_people_old'"
+fp1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${FPM}" 2>&1 || true)
+if echo "${fp1}" | grep -q "OVERALL.*PASS" && ! echo "${fp1}" | grep -q "|FAIL"; then echo "  ok   找人改快那支驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 找人改快那支驗收表："; echo "${fp1}"; fail=$((fail+1)); fi
+FPIDS="coalesce(jsonb_agg(v->>'id' order by v->>'id'), '[]'::jsonb)"
+for fpu in "${PAUL}" "${DIR}" "${MEMBER}" "${OUTC}" "${AMV}" "${AMSA}"; do
+  chkas "${fpu}" "★ ${fpu:0:8}：什麼都不打，拿到的人跟舊的一模一樣" "t" "select ((select ${FPIDS} from jsonb_array_elements(public.rc_find_people_old('')) v) = (select ${FPIDS} from jsonb_array_elements(public.rc_find_people('')) v))::text::char(1)"
+  chkas "${fpu}" "★ ${fpu:0:8}：用聯絡方式找（example.com），拿到的人跟舊的一模一樣" "t" "select ((select ${FPIDS} from jsonb_array_elements(public.rc_find_people_old('example.com')) v) = (select ${FPIDS} from jsonb_array_elements(public.rc_find_people('example.com')) v))::text::char(1)"
+  chkas "${fpu}" "${fpu:0:8}：打名字，舊的找得到的新的都找得到" "t" "select ((select ${FPIDS} from jsonb_array_elements(public.rc_find_people_old('Ls Angel')) v) <@ (select ${FPIDS} from jsonb_array_elements(public.rc_find_people('Ls Angel')) v))::text::char(1)"
+done
+chkas "${PAUL}" "管得了紀錄的人用聯絡方式找得到人（上面那幾條不是兩邊都空的）" "t" "select (jsonb_array_length(public.rc_find_people('example.com')) > 0)::text::char(1)"
+chkas "${OUTC}" "★ 沒被派進紀錄的幹部照舊什麼都找不到" "[]|[]" "select public.rc_find_people('')::text||'|'||public.rc_find_people('example.com')::text"
+chkrole anon "" "★ 沒登入的人照舊叫不動" "ERROR:permissiondeniedforfunctionrc_find_people" "select public.rc_find_people('a')"
+# 有帳號的人：名單那一列的名字是空的、名字只寫在帳號上，現在也找得到（舊的找不到）。
+chkas "${PAUL}" "有帳號的人，名字只寫在帳號上也找得到（舊的那一支找不到）" "1|0" "select set_config('test.fpid', (select pe.id::text from public.people pe join public.profiles pr on pr.id = pe.profile_id where btrim(coalesce(pr.name_en, '')) <> '' and pe.forgotten_at is null order by pe.created_at limit 1), false); update public.people set name_en = null, name_zh = null where id = current_setting('test.fpid')::uuid; select (select count(*) from jsonb_array_elements(public.rc_find_people((select btrim(pr.name_en) from public.profiles pr join public.people pe on pe.profile_id = pr.id where pe.id = current_setting('test.fpid')::uuid))) v where v->>'id' = current_setting('test.fpid'))||'|'||(select count(*) from jsonb_array_elements(public.rc_find_people_old((select btrim(pr.name_en) from public.profiles pr join public.people pe on pe.profile_id = pr.id where pe.id = current_setting('test.fpid')::uuid))) v where v->>'id' = current_setting('test.fpid'))"
+fp2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${FPM}" 2>&1 || true)
+if echo "${fp2}" | grep -q "OVERALL.*PASS"; then echo "  ok   重跑一次照樣 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑："; echo "${fp2}"; fail=$((fail+1)); fi
+psql -d "${DB}" -X -A -t -q -c "drop function if exists public.rc_find_people_old(text)" >/dev/null 2>&1 || true
 echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi
 exit "$fail"

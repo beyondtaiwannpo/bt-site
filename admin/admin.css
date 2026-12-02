@@ -1343,6 +1343,7 @@ a.rail-group.wshead.on{border-bottom:3px solid var(--bt-navy)}
 .tag.k-signup{background:var(--bt-navy);color:var(--bt-cream)}
 .tag.k-feedback{background:rgba(107,198,187,.5)}
 .tag.k-internal{background:none;box-shadow:inset 0 0 0 1px rgba(16,42,134,.4)}
+.tag.k-personal{background:rgba(255,247,137,.75)}
 .all-new{margin-top:26px}
 .kind-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:12px 0}
 .kind-card{display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:left;padding:14px;border-radius:14px;cursor:pointer;

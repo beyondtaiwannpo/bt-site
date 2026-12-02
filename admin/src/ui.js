@@ -1965,7 +1965,7 @@ export function evPeoplePhotoNote(sp) {
 // 讀與寫的門都是「這場活動改得動」，所以只有「看」的人整塊不畫。
 // x.spUp 是照片的上傳進度 { id, pct, name }；x.spDraft 是「加一位」填到一半的 { display_name, subject, school, person_id, from, photo_url, auto }
 //（photo_url 是從紀錄帶來的照片，auto 記哪幾格是帶入的，見上面的 evSpeakerPrefill）；
-// x.spOpen 那一格開著沒；x.canPick 看不看得到「從紀錄裡找人」；x.spFound 找到的人（undefined 是還沒找過）；x.spQ 找的字。
+// x.spOpen 那一格開著沒；x.canPick 看不看得到「從紀錄裡找人」；x.spFound 找到的人（undefined 是還沒找過、null 是沒找成）；x.spQ 找的字。
 // 名字、主題、學校改完要按「存這一位」。
 // 對外看不看得到是一格勾選「放在對外頁」（2026-11-25 Paul：「Why is showing that if I can choose they're being shown or not? So make a box I can tick」），
 // 取代前一天的狀態標籤加「放上對外頁／從對外頁收起來」兩顆按鈕。每一位打開之後有一格，勾或取消馬上存（main.js 的 ev-sp-show，叫的還是 set_event_speaker_consent）；
@@ -2017,7 +2017,7 @@ export function eventSpeakersHTML(e, speakers, canEdit, busy, x) {
         <label><i>${T("ev.spFind")}</i><span class="ev-sp-findrow"><input id="ev-sp-q" type="search" value="${esc(o.spQ || "")}" placeholder="${esc(T("ev.spFindPh"))}" autocomplete="off"${dis}><button class="btn ghost sm" data-act="ev-sp-find" data-id="${esc(e.id)}"${dis}>${T("ev.spFindGo")}</button></span><span class="mini">${T("ev.spFindHint")}</span></label>
         ${Array.isArray(found) ? (found.length
           ? `<ul class="plain ev-sp-found">${found.map(p => `<li><b>${esc(p.name || T("common.noName"))}</b>${evOtherName(p) ? ` <b class="ev-sp-alt">${esc(evOtherName(p))}</b>` : ""}${p.school ? ` <span class="mini">${esc(p.school)}</span>` : ""}${p.latest && p.latest !== p.school && p.latest !== (p.card || {}).job_org ? ` <span class="mini">${esc(p.latest)}</span>` : ""}${nowOf(p) ? ` <span class="mini">${esc(nowOf(p))}</span>` : ""} ${Array.isArray(p.labels) ? evLabelChips(p) : `<span class="tag">${esc(T("ev.spKind." + (["member", "student", "guest"].includes(p.kind) ? p.kind : "member")))}</span>`} <a class="mini ev-sp-open" href="${evPersonHref(p.id)}">${T("ev.spOpenPerson")}</a> <button class="btn ghost sm" data-act="ev-sp-pick" data-id="${esc(p.id)}"${dis}>${T("ev.spPick")}</button></li>`).join("")}</ul>`
-          : `<p class="ev-line">${T("ev.spFindNone")}</p>`) : ""}
+          : `<p class="ev-line">${T("ev.spFindNone")}</p>`) : found === null ? `<p class="ev-line ev-sp-failed" role="alert">${T("ev.spFindFailed")}</p>` : ""}
         ${Array.isArray(found) && o.canLink && String(o.spQ || "").trim() && !d.person_id ? `<p class="ev-line ev-sp-newp"><button type="button" class="btn ghost sm" data-act="ev-sp-newperson" data-id="${esc(e.id)}"${dis}>${esc(T("ev.spNewPerson", { name: String(o.spQ).trim() }))}</button> <span class="mini">${T("ev.spNewPersonHelp")}</span></p>` : ""}
       </div>`;
   const picked = (d.person_id ? `<p class="ev-line">${T("ev.spPicked", { name: esc(d.from || "") })} <a class="ev-sp-open" href="${evPersonHref(d.person_id)}">${T("ev.spOpenPerson")}</a> <button class="btn quiet sm" data-act="ev-sp-unpick"${dis}>${T("ev.spUnpick")}</button></p>` : "")

@@ -563,3 +563,27 @@ test("★ 講者與紀錄的資料層與 main.js：叫的是 Records 原本那�
   assert.match(m, /await navigator\.clipboard\.writeText\(el\.value\); UI\.toast\(T\("msg\.evSpLinkCopied"\)\);/);
   const css = read("admin/admin.css"); assert.match(css, /\.ev-sp-ppl\{/);
 });
+
+// 2026-12-02 Paul：「I can't find anyone in add a speaker right now. So it's either I can't find per member or the search box for speaker is completely off.」
+// 正式站的 rc_find_people 逾時（57014），畫面把出錯當成「沒有找到」。兩件事：資料庫那一支改快（2027-02-05-find-people-fast.sql），畫面分得出沒找到與沒找成。
+test("★ 找講者：沒找成跟沒找到是兩句話；沒找成的時候不給「加成新的人」那一顆", () => {
+  const failed = F.eventSpeakersHTML(EV, [], true, false, { canPick: true, canLink: true, spOpen: true, spQ: "Paul Wang", spFound: null });
+  assert.match(failed, /class="ev-line ev-sp-failed" role="alert">這一次沒有找成，不是沒有這個人。/);
+  assert.doesNotMatch(failed, /紀錄裡沒有找到|ev-sp-newperson/, "沒找成的時候不說沒有這個人，也不讓人順手加出一個重複的");
+  const none = F.eventSpeakersHTML(EV, [], true, false, { canPick: true, canLink: true, spOpen: true, spQ: "Zed Nobody", spFound: [] });
+  assert.match(none, /紀錄裡沒有找到。直接在下面打名字也可以。/); assert.match(none, /ev-sp-newperson/); assert.doesNotMatch(none, /ev-sp-failed/);
+  assert.doesNotMatch(F.eventSpeakersHTML(EV, [], true, false, { canPick: true, canLink: true, spQ: "x" }), /ev-sp-failed|紀錄裡沒有找到/, "還沒找過兩句都不印");
+  assert.match(read("admin/src/data.js"), /export const findPeople = q => rpcV\("rc_find_people", \{ p_q: q \|\| "" \}\)\.then\(r => \(Array\.isArray\(r\) \? r : \[\]\), \(\) => null\);/, "出錯回 null，不再當成空的");
+});
+test("★ 2027-02-05-find-people-fast.sql：門各只問一次、聯絡方式一次找出來、帳號上的名字也比；回的東西與權限沒有變", () => {
+  const sql = read("supabase/migrations/2027-02-05-find-people-fast.sql").replace(/--[^\n]*/g, "");
+  assert.match(sql, /select case when \(select public\.rc_can_view\(\)\) then/);
+  assert.match(sql, /\(select public\.rc_can_manage\(\)\) and pe\.id in \(select i\.person_id from public\.rc_identities i where i\.value ilike/);
+  assert.doesNotMatch(sql.split("commit;")[0], /exists \(select 1 from public\.rc_identities/, "一個人查一次的那個寫法不在了");
+  assert.match(sql, /pe\.profile_id in \(select pr\.id from public\.profiles pr where pr\.name_zh ilike .*? or pr\.name_en ilike/);
+  for (const k of ["'id'", "'name'", "'kind'", "'school'", "'grad_year'", "'has_account'", "'name_zh'", "'name_en'", "'labels'", "'card'", "'latest'"]) assert.ok(sql.includes(k), k);
+  assert.match(sql, /pe\.forgotten_at is null/); assert.match(sql, /order by pe\.created_at desc limit 50/); assert.match(sql, /else '\[\]'::jsonb end/);
+  assert.match(sql, /revoke all on function public\.rc_find_people\(text\) from public, anon;\s*grant execute on function public\.rc_find_people\(text\) to authenticated;/);
+  assert.doesNotMatch(sql.split("commit;")[0], /\b(insert into|update public|delete from|alter table|create table|drop )\b/i, "不改資料、不動表");
+  assert.match(read("scripts/db/smoke.sh"), /2027-02-05-find-people-fast\.sql/, "smoke.sh 有守這一支");
+});

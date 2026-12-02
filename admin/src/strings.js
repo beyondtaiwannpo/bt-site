@@ -923,6 +923,7 @@ export const MINE = {
   "ev.spFind":        { zh: "從紀錄裡找人", en: "Find someone in Records" },
   "ev.spFindPh":      { zh: "打名字", en: "Type a name" },
   "ev.spFindGo":      { zh: "找", en: "Search" },
+  "ev.spFindFailed":  { zh: "這一次沒有找成，不是沒有這個人。再按一次「找」；還是不行就先在下面直接打名字，之後再連到紀錄裡的人。", en: "The search did not go through. This does not mean the person is missing. Press Search again. If it still fails, type the name below for now and link them to Records later." },
   "ev.spFindNone":    { zh: "紀錄裡沒有找到。直接在下面打名字也可以。", en: "Nobody found in Records. You can type the name below instead." },
   "ev.spFindHint":    { zh: "挑了會帶入名字、主題、學校與照片（紀錄裡有的才帶），你已經打了字的那一格不會被蓋掉。名字可以再改短。", en: "Picking fills in the name, subject, school and photo where Records has them. Anything you already typed is left alone. You can shorten the name afterwards." },
   "ev.spPhotoFrom":    { zh: "活動頁會用他在名單裡的這張照片。這一場要用別張，加進來之後再從他那一格換。", en: "The event page will use this photo from People. To use a different one for this event, add them first, then change it on their card." },

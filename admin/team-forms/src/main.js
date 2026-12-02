@@ -260,6 +260,13 @@ document.addEventListener("click", async e => {
   if (act === "all-filter") { S.pick = Object.assign({}, S.pick, { filter: UI.ALL_KINDS.includes(b.dataset.k) ? b.dataset.k : "" }); render(); return; }
   if (act === "all-kind") { S.pick = Object.assign({}, S.pick, { kind: UI.ALL_KINDS.includes(b.dataset.k) ? b.dataset.k : "" }); S.msg = ""; render(); return; }
   if (act === "all-internal") { e.preventDefault(); S.newDraft = { title: "" }; go("build"); return; }
+  if (act === "all-make" && S.pick.kind === "personal") {
+    // 個人連結的題目不掛活動：建一套空的，直接到紀錄那一頁改題目。
+    const id = await run("err.make", () => D.createPersonal(T("all.personalTitle")));
+    if (id === undefined) return;
+    location.href = UI.allHref({ kind: "personal", id });
+    return;
+  }
   if (act === "all-make") {
     const ev = String((document.getElementById("all-ev") || {}).value || "");
     if (!ev) { S.msg = T("err.make") + T("err.pickEv"); render(); return; }

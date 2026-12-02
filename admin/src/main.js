@@ -41,7 +41,7 @@ let S = {
   // evTab 是活動編輯頁開著哪一個分頁（null 是照預設：結束了的活動開「成果」，其他開「內容」）。記在網址 #events/<代號>/<分頁>。
   evTab: null,
   // 講者與報名類型（2026-11-23，2027-01-02-event-speakers-tickets.sql）：evSpeakers、evTickets 是打開的那一場的（undefined 還在載、null 是遷移檔還沒跑、陣列）；
-  // evSpUp 講者照片的上傳進度 { id, pct, name }；evSpDraft、evTkDraft 是「加一位」「加一種」填到一半的；evSpFound 從紀錄找到的人（undefined 是還沒找過）；evSpQ 找的字。
+  // evSpUp 講者照片的上傳進度 { id, pct, name }；evSpDraft、evTkDraft 是「加一位」「加一種」填到一半的；evSpFound 從紀錄找到的人（undefined 是還沒找過、null 是沒找成）；evSpQ 找的字。
   evSpeakers: undefined, evTickets: undefined, evSpUp: null, evSpDraft: null, evTkDraft: null, evSpFound: undefined, evSpQ: "",
   // 2026-11-25：evSpLink 是每一位講者的個人連結那一塊讀到哪了（{ 講者 id: "loading" | { err } | rc_person() 回的那一包 }），只在記憶體裡，換一場活動就清掉。
   evSpLink: {},

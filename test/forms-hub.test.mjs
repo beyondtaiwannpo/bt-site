@@ -22,7 +22,28 @@ const ALL = {
 test("三種表單排成一張清單，最近改過的在最上面", () => {
   assert.deepEqual(UI.allRows(ALL).map(r => [r.kind, r.id]), [["feedback", "f1"], ["signup", "s1"], ["internal", "i1"], ["signup", "s2"]]);
   assert.deepEqual(UI.allRows(null), []);
-  assert.deepEqual(UI.ALL_KINDS, ["signup", "feedback", "internal"]);
+  assert.deepEqual(UI.ALL_KINDS, ["signup", "feedback", "personal", "internal"]);
+});
+
+// 2026-12-02 Paul：「for personal link, it's under all forms… they don't have a label or category… make that another tab, like sign up, feedback, internal」
+test("★ 個人連結的題目自己一種：不再標成回饋表，後面不寫活動與份數，點下去到紀錄那一頁，建一套不用選活動", () => {
+  const A = { ...ALL, feedback: ALL.feedback.concat([{ id: "p1", title: "講者的故事題", status: "open", kind: "profile", updated_at: "2026-12-02T09:00:00Z", responses: 0, can_edit: true }]) };
+  const rows = UI.allRows(A);
+  assert.deepEqual(rows.filter(r => r.kind === "personal").map(r => r.id), ["p1"]);
+  assert.equal(rows.filter(r => r.kind === "feedback").length, ALL.feedback.length, "原本的回饋表一份都沒少、沒有被改種類");
+  assert.equal(UI.allHref({ kind: "personal", id: "p1" }), "/admin/records/?lang=zh#forms/p1");
+  const h = UI.allFormsHTML(A, "", false, {});
+  const li = h.split('<li class="all-row">').find(x => x.includes("講者的故事題"));
+  assert.match(li, /<span class="tag kind k-personal">個人連結<\/span><a href="\/admin\/records\/\?lang=zh#forms\/p1"><b>講者的故事題<\/b><\/a>/);
+  assert.match(li, /在紀錄裡一個人的頁面開個人連結的時候挑這一套/);
+  assert.doesNotMatch(li, /沒有掛在活動上|收到 0 份/, "那兩句講的是回饋表");
+  assert.match(h, /data-act="all-filter" data-k="personal" aria-pressed="false">個人連結 <span class="subtab-n">1<\/span>/);
+  const f = UI.allFormsHTML(A, "", false, { filter: "personal" });
+  assert.match(f, /講者的故事題/); assert.doesNotMatch(f, /冬令營報名/);
+  assert.doesNotMatch(UI.allFormsHTML(A, "", false, { filter: "feedback" }).split("all-new")[0], /講者的故事題/, "回饋表那一顆底下沒有它");
+  const n = UI.newFormHTML(A, { kind: "personal" }, false);
+  assert.match(n, /data-act="all-make">建一套個人連結的題目/); assert.doesNotMatch(n, /id="all-ev"/, "不用選活動");
+  assert.match(n, /改得動紀錄的人才建得了/);
 });
 
 test("每一份點下去回它原本那一頁：報名表到後台、回饋表到紀錄、內部表單是這一頁的 #build", () => {

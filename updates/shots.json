@@ -6,6 +6,12 @@
  ],
  "shots": [
   {
+   "id": "2026-12-02-forms-personal-link",
+   "path": "admin/team-forms/#all",
+   "before": true,
+   "prep": "await until(()=>$('.all-row')); await sleep(500); const m=$('.main'); around(m,0,0); window.__shotClip.height=Math.min(window.__shotClip.height,520); return $$('[data-act=all-filter]').map(e=>e.textContent.trim().replace(/\\s+/g,' ')).join(' | ')"
+  },
+  {
    "id": "2026-12-02-people-search-names-first",
    "path": "admin/records/#people",
    "before": true,
