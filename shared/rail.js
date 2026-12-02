@@ -713,6 +713,24 @@ const FB = {
   eSetup: { zh: "資料庫還沒準備好：要先在 Supabase 跑 2027-01-10-site-feedback.sql。", en: "The database is not ready: run 2027-01-10-site-feedback.sql in Supabase first." },
   ePhoto: { zh: "有一張圖傳不上去。拿掉它再送一次，或換一張小一點的。", en: "One picture would not upload. Remove it and send again, or try a smaller one." },
   eOther: { zh: "送不出去：", en: "Could not send: " },
+  // 「最近更新」分頁（2026-12-02）
+  tabs:     { zh: "回報或看更新", en: "Report or see updates" },
+  tabReport:{ zh: "回報", en: "Report" },
+  tabNews:  { zh: "最近更新", en: "What's new" },
+  newsTitle:{ zh: "網站最近更新了什麼", en: "What's new on the site" },
+  newsLede: { zh: "網站改了什麼、新的功能怎麼用，都記在這裡。新的在最上面。", en: "What changed on the site and how to use the new things. Newest first." },
+  newsFind: { zh: "找一則更新", en: "Search updates" },
+  newsLoading:{ zh: "讀取中", en: "Loading" },
+  newsErr:  { zh: "更新紀錄讀不到，等一下再開一次。", en: "Could not load the updates. Open this again in a moment." },
+  newsNone: { zh: "還沒有任何一則更新。", en: "No updates yet." },
+  newsNoHit:{ zh: "找不到提到這幾個字的更新。", en: "No update mentions that." },
+  newsMore: { zh: "再看 {n} 則", en: "Show {n} more" },
+  newsOpen: { zh: "打開那一頁", en: "Open that page" },
+  newsDot:  { zh: "有還沒看過的更新", en: "There are updates you have not seen" },
+  kNew:     { zh: "新功能", en: "New" },
+  kBetter:  { zh: "變好用", en: "Improved" },
+  kFixed:   { zh: "修好了", en: "Fixed" },
+  close:    { zh: "關掉", en: "Close" },
 };
 export const FB_MAX = 4;
 const FB_ICON = `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-6l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M12 8v4M12 14.6v.2"/></svg>`;
@@ -720,9 +738,12 @@ const FB_ICON = `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="tr
 export function feedbackHTML(L) {
   const t = k => esc(tx(FB[k], L));
   const kind = (v, on) => `<label class="fb-kind"><input type="radio" name="fb-kind" value="${v}"${on ? " checked" : ""}><span>${t(v)}</span></label>`;
-  return `<button type="button" class="fb-fab" data-fb="open" aria-haspopup="dialog" aria-label="${t("open")}" title="${t("open")}">${FB_ICON}</button>
+  const tab = (k, label, on) => `<button type="button" role="tab" class="fb-tab${on ? " on" : ""}" id="fb-tab-${k}" data-fb="tab" data-tab="${k}" aria-selected="${on ? "true" : "false"}" aria-controls="fb-pane-${k}">${label}${k === "news" ? `<span class="fb-dot" hidden></span>` : ""}</button>`;
+  return `<button type="button" class="fb-fab" data-fb="open" aria-haspopup="dialog" aria-label="${t("open")}" title="${t("open")}">${FB_ICON}<span class="fb-dot" hidden></span></button>
   <dialog class="fb-dlg" aria-labelledby="fb-h">
-    <h2 id="fb-h">${t("title")}</h2>
+    <div class="fb-tabs" role="tablist" aria-label="${t("tabs")}">${tab("report", t("tabReport"), true)}${tab("news", t("tabNews"))}</div>
+    <h2 id="fb-h" data-report="${t("title")}" data-news="${t("newsTitle")}">${t("title")}</h2>
+    <div class="fb-pane" id="fb-pane-report" role="tabpanel" aria-labelledby="fb-tab-report">
     <p class="fb-lede">${t("lede")}</p>
     <div class="fb-kinds" role="radiogroup" aria-label="${t("kind")}">${kind("bug", true)}${kind("feature")}${kind("other")}</div>
     <label class="fb-lab" for="fb-body">${t("body")}</label>
@@ -731,7 +752,51 @@ export function feedbackHTML(L) {
     <div class="fb-addrow"><label class="fb-add"><input type="file" data-fb="files" accept="image/jpeg,image/png,image/webp" multiple hidden>${t("add")}</label><span class="fb-hint">${t("addHint")}</span></div>
     <p class="fb-msg" role="status"></p>
     <div class="fb-foot"><button type="button" class="fb-btn quiet" data-fb="close">${t("cancel")}</button><button type="button" class="fb-btn" data-fb="send">${t("send")}</button></div>
+    </div>
+    <div class="fb-pane" id="fb-pane-news" role="tabpanel" aria-labelledby="fb-tab-news" hidden>
+    <p class="fb-lede">${t("newsLede")}</p>
+    <input type="search" class="fb-find" placeholder="${t("newsFind")}" aria-label="${t("newsFind")}" autocomplete="off">
+    <div class="fb-news" aria-live="polite"><p class="fb-hint">${t("newsLoading")}</p></div>
+    <div class="fb-foot"><button type="button" class="fb-btn quiet" data-fb="close">${t("close")}</button></div>
+    </div>
   </dialog>`;
+}
+// ── 「最近更新」分頁（2026-12-02）──────────────────────────────────
+// Paul：「when i click report a bug i can still do that but also theres a tab i can click to see all the version that has been publish
+//   sort of like an updates notice so people can see new features and how to use them」。
+// 內容是 repo 根目錄的 updates.json（手寫，新的在上面；怎麼加一則寫在那個檔案最上面與 README「最近更新」）。
+// 點到那個分頁才去拿整份；另外每個分頁工作階段拿一次最上面那一則的 id，跟這台瀏覽器記著的「看到哪一則」不一樣，按鈕上就亮一個點。
+// 下面三支是純函式（測試看得到）。link 只收站內的資料夾，別的一律不印成連結。
+export const UP_PAGE = 12;
+const UP_KIND = { new: "kNew", better: "kBetter", fixed: "kFixed" };
+const UP_MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+export function updateDay(date, L) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date || "")); if (!m) return "";
+  return L === "zh" ? `${m[1]} 年 ${Number(m[2])} 月 ${Number(m[3])} 日` : `${Number(m[3])} ${UP_MON[Number(m[2]) - 1] || ""} ${m[1]}`;
+}
+export const updateLinkOk = link => /^[a-z0-9][a-z0-9\-\/]*\/(#[a-z0-9\-\/:]+)?$/i.test(String(link || "")) && !/\/\//.test(String(link));
+// 打的每一個詞都要出現在那一則裡（標題、內文、在哪裡，中英都算）。
+export function updatesFilter(list, q) {
+  const all = (Array.isArray(list) ? list : []).filter(u => u && u.id && u.title && u.body);
+  const words = String(q || "").normalize("NFKC").toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return all;
+  return all.filter(u => { const hay = [u.title, u.body, u.area].map(x => x ? (x.zh || "") + " " + (x.en || "") : "").join(" ").normalize("NFKC").toLowerCase(); return words.every(w => hay.includes(w)); });
+}
+// opts：{ q 打的字, shown 印幾則（沒給就一頁）, base 網站根目錄的網址（連結接在它後面） }
+export function updatesHTML(list, L, opts) {
+  const o = opts || {}, t = k => esc(tx(FB[k], L)), hits = updatesFilter(list, o.q);
+  if (!hits.length) return `<p class="fb-hint">${t(String(o.q || "").trim() ? "newsNoHit" : "newsNone")}</p>`;
+  const shown = String(o.q || "").trim() ? hits : hits.slice(0, Math.max(UP_PAGE, Number(o.shown) || 0));
+  let day = "", out = "";
+  for (const u of shown) {
+    if (u.date !== day) { day = u.date; out += `<h3 class="fb-day">${esc(updateDay(u.date, L))}</h3>`; }
+    const k = UP_KIND[u.kind] ? u.kind : "better";
+    out += `<article class="fb-up"><p class="fb-up-top"><span class="fb-tag k-${k}">${t(UP_KIND[k])}</span>${u.area ? `<span class="fb-area">${esc(tx(u.area, L))}</span>` : ""}</p>
+      <h4>${esc(tx(u.title, L))}</h4><p>${esc(tx(u.body, L))}</p>${
+      updateLinkOk(u.link) ? `<a class="fb-up-link" href="${esc((o.base || "") + u.link)}">${t("newsOpen")}</a>` : ""}</article>`;
+  }
+  const left = hits.length - shown.length;
+  return out + (left > 0 ? `<div class="fb-foot fb-more"><button type="button" class="fb-btn quiet" data-fb="more">${esc(tx(FB.newsMore, L).replace("{n}", Math.min(UP_PAGE, left)))}</button></div>` : "");
 }
 // 資料庫回的錯變成一句話。純函式。
 export function feedbackSays(err, L) {
@@ -746,6 +811,42 @@ export function feedbackSays(err, L) {
 export const feedbackPath = (uid, type, now, rnd) => `${uid}/${String(now).padStart(13, "0")}-${String(rnd || "").replace(/[^a-z0-9]/g, "").padEnd(6, "0").slice(0, 6)}.${type === "image/png" ? "png" : type === "image/webp" ? "webp" : "jpg"}`;
 let fbL = "zh", fbFiles = [], fbBusy = false;
 function fbHost() { return document.getElementById("bt-fb"); }
+// 「最近更新」：整份只拿一次（upList），upShown 是現在印到第幾則。看到哪一則記在這台瀏覽器（bt-updates-seen），每一句都包 try。
+const UP_SEEN = "bt-updates-seen", UP_TOP = "bt-updates-top";
+let upList = null, upFlight = null, upShown = UP_PAGE;
+const upUrl = () => new URL("../updates.json", import.meta.url).href;
+const upBase = () => new URL("../", import.meta.url).href;
+const upGet = (store, k) => { try { return (store === "s" ? sessionStorage : localStorage).getItem(k) || ""; } catch (e) { return ""; } };
+const upSet = (store, k, v) => { try { (store === "s" ? sessionStorage : localStorage).setItem(k, v); } catch (e) { /* 無痕視窗就算了 */ } };
+function upLoad() {
+  if (!upFlight) upFlight = fetch(upUrl(), { cache: "no-cache" }).then(r => { if (!r.ok) throw new Error("updates.json " + r.status); return r.json(); })
+    .then(d => { upList = updatesFilter(d && d.updates, ""); return upList; }).catch(e => { upFlight = null; throw e; });
+  return upFlight;
+}
+function upDot(on) { const h = fbHost(); if (h) h.querySelectorAll(".fb-dot").forEach(d => { d.hidden = !on; }); const f = h && h.querySelector(".fb-fab"); if (f) f.setAttribute("aria-label", tx(FB.open, fbL) + (on ? "（" + tx(FB.newsDot, fbL) + "）" : "")); }
+function upDraw() {
+  const h = fbHost(), box = h && h.querySelector(".fb-news"); if (!box) return;
+  if (!upList) { box.innerHTML = `<p class="fb-hint">${esc(tx(FB.newsLoading, fbL))}</p>`; return; }
+  box.innerHTML = updatesHTML(upList, fbL, { q: (h.querySelector(".fb-find") || {}).value, shown: upShown, base: upBase() });
+}
+function upTab(key) {
+  const h = fbHost(); if (!h) return;
+  h.querySelectorAll(".fb-tab").forEach(b => { const on = b.dataset.tab === key; b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false"); });
+  h.querySelectorAll(".fb-pane").forEach(p => { p.hidden = p.id !== "fb-pane-" + key; });
+  const h2 = h.querySelector("#fb-h"); if (h2) h2.textContent = h2.dataset[key] || h2.textContent;
+  if (key !== "news") return;
+  upDraw();
+  upLoad().then(list => { upDraw(); if (list[0]) { upSet("l", UP_SEEN, list[0].id); upSet("s", UP_TOP, list[0].id); } upDot(false); })
+    .catch(() => { const box = fbHost() && fbHost().querySelector(".fb-news"); if (box) box.innerHTML = `<p class="fb-hint">${esc(tx(FB.newsErr, fbL))}</p>`; });
+}
+// 有沒有還沒看過的：最上面那一則的 id 這個分頁工作階段只問一次（記在 sessionStorage），不擋頁面。
+function upCheck() {
+  const show = top => { if (top && top !== upGet("l", UP_SEEN)) upDot(true); };
+  const top = upGet("s", UP_TOP);
+  if (top) { show(top); return; }
+  const go = () => fetch(upUrl()).then(r => (r.ok ? r.json() : null)).then(d => { const u = updatesFilter(d && d.updates, "")[0]; if (u) { upSet("s", UP_TOP, u.id); show(u.id); } }).catch(() => {});
+  if (typeof requestIdleCallback === "function") requestIdleCallback(go, { timeout: 4000 }); else setTimeout(go, 1500);
+}
 function fbMsg(text, bad) { const el = fbHost() && fbHost().querySelector(".fb-msg"); if (el) { el.textContent = text || ""; el.classList.toggle("bad", !!bad); } }
 function fbDrawPics() {
   const box = fbHost() && fbHost().querySelector(".fb-pics"); if (!box) return;
@@ -800,7 +901,7 @@ function mountFeedback(L) {
   if (h) {
     // 換語言：格子關著、沒有打到一半的東西才重畫，不然字會不見。
     const d = h.querySelector("dialog");
-    if (h.dataset.lang !== L && d && !d.open && !fbFiles.length && !h.querySelector(".fb-body").value) { h.innerHTML = feedbackHTML(L); h.dataset.lang = L; fbL = L; }
+    if (h.dataset.lang !== L && d && !d.open && !fbFiles.length && !h.querySelector(".fb-body").value) { h.innerHTML = feedbackHTML(L); h.dataset.lang = L; fbL = L; upShown = UP_PAGE; upCheck(); }
     return;
   }
   if (!document.body) return;
@@ -809,12 +910,16 @@ function mountFeedback(L) {
     const b = e.target.closest("[data-fb]"), d = h.querySelector("dialog");
     if (!b) { if (e.target === d) d.close(); return; }   // 點到格子外面那一圈暗的：關掉，字留著
     const a = b.dataset.fb;
-    if (a === "open") { if (!d.open) d.showModal(); h.querySelector(".fb-body").focus(); }
+    if (a === "open") { if (!d.open) { upTab("report"); d.showModal(); } h.querySelector(".fb-body").focus(); }
     else if (a === "close") d.close();
+    else if (a === "tab") { upTab(b.dataset.tab === "news" ? "news" : "report"); if (b.dataset.tab !== "news") h.querySelector(".fb-body").focus(); }
+    else if (a === "more") { upShown += UP_PAGE; upDraw(); }
     else if (a === "rm") { const f = fbFiles.splice(Number(b.dataset.i), 1)[0]; if (f) URL.revokeObjectURL(f.url); fbDrawPics(); fbMsg(""); }
     else if (a === "send") fbSend();
   });
   h.addEventListener("change", e => { if (e.target.dataset && e.target.dataset.fb === "files") { fbAdd([...e.target.files]); e.target.value = ""; } });
+  h.addEventListener("input", e => { if (e.target.classList && e.target.classList.contains("fb-find")) upDraw(); });
+  upCheck();
   h.addEventListener("paste", e => {
     const imgs = [...((e.clipboardData && e.clipboardData.files) || [])].filter(f => /^image\//.test(f.type));
     if (imgs.length) { e.preventDefault(); fbAdd(imgs); }

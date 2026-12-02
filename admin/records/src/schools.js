@@ -251,8 +251,13 @@ export function listHTML(S) {
 export function tidyHTML(S) {
   const d = S.schools || {}, list = d.schools || [], rows = S.untidy;
   if (!Array.isArray(rows)) return skeletonHTML();
-  if (!rows.length) return `<div class="card"><div class="mini">${esc(T("sc.tidyNone"))}</div></div>`;
   const manage = !!d.can_manage;
+  // 標成「不是學校」的那些（無、自學、gap year）：收在最下面，點開看得到，管的人可以放回去。
+  const skipped = Array.isArray(S.scSkipped) ? S.scSkipped : [];
+  const skippedBox = !skipped.length ? "" : `<details class="sc-skipped"><summary>${esc(T("sc.skippedHead", { n: skipped.length }))}</summary><p class="mini">${esc(T("sc.skippedHint"))}</p>
+      <ul class="flist">${skipped.map(k => `<li><div class="fhead"><b>${esc(k.name)}</b> <span class="tag">${esc(T("sc.nPeople", { n: k.n || 0 }))}</span>${
+        manage ? ` <button type="button" class="btn quiet sm" data-act="sc-unskip" data-norm="${esc(k.norm)}" data-name="${esc(k.name)}"${S.busy ? " disabled" : ""}>${esc(T("sc.unskip"))}</button>` : ""}</div></li>`).join("")}</ul></details>`;
+  if (!rows.length) return `<div class="card"><div class="mini">${esc(T("sc.tidyNone"))}</div>${skippedBox}</div>`;
   // 名冊認得出來的大學（管的人才有；名冊還沒載回來就先不印，載回來了 main.js 會再畫一次）
   const idx = manage ? S.uniIndex : null, hits = idx ? recogniseAll(rows, idx) : [];
   const have = new Set(list.map(s => norm(s.name)));
@@ -269,14 +274,15 @@ export function tidyHTML(S) {
         near.map((x, j) => `<button type="button" class="chip sm" data-act="sc-near-add" data-raw="${esc(r.name)}" data-j="${j}"${S.busy ? " disabled" : ""}>${esc(T("sc.nearAdd", { name: x.name, where: x.country }))}</button>`).join("")}${sug.length ? `<span class="mini">${esc(T("sc.tidyIs"))}</span>${sug.map(s => `<button type="button" class="chip sm" data-act="sc-link" data-raw="${esc(r.name)}" data-school="${esc(s.id)}"${S.busy ? " disabled" : ""}>${esc(pickLabel(s))}</button>`).join("")}` : ""}
         <span class="sc-pickrow"><input list="sc-all" class="sc-pick" placeholder="${esc(T("sc.tidyPickPh"))}" aria-label="${esc(T("sc.tidyPickPh"))}" data-noauto="1" autocomplete="off"><button type="button" class="btn ghost sm" data-act="sc-link-pick" data-raw="${esc(r.name)}"${S.busy ? " disabled" : ""}>${esc(T("sc.tidyPickBtn"))}</button>
         <button type="button" class="btn quiet sm" data-act="sc-new-from" data-raw="${esc(r.name)}">${esc(T("sc.tidyNew"))}</button>
-        <button type="button" class="btn quiet sm" data-act="sc-split-open" data-raw="${esc(r.name)}" aria-expanded="${splitting ? "true" : "false"}">${esc(T("sc.split"))}</button></span></div>
+        <button type="button" class="btn quiet sm" data-act="sc-split-open" data-raw="${esc(r.name)}" aria-expanded="${splitting ? "true" : "false"}">${esc(T("sc.split"))}</button>
+        <button type="button" class="btn quiet sm" data-act="sc-skip" data-raw="${esc(r.name)}"${S.busy ? " disabled" : ""}>${esc(T("sc.skip"))}</button></span></div>
         ${splitting ? `<div class="sc-split" data-scsplit><p class="mini">${esc(T("sc.splitHint"))}</p>
           <div class="two"><label><i>${esc(T("sc.splitA"))}</i><input list="sc-all" name="a" data-noauto="1" autocomplete="off"></label><label><i>${esc(T("sc.splitB"))}</i><input list="sc-all" name="b" data-noauto="1" autocomplete="off"></label></div>
           <div class="form-foot"><button type="button" class="btn sm" data-act="sc-split" data-raw="${esc(r.name)}"${S.busy ? " disabled" : ""}>${esc(T("sc.splitBtn"))}</button><button type="button" class="btn quiet sm" data-act="sc-split-open" data-raw="">${esc(T("common.cancel"))}</button></div></div>` : ""}` : ""}</li>`;
   };
   return `<div class="card"><p class="mini">${esc(T("sc.tidyHint"))}</p>${bulk}
     <datalist id="sc-all">${list.map(s => { const h = pickHint(s); return `<option value="${esc(pickLabel(s))}"${h ? ` label="${esc(h)}"` : ""}></option>`; }).join("")}</datalist>
-    <ul class="flist sc-tidylist">${rows.map(row).join("")}</ul></div>`;
+    <ul class="flist sc-tidylist">${rows.map(row).join("")}</ul>${skippedBox}</div>`;
 }
 
 // ── 「學校」那一頁：兩個分頁 ──

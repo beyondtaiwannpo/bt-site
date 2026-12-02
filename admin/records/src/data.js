@@ -124,6 +124,10 @@ export const scOutreachDelete = id => rpc("sc_outreach_delete", { p_id: id });
 export const scAddMany = schools => rpc("sc_add_many", { p: schools });
 // 一格字拆成幾所學校（2027-02-02-split-and-names.sql）。schools 是學校的 id，照先後順序。
 export const scSplit = (raw, schools) => rpc("sc_split", { p_raw: raw, p_schools: schools });
+// 不是學校的字（2027-02-03-not-a-school.sql）：標起來、放回去、列出標過的。那一支還沒跑的時候清單回空的，按鈕按了會講要跑哪一支。
+export const scSkip = raw => rpc("sc_skip", { p_raw: raw });
+export const scUnskip = norm => rpc("sc_unskip", { p_norm: norm });
+export const scSkippedList = () => rpc("sc_skipped_list").then(r => (Array.isArray(r) ? r : [])).catch(() => []);
 // 手寫的那一份（admin/records/more-schools.json）：台灣的國際學校與 UWC。跟大學名冊一起，只有管的人打開「還沒對到的寫法」才載。
 let extraFlight = null;
 export function loadMoreSchools() {
@@ -148,6 +152,7 @@ export async function loadSchoolDirectory() {
 // 資料庫回的代碼翻成人話。先命中先贏。
 const SAYS = [
   // 學校：函式還不在（2027-01-29-schools.sql 沒跑）要排最前面，PostgREST 回的句子裡有函式的名字。
+  ["sc_skip", "sc.noSkipSql"], ["sc_unskip", "sc.noSkipSql"],
   ["sc_split", "sc.noSplitSql"], ["need_two_schools", "says.needTwoSchools"],
   ["sc_add_many", "sc.noUniSql"],
   ["ml_school_emails", "ml.noSql"], ["ml_people_emails", "ml.noSql"], ["sc_outreach", "ml.noSql"], ["need_outreach_title", "says.needOutreachTitle"],

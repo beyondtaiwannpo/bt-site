@@ -181,6 +181,27 @@ a.rail-item.on:active{filter:brightness(1.15)}
   font-family:var(--display);font-size:16px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
 .fb-btn.quiet{background:none;color:var(--bt-navy);border-color:rgba(16,42,134,.3)}
 .fb-btn[disabled]{opacity:.55;cursor:default}
+/* 「最近更新」分頁（2026-12-02，shared/rail.js 的 updatesHTML）：格子最上面兩個分頁，按鈕與分頁上的橘點是「有還沒看過的」。 */
+.fb-fab .fb-dot{position:absolute;top:2px;right:2px;width:14px;height:14px;border-radius:50%;background:var(--bt-orange);border:2px solid var(--bt-cream)}
+.fb-tabs{display:flex;gap:4px;margin:0 0 14px;padding:4px;border-radius:22px;background:rgba(16,42,134,.08)}
+.fb-tab{flex:1;position:relative;height:36px;padding:0 12px;border:0;border-radius:18px;cursor:pointer;background:none;color:var(--bt-navy);font-family:var(--body);font-size:14px;font-weight:600}
+.fb-tab.on{background:var(--bt-navy);color:var(--bt-cream)}
+.fb-tab:focus-visible{outline:2px solid var(--bt-orange);outline-offset:2px}
+.fb-tab .fb-dot{display:inline-block;width:8px;height:8px;margin-left:6px;border-radius:50%;background:var(--bt-orange);vertical-align:middle}
+.fb-tab .fb-dot[hidden],.fb-fab .fb-dot[hidden]{display:none}
+.fb-find{display:block;width:100%;height:40px;margin:0 0 6px;padding:0 12px;border:1px solid rgba(16,42,134,.28);border-radius:11px;background:rgba(255,255,255,.8);color:var(--bt-navy);font-family:var(--body);font-size:15px}
+.fb-find:focus-visible{outline:2px solid var(--bt-navy);outline-offset:1px}
+.fb-day{margin:16px 0 6px;font-family:var(--body);font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:rgba(16,42,134,.8)}
+.fb-up{padding:12px 14px;margin:0 0 8px;border:1px solid rgba(16,42,134,.16);border-radius:12px;background:rgba(255,255,255,.6)}
+.fb-up-top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0 0 6px}
+.fb-tag{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:11px;font-size:12px;font-weight:700;background:var(--bt-navy);color:var(--bt-cream)}
+.fb-tag.k-better{background:rgba(16,42,134,.12);color:var(--bt-navy)}
+.fb-tag.k-fixed{background:none;color:var(--bt-navy);border:1px solid rgba(16,42,134,.4)}
+.fb-area{font-size:12.5px;font-weight:600;color:rgba(16,42,134,.8)}
+.fb-up h4{margin:0 0 4px;font-family:var(--body);font-size:15.5px;font-weight:700;line-height:1.35}
+.fb-up p{margin:0;font-size:14px;line-height:1.55}
+.fb-up-link{display:inline-block;margin-top:8px;font-size:13.5px;font-weight:600;color:var(--bt-navy);text-decoration:underline}
+.fb-more{justify-content:center}
 @media (max-width:520px){.fb-fab{right:14px;bottom:14px}.fb-dlg{padding:18px 16px 14px}}
 @media print{.fb-fab{display:none}}
 

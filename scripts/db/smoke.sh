@@ -6166,5 +6166,30 @@ chkas "${PAUL}" "★ 那一格字沒有被記成任何一所的其他寫法，�
 psql -d "${DB}" -q -c "delete from public.sc_schools where name like 'Smoke %'; delete from public.people where id in ('${SQ1}','${SQ2}','${SQ3}'); delete from public.profiles where id='${SPX}'; delete from auth.users where id='${SPX}';" >/dev/null 2>&1 || true
 chk "（收尾）拆學校的測試資料拿掉了" "0|0" "select (select count(*) from public.sc_schools where name like 'Smoke %')||'|'||(select count(*) from public.people where id in ('${SQ1}','${SQ2}','${SQ3}'))"
 echo
+echo "── 不是學校的寫法可以收起來（2027-02-03-not-a-school.sql）──"
+NSM=supabase/migrations/2027-02-03-not-a-school.sql
+ns1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${NSM}" 2>&1 || true)
+if echo "${ns1}" | grep -q "OVERALL.*PASS" && ! echo "${ns1}" | grep -q "|FAIL"; then echo "  ok   不是學校那支驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 不是學校那支驗收表："; echo "${ns1}" | head -10; fail=$((fail+1)); fi
+NSX=88880000-0000-0000-0000-0000000008a2
+psql -d "${DB}" -q -c "insert into auth.users (id,email) values ('${NSX}','nsx@example.com'); insert into public.profiles (id,name_zh,name_en,team,role,board_role) values ('${NSX}','收字員','Ns Member','Mentorship Team','cadre','member');" >/dev/null 2>&1 || true
+# 兩個人寫同一句不是學校的話（大小寫不同），一所真的學校拿來試「學校不能標」。
+NS1=$(psql -d "${DB}" -X -A -t -q -c "insert into public.people (name_en, kind, school) values ('Ns One', 'guest', 'Smoke Gap Year') returning id" 2>&1 | tail -1 | tr -d ' \n')
+NS2=$(psql -d "${DB}" -X -A -t -q -c "insert into public.people (name_en, kind, school) values ('Ns Two', 'guest', 'smoke gap year') returning id" 2>&1 | tail -1 | tr -d ' \n')
+chkas "${PAUL}" "（準備）一所真的學校" "1" "select (r->>'added') from public.sc_add_many('[{\"name\":\"Smoke Real School\",\"kind\":\"high_school\",\"country\":\"Taiwan\",\"names\":[]}]'::jsonb) r"
+chkas "${PAUL}" "標之前，兩種寫法都在還沒對到的清單上" "true|true" "select (public.sc_untidy() @> '[{\"name\":\"Smoke Gap Year\"}]')::text||'|'||(public.sc_untidy() @> '[{\"name\":\"smoke gap year\"}]')::text"
+chkraise "★ 讀不到紀錄的幹部標不了（not_records_manager）" "not_records_manager" "perform set_config('test.uid','${NSX}',true); perform public.sc_skip('Smoke Gap Year');"
+chkraise "★ 讀不到紀錄的幹部看不到標過的清單（not_records_viewer）" "not_records_viewer" "perform set_config('test.uid','${NSX}',true); perform public.sc_skipped_list();"
+chkraise "本身就是一所學校的字不能標（name_is_school）" "name_is_school" "perform set_config('test.uid','${PAUL}',true); perform public.sc_skip('Smoke Real School');"
+chkraise "空的不收（need_school_name）" "need_school_name" "perform set_config('test.uid','${PAUL}',true); perform public.sc_skip('   ');"
+chkas "${PAUL}" "★ 標成不是學校" "true" "select public.sc_skip(' Smoke Gap Year ')::text"
+chkas "${PAUL}" "★ 兩種寫法都不在清單上了；標過的那張列著它、兩個人；兩個人的資料一個字都沒動" "false|false|2|SmokeGapYear|smokegapyear" "select (public.sc_untidy() @> '[{\"name\":\"Smoke Gap Year\"}]')::text||'|'||(public.sc_untidy() @> '[{\"name\":\"smoke gap year\"}]')::text||'|'||(select x->>'n' from jsonb_array_elements(public.sc_skipped_list()) x where x->>'name' = 'Smoke Gap Year')||'|'||(select school from public.people where id='${NS1}')||'|'||(select school from public.people where id='${NS2}')"
+chkas "${PAUL}" "同一個字再標一次不會多一列" "true|1" "select public.sc_skip('SMOKE GAP YEAR')::text||'|'||(select count(*) from public.sc_skipped where norm = public.sc_norm('Smoke Gap Year'))"
+chkraise "★ 讀不到紀錄的幹部放不回去（not_records_manager）" "not_records_manager" "perform set_config('test.uid','${NSX}',true); perform public.sc_unskip(public.sc_norm('Smoke Gap Year'));"
+chkas "${PAUL}" "★ 放回去" "true" "select public.sc_unskip(public.sc_norm('Smoke Gap Year'))::text"
+chkas "${PAUL}" "★ 放回去之後：回到還沒對到的清單上，標過的那張沒有它了" "true|0" "select (public.sc_untidy() @> '[{\"name\":\"Smoke Gap Year\"}]')::text||'|'||(select count(*) from public.sc_skipped where norm = public.sc_norm('Smoke Gap Year'))"
+chkas "${PAUL}" "沒有標過的放回去：回 false，不出錯" "false" "select public.sc_unskip('nothing-like-this')::text"
+psql -d "${DB}" -q -c "delete from public.sc_schools where name like 'Smoke %'; delete from public.sc_skipped where name ilike 'smoke %'; delete from public.people where id in ('${NS1}','${NS2}'); delete from public.profiles where id='${NSX}'; delete from auth.users where id='${NSX}';" >/dev/null 2>&1 || true
+chk "（收尾）不是學校的測試資料拿掉了" "0|0|0" "select (select count(*) from public.sc_schools where name like 'Smoke %')||'|'||(select count(*) from public.sc_skipped)||'|'||(select count(*) from public.people where id in ('${NS1}','${NS2}'))"
+echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi
 exit "$fail"

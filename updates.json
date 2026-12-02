@@ -1,0 +1,935 @@
+{
+  "_readme": [
+    "這個檔案是後台右下角那一顆「回報問題、許願功能」裡「最近更新」分頁的內容。手寫的，可以直接改。畫面在 shared/rail.js（找 updatesHTML），說明在 README「最近更新」那一節。",
+    "每次做完一個幹部看得到的功能或改動，在 updates 最上面加一則（新的在上面）。id 是日期加一小段英文，不能重複；date 是 YYYY-MM-DD；kind 是 new（新的東西）、better（原本的東西變了或變好用）、fixed（壞掉的修好了）。",
+    "title 與 body 中英都要寫。body 講這是什麼、怎麼用：到哪一頁、按哪一顆、按了會怎樣；只有某些人看得到就講一句。中文標題最多 30 個字、內文 140；英文標題 70、內文 320。",
+    "link 選填：站內的資料夾（開頭不要斜線，例如 admin/records/#schools），那個資料夾要有 index.html。",
+    "這個檔案是公開的（repo 與網站都是）。不寫任何人的名字，不寫人數與內部數字，不寫 SQL、遷移檔這類工程用語，不用破折號與 emoji。test/updates.test.mjs 會擋。"
+  ],
+  "updates": [
+    {
+      "id": "2026-12-02-whats-new",
+      "date": "2026-12-02",
+      "kind": "new",
+      "area": {
+        "zh": "整個後台",
+        "en": "Whole back office"
+      },
+      "title": {
+        "zh": "右下角那一顆多了「最近更新」",
+        "en": "The report button now has a What's new tab"
+      },
+      "body": {
+        "zh": "按右下角那一顆，上面多了一個分頁「最近更新」。網站改了什麼、新的功能怎麼用都記在這裡，新的在最上面，可以打字找。有還沒看過的更新，那一顆按鈕上會多一個橘色的點。回報問題跟以前一樣，在第一個分頁。",
+        "en": "Press the button at the bottom right and there is a second tab, What's new. It lists what changed on the site and how to use it, newest first, and you can search it. An orange dot shows on the button when there is something you have not seen. Reporting a bug works as before, on the first tab."
+      }
+    },
+    {
+      "id": "2026-12-02-not-a-school",
+      "date": "2026-12-02",
+      "kind": "better",
+      "area": {
+        "zh": "紀錄",
+        "en": "Records"
+      },
+      "title": {
+        "zh": "不是學校的字可以標起來收掉",
+        "en": "Entries that are not a school can be put away"
+      },
+      "body": {
+        "zh": "紀錄的學校那一頁，「還沒對到的寫法」每一列多了一顆「不是學校」。像「無」「自學」「gap year」這種，按一下就不再列在上面，那些人的資料不會動。標過的收在最下面，標錯了按「放回去」。改得動紀錄的人才有這一顆。",
+        "en": "On the Schools page in Records, each row under Names to tidy has a Not a school button. Press it for entries such as None, Self-study or Gap year and they leave the list. The people who wrote them are not changed. Marked entries sit in a box at the bottom, with Put back for mistakes. You need edit access to Records."
+      },
+      "link": "admin/records/#schools"
+    },
+    {
+      "id": "2026-12-02-more-schools",
+      "date": "2026-12-02",
+      "kind": "better",
+      "area": {
+        "zh": "紀錄",
+        "en": "Records"
+      },
+      "title": {
+        "zh": "認得更多國外的高中跟大學",
+        "en": "More overseas high schools and universities are recognised"
+      },
+      "body": {
+        "zh": "「還沒對到的寫法」多認得七十幾所學校：國外的高中、名冊上的校名跟大家寫的不一樣的大學（例如 Durham University、WashU），還有台北兩所實驗教育機構。認得出來的那一列會多一顆可以直接加進來的按鈕，最上面那一顆可以一次全加。",
+        "en": "Names to tidy now recognises about seventy more schools: overseas high schools, universities whose listed name differs from what people write (Durham University, WashU), and two experimental schools in Taipei. A recognised row gets a button that adds it, and the button at the top adds them all at once."
+      },
+      "link": "admin/records/#schools"
+    },
+    {
+      "id": "2026-12-01-search-people",
+      "date": "2026-12-01",
+      "kind": "new",
+      "area": {
+        "zh": "搜尋",
+        "en": "Search"
+      },
+      "title": {
+        "zh": "搜尋框打名字也找得到人",
+        "en": "The Search box now finds people"
+      },
+      "body": {
+        "zh": "側欄最上面的搜尋框打名字或學校，結果最上面多一段「人」，點一位就到他在紀錄裡的那一頁。要讀得到紀錄的人才看得到這一段。",
+        "en": "Type a name or a school in the Search box at the top of the side rail. A People section appears above the results; press a person to open their page in Records. You need access to Records to see it."
+      },
+      "link": "admin/search/"
+    },
+    {
+      "id": "2026-12-01-records-mailing-list",
+      "date": "2026-12-01",
+      "kind": "new",
+      "area": {
+        "zh": "紀錄",
+        "en": "Records"
+      },
+      "title": {
+        "zh": "紀錄多一頁「寄信名單」",
+        "en": "Records has a new Mailing list page"
+      },
+      "body": {
+        "zh": "要寄信給很多學校時，到紀錄的「寄信名單」挑學校或人、檢查名單，再按「在 Gmail 開一封」，收件人會放進密件副本。網站自己不寄信。寄完按「記下來」，下次就能跳過聯絡過的學校。要改得動紀錄的人才能挑人。",
+        "en": "When you need to email many schools, open Mailing list in Records. Pick schools or people, check the list, then press Open in Gmail. The recipients go into BCC. The site does not send the email itself. After sending, press Log it so you can skip those schools next time. Picking people needs edit access to Records."
+      },
+      "link": "admin/records/#mailing"
+    },
+    {
+      "id": "2026-12-01-records-schools",
+      "date": "2026-12-01",
+      "kind": "new",
+      "area": {
+        "zh": "紀錄",
+        "en": "Records"
+      },
+      "title": {
+        "zh": "紀錄多一頁「學校」",
+        "en": "Records has a new Schools page"
+      },
+      "body": {
+        "zh": "紀錄的「學校」列出每一所學校，點進去可以加處室跟聯絡人，也看得到這所學校有哪些人。同一所學校的不同寫法會收成一個名字；認不出來的排在「還沒對到的寫法」，你點一次是哪一所，之後就自動換。讀得到紀錄的人才看得到。",
+        "en": "Schools in Records lists every school. Open one to add departments and contacts and to see the people from that school. Different spellings of the same school become one name. Spellings the site cannot place wait under Names to tidy. Tell it once which school it is and it remembers. You need access to Records."
+      },
+      "link": "admin/records/#schools"
+    },
+    {
+      "id": "2026-12-01-records-school-suggestions",
+      "date": "2026-12-01",
+      "kind": "better",
+      "area": {
+        "zh": "紀錄",
+        "en": "Records"
+      },
+      "title": {
+        "zh": "填學校時會跳出建議，也認得大學",
+        "en": "School boxes now suggest names and recognise universities"
+      },
+      "body": {
+        "zh": "在紀錄填一個人的學校或去向，打幾個字就會跳出學校清單的建議，中文、英文、縮寫都找得到，清單上沒有的照樣可以自己打。台灣的大學有中文校名。學校清單的篩選收在搜尋框右邊那一顆，多了國家可以選。",
+        "en": "When you type a person's school or outcome in Records, the box suggests schools from the list. Chinese, English and short names all work, and you can still type a school that is not listed. Universities in Taiwan show Chinese names. Filters on the Schools list sit behind one button and include country."
+      },
+      "link": "admin/records/#schools"
+    },
+    {
+      "id": "2026-12-01-records-two-schools",
+      "date": "2026-12-01",
+      "kind": "better",
+      "area": {
+        "zh": "紀錄",
+        "en": "Records"
+      },
+      "title": {
+        "zh": "國際學校認得出來，兩所寫在一格的可以拆",
+        "en": "International schools are recognised, and two schools in one box split"
+      },
+      "body": {
+        "zh": "「還沒對到的寫法」現在認得台灣的國際學校跟 UWC。校名只差一點的大學會列成幾顆按鈕讓你點，不會自己亂配。一格裡寫了兩所學校的，按「這是兩所學校」照先後挑兩所，那些人兩所都會記進去。",
+        "en": "Names to tidy now recognises international schools in Taiwan and the UWC colleges. For a university whose name is only slightly different, it shows a few buttons to choose from and never guesses for you. If one box holds two schools, press Two schools and pick them in order. Both are saved for those people."
+      },
+      "link": "admin/records/#schools"
+    },
+    {
+      "id": "2026-12-01-records-person-page-order",
+      "date": "2026-12-01",
+      "kind": "better",
+      "area": {
+        "zh": "紀錄",
+        "en": "Records"
+      },
+      "title": {
+        "zh": "一個人的頁面重新排過順序",
+        "en": "A person's page now follows a clearer order"
+      },
+      "body": {
+        "zh": "紀錄裡一個人的基本資料現在照這個順序排：他是誰、聯絡方式、學校與工作、現在在做什麼、一段介紹、內部備註。學校只在「學校與工作」那一條改，想換名錄上印哪一所，就按那一所旁邊的「名錄上改印這一所」。他自己填的個人連結也照同一個順序。",
+        "en": "A person's main tab in Records now runs in this order: who they are, contacts, schools and work, what they do now, a short bio, internal notes. Edit schools only under schools and work. To change the school shown on the People list, press Show on the People list next to it. Their personal link uses the same order."
+      },
+      "link": "admin/records/"
+    },
+    {
+      "id": "2026-11-29-clickable-rows",
+      "date": "2026-11-29",
+      "kind": "better",
+      "area": {
+        "zh": "整個後台",
+        "en": "Whole back office"
+      },
+      "title": {
+        "zh": "清單上整列都點得開",
+        "en": "Press anywhere on a row to open it"
+      },
+      "body": {
+        "zh": "名錄、活動、回饋表、內部表單這些清單，滑鼠滑過去整列會亮，右邊有箭頭，點列上任何空白的地方都會打開，不用對準名字。每一列也變矮了，一個畫面看得到更多。連結點過不會再變色。",
+        "en": "In lists such as People, Events, Feedback forms and Internal forms, the whole row lights up when you hover and shows an arrow. Press any empty part of the row to open it. You no longer have to aim at the name. Rows are shorter, so more fit on a screen, and links no longer change colour after you press them."
+      }
+    },
+    {
+      "id": "2026-11-28-people-one-list",
+      "date": "2026-11-28",
+      "kind": "better",
+      "area": {
+        "zh": "人與權限",
+        "en": "Internal"
+      },
+      "title": {
+        "zh": "工作區的「人」改成一張名單",
+        "en": "The People tab of a workspace is now one list"
+      },
+      "body": {
+        "zh": "工作區跟每一頁的「人」分頁現在是一張名單，每位幹部一行。點名字，畫面中間會跳出一格，每一樣工具選沒有、看、改或管，按存才算數，存完可以復原。勾好幾個人就能一次改。要管得了那個工作區的人才改得動。",
+        "en": "The People tab of a workspace, and of each page, is now one list with a row per cadre. Press a name and a box opens in the middle of the screen. For each tool choose None, View, Edit or Manage, then save. You can undo after saving. Tick several people to change them together. You need Manage on that workspace."
+      },
+      "link": "admin/people/"
+    },
+    {
+      "id": "2026-11-28-things-moved",
+      "date": "2026-11-28",
+      "kind": "better",
+      "area": {
+        "zh": "側欄",
+        "en": "Side rail"
+      },
+      "title": {
+        "zh": "我的護照、提需求、場地搬家了",
+        "en": "My passport, Request and Venues have moved"
+      },
+      "body": {
+        "zh": "「我的護照」搬到頂欄。「提需求」在側欄最上面那一段，每位幹部都有；Marketing 的人在 Marketing 那一行底下看「大家送來的需求」。「場地」變成紀錄的最後一個分頁。頁面上的說明句少了很多，想知道怎麼做就按右下角的「怎麼用」。",
+        "en": "My passport is now in the top bar. Request sits in the top part of the side rail for every cadre, and Marketing people find Requests from people under the Marketing row. Venues is now the last tab in Records. Many pages have fewer explaining sentences. Press How to use at the bottom right when you want the steps."
+      }
+    },
+    {
+      "id": "2026-11-28-profile-question-sets",
+      "date": "2026-11-28",
+      "kind": "new",
+      "area": {
+        "zh": "個人連結",
+        "en": "Personal link"
+      },
+      "title": {
+        "zh": "個人連結的故事題可以自己改",
+        "en": "You can now edit the story questions on a personal link"
+      },
+      "body": {
+        "zh": "個人連結的故事題現在每一種人一套，例如講者一套、教授一套。改得動紀錄的人可以在紀錄的表單裡建一套「個人連結的故事題」，用平常的表單編輯器改題目。開連結時會照他的標籤自動挑一套，也可以在他的頁面手動換。",
+        "en": "Personal links now use a set of story questions for each kind of person, such as one for speakers and one for professors. People who can edit Records can make a Personal link questions form and change it in the usual form editor. A new link picks a set from the person's labels, and you can switch sets on their page."
+      },
+      "link": "admin/records/"
+    },
+    {
+      "id": "2026-11-27-profile-link-account",
+      "date": "2026-11-27",
+      "kind": "new",
+      "area": {
+        "zh": "個人連結",
+        "en": "Personal link"
+      },
+      "title": {
+        "zh": "填完個人連結就有自己的帳號",
+        "en": "Filling in a personal link now gives the person an account"
+      },
+      "body": {
+        "zh": "講者或聯絡人填完個人連結、按儲存之後，會收到一封開帳號的信，頁面上也有一顆「現在開我的帳號」。開好就能用自己的 email 登入、改自己的檔案，而且就是名單上原本那一個人，不會多出一筆。這種帳號進不了後台。",
+        "en": "After a speaker or contact fills in their personal link and saves, they get an email to set up an account. A button on the page does the same. They can then sign in with their email and edit their profile. The account is the same person already on the People list, not a second record. It cannot open the back office."
+      }
+    },
+    {
+      "id": "2026-11-27-access-by-position",
+      "date": "2026-11-27",
+      "kind": "better",
+      "area": {
+        "zh": "人與權限",
+        "en": "Internal"
+      },
+      "title": {
+        "zh": "職位決定預設權限，每一樣工具都要開",
+        "en": "Positions set default access, and each tool is granted one by one"
+      },
+      "body": {
+        "zh": "職級不用另外選了，照這一屆的職位算，側欄上的頭銜也照這個寫。加職位時會自動開預設的權限，例如 Director 管自己的 team。行事曆、會議、表單這些工具變成一樣一格，有人開給你才會出現在側欄。少了哪一樣，請 Senior 裡的人到「人與權限」幫你開。",
+        "en": "Rank now follows your position, and the side rail shows it. A new position turns on its default access, so a Director manages their own team. Calendar, Meetings, Forms and other tools are granted one by one and show in the side rail only if you have them. If one is missing, ask someone in Senior to add it in Internal."
+      },
+      "link": "admin/people/"
+    },
+    {
+      "id": "2026-11-27-top-bar-settings",
+      "date": "2026-11-27",
+      "kind": "better",
+      "area": {
+        "zh": "頂欄",
+        "en": "Top bar"
+      },
+      "title": {
+        "zh": "點右上角的名字直接到設定",
+        "en": "Press your name at the top right to open Settings"
+      },
+      "body": {
+        "zh": "頂欄右邊是你的大頭照跟名字，點下去直接到設定，登出在設定那一頁最下面。大頭照是你在設定上傳的那一張。中文跟英文的切換只留在設定，選一次每一頁都跟著走。「我的故事」也搬到頂欄，自己一頁。",
+        "en": "The right side of the top bar shows your photo and name. Press it to go straight to Settings. Sign out is at the bottom of that page. The photo is the one you upload in Settings. The language switch is now only in Settings, and your choice follows you to every page. My story has its own page, linked from the top bar."
+      },
+      "link": "settings/"
+    },
+    {
+      "id": "2026-11-27-side-rail-regrouped",
+      "date": "2026-11-27",
+      "kind": "better",
+      "area": {
+        "zh": "側欄",
+        "en": "Side rail"
+      },
+      "title": {
+        "zh": "側欄重新分段，滑過去看得到裡面",
+        "en": "The side rail is regrouped and shows what is inside each row"
+      },
+      "body": {
+        "zh": "側欄現在分兩段：最上面是你被開的工具，下面是「我的工作區」，一個 team 一行。電腦上把滑鼠停在某一行，右邊會跳出它底下的每一頁，例如會議那一行直接點得到會議範本。Marketing 的「貼文與 IG」跟 Sponsorship 的錢都在自己 team 那一行底下。",
+        "en": "The side rail now has two parts. The top part holds the tools you have been given. Below it, My workspaces has one row per team. On a computer, hover over a row to see its pages on the right, for example meeting templates under Meetings. Posts & Instagram sits under the Marketing row and money under Sponsorship."
+      }
+    },
+    {
+      "id": "2026-11-27-all-forms",
+      "date": "2026-11-27",
+      "kind": "new",
+      "area": {
+        "zh": "表單",
+        "en": "Forms"
+      },
+      "title": {
+        "zh": "「所有表單」一張清單看完三種表單",
+        "en": "All forms shows every kind of form in one list"
+      },
+      "body": {
+        "zh": "側欄的表單底下多了「所有表單」。報名表、回饋表、內部表單都在同一張清單，每一份標了種類、哪一場活動、開著沒、收了幾份。按「建一份」選種類，報名表跟回饋表再選一場你改得動的活動，建好直接進編輯頁。",
+        "en": "Forms in the side rail has a new All forms page. Sign-up, feedback and internal forms share one list. Each shows its kind, its event, whether it is open and how many replies it has. Press Make a form and pick a kind. For a sign-up or feedback form, also pick an event you can edit. The editor opens right away."
+      },
+      "link": "admin/team-forms/#all"
+    },
+    {
+      "id": "2026-11-27-calendar-click-and-drag",
+      "date": "2026-11-27",
+      "kind": "better",
+      "area": {
+        "zh": "行事曆",
+        "en": "Calendar"
+      },
+      "title": {
+        "zh": "月曆點日期、週曆拖一段就能排會",
+        "en": "Press a date or drag across the week to schedule a meeting"
+      },
+      "body": {
+        "zh": "排得了會的人在月曆點今天以後的日期，排會那一塊直接跳出來。在週曆按住拖一段時間，放開就帶好開始跟結束。名單上每個人後面會標有空、部分時間有空、沒空或沒填時間，而且跟著你選的時間變。",
+        "en": "If you can schedule meetings, press a date from today on in the month view and the scheduling box opens. In the week view, hold and drag across a stretch of time. The start and end fill in when you let go. Each person is marked free, free for part, not free or no times yet, and the marks follow the time you pick."
+      },
+      "link": "home/#calendar"
+    },
+    {
+      "id": "2026-11-26-how-to-use-tours",
+      "date": "2026-11-26",
+      "kind": "new",
+      "area": {
+        "zh": "整個後台",
+        "en": "Whole back office"
+      },
+      "title": {
+        "zh": "每一頁右下角都有「怎麼用」",
+        "en": "Every page has a How to use button at the bottom right"
+      },
+      "body": {
+        "zh": "不知道一頁怎麼用，就按右下角的「怎麼用」。它會一步一步框住畫面上的一塊，告訴你在這裡要做什麼、按哪裡，可以上一步、下一步或跳過。你在哪一個畫面，它就講那一個畫面。它不會自己跳出來，要按了才開始。",
+        "en": "Not sure how a page works? Press How to use at the bottom right. It highlights one part of the screen at a time and tells you what to do there and what to press. You can go back, go forward or skip. It explains the screen you are on. It never starts by itself and runs only when you press the button."
+      }
+    },
+    {
+      "id": "2026-11-26-search",
+      "date": "2026-11-26",
+      "kind": "new",
+      "area": {
+        "zh": "搜尋",
+        "en": "Search"
+      },
+      "title": {
+        "zh": "後台有搜尋框了",
+        "en": "The back office now has a Search box"
+      },
+      "body": {
+        "zh": "側欄最上面多了搜尋框，打一個詞按 Enter，一次找會議紀錄、回饋表、內部表單跟活動檢討，不用一場一場點開。可以照種類跟日期縮小範圍。電腦上在任何一頁按 / 就跳到那一格。你本來讀不到的東西，這裡也搜不到。",
+        "en": "There is a Search box at the top of the side rail. Type a word and press Enter to search meeting notes, feedback forms, internal forms and event reviews at once. Narrow results by kind and date. On a computer, press / on any page to jump to the box. You only find what you could already read."
+      },
+      "link": "admin/search/"
+    },
+    {
+      "id": "2026-11-26-calendar-day-view",
+      "date": "2026-11-26",
+      "kind": "new",
+      "area": {
+        "zh": "行事曆",
+        "en": "Calendar"
+      },
+      "title": {
+        "zh": "在行事曆點一天，看誰有空再排會",
+        "en": "Open a day in the Calendar to see who is free, then schedule"
+      },
+      "body": {
+        "zh": "首頁的行事曆多了「日」。點月曆或週曆的某一天，每半小時一格，顏色越深代表有空的人越多，滑過去看得到是誰。排得了會的人點一格就能排會、勾人、寫議程跟留言，邀請會寄出去。時間看板只剩「我的時間」跟「成員」。",
+        "en": "Calendar on Home has a new Day view. Press a day in the month or week view. Each half hour is a box, darker when more people are free. Hover to see who. If you can schedule meetings, press a box to set the meeting, tick people and add an agenda. Invites go out by email. Availability now has only My time and Members."
+      },
+      "link": "home/#calendar"
+    },
+    {
+      "id": "2026-11-26-log-meeting-on-home",
+      "date": "2026-11-26",
+      "kind": "better",
+      "area": {
+        "zh": "首頁",
+        "en": "Home"
+      },
+      "title": {
+        "zh": "「記一場會議」搬到首頁",
+        "en": "Log a meeting has moved to Home"
+      },
+      "body": {
+        "zh": "以前記會議的表單放在行事曆底下，有人找不到。現在首頁右上角就有一顆「記一場會議」，按下去填表，存好會打開那一場的頁面，不會寄信。旁邊還有「排一場會」和「跟 Marketing 提需求」。記得了會議的人才看得到這一顆。",
+        "en": "The form for logging a meeting used to sit under the Calendar and was hard to find. Home now has a Log a meeting button at the top right. Press it, fill in the form and save. The meeting's page opens and no email is sent. Schedule a meeting and Marketing request sit beside it. Only people who can log meetings see it."
+      },
+      "link": "home/"
+    },
+    {
+      "id": "2026-11-26-add-people-to-terms",
+      "date": "2026-11-26",
+      "kind": "new",
+      "area": {
+        "zh": "人與權限",
+        "en": "Internal"
+      },
+      "title": {
+        "zh": "可以把一個人加進以前的某一屆",
+        "en": "You can now add a person to a past term"
+      },
+      "body": {
+        "zh": "校友以前在哪一屆做過事，現在補得上了。在紀錄裡那個人的頁面選哪一屆、哪一季、team 跟職位；或到「人與權限」的屆別，在那一屆的「這一屆的人」從名單挑人加進去。只有 Senior 裡的人有這些按鈕。",
+        "en": "You can now record which past term an alumnus worked in. On the person's page in Records, choose the term, the season, the team and the position. Or open Terms in Internal and add people from the list under People in this term. Only people in Senior have these buttons."
+      },
+      "link": "admin/people/"
+    },
+    {
+      "id": "2026-11-26-labels-and-contacts-fixed",
+      "date": "2026-11-26",
+      "kind": "fixed",
+      "area": {
+        "zh": "紀錄",
+        "en": "Records"
+      },
+      "title": {
+        "zh": "紀錄裡的標籤跟聯絡方式更準了",
+        "en": "Labels and contact links in Records are now more accurate"
+      },
+      "body": {
+        "zh": "沒當過幹部的人不會再被標成「校友」，講者不算校友。很久以前來過、現在早就不是高中生的學員改標「以前的學員」。掛錯種類的聯絡方式也搬回去了，例如放在 LinkedIn 底下的臉書連結，之後新加的會照連結自己歸類。",
+        "en": "People who were never cadres are no longer labelled Alumni, and speakers do not count as alumni. Students who came long ago and have left high school now show as Former student. Contact links filed under the wrong kind were moved, such as Facebook links under LinkedIn. New links are sorted by their address."
+      },
+      "link": "admin/records/"
+    },
+    {
+      "id": "2026-11-26-recruitment-invites",
+      "date": "2026-11-26",
+      "kind": "better",
+      "area": {
+        "zh": "人與權限",
+        "en": "Internal"
+      },
+      "title": {
+        "zh": "幹部招募搬家，錄取就寄邀請",
+        "en": "Recruitment moved to Internal, and accepting someone sends the invite"
+      },
+      "body": {
+        "zh": "「幹部招募」從專案底下搬到「人與權限」底下，那一頁只列招募用的表單。審核頁多了一塊，先填好職位、team 跟屆別，Senior 裡的人按錄取，邀請信就跟錄取信一起寄，他登入用了邀請碼就是幹部。原本「各 team」那一頁拿掉了。",
+        "en": "Recruitment moved from Projects to Internal and lists only recruitment forms. The review page has a new block for the position, team and term. When someone in Senior presses accept, the invite goes out with the acceptance email. They become a cadre once they sign in with the invite code. The old Teams page is gone."
+      },
+      "link": "admin/#forms"
+    },
+    {
+      "id": "2026-11-26-speaker-photo-fixed",
+      "date": "2026-11-26",
+      "kind": "fixed",
+      "area": {
+        "zh": "活動",
+        "en": "Events"
+      },
+      "title": {
+        "zh": "講者的照片在活動頁出得來了",
+        "en": "Speaker photos now show on the event page"
+      },
+      "body": {
+        "zh": "以前先把人加成講者、後來才在名單裡放照片，對外的活動頁會一直沒有照片。現在講者卡沒有自己的照片，就自動用他在名單裡的那一張，你不用多按什麼。",
+        "en": "Before, if you added someone as a speaker and uploaded their photo to the People list later, the public event page never showed it. Now a speaker card without its own photo uses the photo from the People list. You do not have to press anything."
+      }
+    },
+    {
+      "id": "2026-11-25-faster-lists",
+      "date": "2026-11-25",
+      "kind": "better",
+      "area": {
+        "zh": "紀錄",
+        "en": "Records"
+      },
+      "title": {
+        "zh": "名錄跟活動那兩頁變快了",
+        "en": "The People list and the Events page load much faster"
+      },
+      "body": {
+        "zh": "紀錄的名錄跟後台的活動頁，以前每次打開或存檔都要等很久，現在快很多。存一個人的資料之後，也不用再等整份名錄重新載入。",
+        "en": "The People list in Records and the Events page in the back office used to take a long time whenever you opened them or saved. They are much faster now. After you save a person, you no longer wait for the whole list to load again."
+      }
+    },
+    {
+      "id": "2026-11-25-team-past-years",
+      "date": "2026-11-25",
+      "kind": "new",
+      "area": {
+        "zh": "官網",
+        "en": "Public site"
+      },
+      "title": {
+        "zh": "團隊頁看得到前兩屆，計畫上了首頁",
+        "en": "The Team menu shows past years, and programmes are on the home page"
+      },
+      "body": {
+        "zh": "官網頂欄的「團隊」變成下拉，可以看現在的團隊跟前兩屆的名單。各 team 的計畫現在出現在首頁跟團隊頁，內容從後台的活動來。免費資源的大標可以在後台的資源那一頁自己取名字。前幾屆的名單要 Senior 裡的人一屆一屆打開。",
+        "en": "Team in the public top bar is now a menu with the current team and the two years before it. Each team's programmes appear on the home page and the Team page, taken from back office events. You can name the big headings on Free resources on the back office Resources page. People in Senior switch each past year on."
+      },
+      "link": "team/"
+    },
+    {
+      "id": "2026-11-25-report-button",
+      "date": "2026-11-25",
+      "kind": "new",
+      "area": {
+        "zh": "整個後台",
+        "en": "Whole back office"
+      },
+      "title": {
+        "zh": "右下角可以回報問題、許願功能",
+        "en": "Report a bug or ask for a feature from the bottom right"
+      },
+      "body": {
+        "zh": "後台每一頁右下角多了一顆「回報問題、許願功能」。按下去選壞了、想要的功能或其他，打字說明，最多附四張圖，截圖可以直接貼上。送出後 Senior 裡的人會收到，也會記下你當時在哪一頁。",
+        "en": "Every back office page has a new button at the bottom right, Report a bug or ask for a feature. Press it, choose a bug, a feature you want or something else, and describe it. You can attach up to four pictures and paste screenshots straight in. People in Senior receive it, along with the page you were on."
+      }
+    },
+    {
+      "id": "2026-11-25-relist-events",
+      "date": "2026-11-25",
+      "kind": "fixed",
+      "area": {
+        "zh": "活動",
+        "en": "Events"
+      },
+      "title": {
+        "zh": "撤下來的活動可以再上架",
+        "en": "An event you took down can go live again"
+      },
+      "body": {
+        "zh": "以前活動從對外頁撤下來之後，就沒有按鈕可以放回去。現在到那場活動的「設定」分頁，上架那一塊多了一顆「再準備好一次」，按了再照原本的步驟上線就可以。",
+        "en": "Before, once an event was taken off the public site there was no button to put it back. Now open the event's Settings tab. The going live block has a Mark ready again button. Press it, then publish the usual way."
+      },
+      "link": "admin/#events"
+    },
+    {
+      "id": "2026-11-25-about-scroll-story",
+      "date": "2026-11-25",
+      "kind": "better",
+      "area": {
+        "zh": "官網",
+        "en": "Public site"
+      },
+      "title": {
+        "zh": "「關於我們」變成往下捲的故事",
+        "en": "The About page is now a story you scroll through"
+      },
+      "body": {
+        "zh": "官網的「關於我們」重做了。畫面停在原地，你往下捲，字一格一格換，一群點跟著重新排隊，講 BT 從哪裡開始、現在有哪些人、相信什麼。右邊一排點可以跳章節。信念、使命、願景、價值的字都沒有改。",
+        "en": "The public About page has been rebuilt. The screen stays in place while you scroll. The words change step by step and a group of dots rearranges to show where BT started, who is in it now and what it believes. The dots on the right jump between chapters. The belief, mission, vision and values keep the same words."
+      },
+      "link": "about/"
+    },
+    {
+      "id": "2026-11-25-filter-button",
+      "date": "2026-11-25",
+      "kind": "better",
+      "area": {
+        "zh": "整個後台",
+        "en": "Whole back office"
+      },
+      "title": {
+        "zh": "篩選收進搜尋框右邊的一顆按鈕",
+        "en": "Filters now sit behind one button next to the search box"
+      },
+      "body": {
+        "zh": "紀錄的名錄、幹部名單、收支、活動清單的篩選不再攤成一排，改成搜尋框右邊一顆「篩選」，按了才出現。開著的篩選會印在搜尋框底下，按一下就拿掉，按鈕上也會寫開了幾個。",
+        "en": "On the People list in Records, the cadre roster, the money list and the Events list, filters no longer spread across the page. Press Filter to the right of the search box to see them. Active filters show under the search box and you can press one to remove it. The button shows how many are on."
+      }
+    },
+    {
+      "id": "2026-11-25-merge-people",
+      "date": "2026-11-25",
+      "kind": "new",
+      "area": {
+        "zh": "紀錄",
+        "en": "Records"
+      },
+      "title": {
+        "zh": "名錄上可以自己挑人合併",
+        "en": "You can pick people on the People list and merge them"
+      },
+      "body": {
+        "zh": "看到兩筆其實是同一個人，按名錄上的「合併兩個人」，勾起那幾筆再按「比一比」，確認每一欄要留哪一邊就合起來。一個人的「學校與工作」裡重複的去向也刪得掉了。改得動紀錄的人才有這些按鈕。",
+        "en": "If two records are really the same person, press Merge people on the People list, tick the records and compare them. Choose which side to keep for each field, then merge. You can also delete a repeated outcome in a person's schools and work section. Only people who can edit Records have these buttons."
+      },
+      "link": "admin/records/"
+    },
+    {
+      "id": "2026-11-25-public-speaker-cards",
+      "date": "2026-11-25",
+      "kind": "better",
+      "area": {
+        "zh": "活動",
+        "en": "Events"
+      },
+      "title": {
+        "zh": "對外活動頁的講者點得開看經歷",
+        "en": "Speakers on the public event page can be opened"
+      },
+      "body": {
+        "zh": "對外的活動頁上，講者一位一張卡，有照片、名字、職稱、主題跟學校。他本人在個人連結勾了願意分享故事，卡上就多一顆「看他的經歷」。活動照片也搬到名稱底下、說明上面，不用捲到最下面才看得到。",
+        "en": "On the public event page each speaker now has a card with a photo, name, job title, topic and school. If the speaker ticked on their personal link that their story can be shared, the card gets a Read their story button. Event photos have moved up, right under the event name and above the description."
+      },
+      "link": "events/"
+    },
+    {
+      "id": "2026-11-25-labels-on-person-page",
+      "date": "2026-11-25",
+      "kind": "better",
+      "area": {
+        "zh": "紀錄",
+        "en": "Records"
+      },
+      "title": {
+        "zh": "每一種標籤都能在人的頁面上加",
+        "en": "Every kind of label can be added on a person's page"
+      },
+      "body": {
+        "zh": "在紀錄裡一個人的頁面按「加一個標籤」，選幹部、學員、講者、mentor 這些，它會接著問是哪一屆、哪一場活動或哪一期配對，存下來的是那一筆真的紀錄。學校跟去向排成一條，最新的在最上面，標「現在」。",
+        "en": "On a person's page in Records, press Add a label and choose a kind such as cadre, student, speaker or mentor. It then asks which term, which event or which mentorship round, and saves that real record. Schools and outcomes now form one line with the newest on top, marked Now."
+      },
+      "link": "admin/records/"
+    },
+    {
+      "id": "2026-11-25-speakers-and-records",
+      "date": "2026-11-25",
+      "kind": "new",
+      "area": {
+        "zh": "活動",
+        "en": "Events"
+      },
+      "title": {
+        "zh": "在活動裡就能把新講者加進名單",
+        "en": "Add a new speaker to the People list from inside an event"
+      },
+      "body": {
+        "zh": "活動的「講者」分頁找不到人時，按加進名單那一顆就會在紀錄建一筆。每位講者打開有一塊「個人連結」，可以開連結發給他；他填完後按「照他填的更新這一位」，單位跟照片就帶過來。要不要上對外頁，勾「放在對外頁」。改得動紀錄的人才有連結那一塊。",
+        "en": "Speaker not found on an event's Speakers tab? Press the add button to create them in Records. Open a speaker to make a personal link to send them. Once they fill it in, press Update from their profile to pull in their organisation and photo. Tick Show on the public page to list them. Links need edit access to Records."
+      },
+      "link": "admin/#events"
+    },
+    {
+      "id": "2026-11-24-same-tabs-everywhere",
+      "date": "2026-11-24",
+      "kind": "better",
+      "area": {
+        "zh": "整個後台",
+        "en": "Whole back office"
+      },
+      "title": {
+        "zh": "後台每一頁用同一排分頁",
+        "en": "Every back office page uses the same row of tabs"
+      },
+      "body": {
+        "zh": "活動編輯頁現在是六個分頁：內容、照片、講者、表單、成果、設定，上線收在「設定」最上面。申請表、回饋表、內部表單也把題目跟設定拆成兩個分頁。照片是一格一格的小圖，點了放大、可以左右翻。上傳照片跟加講者不用再勾同意。",
+        "en": "The event editor now has six tabs: Content, Photos, Speakers, Forms, Results and Settings. Going live is at the top of Settings. Forms also split questions and settings into two tabs. Photos are small tiles. Press one to enlarge it and flip through. Uploads and speakers no longer need a consent tick."
+      },
+      "link": "admin/#events"
+    },
+    {
+      "id": "2026-11-24-home-five-screens",
+      "date": "2026-11-24",
+      "kind": "better",
+      "area": {
+        "zh": "官網",
+        "en": "Public site"
+      },
+      "title": {
+        "zh": "官網首頁瘦成五個畫面",
+        "en": "The public home page is down to five screens"
+      },
+      "body": {
+        "zh": "官網首頁以前把每一頁的東西都放了一點，現在只留五個畫面：信念跟島、我們做什麼、現在開放、數字、從哪裡開始。拿掉的內容都還在自己的頁面，例如價值在關於我們，BT 島跟合作各有自己一頁。",
+        "en": "The public home page used to hold a bit of every page. It now keeps five screens: the belief and the island, what we do, what is open now, the numbers and where to start. Everything removed still lives on its own page. The values are on About, and the BT islands and partners each have a page."
+      }
+    },
+    {
+      "id": "2026-11-24-google-maps-link",
+      "date": "2026-11-24",
+      "kind": "new",
+      "area": {
+        "zh": "活動",
+        "en": "Events"
+      },
+      "title": {
+        "zh": "活動跟場地可以貼 Google 地圖連結",
+        "en": "Events and venues can carry a Google Maps link"
+      },
+      "body": {
+        "zh": "活動編輯頁的地點底下多了一格，貼上 Google 地圖的連結，離開那一格就存好，對外活動頁的地點底下會多一條「在 Google 地圖上看」。場地頁也有同樣一格；活動掛的場地已經有連結，按「用場地的連結」就抄過來。",
+        "en": "The event editor has a new box under the location. Paste a Google Maps link and it saves when you leave the box. The public event page then shows a link to view the place on Google Maps. Venues have the same box. If the event's venue already has a link, press the button that uses the venue's link and it is copied over."
+      },
+      "link": "admin/#events"
+    },
+    {
+      "id": "2026-11-24-ticket-cards",
+      "date": "2026-11-24",
+      "kind": "better",
+      "area": {
+        "zh": "官網",
+        "en": "Public site"
+      },
+      "title": {
+        "zh": "活動卡片變成一張機票",
+        "en": "Event cards now look like boarding passes"
+      },
+      "body": {
+        "zh": "官網首頁、活動清單跟「現在開放」的活動卡片長得像一張登機證：上面是封面跟活動名稱，撕線下面是日期、時間、地點跟名額，最下面那一條是報名按鈕或什麼時候開放。封面照原本的比例放，不會把字裁掉。首頁只放一張大的。",
+        "en": "Event cards on the public home page, Events list and Open now look like boarding passes. The cover and name are on top. Below the tear line are the date, time, place and number of places. The bottom strip is the sign-up button or opening date. Covers are no longer cropped. The home page shows one large card."
+      },
+      "link": "events/"
+    },
+    {
+      "id": "2026-11-24-open-now-no-repeats",
+      "date": "2026-11-24",
+      "kind": "better",
+      "area": {
+        "zh": "官網",
+        "en": "Public site"
+      },
+      "title": {
+        "zh": "「現在開放」不再把同一場活動列兩次",
+        "en": "Open now no longer lists the same event twice"
+      },
+      "body": {
+        "zh": "官網「現在開放」那一頁，報名表已經掛在上面某一張活動卡的，下面的申請那一段不會再列一次。只有沒掛在活動上的表單才會出現在那一段，例如幹部招募。",
+        "en": "On the public Open now page, a sign-up form that already hangs on an event card above is no longer listed again in the applications section below. That section shows only forms that are not tied to an event, such as cadre recruitment."
+      },
+      "link": "apply/"
+    },
+    {
+      "id": "2026-11-24-founders-and-leadership",
+      "date": "2026-11-24",
+      "kind": "new",
+      "area": {
+        "zh": "官網",
+        "en": "Public site"
+      },
+      "title": {
+        "zh": "團隊頁多一張 Leadership，創辦人放得上去",
+        "en": "The Team page has a Leadership card and can show founders"
+      },
+      "body": {
+        "zh": "官網團隊頁多了一張 Leadership，Co-President 跟 Senior Adviser 放在這裡，不再出現在每個 team 底下。創辦人可以排在最前面，但兩件事都要成立：有人在「人與權限」他的頁面標記，本人在設定自己勾同意。標記只有 Senior 裡的人做得了。",
+        "en": "The public Team page has a new Leadership card. Co-Presidents and Senior Advisers appear there and no longer under every team. Founders can be shown first, but only when two things are true: someone in Senior marks them on their page in Internal, and the founder ticks consent in their own Settings."
+      },
+      "link": "team/"
+    },
+    {
+      "id": "2026-11-24-team-page-photos",
+      "date": "2026-11-24",
+      "kind": "better",
+      "area": {
+        "zh": "官網",
+        "en": "Public site"
+      },
+      "title": {
+        "zh": "團隊頁改成一排可以滑的大照片",
+        "en": "The Team page is now a row of large photos you can swipe"
+      },
+      "body": {
+        "zh": "官網團隊頁的六個 team 變成一排大照片，用照片左右兩邊的箭頭或手指滑動切換。照片下面是那個 team 的介紹、固定在做的活動跟這一屆的人。合作頁跟關於我們也換了版面，字沒有改。",
+        "en": "The six teams on the public Team page are now a row of large photos. Use the arrows on either side of the photo, or swipe, to move between them. Under each photo are the team's introduction, its regular programmes and this term's people. The Partner and About pages also have a new layout with the same words."
+      },
+      "link": "team/"
+    },
+    {
+      "id": "2026-11-24-privacy-policy-updates",
+      "date": "2026-11-24",
+      "kind": "better",
+      "area": {
+        "zh": "官網",
+        "en": "Public site"
+      },
+      "title": {
+        "zh": "隱私政策多了兩段，最上面有公告",
+        "en": "The privacy policy has two new parts and a notice at the top"
+      },
+      "body": {
+        "zh": "隱私政策新增「講者、教授與其他聯絡人」一節，也寫了創辦人怎麼出現在團隊頁。頁面最上面多一塊「最近的更新」，點下去會跳到改過的那一節。有人問 BT 怎麼處理講者的資料，可以直接給他這一頁。",
+        "en": "The privacy policy has a new section on speakers, professors and other contacts, and it now explains how founders can appear on the Team page. A Recent updates block at the top of the page links to each changed section. If someone asks how BT handles a speaker's information, you can send them this page."
+      },
+      "link": "privacy/"
+    },
+    {
+      "id": "2026-11-23-people-network",
+      "date": "2026-11-23",
+      "kind": "new",
+      "area": {
+        "zh": "紀錄",
+        "en": "Records"
+      },
+      "title": {
+        "zh": "紀錄的人有標籤、檔案跟個人連結",
+        "en": "People in Records now have labels, a profile and a personal link"
+      },
+      "body": {
+        "zh": "紀錄裡的人不再只有一種身分。標籤照他真的做過的事算，例如幹部、學員、講者、mentor，一個人可以有好幾個。每個人多一份檔案。改得動紀錄的人可以替他開一條個人連結或 QR code，他不用登入就能自己填。還在念高中的學員開不了。",
+        "en": "Labels in Records now come from what a person has done, such as cadre, student, speaker or mentor, and one person can have several. Each person also has a profile. If you can edit Records, make a personal link or QR code and they fill in their profile without signing in. Students still in high school cannot get one."
+      },
+      "link": "admin/records/"
+    },
+    {
+      "id": "2026-11-23-edit-pages-in-order",
+      "date": "2026-11-23",
+      "kind": "better",
+      "area": {
+        "zh": "整個後台",
+        "en": "Whole back office"
+      },
+      "title": {
+        "zh": "編輯頁照做事的順序排",
+        "en": "Edit pages now follow the order you work in"
+      },
+      "body": {
+        "zh": "活動、申請表、報名表、回饋表、內部表單、資源這些編輯頁都重排了，先填名稱跟說明，再來是題目或內容，最後才是開放時間跟狀態。報名的開放跟截止時間直接在活動的報名那一塊設，而且一律是台灣時間，你人在國外也不會跑掉。",
+        "en": "Edit pages for events, forms and resources have been reordered. Name and description come first, then questions or content, then opening times and status. Sign-up opening and closing times are set in the event's sign-up block and are always in Taiwan time, so they no longer shift when you are abroad."
+      }
+    },
+    {
+      "id": "2026-11-23-public-event-page",
+      "date": "2026-11-23",
+      "kind": "better",
+      "area": {
+        "zh": "官網",
+        "en": "Public site"
+      },
+      "title": {
+        "zh": "對外活動頁有一張跟著捲的報名卡",
+        "en": "The public event page has a sign-up card that follows you"
+      },
+      "body": {
+        "zh": "對外的活動頁改成兩欄，右邊一張報名卡會跟著你往下捲，上面有時間、地點、名額、立即報名跟加入行事曆；手機上報名按鈕釘在最底下。後台的說明欄多一排排版按鈕，可以加小標題、螢光跟引言，旁邊即時預覽。",
+        "en": "The public event page has two columns. A sign-up card on the right follows as you scroll, with the time, place, number of places, Register now and Add to calendar. On a phone the button stays at the bottom. In the back office, the description box has buttons for headings, highlights and quotes, with a live preview."
+      },
+      "link": "events/"
+    },
+    {
+      "id": "2026-11-23-event-photos-speakers-types",
+      "date": "2026-11-23",
+      "kind": "new",
+      "area": {
+        "zh": "活動",
+        "en": "Events"
+      },
+      "title": {
+        "zh": "活動可以上傳照片、加講者、設報名類型",
+        "en": "Events can now have uploaded photos, speakers and sign-up types"
+      },
+      "body": {
+        "zh": "活動編輯頁的封面跟照片改成直接選檔案上傳，不用再貼連結。講者可以從紀錄挑，也可以自己打。報名可以分成幾種類型，各有自己的名額，額滿就擋。按「建立回饋表」會直接建好一份、掛在這場活動上，並帶你過去改題目。",
+        "en": "In the event editor you now upload the cover and photos as files instead of pasting links. Pick speakers from Records or type them in. Sign-ups can be split into types, each with its own number of places, and a full type closes. Press Create feedback form to make one, attach it to the event and open its questions."
+      },
+      "link": "admin/#events"
+    },
+    {
+      "id": "2026-11-23-my-workspaces",
+      "date": "2026-11-23",
+      "kind": "new",
+      "area": {
+        "zh": "側欄",
+        "en": "Side rail"
+      },
+      "title": {
+        "zh": "側欄多一段「我的工作區」",
+        "en": "The side rail has a new My workspaces section"
+      },
+      "body": {
+        "zh": "側欄的「我的工作區」一個 team 一行，右邊標你在那裡是看、改還是管。點下去是那個 team 的頁，列出它的專案、活動、申請表跟資源。只在一個 team 的人，那一行一直開著；在好幾個 team 的人，點哪個開哪個。",
+        "en": "My workspaces in the side rail has one row per team, marked with your level there: View, Edit or Manage. Press a row to open the team's page, which lists its projects, events, application forms and resources. If you are in one team the row stays open. If you are in several, press one to open it."
+      },
+      "link": "home/"
+    },
+    {
+      "id": "2026-11-22-year-timeline",
+      "date": "2026-11-22",
+      "kind": "new",
+      "area": {
+        "zh": "官網",
+        "en": "Public site"
+      },
+      "title": {
+        "zh": "官網多一頁一整屆的時間軸",
+        "en": "The public site has a timeline of the whole year"
+      },
+      "body": {
+        "zh": "官網「活動與計畫」那一頁變成一整屆的時間軸，八月到七月，一個 team 一列，有日期的寫日期，還沒定的寫大約幾月；手機上是照月份排的清單。內容從後台的活動來，在活動編輯頁填這一屆叫什麼、通常幾月辦，就會出現。",
+        "en": "The public Programmes page is now a timeline of the year, August to July, one row per team. Events with a date show it and the rest show their usual month. On a phone it is a list by month. It is built from back office events. Fill in this year's edition name and usual month in the event editor and the event appears."
+      },
+      "link": "year/"
+    },
+    {
+      "id": "2026-11-20-public-top-bar",
+      "date": "2026-11-20",
+      "kind": "better",
+      "area": {
+        "zh": "官網",
+        "en": "Public site"
+      },
+      "title": {
+        "zh": "官網頂欄收成五項",
+        "en": "The public top bar is down to five items"
+      },
+      "body": {
+        "zh": "官網的頂欄重整過，現在是五項：現在開放、團隊、免費資源、關於我們、合作。想報名的人點「現在開放」，近期活動跟開放中的申請都在那裡。每一頁的頁尾也多了全站連結。",
+        "en": "The public top bar has been tidied and now has five items: Open now, Team, Free resources, About and Partner. Anyone who wants to sign up presses Open now, where upcoming events and open applications are listed. Every page also has site-wide links in its footer."
+      },
+      "link": "apply/"
+    }
+  ]
+}

@@ -32,7 +32,7 @@ let S = {
   ml: null,
   scSplit: "",                                              // 「還沒對到的寫法」上哪一列正在拆成兩所學校（那一格字）
   scfOpen: false, uniIndex: null,                           // 學校清單的篩選面板開著沒；全世界大學名冊的索引（管的人打開「還沒對到的寫法」才載）
-  schools: null, school: null, untidy: null, scErr: "", scStale: false, sq: "", sf: {}, scN: 0, scTab: "list", scNew: null, scEdit: "", scDraft: {},
+  schools: null, school: null, untidy: null, scSkipped: [], scErr: "", scStale: false, sq: "", sf: {}, scN: 0, scTab: "list", scNew: null, scEdit: "", scDraft: {},
 };
 const newFx = () => ({ mode: "edit", menuAt: null, filter: "", logicOpen: new Set() });
 S.fx = newFx();
@@ -159,7 +159,10 @@ async function loadSchools() {
   S.scStale = false;
 }
 async function loadUntidy() {
+  // 標成「不是學校」的那些一起拿（那一支遷移檔還沒跑就是空的）。
+  const skipped = D.scSkippedList();
   try { S.untidy = await D.scUntidy(); } catch (e) { S.untidy = []; S.msg = T("err.load") + D.says(e); }
+  S.scSkipped = await skipped;
   // 管的人：大學名冊在背景載，回來了再畫一次（那一顆「把認得出來的大學加進來」才會出現）。載不到不擋，只是沒有那一顆。
   if (S.schools && S.schools.can_manage && !S.uniIndex) {
     // 兩份名冊一起：全世界的大學（校名一模一樣的、差一點的），與手寫的那一份（國際學校與 UWC）。手寫那一份載不到就只用大學的。
@@ -697,6 +700,13 @@ document.addEventListener("click", async e => {
     if (n === undefined) return;
     S.dirStale = true; await Promise.all([loadSchools(), loadUntidy()]);
     S.msg = T("msg.scLinked", { school: school.name, n }); render(); return;
+  }
+  // 不是學校的字（無、自學、gap year）：標起來就不再列在要整理的清單上，那些人的資料不動。放回去也在這裡。
+  if (act === "sc-skip" || act === "sc-unskip") {
+    const ok = await run("err.save", () => act === "sc-skip" ? D.scSkip(b.dataset.raw) : D.scUnskip(b.dataset.norm));
+    if (ok === undefined) return;
+    await loadUntidy();
+    S.msg = T(act === "sc-skip" ? "msg.scSkipped" : "msg.scUnskipped", { name: b.dataset.raw || b.dataset.name || "" }); render(); return;
   }
   // 一格字其實是兩所學校：打開那一列的兩格，照先後挑，拆。兩所都要先在清單上。
   if (act === "sc-split-open") { S.scSplit = S.scSplit === b.dataset.raw ? "" : (b.dataset.raw || ""); S.msg = ""; render(); return; }

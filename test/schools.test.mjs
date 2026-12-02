@@ -428,3 +428,45 @@ test("★ 2027-02-02 那一支：加學校連其他寫法一起記（已經有�
   assert.doesNotMatch(body("sc_split"), /sc_names/, "那一格字不是任何一所的名字，不記成其他寫法");
   assert.doesNotMatch(U.slice(0, U.indexOf("-- ---------- 驗收")).replace(/--[^\n]*/g, ""), /create policy|alter table|create table|create trigger|grant (select|insert|update|delete)|net\.http/i);
 });
+
+test("★ 不是學校的字（無、自學、gap year）：每一列一顆「不是學校」；標過的收在最下面，管的人可以放回去；看得到的人看不到按鈕", () => {
+  setLang("en");
+  const S = { schools: { can_manage: true, schools: LIST }, scTab: "tidy", untidy: [{ name: "自學 <b>", n: 1 }, { name: "CKHS", n: 1 }], uniIndex: null, scSkipped: [] };
+  const html = SC.schoolsHTML(S);
+  assert.equal((html.match(/data-act="sc-skip"/g) || []).length, 2, "每一列一顆");
+  assert.match(html, /data-act="sc-skip" data-raw="自學 &lt;b&gt;"[^>]*>Not a school</);
+  assert.doesNotMatch(html, /sc-skipped/, "一個都沒標過就不印那一格");
+  const withSkipped = SC.schoolsHTML({ ...S, scSkipped: [{ norm: "gapyear", name: "gap <i>year", n: 2 }, { norm: "無", name: "無", n: 0 }] });
+  assert.match(withSkipped, /<details class="sc-skipped"><summary>Marked as not a school \(2\)<\/summary>/);
+  assert.match(withSkipped, /<b>gap &lt;i&gt;year<\/b> <span class="tag">2 people<\/span> <button type="button" class="btn quiet sm" data-act="sc-unskip" data-norm="gapyear" data-name="gap &lt;i&gt;year">Put back</);
+  assert.ok(withSkipped.indexOf("sc-skipped") > withSkipped.indexOf("sc-tidylist"), "在清單下面");
+  // 清單整理完了，標過的那一格照樣在
+  const done = SC.schoolsHTML({ ...S, untidy: [], scSkipped: [{ norm: "無", name: "無", n: 1 }] });
+  assert.match(done, /Every name matches a school\./); assert.match(done, /sc-skipped/);
+  // 讀得到但管不了的人：看得到標過哪些，沒有任何一顆按鈕
+  const viewer = SC.schoolsHTML({ ...S, schools: { can_manage: false, schools: LIST }, scSkipped: [{ norm: "無", name: "無", n: 1 }] });
+  assert.match(viewer, /sc-skipped/); assert.doesNotMatch(viewer, /data-act="sc-skip"|data-act="sc-unskip"/);
+  const main = read("admin/records/src/main.js"), data = read("admin/records/src/data.js");
+  assert.ok(data.includes('rpc("sc_skip", { p_raw: raw })') && data.includes('rpc("sc_unskip", { p_norm: norm })'));
+  assert.match(data, /scSkippedList = \(\) => rpc\("sc_skipped_list"\)[^\n]*\.catch\(\(\) => \[\]\)/, "那一支還沒跑的時候是空的，不擋整頁");
+  assert.ok(main.includes('act === "sc-skip" ? D.scSkip(b.dataset.raw) : D.scUnskip(b.dataset.norm)'));
+  setLang("zh");
+});
+
+test("★ 2027-02-03 那一支：標與放回去要管得了紀錄；標了不改任何人的資料；本身是學校的字不收；新的表不開給前端", () => {
+  const U = read("supabase/migrations/2027-02-03-not-a-school.sql");
+  const code = U.slice(0, U.indexOf("-- ---------- 驗收")).replace(/--[^\n]*/g, "");
+  assert.deepEqual([...U.matchAll(/create or replace function public\.(\w+)\(/g)].map(m => m[1]), ["sc_untidy", "sc_skipped_list", "sc_skip", "sc_unskip"]);
+  const body = fn => U.match(new RegExp(`create or replace function public\\.${fn}\\([^)]*\\)[\\s\\S]*?\\nend \\$\\$;`))[0];
+  for (const fn of ["sc_skip", "sc_unskip"]) assert.match(body(fn), /begin\s+if not public\.rc_can_manage\(\) then raise exception 'not_records_manager'/, fn);
+  for (const fn of ["sc_untidy", "sc_skipped_list"]) assert.match(body(fn), /begin\s+if not public\.rc_can_view\(\) then raise exception 'not_records_viewer'/, fn);
+  assert.match(body("sc_skip"), /if public\.sc_find\(p_raw\) is not null then raise exception 'name_is_school'/);
+  assert.doesNotMatch(body("sc_skip") + body("sc_unskip"), /public\.people|public\.rc_schools|sc_names/, "只動 sc_skipped 那一張");
+  assert.match(body("sc_untidy"), /not exists \(select 1 from public\.sc_skipped k where k\.norm = public\.sc_norm\(t\.raw\)\)/);
+  // 跟 2027-01-29 那版比：除了多出來的那一個條件，一個字都沒有變
+  const old = SQL.match(/create or replace function public\.sc_untidy\(\)[\s\S]*?\nend \$\$;/)[0].replace(/\s+/g, " ");
+  assert.equal(body("sc_untidy").replace(/\s+and not exists \(select 1 from public\.sc_skipped k where k\.norm = public\.sc_norm\(t\.raw\)\)/, "").replace(/\s+/g, " "), old);
+  assert.match(code, /alter table public\.sc_skipped enable row level security;\s*revoke all on public\.sc_skipped from public, anon, authenticated;/);
+  assert.doesNotMatch(code, /create policy|create trigger|grant (select|insert|update|delete)|net\.http|drop table|delete from public\.(people|rc_)/i);
+  assert.ok(read("scripts/db/smoke.sh").includes("2027-02-03-not-a-school.sql"), "smoke.sh 有跑這一支");
+});

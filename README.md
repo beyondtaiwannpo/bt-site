@@ -1116,6 +1116,21 @@ Paul 看著「還沒對到的寫法」：「a pretty obvious school. For example
 
 Paul 要做的：跑 `2027-02-02-split-and-names.sql`（OVERALL PASS，不改任何人的資料），push 之後到「還沒對到的寫法」。沒跑之前，加學校照舊可以，但其他寫法不會一起記、拆學校那一顆會說要先跑這一支。
 
+### 第四輪：不是學校的字可以收掉、多認得七十幾所國外的學校（`supabase/migrations/2027-02-03-not-a-school.sql`，2026-12-02）
+
+Paul 貼著「還沒對到的寫法」的截圖（「無」「目前還沒有學校」「自學生」「在家自學」「國際部」）：「Add the missing schools and split the two-school entries and also theres a lot of like 自學 目前還沒有學校」。
+
+兩件事：
+
+1. **不是學校的字。** 那一頁每一列原本只有三條路（就是這一所、加成新的學校、這是兩所學校），三條都假設它是一所學校。「無」「gap year」「自學」不是任何一所，放著就永遠留在清單上，把真的要整理的蓋住。現在每一列多一顆**「不是學校」**：按了就不再列在上面，**寫著它的人資料一個字都不動**，他的頁面上照舊是他寫的那幾個字。標過的收在那一頁最下面「標成不是學校的寫法」那一格，點開看得到各有幾個人這樣寫，標錯了按「放回去」。比法跟其他寫法同一種（大小寫、空白、標點不算），所以「自學」標過一次，之後再有人寫也不會回來。本身對得到一所學校的字標不了。
+   - 資料庫：新的表 `sc_skipped`（不開給前端），`sc_untidy()` 多一個條件，三支新函式 `sc_skip` `sc_unskip` `sc_skipped_list`。標與放回去要管得了紀錄，看清單要讀得到紀錄。⚠ 之後如果重跑 `2027-01-29-schools.sql`，要再跑一次這一支，不然 `sc_untidy` 會被換回不看這張表的版本。
+   - 這一支還沒跑的時候：那一頁照舊能用，最下面那一格不出現，按「不是學校」會講要先跑哪一支。
+2. **手寫的那一份 `admin/records/more-schools.json` 從 32 所變成 103 所。** 照正式站那一頁剩下的 173 種寫法補的：國外的高中（Adlai E. Stevenson、Monta Vista、Canadian Academy…）、大學名冊上的校名跟大家寫的不一樣的大學（名冊寫 University of Durham，大家寫 Durham University；WashU、TUM、UNSW、Cal Poly）、名冊沒有的（ESSEC、HEC Paris、Bucerius），還有台北兩所實驗教育機構（VIS、影視音）。州或城市放在 `city`。**只放確定是哪一所的**：縮寫可能指到兩所的（NTU、HCHS、YMSH、FIT、LMU）不放，留給人判斷。
+
+驗證：測試 1396 條；`scripts/db/smoke.sh` 多「不是學校的寫法可以收起來」那一段 15 項，全部 2778 項通過；本機瀏覽器：「自學」按「不是學校」之後從清單消失、出現在最下面那一格、按「放回去」回到清單；Adlai E Stevenson High School 與 Durham University 各自多了一顆加進來的按鈕。
+
+Paul 要做的：跑 `2027-02-03-not-a-school.sql`（OVERALL PASS，不改任何人的資料）。
+
 ### 一個人的頁面與個人連結重排（2026-12-01）
 
 Paul：「can you renovate the whole people pages? The right now details its name, graduation year, and then current work and bio. It's on the top, and then there's labels, and then contact, and then schools… the sequence really isn't right. Also, you have to consider like when they're filling out their own profile, like what's the best sequence for them to fill out whatever information they have.」
@@ -7067,6 +7082,36 @@ Paul 看對外的活動頁，Vicky 與 Eva 沒有照片，可是他已經在名�
 2. 開對外的活動頁，Vicky 與 Eva 有照片了（不用等網站 push，這一步只靠資料庫）。
 3. 網站 push 之後：後台開那場活動 → 講者 → 打開 Vicky，照片那一格下面寫「現在用的是他在名單裡的照片」。
 4. 測試：`node --test test/*.test.mjs`（新的一支 `test/speaker-people-photo.test.mjs`）；`./scripts/db/smoke.sh` 最後一段 25 項，含兩個破壞測試。
+
+## 最近更新：右下角那一顆的第二個分頁（`updates.json`，2026-12-02）
+
+Paul：「I want to build an archive base that lives in a tab of reporting bug. when i click report a bug i can still do that but also theres a tab i can click to see all the version that has been publish sort of like an updates notice so people can see new features and how to use them」。
+
+按右下角那一顆，格子最上面有兩個分頁：**回報**（跟以前一模一樣，每次打開都先在這一頁）與**最近更新**。最近更新列出網站改了什麼、新的功能怎麼用，照日期分段、新的在最上面，每一則標著新功能、變好用或修好了，還有它在網站的哪裡，有的附一條「打開那一頁」。上面那一格可以打字找（中英都比，每一個詞都要出現）。一次印十二則，按「再看 12 則」往下看。
+
+**有還沒看過的更新，那一顆按鈕上會亮一個橘色的點。** 點開「最近更新」就算看過。「看到哪一則」記在那台瀏覽器（`localStorage` 的 `bt-updates-seen`），換一台電腦會再亮一次，這是刻意的：不為了一個點去動資料庫。
+
+### 怎麼加一則（每次做完一個幹部看得到的改動都要加）
+
+改 repo 最上層的 **`updates.json`**，在 `updates` 最上面加一則，照前面那幾則的樣子：
+
+- `id`：日期加一小段英文（`2026-12-02-not-a-school`），不能重複。`date`：`YYYY-MM-DD`。
+- `kind`：`new`（新的東西）、`better`（原本的東西變了或變好用）、`fixed`（壞掉的修好了）。
+- `area`、`title`、`body`：中英都要寫。`body` 講這是什麼、怎麼用：到哪一頁、按哪一顆、按了會怎樣；只有某些人看得到就講一句。中文標題最多 30 個字、內文 140；英文 70 與 320。
+- `link`（選填）：站內的資料夾，開頭不要斜線（`admin/records/#schools`），那個資料夾要有 `index.html`。別的網站的網址不會被印成連結。
+- **這個檔案是公開的。** 不寫任何人的名字、人數與內部數字、SQL 與遷移檔這類工程用語，不用破折號與 emoji。`test/updates.test.mjs` 每一條都會擋。
+
+不需要資料庫，也不用另外做任何事：檔案進了 `main`，大家下一次打開那一頁就看得到。
+
+### 這一版的內容從哪裡來
+
+2026-11-20 到 2026-12-01 那四十九則是照 git 的紀錄整理的（一個功能一則，後面補的修正併進去；純文件、資料庫更新、內部檢查不寫），更早的沒有補。之後的每一則跟著功能一起寫。
+
+### 程式在哪裡
+
+`shared/rail.js`：`feedbackHTML()` 畫那一格（兩個分頁），`updatesHTML()` `updatesFilter()` `updateLinkOk()` `updateDay()` 是純函式。整份 `updates.json` 點到那個分頁才拿；「有沒有新的」每個分頁工作階段只問一次最上面那一則（瀏覽器閒下來才問，不擋頁面）。樣式在 `shared/rail.css`。沒有新的檔案進 `shared/`。
+
+驗證：`test/updates.test.mjs` 六條；本機瀏覽器：打開那一顆是回報那一頁，切到最近更新印出十二則、標題換成「網站最近更新了什麼」、橘點消失，按「再看 12 則」變二十四則，打 speaker photo 剩五則，打 zzzz 是「找不到」。
 
 ## 後台右下角一顆：回報問題、許願功能（2026-11-25）
 
