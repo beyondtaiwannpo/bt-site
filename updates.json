@@ -11,6 +11,38 @@
   ],
   "updates": [
     {
+      "id": "2026-12-02-people-search-names-first",
+      "date": "2026-12-02",
+      "kind": "better",
+      "area": {
+        "zh": "紀錄",
+        "en": "Records"
+      },
+      "title": {
+        "zh": "找人的時候，名字對上的排最前面",
+        "en": "People search puts name matches first"
+      },
+      "body": {
+        "zh": "在名錄打 eric，以前排第一個的可能是念 American School 的人，因為 American 裡面剛好有 eric 這四個字母。現在名字對上的排最前面；學校要從一個字的開頭對上才算，所以打 amer 找得到，打 eric 不會。側欄的搜尋框也一樣。",
+        "en": "Typing eric in the People list used to put people from an American School first, because American happens to contain the letters eric. Now name matches come first. A school only counts when what you type starts one of its words, so amer still finds them and eric does not. The side rail Search box works the same way."
+      },
+      "steps": {
+        "zh": [
+          "到紀錄的名錄，在最上面那一格打名字，例如 eric。",
+          "名字開頭對上的排最前面，名字中間對上的排在後面。",
+          "要找某一所學校的人，打校名裡任何一個字的開頭，例如 amer 或 taipei american。"
+        ],
+        "en": [
+          "Open the People list in Records and type a name in the box at the top, for example eric.",
+          "People whose name starts with it come first. Names that only contain it come after.",
+          "To find people from a school, type the start of any word in its name, for example amer or taipei american."
+        ]
+      },
+      "shot": "2026-12-02-people-search-names-first.jpg",
+      "before": "2026-12-02-people-search-names-first-before.jpg",
+      "link": "admin/records/"
+    },
+    {
       "id": "2026-12-02-update-pages",
       "date": "2026-12-02",
       "kind": "better",

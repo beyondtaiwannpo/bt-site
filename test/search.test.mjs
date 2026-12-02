@@ -169,6 +169,11 @@ test("★ 人：名字、中文名、別的寫法、學校、讀過的學校都�
   assert.deepEqual(UI.peopleHits(PEOPLE, "TAIPEI  american").map(p => p.id), ["b2"]);
   assert.deepEqual(UI.peopleHits(PEOPLE, "uwc costa rica").map(p => p.id), ["a1"], "讀過的學校也算");
   assert.deepEqual(UI.peopleHits(PEOPLE, "zzz"), []);
+  // 2026-12-02：學校只從一個字的開頭比。Am-eric-an 裡有 eric，但打 eric 不該找到念 American School 的人。
+  assert.deepEqual(UI.peopleHits(PEOPLE, "eric"), []);
+  assert.deepEqual(UI.peopleHits(PEOPLE, "amer").map(p => p.id), ["b2"]);
+  assert.deepEqual(UI.peopleHits(PEOPLE, "北一").map(p => p.id), ["a1"], "中文每一個字都算開頭");
+  assert.deepEqual(UI.peopleHits(PEOPLE.concat([{ id: "e5", name: "Frederic Lin" }, { id: "f6", name: "Eric Chu" }]), "eric").map(p => p.id), ["f6", "e5"], "字的開頭對上的排在字中間對上的前面");
 });
 
 test("人：一個英文字母不找（太多），一個中文字找；名錄還沒回來或讀不到就是空的", () => {

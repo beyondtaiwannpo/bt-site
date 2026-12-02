@@ -6,6 +6,12 @@
  ],
  "shots": [
   {
+   "id": "2026-12-02-people-search-names-first",
+   "path": "admin/records/#people",
+   "before": true,
+   "prep": "await until(()=>act('open-person','Student One')); const i=$('.main input[type=search]'); if(!i) return 'no input'; i.focus(); i.value='eric'; i.dispatchEvent(new Event('input',{bubbles:true})); await sleep(900); const m=$('.main'); around(m,0,0); window.__shotClip.height=Math.min(window.__shotClip.height,620); return $$('[data-act=open-person]').map(e=>e.textContent.trim().slice(0,24)).join(' | ')"
+  },
+  {
    "id": "2026-12-02-update-pages",
    "path": "home/",
    "w": 1360,

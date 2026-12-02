@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 // BT Records（2026-12-01）的純函式：記分卡怎麼算、固定題目怎麼變成題目清單、結果怎麼統計、CSV、名單。
 // 資料庫那一半（誰讀得到、誰改得動）在 scripts/db/smoke.sh 的「BT Records」那一段。資料全是假的。
 // 跑法：node --test test/*.test.mjs
@@ -356,4 +357,38 @@ test("directory filter by who", () => {
   assert.deepEqual(UI.filterDirectory(L, "", { who: "mentee" }).map(p => p.id), [1]);
   assert.deepEqual(UI.filterDirectory(L, "", { who: "intern" }).map(p => p.id), [2]);
   assert.deepEqual(UI.dirOptions(L, []).who.map(x => x[0]), ["intern", "mentee", "student"]);
+});
+
+// 2026-12-02 Paul 在名錄打 eric，第一個是 Angel Huang：「when i search eric why is the first one appear as angel huang?」
+// 學校本來是「裡面有這幾個字就算」，Am-eric-an 裡有 eric；而且名錄照名字排，所以念 American School 的人排在所有 Eric 前面。
+const ERIC = [
+  { id: "angel", name: "Angel Huang", name_en: "Angel Huang", school: "University of Washington", schools: ["University of Washington", "Hsinchu American School"], aliases: [] },
+  { id: "austin", name: "Austin Wei", name_en: "Austin Wei", school: "American School in Taichung", schools: [], aliases: [] },
+  { id: "eric1", name: "Eric Chiu", name_en: "Eric Chiu", school: "Riverstone International School", schools: [], aliases: [] },
+  { id: "fred", name: "Frederic Lin", name_en: "Frederic Lin", school: "", schools: [], aliases: [] },
+  { id: "kao", name: "高小明", name_zh: "高小明", name_en: "", school: "市立北一女中", schools: [], aliases: ["Eric Kao"] },
+  { id: "tas", name: "Zoe Wu", name_en: "Zoe Wu", school: "Taipei American School", schools: [], aliases: [] },
+  { id: "eri", name: "Mina Ho", name_en: "Mina Ho", school: "Erickson Academy", schools: ["St. Stephen's School"], aliases: [] },
+];
+test("★ 名錄打 eric：念 American School 的人不出來；名字開頭對上的排最前面，字中間對上的其次，只有學校對上的最後", () => {
+  const ids = q => UI.filterDirectory(ERIC, q, {}).map(x => x.id);
+  assert.deepEqual(ids("eric"), ["eric1", "kao", "fred", "eri"], "Eric Chiu 與別的寫法是 Eric Kao 的在前面，Frederic 其次，Erickson Academy 最後；Angel、Austin、Zoe 不在");
+  assert.deepEqual(ids("american"), ["angel", "austin", "tas"], "打學校裡某一個字的開頭照樣找得到（讀過的學校也算）");
+  assert.deepEqual(ids("amer"), ["angel", "austin", "tas"]); assert.deepEqual(ids("merican"), [], "字的中間不算");
+  assert.deepEqual(ids("TAIPEI  american"), ["tas"], "大小寫與空白不算"); assert.deepEqual(ids("taichung"), ["austin"]);
+  assert.deepEqual(ids("st stephen"), ["eri"], "標點不算"); assert.deepEqual(ids("北一"), ["kao"], "中文每一個字都算開頭");
+  assert.deepEqual(ids("chiu"), ["eric1"]); assert.deepEqual(ids("ederic"), ["fred"], "名字照舊裡面有就算");
+  assert.deepEqual(ids(""), ERIC.map(x => x.id), "沒打字一個都不動，順序也不動");
+  assert.deepEqual(UI.filterDirectory(ERIC, "eric", { school: "市立北一女中" }).map(x => x.id), ["kao"], "跟別的篩選一起用照舊");
+  assert.deepEqual([UI.dirRank(ERIC[2], "eric"), UI.dirRank(ERIC[3], "eric"), UI.dirRank(ERIC[6], "eric"), UI.dirRank(ERIC[0], "eric"), UI.dirRank(null, "eric"), UI.dirRank(ERIC[0], "")], [1, 2, 3, 0, 0, 0]);
+  assert.ok(UI.wordStartHit("Taipei American School", "amer") && !UI.wordStartHit("Taipei American School", "eric") && !UI.wordStartHit("", "a") && !UI.wordStartHit("abc", ""));
+});
+
+test("★ 側欄的搜尋找人跟名錄是同一套比法：同一批人、同一個字，兩邊找到的人與順序一樣", async () => {
+  const SX = await import("../admin/search/src/ui.js");
+  for (const q of ["eric", "american", "amer", "merican", "taichung", "st stephen", "北一", "chiu", "ederic", "TAIPEI  american", "zzz"])
+    assert.deepEqual(SX.peopleHits(ERIC, q).map(x => x.id), UI.filterDirectory(ERIC, q, {}).map(x => x.id), q);
+  const a = readFileSync(new URL("../admin/records/src/ui.js", import.meta.url), "utf8"), b = readFileSync(new URL("../admin/search/src/ui.js", import.meta.url), "utf8");
+  const body = (src, name) => src.slice(src.indexOf("export function " + name + "(v, qq) {"), src.indexOf("\n}\n", src.indexOf("export function " + name + "(v, qq) {"))).replace(/\b[wp](AN|squash)\b/g, "$1").replace(name, "f");
+  assert.equal(body(a, "wordStartHit"), body(b, "pWordStart"), "兩份「從字的開頭比」要一模一樣");
 });

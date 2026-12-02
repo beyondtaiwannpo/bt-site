@@ -764,22 +764,38 @@ export function hitHTML(h, i, terms) {
 
 // ── 人（2026-12-01）。Paul 在側欄的搜尋框打名字找不到人：這個框本來只找四種紀錄，人在紀錄的名錄裡。 ──
 // 讀得到紀錄的人（側欄看得到「紀錄」的那些人），打名字或學校，最上面多一段對得上的人，每一位連到紀錄裡他那一頁。
-// 名錄是 rc_directory 整份拿回來在瀏覽器裡比字，跟紀錄的名錄那一格同一種比法（大小寫與空白不算；名字、別的寫法、學校、讀過的學校），
+// 名錄是 rc_directory 整份拿回來在瀏覽器裡比字，跟紀錄的名錄那一格同一種比法（大小寫與空白不算；名字、別的寫法裡面有就算，學校與讀過的學校從一個字的開頭比），
 // 所以兩邊找到的是同一批人。**少畫一段不是安全機制**：讀不到紀錄的人，資料庫回的名錄本來就是空的。
 // 篩選（找哪裡、日期、活動）講的是紀錄不是人，所以開了任何一個篩選就不畫這一段。
 export const PEOPLE_MAX = 8;
 const pnorm = v => String(v == null ? "" : v).toLowerCase().replace(/\s+/g, "");
 const pIn = (v, qq) => pnorm(v).includes(qq);
-const pNameHit = (p, qq) => pIn(p.name, qq) || pIn(p.name_zh, qq) || pIn(p.name_en, qq) || (p.aliases || []).some(a => pIn(a, qq));
-const pSchoolHit = (p, qq) => pIn(p.school, qq) || (p.schools || []).some(a => pIn(a, qq));
+// 2026-12-02：打 eric 不該找到念 American School 的人。名字照舊裡面有就算（某一個字的開頭對上的排前面），學校只從一個字的開頭比。
+// ⚠ 這一段跟 admin/records/src/ui.js 的 wordStartHit、dirRank 是同一套（這一頁不准 import 別的功能資料夾），改一邊要一起改。
+const pAN = c => (c >= 48 && c <= 57) || (c >= 97 && c <= 122);
+const psquash = v => String(v == null ? "" : v).toLowerCase().replace(/[\s.,'’"()（）\-_/&]+/g, "");
+// v 裡有沒有哪一個字的開頭接得上 qq（兩邊都拿掉空白與標點再比，所以 taipei american、st stephen 都接得上）
+export function pWordStart(v, qq) {
+  const s = String(v == null ? "" : v).toLowerCase(), q = psquash(qq);
+  if (!q || !s) return false;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    const start = c > 127 || (pAN(c) && (i === 0 || !pAN(s.charCodeAt(i - 1))));
+    if (start && psquash(s.slice(i)).startsWith(q)) return true;
+  }
+  return false;
+}
+const pNames = p => [p.name, p.name_zh, p.name_en].concat(p.aliases || []);
+const pNameHit = (p, qq) => pNames(p).some(v => pIn(v, qq));
+const pSchoolHit = (p, qq) => pWordStart(p.school, qq) || (p.schools || []).some(a => pWordStart(a, qq));
 // 一個英文字母會對上大半份名錄，不找；中文一個字（姓）就找。
 const pQuery = q => { const qq = pnorm(q); return qq.length >= 2 || /[^\x00-\x7f]/.test(qq) ? qq : ""; };
 export function peopleHits(list, q) {
   const qq = pQuery(q);
   if (!qq || !Array.isArray(list)) return [];
-  const byName = [], bySchool = [];
-  for (const p of list) { if (pNameHit(p, qq)) byName.push(p); else if (pSchoolHit(p, qq)) bySchool.push(p); }
-  return byName.concat(bySchool);
+  const byStart = [], byName = [], bySchool = [];
+  for (const p of list) { if (pNames(p).some(v => pWordStart(v, qq))) byStart.push(p); else if (pNameHit(p, qq)) byName.push(p); else if (pSchoolHit(p, qq)) bySchool.push(p); }
+  return byStart.concat(byName, bySchool);
 }
 export const personHref = id => withLang(`../records/#people/${encodeURIComponent(String(id || ""))}`);
 // 「看全部」：打的字帶去紀錄的名錄（admin/records/src/main.js 開頁的時候讀 ?pq=）。
@@ -790,7 +806,7 @@ function personHTML(p, q, qq) {
   // 對上的是畫面上沒印的那一個（別的寫法、以前讀過的學校），就把它印出來，不然人會看不懂為什麼這一位在這裡。
   const shown = pIn(name, qq) || pIn(other, qq);
   const aka = shown ? "" : ((p.aliases || []).find(a => pIn(a, qq)) || (pIn(p.name_en, qq) ? p.name_en : ""));
-  const past = shown || aka || pIn(p.school, qq) ? "" : ((p.schools || []).find(a => pIn(a, qq)) || "");
+  const past = shown || aka || pWordStart(p.school, qq) ? "" : ((p.schools || []).find(a => pWordStart(a, qq)) || "");
   const meta = [other ? markHTML(other, [q]) : "", aka ? esc(T("p.aka", { v: "\u0000" })).replace("\u0000", markHTML(aka, [q])) : "",
     p.school ? markHTML(p.school, [q]) : "", past && past !== p.school ? markHTML(past, [q]) : "", p.grad_year ? esc(String(p.grad_year)) : ""].filter(Boolean).join(" · ");
   return `<a class="sx-person" href="${esc(personHref(p.id))}"><b>${name ? markHTML(name, [q]) : esc(T("p.noName"))}</b>${meta ? `<span class="mini">${meta}</span>` : ""}</a>`;

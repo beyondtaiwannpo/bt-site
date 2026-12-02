@@ -1169,11 +1169,38 @@ export function whoTags(roles, account) {
 }
 export function whoTagsHTML(tags) { return tags.map(k => `<span class="tag who-${esc(k)}">${esc(T(k === "intern" ? "who.intern" : "prole." + k))}</span>`).join(" "); }
 const norm = v => String(v == null ? "" : v).toLowerCase().replace(/\s+/g, "");
+// 打的字怎麼比（2026-12-02）。Paul 打 eric，第一個是 Angel Huang：「when i search eric why is the first one appear as angel huang?」
+// 原因有兩個：(1) 學校也是「裡面有這幾個字就算」，而 Am-eric-an 裡面有 eric，念過 American School 的人全部跑出來；
+// (2) 名錄照名字排，不照對得多準排，所以那些人排在所有 Eric 前面。現在：
+//   名字（名字、中文名、英文名、別的寫法）照舊是裡面有就算，但分兩級：某一個字的開頭對上的（Eric Chu）排在字中間對上的（Frederic）前面；
+//   學校與讀過的學校只從一個字的開頭比（amer 找得到 American，eric 找不到；中文沒有字的邊界，每一個字都算開頭，所以「北一」照樣找得到「市立北一女中」）；
+//   排序是 名字開頭 → 名字中間 → 只有學校，同一級裡照原本的順序。回 0 是沒對上。
+// ⚠ admin/search/src/ui.js 有一模一樣的一份（那一頁不准 import 別的功能資料夾），改這裡要一起改；test/records.test.mjs 有一條拿同一批人比兩邊。
+const wAN = c => (c >= 48 && c <= 57) || (c >= 97 && c <= 122);
+const wsquash = v => String(v == null ? "" : v).toLowerCase().replace(/[\s.,'’"()（）\-_/&]+/g, "");
+// v 裡有沒有哪一個字的開頭接得上 qq（兩邊都拿掉空白與標點再比，所以 taipei american、st stephen 都接得上）
+export function wordStartHit(v, qq) {
+  const s = String(v == null ? "" : v).toLowerCase(), q = wsquash(qq);
+  if (!q || !s) return false;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    const start = c > 127 || (wAN(c) && (i === 0 || !wAN(s.charCodeAt(i - 1))));
+    if (start && wsquash(s.slice(i)).startsWith(q)) return true;
+  }
+  return false;
+}
+export function dirRank(p, q) {
+  const qq = norm(q); if (!qq || !p) return 0;
+  const names = [p.name, p.name_zh, p.name_en].concat(p.aliases || []);
+  if (names.some(v => wordStartHit(v, qq))) return 1;
+  if (names.some(v => norm(v).includes(qq))) return 2;
+  if (wordStartHit(p.school, qq) || (p.schools || []).some(v => wordStartHit(v, qq))) return 3;
+  return 0;
+}
 export function filterDirectory(list, q, f) {
-  const qq = norm(q); const x = f || {};
-  return (Array.isArray(list) ? list : []).filter(p => {
-    if (qq && !(norm(p.name).includes(qq) || norm(p.name_zh).includes(qq) || norm(p.name_en).includes(qq) || norm(p.school).includes(qq)
-      || (p.aliases || []).some(a => norm(a).includes(qq)) || (p.schools || []).some(a => norm(a).includes(qq)))) return false;
+  const qq = norm(q); const x = f || {}, rank = new Map();
+  const hits = (Array.isArray(list) ? list : []).filter(p => {
+    if (qq) { const r = dirRank(p, q); if (!r) return false; rank.set(p, r); }
     if (x.kind && p.kind !== x.kind) return false;
     if (x.label && !(p.labels || []).some(c => labelFilterKey(c) === x.label)) return false;
     if (x.speak && !p.offer_speak) return false;
@@ -1188,6 +1215,8 @@ export function filterDirectory(list, q, f) {
     if (x.country && !(p.countries || []).includes(x.country)) return false;
     return true;
   });
+  // 有打字才重排（sort 是穩定的，同一級裡照原本的順序）；沒打字一個都不動
+  return qq ? hits.sort((a, b) => rank.get(a) - rank.get(b)) : hits;
 }
 // profiles.team 是逗號字串（一個人可以在好幾個 team），這裡只拆不驗。
 function parseTeamsLoose(raw) { return String(raw || "").split(/[,、;；]/).map(t => t.trim().replace(/\s+/g, " ")).filter(Boolean); }
