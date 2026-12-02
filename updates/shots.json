@@ -1,0 +1,252 @@
+{
+ "_readme": [
+  "這一份是 scripts/updates-shots.mjs 的設定：「最近更新」每一則的截圖是開哪一頁、點了什麼之後拍的。成品是同一個資料夾裡的 <id>.jpg 與 <id>-before.jpg。",
+  "截圖是公開的。一律在本機的示範資料上拍（那一支只連本機），不要放正式站的畫面：正式站上是真人的名字。有人臉的對外頁面（團隊、關於）不拍。",
+  "不用這一支也可以：自己截一張圖存成 updates/<id>.jpg，在 updates.json 那一則寫 \"shot\": \"<id>.jpg\"。怎麼做寫在 README「最近更新」。"
+ ],
+ "shots": [
+  {
+   "id": "2026-12-02-update-pages",
+   "path": "home/",
+   "w": 1360,
+   "h": 860,
+   "prep": "await until(()=>$('.fb-fab')); $('.fb-fab').click(); await sleep(400); $('#fb-tab-news').click(); await until(()=>$('.fb-up')); const f=$('.fb-find'); f.value='two schools split'; f.dispatchEvent(new Event('input',{bubbles:true})); await sleep(300); const b=$$('.fb-up-open').find(x=>x.dataset.id==='2026-12-01-records-two-schools'); if(!b) return 'no entry'; b.click(); await until(()=>$$('.fb-shot img').every(i=>i.complete&&i.naturalWidth)); await sleep(500)"
+  },
+  {
+   "id": "2026-12-02-not-a-school",
+   "path": "admin/records/#schools",
+   "before": true,
+   "prep": "byText('.main button, .main a','Names to tidy').click(); await until(()=>act('sc-link-pick')); await sleep(500); const row=t=>{const b=$$('[data-act=sc-link-pick]').find(x=>x.dataset.raw.startsWith(t)); return b&&b.closest('li')}; const r=row('CKHS'); if(!r) return 'no row'; around(r,20,330)"
+  },
+  {
+   "id": "2026-12-02-more-schools",
+   "path": "admin/records/#schools",
+   "before": true,
+   "prep": "byText('.main button, .main a','Names to tidy').click(); await until(()=>act('sc-link-pick')); await sleep(500); const row=t=>{const b=$$('[data-act=sc-link-pick]').find(x=>x.dataset.raw.startsWith(t)); return b&&b.closest('li')}; const r=row('Durham University'); if(!r) return 'no row'; around(r,110,250)"
+  },
+  {
+   "id": "2026-12-01-records-two-schools",
+   "path": "admin/records/#schools",
+   "before": true,
+   "prep": "byText('.main button, .main a','Names to tidy').click(); await until(()=>act('sc-link-pick')); await sleep(500); const row=t=>{const b=$$('[data-act=sc-link-pick]').find(x=>x.dataset.raw.startsWith(t)); return b&&b.closest('li')}; const b=$$('[data-act=sc-split-open]').find(x=>x.dataset.raw.startsWith('Taipei First Girls')); if(!b) return 'no split button'; b.click(); await sleep(600); const r=row('Taipei First Girls'); around(r,100,110)",
+   "beforePrep": "byText('.main button, .main a','Names to tidy').click(); await until(()=>act('sc-link-pick')); await sleep(500); const row=t=>{const b=$$('[data-act=sc-link-pick]').find(x=>x.dataset.raw.startsWith(t)); return b&&b.closest('li')}; const r=row('Taipei First Girls'); if(!r) return 'no row'; around(r,100,200)"
+  },
+  {
+   "id": "2026-12-01-records-school-suggestions",
+   "path": "admin/records/#schools",
+   "before": true,
+   "prep": "byText('.main button, .main a','Names to tidy').click(); await until(()=>act('sc-link-pick')); await sleep(500); const row=t=>{const b=$$('[data-act=sc-link-pick]').find(x=>x.dataset.raw.startsWith(t)); return b&&b.closest('li')}; const r=row('The Ohio State University'); if(!r) return 'no row'; around(r,110,210)"
+  },
+  {
+   "id": "2026-12-01-records-schools",
+   "path": "admin/records/#schools",
+   "wait": ".main .area-tab.on"
+  },
+  {
+   "id": "2026-12-01-records-mailing-list",
+   "path": "admin/records/#mailing"
+  },
+  {
+   "id": "2026-12-01-records-person-page-order",
+   "path": "admin/records/#people",
+   "before": true,
+   "prep": "await until(()=>act('open-person','Student One')); act('open-person','Student One').click(); await sleep(1500); const dt=byText('.main button, .main a','Details'); if(dt){dt.click(); await sleep(700)} const m=$('.main'); around(m,0,0); window.__shotClip.height=Math.min(window.__shotClip.height,820)"
+  },
+  {
+   "id": "2026-12-01-search-people",
+   "path": "admin/search/",
+   "prep": "const i=$('.main input[type=search], .main input[type=text], .main input'); if(!i) return 'no input'; i.focus(); i.value='student'; i.dispatchEvent(new Event('input',{bubbles:true})); i.form&&i.form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})); await sleep(1800); $$('.main *').filter(e=>e.children.length===0&&/ANTHROPIC_API_KEY/.test(e.textContent)).forEach(e=>{e.hidden=true})"
+  },
+  {
+   "id": "2026-11-25-merge-people",
+   "path": "admin/records/#people",
+   "prep": "await until(()=>act('dir-merge-mode')); act('dir-merge-mode').click(); await sleep(500); $$('.main input[type=checkbox]').slice(0,2).forEach(c=>c.click()); await sleep(400)"
+  },
+  {
+   "id": "2026-11-25-filter-button",
+   "path": "admin/records/#people",
+   "prep": "await until(()=>act('dir-filters')); act('dir-filters').click(); await sleep(600)"
+  },
+  {
+   "id": "2026-11-29-clickable-rows",
+   "path": "admin/records/#people",
+   "prep": "await until(()=>act('open-person'))"
+  },
+  {
+   "id": "2026-12-02-whats-new",
+   "path": "home/",
+   "prep": "await until(()=>$('.fb-fab')); $('.fb-fab').click(); await sleep(400); $('#fb-tab-news').click(); await until(()=>$('.fb-up')); await sleep(400)"
+  },
+  {
+   "id": "2026-11-25-report-button",
+   "path": "home/",
+   "prep": "await until(()=>$('.fb-fab')); $('.fb-fab').click(); await sleep(400);"
+  },
+  {
+   "id": "2026-11-26-how-to-use-tours",
+   "path": "home/",
+   "prep": "const b=$$('#bt-tour button, #bt-tour a, #bt-tour [role=button]')[0]; if(!b) return 'no tour button: '+($('#bt-tour')||{}).innerHTML.slice(0,200); b.click(); await sleep(1200)"
+  },
+  {
+   "id": "2026-11-26-log-meeting-on-home",
+   "path": "admin/#meetings/new",
+   "prep": "await sleep(1200)"
+  },
+  {
+   "id": "2026-11-23-my-workspaces",
+   "path": "home/",
+   "h": 1000,
+   "clip": ".rail",
+   "maxH": 1400,
+   "prep": "await sleep(300)"
+  },
+  {
+   "id": "2026-11-27-top-bar-settings",
+   "path": "settings/"
+  },
+  {
+   "id": "2026-11-27-calendar-click-and-drag",
+   "path": "home/#calendar",
+   "prep": "await until(()=>act('cal-view','Week')); act('cal-view','Week').click(); await sleep(900)"
+  },
+  {
+   "id": "2026-11-26-calendar-day-view",
+   "path": "home/#calendar",
+   "prep": "await until(()=>act('cal-view','Day')); act('cal-view','Day').click(); await sleep(900)"
+  },
+  {
+   "id": "2026-11-28-people-one-list",
+   "path": "admin/people/#workspaces",
+   "prep": "await until(()=>act('ws-pick','Meetings')); act('ws-pick','Meetings').click(); await sleep(1200); const h=$$('.main h2, .main h3').find(e=>/Meetings/.test(e.textContent)); return $$('.main h2,.main h3').map(e=>e.textContent.trim().slice(0,30)).join(' | ')"
+  },
+  {
+   "id": "2026-11-27-access-by-position",
+   "path": "admin/people/#roster",
+   "prep": "await until(()=>act('person-edit')); const n=$$('.main *').find(e=>e.children.length===0&&e.textContent.trim()==='Demo One-Team'); const row=n&&(n.closest('tr')||n.closest('li')||n.closest('[data-id]')); const b=row&&row.querySelector('[data-act=person-edit]'); (b||act('person-edit')).click(); await sleep(1200); return b?'ok':'fallback: '+(n?n.parentElement.parentElement.outerHTML.slice(0,200):'no name node')"
+  },
+  {
+   "id": "2026-11-26-add-people-to-terms",
+   "path": "admin/people/#terms",
+   "prep": "await sleep(900)"
+  },
+  {
+   "id": "2026-11-26-recruitment-invites",
+   "path": "admin/#forms",
+   "prep": "await sleep(900)"
+  },
+  {
+   "id": "2026-11-25-relist-events",
+   "path": "admin/#events",
+   "prep": "await until(()=>act('ev-open'))"
+  },
+  {
+   "id": "2026-11-23-edit-pages-in-order",
+   "path": "admin/#events/winter-camp-2027",
+   "prep": "await until(()=>$$('[data-act=ev-tab]').length); await sleep(300)"
+  },
+  {
+   "id": "2026-11-27-all-forms",
+   "path": "admin/team-forms/#all",
+   "prep": "await sleep(900)"
+  },
+  {
+   "id": "2026-11-26-search",
+   "path": "admin/search/",
+   "prep": "const i=$('.main input[type=search], .main input[type=text], .main input'); i.value='camp'; i.dispatchEvent(new Event('input',{bubbles:true})); i.form&&i.form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})); await sleep(1800); $$('.main *').filter(e=>e.children.length===0&&/ANTHROPIC_API_KEY/.test(e.textContent)).forEach(e=>{e.hidden=true})"
+  },
+  {
+   "id": "2026-11-25-labels-on-person-page",
+   "path": "admin/records/#people",
+   "prep": "await until(()=>act('open-person','Student One')); act('open-person','Student One').click(); await sleep(1500); const dt=byText('.main button, .main a','Details'); if(dt){dt.click(); await sleep(700)} const s=byText('.main summary','Add or edit labels'); if(!s) return 'no summary'; s.click(); await sleep(500); s.scrollIntoView({block:'start'}); scrollBy(0,-140)"
+  },
+  {
+   "id": "2026-11-23-people-network",
+   "path": "admin/records/#people",
+   "prep": "await until(()=>act('open-person','Student One')); act('open-person','Student One').click(); await sleep(1500); const t=byText('.main button, .main a','Story and consent'); if(!t) return 'no tab'; t.click(); await sleep(900)"
+  },
+  {
+   "id": "2026-11-26-labels-and-contacts-fixed",
+   "path": "admin/records/#people",
+   "prep": "await until(()=>act('open-person','Student One')); act('open-person','Student One').click(); await sleep(1500); const dt=byText('.main button, .main a','Details'); if(dt){dt.click(); await sleep(700)} const h=$$('.main h2, .main h3').find(e=>/^Contact/.test(e.textContent.trim())); if(!h) return 'no contact'; h.scrollIntoView({block:'start'}); scrollBy(0,-120)"
+  },
+  {
+   "id": "2026-11-28-things-moved",
+   "path": "admin/records/#venues",
+   "h": 1000,
+   "clip": ".rail",
+   "maxH": 1400,
+   "prep": "await sleep(600)"
+  },
+  {
+   "id": "2026-11-27-side-rail-regrouped",
+   "path": "home/",
+   "h": 1000,
+   "clip": ".rail",
+   "maxH": 1400,
+   "prep": "await sleep(300)"
+  },
+  {
+   "id": "2026-11-24-same-tabs-everywhere",
+   "path": "admin/people/#roster",
+   "prep": "await until(()=>act('person-edit'))"
+  },
+  {
+   "id": "2026-11-25-speakers-and-records",
+   "path": "admin/#events/winter-camp-2027",
+   "prep": "await until(()=>$$('[data-act=ev-tab]').length); act('ev-tab','Speakers').click(); await sleep(1200); $$('.main img').forEach(i=>{i.style.visibility='hidden'})"
+  },
+  {
+   "id": "2026-11-23-event-photos-speakers-types",
+   "path": "admin/#events/winter-camp-2027",
+   "prep": "await until(()=>$$('[data-act=ev-tab]').length); act('ev-tab','Forms').click(); await sleep(1200)"
+  },
+  {
+   "id": "2026-11-24-google-maps-link",
+   "path": "admin/#events/winter-camp-2027",
+   "prep": "await until(()=>$$('[data-act=ev-tab]').length); const l=$$('.main label, .main .lab, .main span').find(e=>/^Google Maps link/.test(e.textContent.trim())); if(!l) return 'no maps label'; l.scrollIntoView({block:'center'})"
+  },
+  {
+   "id": "2026-11-24-home-five-screens",
+   "path": "",
+   "as": "nobody",
+   "prep": "await sleep(4500)"
+  },
+  {
+   "id": "2026-11-24-ticket-cards",
+   "path": "events/",
+   "as": "nobody",
+   "prep": "await sleep(2500); const h=$$('h2').find(e=>/Upcoming/.test(e.textContent)); if(h){h.scrollIntoView({block:'start'}); scrollBy(0,-90)}"
+  },
+  {
+   "id": "2026-11-24-open-now-no-repeats",
+   "path": "apply/",
+   "as": "nobody",
+   "prep": "await sleep(2500)"
+  },
+  {
+   "id": "2026-11-20-public-top-bar",
+   "path": "apply/",
+   "as": "nobody",
+   "h": 420,
+   "prep": "await sleep(2500)"
+  },
+  {
+   "id": "2026-11-22-year-timeline",
+   "path": "year/",
+   "as": "nobody",
+   "prep": "await sleep(2500)"
+  },
+  {
+   "id": "2026-11-24-privacy-policy-updates",
+   "path": "privacy/",
+   "as": "nobody",
+   "prep": "await sleep(1500)"
+  },
+  {
+   "id": "2026-11-23-public-event-page",
+   "path": "events/#winter-camp-2027",
+   "as": "nobody",
+   "prep": "await sleep(3500)"
+  }
+ ]
+}

@@ -7118,9 +7118,40 @@ Paul：「I want to build an archive base that lives in a tab of reporting bug. 
 - `kind`：`new`（新的東西）、`better`（原本的東西變了或變好用）、`fixed`（壞掉的修好了）。
 - `area`、`title`、`body`：中英都要寫。`body` 講這是什麼、怎麼用：到哪一頁、按哪一顆、按了會怎樣；只有某些人看得到就講一句。中文標題最多 30 個字、內文 140；英文 70 與 320。
 - `link`（選填）：站內的資料夾，開頭不要斜線（`admin/records/#schools`），那個資料夾要有 `index.html`。別的網站的網址不會被印成連結。
+- `steps`（選填）：點進那一則看得到的步驟。中英各一串、一樣多步，二到四步，一步講一個動作（到哪一頁、按哪一顆、會看到什麼）。中文一步最多 60 個字，英文 130。
+- `shot`（選填）：現在的畫面。只寫檔名（`2026-12-02-whats-new.jpg`），圖放在 repo 最上層的 **`updates/`** 資料夾，一張不超過 400 KB。
+- `before`（選填）：改之前的畫面。有它就會跟 `shot` 並排成「之前、現在」，所以有 `before` 一定要有 `shot`。
 - **這個檔案是公開的。** 不寫任何人的名字、人數與內部數字、SQL 與遷移檔這類工程用語，不用破折號與 emoji。`test/updates.test.mjs` 每一條都會擋。
 
 不需要資料庫，也不用另外做任何事：檔案進了 `main`，大家下一次打開那一頁就看得到。
+
+### 每一則點得進去：步驟與截圖（2026-12-02）
+
+Paul 看到清單之後：「can you like have each of these tab be clickable into it, and then there's also like a screenshot of their pages and how to use them… If it's new, then there's new page. If it's improved, maybe there's a comparison of like what's old and what's new」。
+
+清單上每一則整張卡都點得進去（標題是一顆真的按鈕，鍵盤走得到）。點進去那一頁有：種類與日期、內文、**怎麼用**的步驟、**截圖**、「打開那一頁」。有 `before` 的那幾則兩張並排，標著「之前」「現在」，格子會再寬一點；視窗窄的時候上下排。按圖片在新分頁開大張的。按「回到所有更新」回清單，捲回原本的位置。找的那一格也會找步驟裡的字。
+
+**截圖是公開的，這是這個功能唯一要小心的地方。** repo 與網站都是公開的，`updates/` 裡每一張圖任何人都拿得到。所以：
+
+- **只放示範資料的畫面，不要截正式站。** 正式站的紀錄、名單、人與權限那幾頁上是真人的名字，學員那一邊還有未成年。
+- **有人臉的照片不放。** 團隊頁與關於頁上是真人的照片，這兩頁目前沒有截圖，要放先問 Paul。
+- 不確定就不要放圖，只寫步驟。點進去那一頁沒有圖照樣是完整的。
+
+#### 截圖怎麼拍
+
+兩條路，新加一則的時候挑一條：
+
+1. **自己截。** 在本機的示範資料上（或任何沒有真人名字的畫面）截一張，存成 `updates/<那一則的 id>.jpg`，在 `updates.json` 那一則寫 `"shot": "<id>.jpg"`。
+2. **用 `scripts/updates-shots.mjs`。** 它開一個看不到的 Chrome、登入本機的示範帳號、照 `updates/shots.json` 寫的「開哪一頁、點了什麼」一張一張拍。要先 `supabase start`。它只准連本機的 Supabase（網址不是 `127.0.0.1` 就不跑），示範帳號的密碼每次現產、不留下來。
+
+   ```
+   node scripts/updates-shots.mjs                    # 拍 shots.json 裡的每一張
+   node scripts/updates-shots.mjs 2026-12-02-whats   # 只拍 id 開頭對得上的
+   ```
+
+   「改之前」的圖要舊版的網站：把舊的那個版本解到一個資料夾（`git archive <改之前的 commit> | tar -x -C <資料夾>`），再 `SHOT_ROOT=<資料夾> SHOT_SUFFIX=-before node scripts/updates-shots.mjs <id>`。**最省事的做法是改之前先拍一張**，存成 `updates/<id>-before.jpg`。
+
+這一版五十三則裡四十五則有截圖，其中五則（2026-12-01 與 12-02 紀錄的那幾則）有之前與現在。沒有圖的八則：團隊頁與關於頁的四則（有人臉）、對外活動頁講者的兩則（講者的照片）、個人連結的兩則（那一頁要一條真的連結才開得了）。步驟五十三則都有，是照程式裡畫面上真的字寫的。
 
 ### 這一版的內容從哪裡來
 
@@ -7128,9 +7159,9 @@ Paul：「I want to build an archive base that lives in a tab of reporting bug. 
 
 ### 程式在哪裡
 
-`shared/rail.js`：`feedbackHTML()` 畫那一格（兩個分頁），`updatesHTML()` `updatesFilter()` `updateLinkOk()` `updateDay()` 是純函式。整份 `updates.json` 點到那個分頁才拿；「有沒有新的」每個分頁工作階段只問一次最上面那一則（瀏覽器閒下來才問，不擋頁面）。樣式在 `shared/rail.css`。沒有新的檔案進 `shared/`。
+`shared/rail.js`：`feedbackHTML()` 畫那一格（兩個分頁），`updatesHTML()`（清單）`updateHTML()`（點進去那一頁）`updatesFilter()` `updateLinkOk()` `updateShotOk()` `updateDay()` 是純函式。圖只收一段小寫英數加連字號的檔名，一律從 `updates/` 拿，別的網址不會被印成圖。整份 `updates.json` 點到那個分頁才拿；「有沒有新的」每個分頁工作階段只問一次最上面那一則（瀏覽器閒下來才問，不擋頁面）。樣式在 `shared/rail.css`。沒有新的檔案進 `shared/`。
 
-驗證：`test/updates.test.mjs` 六條；本機瀏覽器：打開那一顆是回報那一頁，切到最近更新印出十二則、標題換成「網站最近更新了什麼」、橘點消失，按「再看 12 則」變二十四則，打 speaker photo 剩五則，打 zzzz 是「找不到」。
+驗證：`test/updates.test.mjs` 九條（2026-12-02 多三條：點得進去、點進去那一頁、在瀏覽器裡怎麼接；`updates.json` 那一條多守步驟與圖）；本機瀏覽器：打開那一顆是回報那一頁，切到最近更新印出十二則、標題換成「網站最近更新了什麼」、橘點消失，按「再看 12 則」變二十四則，打 speaker photo 剩五則，打 zzzz 是「找不到」。
 
 ## 後台右下角一顆：回報問題、許願功能（2026-11-25）
 

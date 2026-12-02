@@ -726,6 +726,14 @@ const FB = {
   newsNoHit:{ zh: "找不到提到這幾個字的更新。", en: "No update mentions that." },
   newsMore: { zh: "再看 {n} 則", en: "Show {n} more" },
   newsOpen: { zh: "打開那一頁", en: "Open that page" },
+  newsSee:  { zh: "看怎麼用", en: "See how it works" },
+  newsBack: { zh: "回到所有更新", en: "All updates" },
+  newsHow:  { zh: "怎麼用", en: "How to use it" },
+  shotBefore:{ zh: "之前", en: "Before" },
+  shotNow:  { zh: "現在", en: "Now" },
+  shotBig:  { zh: "按圖片可以看大張的。畫面上的人都是示範用的假資料。", en: "Press a picture to see it full size. The people in it are made-up sample data." },
+  shotAlt:  { zh: "{t}：{w}的畫面", en: "{t}: screenshot, {w}" },
+  shotPage: { zh: "那一頁", en: "the page" },
   newsDot:  { zh: "有還沒看過的更新", en: "There are updates you have not seen" },
   kNew:     { zh: "新功能", en: "New" },
   kBetter:  { zh: "變好用", en: "Improved" },
@@ -775,12 +783,12 @@ export function updateDay(date, L) {
   return L === "zh" ? `${m[1]} 年 ${Number(m[2])} 月 ${Number(m[3])} 日` : `${Number(m[3])} ${UP_MON[Number(m[2]) - 1] || ""} ${m[1]}`;
 }
 export const updateLinkOk = link => /^[a-z0-9][a-z0-9\-\/]*\/(#[a-z0-9\-\/:]+)?$/i.test(String(link || "")) && !/\/\//.test(String(link));
-// 打的每一個詞都要出現在那一則裡（標題、內文、在哪裡，中英都算）。
+// 打的每一個詞都要出現在那一則裡（標題、內文、在哪裡、怎麼用的步驟，中英都算）。
 export function updatesFilter(list, q) {
   const all = (Array.isArray(list) ? list : []).filter(u => u && u.id && u.title && u.body);
   const words = String(q || "").normalize("NFKC").toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return all;
-  return all.filter(u => { const hay = [u.title, u.body, u.area].map(x => x ? (x.zh || "") + " " + (x.en || "") : "").join(" ").normalize("NFKC").toLowerCase(); return words.every(w => hay.includes(w)); });
+  return all.filter(u => { const hay = [u.title, u.body, u.area].map(x => x ? (x.zh || "") + " " + (x.en || "") : "").concat(u.steps ? [].concat(u.steps.zh || [], u.steps.en || []) : []).join(" ").normalize("NFKC").toLowerCase(); return words.every(w => hay.includes(w)); });
 }
 // opts：{ q 打的字, shown 印幾則（沒給就一頁）, base 網站根目錄的網址（連結接在它後面） }
 export function updatesHTML(list, L, opts) {
@@ -791,12 +799,34 @@ export function updatesHTML(list, L, opts) {
   for (const u of shown) {
     if (u.date !== day) { day = u.date; out += `<h3 class="fb-day">${esc(updateDay(u.date, L))}</h3>`; }
     const k = UP_KIND[u.kind] ? u.kind : "better";
-    out += `<article class="fb-up"><p class="fb-up-top"><span class="fb-tag k-${k}">${t(UP_KIND[k])}</span>${u.area ? `<span class="fb-area">${esc(tx(u.area, L))}</span>` : ""}</p>
-      <h4>${esc(tx(u.title, L))}</h4><p>${esc(tx(u.body, L))}</p>${
-      updateLinkOk(u.link) ? `<a class="fb-up-link" href="${esc((o.base || "") + u.link)}">${t("newsOpen")}</a>` : ""}</article>`;
+    // 整張卡都點得進去（data-fb="up"）；標題是一顆真的按鈕，鍵盤走得到。卡片裡那條「打開那一頁」照舊是連結，點它不進那一則。
+    out += `<article class="fb-up" data-fb="up" data-id="${esc(u.id)}"><p class="fb-up-top"><span class="fb-tag k-${k}">${t(UP_KIND[k])}</span>${u.area ? `<span class="fb-area">${esc(tx(u.area, L))}</span>` : ""}</p>
+      <h4><button type="button" class="fb-up-open" data-fb="up" data-id="${esc(u.id)}">${esc(tx(u.title, L))}</button></h4><p>${esc(tx(u.body, L))}</p>
+      <p class="fb-up-foot"><span class="fb-up-see">${t("newsSee")}</span>${
+      updateLinkOk(u.link) ? `<a class="fb-up-link" href="${esc((o.base || "") + u.link)}">${t("newsOpen")}</a>` : ""}</p></article>`;
   }
   const left = hits.length - shown.length;
   return out + (left > 0 ? `<div class="fb-foot fb-more"><button type="button" class="fb-btn quiet" data-fb="more">${esc(tx(FB.newsMore, L).replace("{n}", Math.min(UP_PAGE, left)))}</button></div>` : "");
+}
+// 點進一則（2026-12-02 Paul：「can you like have each of these tab be clickable into it, and then there's also like a screenshot of their pages
+//   and how to use them… If it's new, then there's new page. If it's improved, maybe there's a comparison of like what's old and what's new」）。
+// 一則多三個選填的欄位：steps（中英各一串步驟）、shot（現在的畫面）、before（改之前的畫面）。圖放在 repo 最上層的 updates/ 資料夾，這裡只收檔名。
+// 有 before 又有 shot 就兩張並排（之前、現在）；只有 shot 就一張。圖點了在新分頁開大張的。純函式。
+export const updateShotOk = f => /^[a-z0-9][a-z0-9\-]*\.(jpg|png|webp)$/.test(String(f || ""));
+export function updateHTML(u, L, opts) {
+  const o = opts || {}, t = k => esc(tx(FB[k], L));
+  if (!u || !u.id || !u.title || !u.body) return "";
+  const k = UP_KIND[u.kind] ? u.kind : "better", title = tx(u.title, L);
+  const steps = (u.steps && Array.isArray(tx(u.steps, L)) ? tx(u.steps, L) : []).filter(x => typeof x === "string" && x.trim());
+  const pic = (file, cap, what) => { const src = esc((o.base || "") + "updates/" + file);
+    return `<figure class="fb-shot">${cap ? `<figcaption>${cap}</figcaption>` : ""}<a href="${src}" target="_blank" rel="noopener"><img src="${src}" loading="lazy" decoding="async" alt="${esc(tx(FB.shotAlt, L).replace("{t}", title).replace("{w}", what))}"></a></figure>`; };
+  const now = updateShotOk(u.shot), was = now && updateShotOk(u.before);
+  return `<div class="fb-one" data-id="${esc(u.id)}"><button type="button" class="fb-back" data-fb="back">${t("newsBack")}</button>
+    <p class="fb-up-top"><span class="fb-tag k-${k}">${t(UP_KIND[k])}</span>${u.area ? `<span class="fb-area">${esc(tx(u.area, L))}</span>` : ""}<span class="fb-area">${esc(updateDay(u.date, L))}</span></p>
+    <h3 class="fb-one-h" tabindex="-1">${esc(title)}</h3><p class="fb-one-body">${esc(tx(u.body, L))}</p>${
+    steps.length ? `<h4 class="fb-lab">${t("newsHow")}</h4><ol class="fb-steps">${steps.map(x => `<li>${esc(x)}</li>`).join("")}</ol>` : ""}${
+    now ? `<div class="fb-shots${was ? " two" : ""}">${was ? pic(u.before, t("shotBefore"), tx(FB.shotBefore, L)) : ""}${pic(u.shot, was ? t("shotNow") : "", tx(was ? FB.shotNow : FB.shotPage, L))}</div><p class="fb-hint">${t("shotBig")}</p>` : ""}${
+    updateLinkOk(u.link) ? `<p class="fb-one-go"><a class="fb-btn" href="${esc((o.base || "") + u.link)}">${t("newsOpen")}</a></p>` : ""}</div>`;
 }
 // 資料庫回的錯變成一句話。純函式。
 export function feedbackSays(err, L) {
@@ -813,7 +843,7 @@ let fbL = "zh", fbFiles = [], fbBusy = false;
 function fbHost() { return document.getElementById("bt-fb"); }
 // 「最近更新」：整份只拿一次（upList），upShown 是現在印到第幾則。看到哪一則記在這台瀏覽器（bt-updates-seen），每一句都包 try。
 const UP_SEEN = "bt-updates-seen", UP_TOP = "bt-updates-top";
-let upList = null, upFlight = null, upShown = UP_PAGE;
+let upList = null, upFlight = null, upShown = UP_PAGE, upOne = "", upTop = 0;   // upOne：點進去的那一則的 id（空的就是清單）；upTop：清單捲到哪
 const upUrl = () => new URL("../updates.json", import.meta.url).href;
 const upBase = () => new URL("../", import.meta.url).href;
 const upGet = (store, k) => { try { return (store === "s" ? sessionStorage : localStorage).getItem(k) || ""; } catch (e) { return ""; } };
@@ -827,15 +857,30 @@ function upDot(on) { const h = fbHost(); if (h) h.querySelectorAll(".fb-dot").fo
 function upDraw() {
   const h = fbHost(), box = h && h.querySelector(".fb-news"); if (!box) return;
   if (!upList) { box.innerHTML = `<p class="fb-hint">${esc(tx(FB.newsLoading, fbL))}</p>`; return; }
-  box.innerHTML = updatesHTML(upList, fbL, { q: (h.querySelector(".fb-find") || {}).value, shown: upShown, base: upBase() });
+  const one = upOne && upList.find(u => u.id === upOne), d = h.querySelector("dialog"); if (!one) upOne = "";
+  // 點進一則的時候：找的那一格與上面那句說明收起來，格子變寬（放得下截圖）。
+  h.querySelectorAll("#fb-pane-news > .fb-lede, #fb-pane-news > .fb-find").forEach(el => { el.hidden = !!one; });
+  if (d) { d.classList.toggle("wide", !!one); d.classList.toggle("pair", !!(one && updateShotOk(one.shot) && updateShotOk(one.before))); }   // pair：有之前與現在兩張，格子再寬一點
+  box.innerHTML = one ? updateHTML(one, fbL, { base: upBase() }) : updatesHTML(upList, fbL, { q: (h.querySelector(".fb-find") || {}).value, shown: upShown, base: upBase() });
+}
+// 點進一則、回到清單。回來的時候清單捲回原本的地方，焦點放回剛剛那一則的標題。
+function upOpen(id) {
+  const h = fbHost(), d = h && h.querySelector("dialog"); if (!d || !upList) return;
+  upTop = d.scrollTop; upOne = id; upDraw(); d.scrollTop = 0;
+  const hd = h.querySelector(".fb-one-h"); if (hd) hd.focus();
+}
+function upBack() {
+  const h = fbHost(), d = h && h.querySelector("dialog"), id = upOne; if (!d) return;
+  upOne = ""; upDraw(); d.scrollTop = upTop;
+  const b = [...h.querySelectorAll(".fb-up-open")].find(x => x.dataset.id === id); if (b) b.focus({ preventScroll: true });
 }
 function upTab(key) {
   const h = fbHost(); if (!h) return;
   h.querySelectorAll(".fb-tab").forEach(b => { const on = b.dataset.tab === key; b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false"); });
   h.querySelectorAll(".fb-pane").forEach(p => { p.hidden = p.id !== "fb-pane-" + key; });
   const h2 = h.querySelector("#fb-h"); if (h2) h2.textContent = h2.dataset[key] || h2.textContent;
-  if (key !== "news") return;
-  upDraw();
+  if (key !== "news") { const d = h.querySelector("dialog"); if (d) d.classList.remove("wide", "pair"); return; }
+  upOne = ""; upDraw();
   upLoad().then(list => { upDraw(); if (list[0]) { upSet("l", UP_SEEN, list[0].id); upSet("s", UP_TOP, list[0].id); } upDot(false); })
     .catch(() => { const box = fbHost() && fbHost().querySelector(".fb-news"); if (box) box.innerHTML = `<p class="fb-hint">${esc(tx(FB.newsErr, fbL))}</p>`; });
 }
@@ -908,12 +953,15 @@ function mountFeedback(L) {
   h = document.createElement("div"); h.id = "bt-fb"; h.dataset.lang = L; fbL = L; h.innerHTML = feedbackHTML(L); document.body.appendChild(h);
   h.addEventListener("click", e => {
     const b = e.target.closest("[data-fb]"), d = h.querySelector("dialog");
-    if (!b) { if (e.target === d) d.close(); return; }   // 點到格子外面那一圈暗的：關掉，字留著
+    if (!b) { if (e.target === d) d.close(); return; }
+    if (b.dataset.fb === "up" && e.target.closest("a")) return;   // 卡片裡的連結：照連結走，不進那一則   // 點到格子外面那一圈暗的：關掉，字留著
     const a = b.dataset.fb;
     if (a === "open") { if (!d.open) { upTab("report"); d.showModal(); } h.querySelector(".fb-body").focus(); }
     else if (a === "close") d.close();
     else if (a === "tab") { upTab(b.dataset.tab === "news" ? "news" : "report"); if (b.dataset.tab !== "news") h.querySelector(".fb-body").focus(); }
     else if (a === "more") { upShown += UP_PAGE; upDraw(); }
+    else if (a === "up") upOpen(b.dataset.id);
+    else if (a === "back") upBack();
     else if (a === "rm") { const f = fbFiles.splice(Number(b.dataset.i), 1)[0]; if (f) URL.revokeObjectURL(f.url); fbDrawPics(); fbMsg(""); }
     else if (a === "send") fbSend();
   });
