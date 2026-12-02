@@ -45,6 +45,18 @@ export const setAudience   = (id, role, items) => rpc("rc_set_audience", { p_for
 export const setStatus     = (id, status) => rpc("rc_set_status", { p_form: id, p_status: status });
 export const deleteForm    = id => rpc("rc_delete_form", { p_form: id });
 export const savePair      = (id, p) => rpc("rc_save_pair", { p_pair: id || null, p });
+// 把一個人記成某一場的講者（2026-12-02，2027-02-06-speaker-one-record.sql）：記的是活動頁的那一筆講者，不另外記一筆出席。
+// 那一支遷移檔還沒跑（PostgREST 回的句子裡有函式的名字）就照以前的做法記成一筆出席，回 { old: true } 讓畫面講一聲。
+export async function setSpeaker(person, event, subject) {
+  try { await rpc("rc_speaker_set", { p_person: person, p_event: event, p_subject: subject || "" }); return { old: false }; }
+  catch (e) {
+    if (!/rc_speaker_set/.test(String((e && e.message) || e))) throw e;
+    await setParticipation(event, { person_id: person, role: "speaker", status: "attended" });
+    return { old: true };
+  }
+}
+// 拿掉：只拿得掉還沒放上對外頁、也沒有照片的那一筆（其他的要到活動頁拿）。
+export const unsetSpeaker = (person, event) => rpc("rc_speaker_unset", { p_person: person, p_event: event });
 export const deletePair    = id => rpc("rc_delete_pair", { p_pair: id });
 export const saveOutcome   = (id, p) => rpc("rc_save_outcome", { p_outcome: id || null, p });
 export const deleteOutcome = id => rpc("rc_delete_outcome", { p_outcome: id });
@@ -160,6 +172,8 @@ const SAYS = [
   ["school_exists", "says.schoolExists"], ["need_school_name", "says.needSchoolName"], ["name_is_school", "says.nameIsSchool"], ["need_dept_name", "says.needDeptName"],
   ["dept_exists", "says.deptExists"], ["need_contact", "says.needContact"], ["bad_school_list", "says.badSchoolList"], ["no_such_school_rec", "says.notFound"], ["no_such_dept", "says.notFound"], ["no_such_contact", "says.notFound"],
   ["not_records_manager", "says.notManager"], ["not_records_viewer", "says.notViewer"],
+  // 2027-02-06 那一支還沒跑：要排在下面那些代碼前面（PostgREST 回的句子裡有函式的名字）。
+  ["rc_speaker_unset", "says.noSpeakerSql"], ["speaker_on_event_page", "says.spkOnPage"], ["speaker_no_name", "says.spkNoName"], ["too_many_speakers", "says.spkTooMany"],
   ["not_event_editor", "says.notEventEditor"], ["not_event_viewer", "says.notEventViewer"],
   ["not_form_creator", "says.notCreator"], ["not_form_editor", "says.notEditor"], ["not_form_owner", "says.notOwner"], ["not_form_reader", "says.notReader"],
   ["not_senior", "says.notSenior"], ["empty_title", "says.needPosTitle"], ["no_such_position", "says.noPosition"], ["bad_season", "says.badSeason"],

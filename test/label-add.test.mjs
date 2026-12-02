@@ -36,7 +36,10 @@ test("★ 講者（學員、志工、主辦一樣）：問哪一場活動與到�
   for (const k of ["speaker", "student", "volunteer", "organizer"]) {
     const h = addBlock({ ...base, labNew: { label: k } });
     assert.match(h, /<select name="event_id">/, k); assert.match(h, /<option value="e1">Summer Bootcamp 2025/, k);
-    assert.match(h, /<select name="status">/, k); assert.match(h, /data-act="label-record"/, k);
+    // 2026-12-02：講者問的是主題（存的是活動頁的那一筆講者，沒有「到了沒」）；其他三種照舊問到了沒。
+    if (k === "speaker") { assert.match(h, /<input name="subject" maxlength="120"/, k); assert.doesNotMatch(h, /<select name="status">/, k); }
+    else { assert.match(h, /<select name="status">/, k); assert.doesNotMatch(h, /name="subject"/, k); }
+    assert.match(h, /data-act="label-record"/, k);
     assert.doesNotMatch(h, /name="detail"/, k + "：不問補充說明");
   }
 });

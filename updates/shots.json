@@ -6,6 +6,12 @@
  ],
  "shots": [
   {
+   "id": "2026-12-02-person-records-in-sync",
+   "path": "admin/records/#people/aaaa0206-0000-0000-0000-000000000001",
+   "before": true,
+   "prep": "await until(()=>$('#rc-labels .rc-labels')); await sleep(700); const s=$('#rc-labels'); around(s,10,0); const u=s.querySelector('.rc-labels').getBoundingClientRect(), c=window.__shotClip; c.height=Math.min(Math.max(u.bottom-c.y+14,140),620); return s.querySelector('.rc-labels').innerText.replace(/\\s+/g,' ').slice(0,300)"
+  },
+  {
    "id": "2026-12-02-forms-personal-link",
    "path": "admin/team-forms/#all",
    "before": true,

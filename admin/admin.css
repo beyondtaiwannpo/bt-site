@@ -1184,6 +1184,13 @@ input[type=file]:active::file-selector-button{background:rgba(255,196,108,.6)}
 /* 關係網（2027-01-03）：標籤、名錄的快速篩選、個人檔案、他的故事、同意、個人連結。現在不是了的標籤變淡，徽章裡的字照樣在。 */
 .tag.past{opacity:.55}
 .rc-labels{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-direction:column;gap:8px}
+/* 一個標籤底下的那幾筆紀錄（2026-12-02）：縮一格、左邊一條線，看得出是那個標籤的 */
+.rc-labrecs{list-style:none;margin:6px 0 2px;padding:0 0 0 12px;border-left:2px solid rgba(16,42,134,.14);display:flex;flex-direction:column;gap:5px;font-size:.92em;line-height:1.6}
+.rc-pairin{margin:6px 0 2px;max-width:440px}
+/* 「加進一場活動」：身分是講者才問主題（不問狀態）、是 mentor／mentee 才問對象 */
+[data-paddev]:not(:has(select[name=role] option[value=speaker]:checked)) [data-role-extra=speaker],
+[data-paddev]:not(:has(select[name=role] option:is([value=mentor],[value=mentee]):checked)) [data-role-extra=pair],
+[data-paddev]:has(select[name=role] option[value=speaker]:checked) [data-role-hide=speaker]{display:none}
 .rc-labhelp{margin:0 0 4px;line-height:1.6}
 .rc-glabel{padding:12px 0 2px;border-top:1px dotted rgba(16,42,134,.16);margin-top:12px}
 .rc-glabel .two label{margin-bottom:10px}

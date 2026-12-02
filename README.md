@@ -9085,6 +9085,32 @@ Paul 2026-11-26 看著名錄問了三件事：沒當過幹部的人為什麼掛�
 - 要還原：`rc_log` 裡 `what = 'left_high_school'`、`after->>'because' = 'first_event'` 的每一列，`ref` 是那個人，把他的 `people.kind` 改回 student。這一支加的標籤是 `detail = 'Left high school (by first event year)'` 的那幾列。
 - 守門：`test/untick-aged-out.test.mjs`、`scripts/db/smoke.sh` 那一段（五個假的學員加一個有帳號的）。
 
+## 一個人的頁面：標籤、出席、當講者、配對排成同一份（`supabase/migrations/2027-02-06-speaker-one-record.sql`，2026-12-02）
+
+Paul 看著一個人的頁面（出席、當講者的活動、配對各一塊）：「I want to make the participation, speaking pairs, and labels more synchronized… If we edit them as speaker, there's supposed to be one participation event tied to that speaker label. But right now, they seem pretty separated to me… I'm not trying to change what we had before, but from now on…」
+
+**先講原本就對的**：標籤不是另外存的，是資料庫從紀錄算出來的（職位算幹部、出席算學員與志工、配對算 mentor 與 mentee、活動頁的講者算講者）。「加一個標籤」存的也是那一筆真正的紀錄（見下面那一節）。所以標籤跟紀錄不會不一致，少的是畫面沒有把它們排在一起。
+
+**少的三件事，與現在的做法**：
+
+1. **標籤底下看不到是哪幾筆紀錄。** 現在每一個標籤底下列出來（`labelRecords()`），最多四筆，多的寫一句在「參與紀錄」分頁。管的人每一行多一顆「再加一筆」，按了打開下面「加、改標籤」那一格並選好那一種。標籤後面的「幾場、幾期」照底下那幾筆數，同一場的講者不算兩次。
+2. **「他是哪一場的講者」記在兩個地方。** 活動頁的講者（`event_speakers`，有主題、有「放在對外頁」那一格）與出席紀錄（`rc_participation` 的 role 是 speaker）互相不知道：從他的頁面加的，活動頁看不到；從活動頁加的，他的出席裡沒有。現在：
+   - 畫面上排成一張。「當講者的活動」不再自己一塊，那幾場排進「出席」（`participationRows()`），後面帶主題、活動頁的同意勾了沒、到活動頁的連結。
+   - **從今以後只記活動頁那一筆。** 在他的頁面記成講者（「加一個標籤」選講者，或「加進一場活動」身分選講者）叫的是新的 `rc_speaker_set()`：那一場已經有他就不加第二筆，沒有就加一筆，名字與學校從名單帶，**「放在對外頁」一律不勾**。所以對外的活動頁不會因為這裡多出任何人，要公開照舊到那一場的「講者」分頁勾。
+   - 還沒放上對外頁、也沒有照片的那一筆，可以從他的頁面拿掉（`rc_speaker_unset()`）；已經公開或有照片的要到活動頁拿（那裡會把照片的檔一起刪）。
+   - 以前記成出席的講者一列都沒有動，照舊印在同一張清單裡。
+3. **當過 mentor 但沒記跟誰，看不出來。** 那一期後面現在寫「沒有記配對的對象」，管的人多一顆「補上配對」，當場從名單選對象。「配對」那一塊多一格「加一組配對」（哪一期、他是哪一邊、跟誰）；「加進一場活動」身分選 mentor 或 mentee 會多問對象，填了就存成一組配對。配對存的是原本那一張表（`rc_save_pair()`），兩個人的出席與標籤跟著有。對象一定要從名單選，打了名字但不是名單上的人會擋下來，不會默默只記出席。
+
+**誰做得了**：兩支新函式的門是 `rc_event_editor()`（管得了紀錄的人，或改得動那一場活動的人），跟在他的頁面加一筆出席是同一道。看的人看得到每一筆紀錄，沒有任何一顆會改資料的鈕。
+
+**資料庫還沒跑那一支的時候**：記成講者會照以前的做法記成一筆出席，畫面講一聲要跑哪一支；其他（排在一起、補配對）不需要那一支。
+
+**哪一格要畫**：「加進一場活動」裡主題與對象那兩格都在畫面裡，是 `admin/admin.css` 照身分那個選單決定顯示哪一格（`:has()`），所以換身分不用重畫、打到一半的字不會不見。
+
+⚠ 同一筆講者在兩個分頁各有一顆「拿掉」。「真的要拿掉？」那一行是掛在「長得一樣的第一顆」旁邊，所以兩顆要分得出來（`data-where`），不然確認會掛在另一個分頁、畫面上什麼都沒發生。以後同一顆會丟東西的鈕要在一頁印兩次，記得這一點。
+
+驗證：`test/person-sync.test.mjs`（八條）；`scripts/db/smoke.sh` 多一段（加的那一筆同意沒勾、對外頁沒有多人、出席紀錄一列都沒動、三種改不動的人被擋、已經公開或有照片的拿不掉）。程式在 `admin/records/src/ui.js`（`labelRecords`、`participationRows`、`personLabelsHTML`、`personHTML`）與 `main.js`（`person-add-event`、`person-pair-add`、`lab-pair-save`、`spk-unset`、`label-record`）。
+
 ## 加一個標籤的時候問真正的紀錄（2026-11-26）
 
 Paul：「i add a participation into this person as a speaker but the label doesn't show up like adding a label should interact with our stuff for example if I add a member label it should asked me what terms and what teams, student, what events she attends, mentee what year what pairs」。

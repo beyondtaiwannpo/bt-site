@@ -79,7 +79,7 @@ test("★ 紀錄那一頁：要等的一起等，存一個人的東西不重拿�
   assert.match(m, /else if \(S\.view === "people" && \(!Array\.isArray\(S\.dir\) \|\| S\.dirStale\)\) \{ await \(!S\.dirStale && dirFlight \? dirFlight : loadDir\(\)\); S\.dirStale = false; \}/, "回名錄的時候重拿；舊了的一定是新問的，不拿背景那一趟");
   // 第二輪（2026-11-26）：開的不是名錄也先在背景拿回來；存一個人的東西不等 bootstrap
   assert.match(boot, /await openRoute\(\);[\s\S]*if \(S\.boot && S\.boot\.can_view && !Array\.isArray\(S\.dir\) && !dirFlight\) \{ const f = loadDir\(\)\.finally/, "畫完才在背景拿名錄，讀不到的人不問");
-  assert.equal((m.match(/S\.dirStale = true; await loadPerson\(\); refreshBootQuietly\(\); S\.msg = T\("msg\.saved"\); render\(\); return;/g) || []).length, 2, "存完只等這個人回來，bootstrap 在背景重拿");
+  assert.equal((m.match(/S\.dirStale = true; await loadPerson\(\); refreshBootQuietly\(\); S\.msg = T\((?:"msg\.saved"|ok)\); render\(\); return;/g) || []).length, 2, "存完只等這個人回來，bootstrap 在背景重拿");
   assert.match(m, /function refreshBootQuietly\(\) \{\s*loadBoot\(\)\.then\(\(\) => \{ const a = document\.activeElement; if \(!S\.busy && !\(a && \/\^\(INPUT\|TEXTAREA\|SELECT\)\$\/\.test\(a\.tagName\)\)\) render\(\); \}\);/, "人正在打字就不重畫");
 });
 

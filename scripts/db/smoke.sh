@@ -6223,6 +6223,51 @@ chkas "${PAUL}" "有帳號的人，名字只寫在帳號上也找得到（舊的
 fp2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${FPM}" 2>&1 || true)
 if echo "${fp2}" | grep -q "OVERALL.*PASS"; then echo "  ok   重跑一次照樣 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑："; echo "${fp2}"; fail=$((fail+1)); fi
 psql -d "${DB}" -X -A -t -q -c "drop function if exists public.rc_find_people_old(text)" >/dev/null 2>&1 || true
+echo "── 從一個人的頁面記成講者：記的是活動頁的那一筆，不另外記出席（2027-02-06-speaker-one-record.sql）──"
+# Paul 2026-12-02：「If we edit them as speaker, there's supposed to be one participation event tied to that speaker label.」
+# 這一段守三件事：加的那一筆同意一定沒勾（對外的活動頁不會多出人）、出席紀錄一列都沒動、已經公開的那一筆從這裡拿不掉。
+SOM=supabase/migrations/2027-02-06-speaker-one-record.sql
+so1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${SOM}" 2>&1 || true)
+if echo "${so1}" | grep -q "OVERALL.*PASS" && ! echo "${so1}" | grep -q "|FAIL"; then echo "  ok   講者只記一筆那支驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 講者只記一筆那支驗收表："; echo "${so1}"; fail=$((fail+1)); fi
+SOE=$(psql -d "${DB}" -X -A -t -q -c "select set_config('test.uid','${PAUL}',false);" -c "select public.create_event('${AMTEAM}','so-smoke','講者測試','Speaker sync smoke',false)" 2>&1 | tail -1 | tr -d ' \n')
+SOP=$(psql -d "${DB}" -X -A -t -q -c "select set_config('test.uid','${PAUL}',false);" -c "select public.rc_save_person(null, '{\"name_en\":\"Sol Speaker\",\"kind\":\"guest\"}'::jsonb)" 2>&1 | tail -1 | tr -d ' \n')
+SOQ=$(psql -d "${DB}" -X -A -t -q -c "select set_config('test.uid','${PAUL}',false);" -c "select public.rc_save_person(null, '{\"name_en\":\"Gone Person\",\"kind\":\"guest\"}'::jsonb)" 2>&1 | tail -1 | tr -d ' \n')
+psql -d "${DB}" -X -A -t -q -c "update public.people set school = 'Test High' where id = '${SOP}'; update public.people set forgotten_at = now() where id = '${SOQ}';" >/dev/null
+SON0=$(psql -d "${DB}" -X -A -t -q -c "select count(*) from public.rc_participation" | tr -d ' \n')
+SOROW="select display_name||'|'||subject||'|'||school||'|'||consent::text||'|'||(photo_url is null)::text||'|'||(person_id = '${SOP}')::text from public.event_speakers where event_id = '${SOE}' and person_id = '${SOP}'"
+chkas "${AMT}" "★ 改得動那一場的人加得了：名字與學校從名單帶，主題去頭尾空白，同意沒勾、沒有照片、連到那個人" "SolSpeaker|TopicA|TestHigh|false|true|true" "select public.rc_speaker_set('${SOP}', '${SOE}', '  Topic A  '); ${SOROW}"
+chkrole anon "" "★ 對外的活動頁沒有多出任何人（同意沒勾）" "0" "select coalesce(jsonb_array_length(public.public_event_extras('so-smoke')->'speakers'), 0)"
+chk "★ 那一場沒有任何一筆講者是勾了同意的" "0" "select count(*) from public.event_speakers where event_id = '${SOE}' and consent"
+chkas "${PAUL}" "再加一次同一場：不會有第二筆，已經寫好的主題不被蓋掉" "1|TopicA" "select public.rc_speaker_set('${SOP}', '${SOE}', 'Other topic'); select count(*)||'|'||min(subject) from public.event_speakers where event_id = '${SOE}' and person_id = '${SOP}'"
+psql -d "${DB}" -X -A -t -q -c "update public.event_speakers set subject = '' where event_id = '${SOE}' and person_id = '${SOP}';" >/dev/null
+chkas "${PAUL}" "主題原本是空的：補上" "TopicB" "select public.rc_speaker_set('${SOP}', '${SOE}', 'Topic B'); select subject from public.event_speakers where event_id = '${SOE}' and person_id = '${SOP}'"
+chkas "${PAUL}" "★ 他的頁面：當講者的活動有這一場、標籤有講者，出席紀錄是空的" "1|0|true" "select jsonb_array_length(public.rc_person('${SOP}')->'speaking')||'|'||jsonb_array_length(public.rc_person('${SOP}')->'participation')||'|'||((public.rc_person('${SOP}')->'labels')::text like '%\"speaker\"%')::text"
+chk "★ 出席紀錄一列都沒有多、沒有少" "${SON0}" "select count(*) from public.rc_participation"
+for sou in "${AMX}" "${AMV}" "${STU}"; do
+  chkraise "★ ${sou:0:8}：改不動那一場的人加不了（not_event_editor）" "not_event_editor" "perform set_config('test.uid','${sou}',true); perform public.rc_speaker_set('${SOP}', '${SOE}', 'x');"
+  chkraise "★ ${sou:0:8}：也拿不掉（not_event_editor）" "not_event_editor" "perform set_config('test.uid','${sou}',true); perform public.rc_speaker_unset('${SOP}', '${SOE}');"
+done
+chkrole anon "" "★ 沒登入的人叫不動 rc_speaker_set()" "ERROR:permissiondeniedforfunctionrc_speaker_set" "select public.rc_speaker_set('${SOP}', '${SOE}', 'x')"
+chkrole anon "" "★ 沒登入的人叫不動 rc_speaker_unset()" "ERROR:permissiondeniedforfunctionrc_speaker_unset" "select public.rc_speaker_unset('${SOP}', '${SOE}')"
+chkraise "沒有這個人（no_such_person）" "no_such_person" "perform set_config('test.uid','${PAUL}',true); perform public.rc_speaker_set('00000000-0000-0000-0000-000000000000', '${SOE}', 'x');"
+chkraise "已經移除的人加不了（no_such_person）" "no_such_person" "perform set_config('test.uid','${PAUL}',true); perform public.rc_speaker_set('${SOQ}', '${SOE}', 'x');"
+chkraise "沒有這一場（no_such_event）" "no_such_event" "perform set_config('test.uid','${PAUL}',true); perform public.rc_speaker_set('${SOP}', '00000000-0000-0000-0000-000000000000', 'x');"
+# 拿掉：已經放上對外頁、或有照片的不讓拿（要到活動頁，那裡會把照片的檔一起刪）。
+psql -d "${DB}" -X -A -t -q -c "update public.event_speakers set consent = true where event_id = '${SOE}' and person_id = '${SOP}';" >/dev/null
+chkraise "★ 已經放上對外頁的拿不掉（speaker_on_event_page）" "speaker_on_event_page" "perform set_config('test.uid','${PAUL}',true); perform public.rc_speaker_unset('${SOP}', '${SOE}');"
+psql -d "${DB}" -X -A -t -q -c "update public.event_speakers set consent = false, photo_url = 'https://x.supabase.co/storage/v1/object/public/event-photos/so/1.jpg' where event_id = '${SOE}' and person_id = '${SOP}';" >/dev/null
+chkraise "★ 有照片的也拿不掉（speaker_on_event_page）" "speaker_on_event_page" "perform set_config('test.uid','${PAUL}',true); perform public.rc_speaker_unset('${SOP}', '${SOE}');"
+chk "擋下來的那兩次，那一筆還在" "1" "select count(*) from public.event_speakers where event_id = '${SOE}' and person_id = '${SOP}'"
+psql -d "${DB}" -X -A -t -q -c "update public.event_speakers set photo_url = null where event_id = '${SOE}' and person_id = '${SOP}'; insert into public.event_speakers (event_id, display_name, consent, sort) values ('${SOE}', 'Someone Else', false, 90);" >/dev/null
+chkas "${AMT}" "★ 還沒公開、沒有照片的拿得掉；同一場別人的那一筆不動" "1" "select public.rc_speaker_unset('${SOP}', '${SOE}')"
+chk "拿掉之後：他的那一筆沒了，別人的還在" "0|1" "select (select count(*) from public.event_speakers where event_id = '${SOE}' and person_id = '${SOP}')||'|'||(select count(*) from public.event_speakers where event_id = '${SOE}')"
+chkas "${AMT}" "再拿一次：沒有東西可以拿，回 0" "0" "select public.rc_speaker_unset('${SOP}', '${SOE}')"
+chkas "${PAUL}" "拿掉之後他的頁面沒有這一場，講者的標籤也沒了" "0|false" "select jsonb_array_length(public.rc_person('${SOP}')->'speaking')||'|'||((public.rc_person('${SOP}')->'labels')::text like '%\"speaker\"%')::text"
+psql -d "${DB}" -X -A -t -q -c "insert into public.event_speakers (event_id, display_name, consent, sort) select '${SOE}', 'Filler '||g, false, 100 + g from generate_series(1, 39) g;" >/dev/null
+chkraise "一場已經 40 位：加不了（too_many_speakers）" "too_many_speakers" "perform set_config('test.uid','${PAUL}',true); perform public.rc_speaker_set('${SOP}', '${SOE}', 'x');"
+chk "★ 整段跑完，出席紀錄照舊一列都沒動" "${SON0}" "select count(*) from public.rc_participation"
+so2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${SOM}" 2>&1 || true)
+if echo "${so2}" | grep -q "OVERALL.*PASS"; then echo "  ok   重跑一次照樣 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑："; echo "${so2}"; fail=$((fail+1)); fi
 echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi
 exit "$fail"

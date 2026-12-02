@@ -11,6 +11,40 @@
   ],
   "updates": [
     {
+      "id": "2026-12-02-person-records-in-sync",
+      "date": "2026-12-02",
+      "kind": "better",
+      "area": {
+        "zh": "紀錄",
+        "en": "Records"
+      },
+      "title": {
+        "zh": "一個人的標籤、出席、講者、配對排在一起",
+        "en": "A person's labels, participation, speaking and pairs now line up"
+      },
+      "body": {
+        "zh": "打開一個人，每一個標籤底下列出它是從哪幾筆紀錄來的。當講者的那幾場排進「出席」同一張清單，帶主題。當過 mentor 但沒記跟誰的那一期會標出來，可以當場補上配對。從他的頁面記成講者，活動的「講者」分頁也會有他，還沒放上對外頁。以前記的都沒有動。",
+        "en": "Each label on a person's page now lists the records it comes from. Events they spoke at sit in the same Participation list, with the topic. A mentor term with no partner recorded is flagged and you can add the pair on the spot. Recording a speaker here also puts them on the event's Speakers tab, not public yet."
+      },
+      "steps": {
+        "zh": [
+          "到紀錄的「人」打開一個人，標籤底下就是那幾筆紀錄；按「再加一筆」加新的。",
+          "看到「沒有記配對的對象」，按「補上配對」，從名單選對象，按「存這一組」。",
+          "在「參與紀錄」分頁按「加進一場活動」：選講者會問主題，選 mentor 或 mentee 會問對象。",
+          "要把講者放上對外的活動頁，照舊到那一場活動的「講者」分頁勾同意。"
+        ],
+        "en": [
+          "Open a person under Records, People. Each label lists its records. Press Add another to add one.",
+          "Where it says No pair recorded, press Add pair, pick the partner from the list, then press Save pair.",
+          "On the With BT tab, open Add to an event. Speaker asks for a topic. Mentor or mentee asks for the partner.",
+          "To show a speaker on the public event page, tick consent on that event's Speakers tab as before."
+        ]
+      },
+      "shot": "2026-12-02-person-records-in-sync.jpg",
+      "before": "2026-12-02-person-records-in-sync-before.jpg",
+      "link": "admin/records/#people"
+    },
+    {
       "id": "2026-12-02-speaker-search-fixed",
       "date": "2026-12-02",
       "kind": "fixed",

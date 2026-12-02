@@ -213,7 +213,7 @@ async function openRoute(keepMsg) {
   if (!keepMsg) S.msg = "";
   if (S.view !== "overview" || !S.id) S.event = null;
   if (S.view !== "forms" || S.id !== (S.results && S.results.form && S.results.form.id)) S.results = null;
-  if (S.view !== "people" || !S.id) { S.person = null; S.personTerms = null; S.labNew = null; }
+  if (S.view !== "people" || !S.id) { S.person = null; S.personTerms = null; S.labNew = null; S.labPair = null; }
   if (S.view !== "schools" || !S.id) { S.school = null; S.scEdit = ""; S.scDraft = {}; }
   render();
   try {
@@ -832,9 +832,50 @@ document.addEventListener("click", async e => {
   if (act === "person-add-event") {
     const v = vals("[data-paddev]");
     if (!v.event_id) { S.msg = T("err.save") + T("err.needEvent"); render(); return; }
-    const ok = await run("err.save", () => D.setParticipation(v.event_id, { person_id: S.id, role: v.role, status: v.status }));
+    // 2026-12-02：講者記的是活動頁的那一筆（有主題，還沒放上對外頁）；mentor／mentee 填了對象就存成一組配對，兩個人的出席一起記。
+    const pairRole = v.role === "mentor" || v.role === "mentee";
+    const other = pairRole ? UI.dirMatch(S.dir, v.other_who) : null;
+    if (pairRole && String(v.other_who || "").trim() && !other) { S.msg = T("err.save") + T("err.labPickList"); render(); return; }
+    const ok = await run("err.save", async () => {
+      if (v.role === "speaker") return (await D.setSpeaker(S.id, v.event_id, v.subject)).old ? "msg.spkOldDb" : "msg.spkSet";
+      if (other) await D.savePair(null, { event_id: v.event_id, mentor_id: v.role === "mentor" ? S.id : other.id, mentee_id: v.role === "mentee" ? S.id : other.id });
+      await D.setParticipation(v.event_id, { person_id: S.id, role: v.role, status: v.status });
+      return other ? "msg.pairSaved" : "msg.saved";
+    });
     if (ok === undefined) return;
-    S.dirStale = true; await loadPerson(); refreshBootQuietly(); S.msg = T("msg.saved"); render(); return;
+    S.dirStale = true; await loadPerson(); refreshBootQuietly(); S.msg = T(ok); render(); return;
+  }
+  // 配對那一塊的「加一組配對」：哪一期、他是哪一邊、跟誰。對象一定要從名單選。
+  if (act === "person-pair-add" || act === "lab-pair-save") {
+    const inline = act === "lab-pair-save", box = inline ? b.closest("[data-pairin]") : root().querySelector("[data-ppadd]");
+    const v = box ? UI.formValues(box) : {}, event = inline ? b.dataset.event : v.event_id, as = (inline ? b.dataset.as : v.as) === "mentee" ? "mentee" : "mentor";
+    if (!event) { S.msg = T("err.save") + T("err.needEvent"); render(); return; }
+    const other = UI.dirMatch(S.dir, v.other_who);
+    if (!other) { S.msg = T("err.save") + T("err.labPickList"); render(); return; }
+    const ok = await run("err.save", async () => { await D.savePair(null, { event_id: event, mentor_id: as === "mentor" ? S.id : other.id, mentee_id: as === "mentee" ? S.id : other.id }); return true; });
+    if (ok === undefined) return;
+    S.labPair = null; S.dirStale = true; await loadPerson(); refreshBootQuietly(); S.msg = T("msg.pairSaved"); render(); return;
+  }
+  // 沒有記對象的那一列：「補上配對」就地開一格、取消收起來。只改 S 再畫。
+  if (act === "lab-pair-open") {
+    S.labPair = { event_id: b.dataset.event, as: b.dataset.as, where: b.dataset.where }; S.msg = ""; render();
+    const f = root().querySelector("[data-pairin] input"); if (f) f.focus();
+    return;
+  }
+  if (act === "lab-pair-cancel") { S.labPair = null; render(); return; }
+  // 標籤那一行的「再加一筆」：打開下面「加、改標籤」那一格，選好這一種，捲過去。
+  if (act === "lab-add") {
+    S.labNew = { label: b.dataset.label, noteOnly: false }; UI.setFold(UI.foldKey("glabels", S), true); S.msg = ""; render();
+    const box = root().querySelector('[data-glabel="new"]');
+    if (box) { box.scrollIntoView({ block: "center" }); const f = box.querySelector("select[name=event_id], select[name=term]"); if (f) f.focus({ preventScroll: true }); }
+    return;
+  }
+  // 從他的頁面拿掉一筆講者：只拿得掉還沒放上對外頁、也沒有照片的（資料庫擋）。
+  if (act === "spk-unset") {
+    if (UI.needAsk(S, b, T("spk.unsetAsk"))) return;
+    const ok = await run("err.delete", async () => { await D.unsetSpeaker(S.id, b.dataset.event); return true; });
+    if (ok === undefined) return;
+    S.dirStale = true; await loadPerson(); refreshBootQuietly(); S.msg = T("msg.spkUnset"); render(); return;
   }
   // 同名一群一張卡（2026-12-06）：radio 留哪欄、checkbox 勾哪幾欄，一顆鈕併，一顆鈕記「不是同一個人」。
   if (act === "dup-merge" || act === "dup-not-same") {
@@ -982,6 +1023,9 @@ document.addEventListener("click", async e => {
         const t = UI.termTitles(v.title);
         await D.setPosition(S.id, v.term, t.zh, t.en, v.team);
         if (v.season) await D.setPositionSeason(S.id, v.term, v.team, v.season);
+      } else if (label === "speaker") {
+        // 2026-12-02：講者記的是活動頁的那一筆，不另外記一筆出席。資料庫還沒有那一支就照舊記成出席，講一聲。
+        return (await D.setSpeaker(S.id, v.event_id, v.subject)).old ? "msg.spkOldDb" : "msg.spkSet";
       } else if (other) {
         await D.savePair(null, { event_id: v.event_id, mentor_id: label === "mentor" ? S.id : other.id, mentee_id: label === "mentee" ? S.id : other.id });
       } else {
@@ -990,7 +1034,7 @@ document.addEventListener("click", async e => {
       return true;
     });
     if (ok === undefined) return;
-    S.labNew = { label }; S.dirStale = true; await loadPerson(); refreshBootQuietly(); S.msg = T("msg.labRecorded"); render(); return;
+    S.labNew = { label }; S.dirStale = true; await loadPerson(); refreshBootQuietly(); S.msg = T(typeof ok === "string" ? ok : "msg.labRecorded"); render(); return;
   }
   if (act === "label-save" || act === "label-del") {
     // 2026-11-25：十一種標籤都可以自己加。已經加過的那一塊，按鈕上寫著是哪一種；「加一個標籤」那一塊是空的，看選單選了哪一種。

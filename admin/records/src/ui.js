@@ -1560,13 +1560,14 @@ export function labelChipsHTML(codes) {
   return (codes || []).map(parseLabel).filter(l => LABELS.includes(l.label)).map(l => labelTag(l.label, l.current)).join(" ");
 }
 // 一個標籤後面那行小字：哪一年起（BT 給的可以有到哪一年）、幾次（超過一次才寫）、補充說明。
-export function labelFacts(l) {
+// byRecords（2026-12-02）：一個人的頁面上，幾次是照底下印的那幾筆紀錄數的（同一場的講者只算一次；mentor 與 mentee 數的是幾期，有沒有記對象都算）。
+export function labelFacts(l, byRecords) {
   const out = [];
   if (l.since && l.until) out.push(T("lab.range", { from: l.since, to: l.until }));
   else if (l.since) out.push(T("lab.since", { y: l.since }));
   else if (l.until) out.push(T("lab.until", { y: l.until }));
   const n = Number(l.n) || 0;
-  if (n > 1) out.push(T(l.label === "member" ? "lab.nTerms" : l.label === "mentor" || l.label === "mentee" ? "lab.nPairs" : "lab.nEvents", { n }));
+  if (n > 1) out.push(T(l.label === "member" ? "lab.nTerms" : l.label === "mentor" || l.label === "mentee" ? (byRecords ? "lab.nMterms" : "lab.nPairs") : "lab.nEvents", { n }));
   if (l.detail) out.push(String(l.detail));
   return out;
 }
@@ -1631,11 +1632,92 @@ const isEarned = l => (l.earned != null ? !!l.earned : l.source !== "given");
 // 教授、招生官、聯絡人、實習生沒有對應的紀錄，只有 note。
 export const LABEL_HOW = { member: "term", student: "event", speaker: "event", volunteer: "event", organizer: "event", mentee: "pair", mentor: "pair" };
 export const labelHow = k => LABEL_HOW[k] || "note";
+// ── 標籤、出席、當講者、配對排成同一份（2026-12-02）──
+// Paul：「I want to make the participation, speaking pairs, and labels more synchronized… If we edit them as speaker, there's supposed to be
+//   one participation event tied to that speaker label. But right now, they seem pretty separated to me. And I want them to be synchronized.」
+// 標籤本來就是從紀錄算的；少的是畫面沒有把紀錄印在標籤底下，而講者記在兩個地方（活動頁的講者、出席紀錄），mentor 當過一期卻沒記跟誰也看不出來。
+// 下面兩支是純函式、不改資料：以前記的照舊，只是排在一起。
+const byNewest = (a, b) => String(b.starts_at || "").localeCompare(String(a.starts_at || ""));
+// 每一種標籤底下是哪幾筆紀錄。回 { member: [...], speaker: [...], … }，沒有紀錄的那一種沒有鍵。每一筆的 type：
+//   term 一筆職位；event 一筆出席；speaking 活動頁的一筆講者；pair 一組配對；nopair 那一期當過 mentor／mentee 但沒有記對象。
+// 講者：活動頁有的那一場只算一筆（出席紀錄裡同一場的講者不再列第二次）。
+export function labelRecords(d) {
+  const x = d || {}, out = {}, add = (k, r) => { (out[k] = out[k] || []).push(r); };
+  const when = new Map((x.participation || []).map(a => [a.event_id, a.starts_at || ""]));
+  for (const q of x.positions || []) add("member", { type: "term", term: q.term, title: posTitle(q), team: q.team || "" });
+  const sp = x.speaking || [], spEv = new Set(sp.map(q => q.event_id));
+  for (const q of sp) add("speaker", { type: "speaking", event_id: q.event_id, slug: q.slug || "", event: q.event || q.slug || "", starts_at: q.starts_at || "", subject: q.subject || "", consent: !!q.consent });
+  const pairs = x.pairs || [], paired = new Set(pairs.map(q => q.event_id + "|" + q.as));
+  for (const q of pairs) add(q.as === "mentor" ? "mentor" : "mentee", { type: "pair", id: q.id, event_id: q.event_id, event: q.event || "", starts_at: when.get(q.event_id) || q.matched_on || "", with: q.with || "", with_id: q.with_id || "" });
+  for (const a of x.participation || []) {
+    const base = { event_id: a.event_id, event: a.event || "", starts_at: a.starts_at || "", status: a.status || "" };
+    if (a.role === "speaker") { if (!spEv.has(a.event_id)) add("speaker", { type: "event", ...base }); }
+    else if (a.role === "mentor" || a.role === "mentee") { if (!paired.has(a.event_id + "|" + a.role)) add(a.role, { type: "nopair", ...base }); }
+    else if (a.role === "student" || a.role === "volunteer" || a.role === "organizer") add(a.role, { type: "event", ...base });
+  }
+  for (const k of Object.keys(out)) if (k !== "member") out[k].sort(byNewest);
+  return out;
+}
+// 「出席」那一張清單：出席紀錄、活動頁的講者、配對排成一張，一場一個身分一列，新的在上面。
+//   講者那一列帶 speaking（主題、同意、活動頁的代號）；只在活動頁有、出席紀錄沒有的那一場補一列（made: true，種類與屆別從 events 找）。
+//   mentor／mentee 那一列帶 pairs（跟誰）；空陣列就是沒有記對象。只有配對、沒有出席紀錄的也補一列。
+export function participationRows(d, events) {
+  const x = d || {}, ev = new Map((events || []).map(e => [e.id, e]));
+  const sp = new Map((x.speaking || []).map(q => [q.event_id, q]));
+  const pairsOf = (id, as) => (x.pairs || []).filter(q => q.event_id === id && q.as === as);
+  const rows = [], seen = new Set();
+  for (const a of x.participation || []) {
+    const r = { ...a };
+    if (a.role === "speaker" && sp.has(a.event_id)) r.speaking = sp.get(a.event_id);
+    if (a.role === "mentor" || a.role === "mentee") r.pairs = pairsOf(a.event_id, a.role);
+    seen.add(a.event_id + "|" + a.role); rows.push(r);
+  }
+  const made = (id, name, role, more) => { const e = ev.get(id) || {};
+    return { id: "", event_id: id, event: name || "", kind: e.kind || "", term_id: e.term_id || "", starts_at: e.starts_at || "", role, status: "", made: true, ...more }; };
+  for (const q of x.speaking || []) { const k = q.event_id + "|speaker"; if (seen.has(k)) continue; seen.add(k);
+    rows.push(made(q.event_id, q.event || q.slug, "speaker", { speaking: q, ...(q.starts_at ? { starts_at: q.starts_at } : {}) })); }
+  for (const q of x.pairs || []) { const k = q.event_id + "|" + q.as; if (seen.has(k)) continue; seen.add(k);
+    rows.push(made(q.event_id, q.event, q.as, { pairs: pairsOf(q.event_id, q.as) })); }
+  return rows.sort(byNewest);
+}
+// 講者那一列後面：主題、「放在對外頁」勾了沒、到活動頁的連結。還沒放上對外頁的，管的人可以從這裡拿掉（資料庫會再擋一次有照片的）。
+// where（lab 是標籤底下、part 是出席那一張）：同一筆在兩個分頁各印一次，「真的要拿掉？」那一行要掛在按的那一顆旁邊，不是另一個分頁那一顆。
+function speakingBitsHTML(q, eventId, S, canEdit, where) {
+  const dis = S && S.busy ? " disabled" : "";
+  return `${q.subject ? ` <span class="mini">${esc(q.subject)}</span>` : ""} <span class="tag ${q.consent ? "ok" : "draft"}">${esc(T(q.consent ? "spk.consentYes" : "spk.consentNo"))}</span>${q.slug ? ` <a class="mini" href="${esc(withLang("/admin/#events/" + encodeURIComponent(q.slug)))}">${esc(T("spk.eventPage"))}</a>` : ""}${canEdit && !q.consent ? ` <button class="btn quiet sm" data-act="spk-unset" data-event="${esc(eventId)}" data-where="${where}"${dis}>${esc(T("lab.remove"))}</button>` : ""}`;
+}
+// 當過 mentor／mentee 但沒有記對象的那一列後面：一句「沒有記配對的對象」，管的人多一顆「補上配對」；按了就地問對象。
+// S.labPair 記是哪一場、哪一邊、在哪一張清單（lab 是標籤底下、part 是出席那一張），所以同一時間只開一格。
+function pairGapHTML(r, as, S, canEdit, where) {
+  const lp = (S && S.labPair) || {}, dis = S && S.busy ? " disabled" : "";
+  if (canEdit && lp.event_id === r.event_id && lp.as === as && lp.where === where) return `<div class="rc-pairin" data-pairin><label><i>${esc(T("lab.pairWho." + as))}</i><input name="other_who" class="rc-who" list="rc-pp-dir" autocomplete="off" placeholder="${esc(T("lab.pairPh"))}" data-noauto="1"></label>
+      <div class="form-foot"><button class="btn sm" data-act="lab-pair-save" data-event="${esc(r.event_id)}" data-as="${as}"${dis}>${esc(T("lab.pairSave"))}</button><button class="btn quiet sm" data-act="lab-pair-cancel">${esc(T("common.cancel"))}</button></div></div>`;
+  return ` <span class="tag draft">${esc(T("lab.noPair"))}</span>${canEdit ? ` <button class="btn quiet sm" data-act="lab-pair-open" data-event="${esc(r.event_id)}" data-as="${as}" data-where="${where}"${dis}>${esc(T("lab.addPairBtn"))}</button>` : ""}`;
+}
+const pairWithHTML = q => (q.with_id ? `<a href="#people/${esc(q.with_id)}" data-act="open-person" data-id="${esc(q.with_id)}">${esc(q.with || "")}</a>` : esc(T("pair.forgotten")));
+// 一個標籤底下的那幾筆紀錄。最多印 LABREC_MAX 筆，多的講一句在哪一個分頁。
+export const LABREC_MAX = 4;
+function labelRecsHTML(k, recs, S, canEdit) {
+  if (!recs || !recs.length) return "";
+  const evLink = r => `<a href="#overview/${esc(r.event_id)}" data-act="open-event" data-id="${esc(r.event_id)}">${esc(r.event || "")}</a>`;
+  const day = r => (r.starts_at ? ` <span class="mini">${esc(fmtDay(r.starts_at))}</span>` : "");
+  const one = r => r.type === "term" ? `<li><b>${esc(r.term)}</b> <span class="mini">${[r.title, r.team].filter(Boolean).map(esc).join("・")}</span></li>`
+    : r.type === "speaking" ? `<li>${evLink(r)}${day(r)}${speakingBitsHTML(r, r.event_id, S, canEdit, "lab")}</li>`
+    : r.type === "pair" ? `<li>${evLink(r)} <span class="mini">${esc(T("person.pairWith"))} ${pairWithHTML(r)}</span></li>`
+    : r.type === "nopair" ? `<li>${evLink(r)}${day(r)}${pairGapHTML(r, k, S, canEdit, "lab")}</li>`
+    : `<li>${evLink(r)}${day(r)}${r.status ? ` <span class="mini">${esc(T("pstatus." + r.status))}</span>` : ""}</li>`;
+  const more = recs.length - LABREC_MAX;
+  return `<ul class="rc-labrecs">${recs.slice(0, LABREC_MAX).map(one).join("")}${more > 0 ? `<li class="mini">${esc(T("lab.recMore", { n: more }))}</li>` : ""}</ul>`;
+}
 export function personLabelsHTML(d, S, canEdit) {
   const labs = (d.labels || []).filter(l => LABELS.includes(l.label));
   const src = l => T(isEarned(l) ? (isGiven(l) ? "lab.srcBoth" : "lab.srcEarned") : "lab.srcGiven");
-  const list = labs.length ? `<ul class="rc-labels">${labs.map(l => { const facts = labelFacts(l);
-      return `<li${l.current ? "" : ` title="${esc(T("lab.notNow"))}"`}>${labelTag(l.label, !!l.current)}${facts.length ? ` <span class="mini">${facts.map(esc).join("・")}</span>` : ""} <span class="mini rc-labsrc">${esc(src(l))}</span></li>`; }).join("")}</ul>`
+  // 2026-12-02：每一個標籤底下印它是從哪幾筆紀錄來的（labelRecords）；有對應紀錄的那幾種，管的人多一顆「再加一筆」，按了打開下面那一格並選好這一種。
+  const recs = labelRecords(d), more = k => (canEdit && labelHow(k) !== "note" ? ` <button class="btn quiet sm" data-act="lab-add" data-label="${k}"${S && S.busy ? " disabled" : ""}>${esc(T("lab.addMore"))}</button>` : "");
+  // 底下有紀錄的那幾種（幹部除外，幾屆照資料庫算的）：幾次照那幾筆數，資料庫自己湊的那一句（活動的名字）不再印一次；BT 寫的補充說明照舊印。
+  const list = labs.length ? `<ul class="rc-labels">${labs.map(l => { const r = l.label === "member" ? null : recs[l.label];
+      const facts = r ? labelFacts({ ...l, n: r.length, detail: isGiven(l) ? l.detail : "" }, true) : labelFacts(l);
+      return `<li${l.current ? "" : ` title="${esc(T("lab.notNow"))}"`}>${labelTag(l.label, !!l.current)}${facts.length ? ` <span class="mini">${facts.map(esc).join("・")}</span>` : ""} <span class="mini rc-labsrc">${esc(src(l))}</span>${more(l.label)}${labelRecsHTML(l.label, recs[l.label], S, canEdit)}</li>`; }).join("")}</ul>`
     : `<div class="mini">${esc(T("lab.none"))}</div>`;
   const given = Object.fromEntries((d.given || []).map(g => [g.label, g]));
   const fields = g => `<div class="two"><label class="wide"><i>${esc(T("lab.detail"))}</i><input name="detail" value="${esc(g ? g.detail || "" : "")}" maxlength="160" autocomplete="off"></label>
@@ -1661,8 +1743,10 @@ export function personLabelsHTML(d, S, canEdit) {
   const recordBody = how === "term" && canTerm ? `<div class="two"><label><i>${esc(T("pt.term"))}</i>${sel("term", pt.terms.map(t => [t.id, t.id + (t.status === "current" ? T("pt.current") : "")]), (pt.terms.find(t => t.status !== "current") || pt.terms[0]).id)}</label><label><i>${esc(T("pt.season"))}</i>${sel("season", SEASONS.map(x => [x, seasonName(x)]), "")}</label></div>
         <div class="two"><label><i>${esc(T("pt.team"))}</i><input name="team" list="rc-lab-teams" maxlength="60" autocomplete="off"><datalist id="rc-lab-teams">${(pt.teams || []).map(t => `<option value="${esc(t)}"></option>`).join("")}</datalist></label><label><i>${esc(T("pt.title"))}</i><input name="title" maxlength="60" placeholder="Member" autocomplete="off"></label></div>
         <div class="form-foot"><button class="btn sm" data-act="label-record"${dis}>${esc(T("lab.addTerm"))}</button><span class="mini">${esc(T("lab.howTerm"))}</span></div>`
-    : how === "event" ? `<div class="two"><label><i>${esc(T("lab.whichEvent"))}</i>${sel("event_id", eventOpts(evs), "", false, T("person.pickEvent"))}</label><label><i>${esc(T("part.status"))}</i>${sel("status", PSTATUS.map(st => [st, T("pstatus." + st)]), "attended")}</label></div>
-        <div class="form-foot"><button class="btn sm" data-act="label-record"${dis}>${esc(T("lab.addEvent", { label: T("lab." + kind) }))}</button><span class="mini">${esc(T("lab.howEvent"))}</span></div>`
+    : how === "event" ? `<div class="two"><label><i>${esc(T("lab.whichEvent"))}</i>${sel("event_id", eventOpts(evs), "", false, T("person.pickEvent"))}</label>${kind === "speaker"
+          ? `<label><i>${esc(T("spk.topic"))}</i><input name="subject" maxlength="120" autocomplete="off" placeholder="${esc(T("spk.topicPh"))}" data-noauto="1"></label>`
+          : `<label><i>${esc(T("part.status"))}</i>${sel("status", PSTATUS.map(st => [st, T("pstatus." + st)]), "attended")}</label>`}</div>
+        <div class="form-foot"><button class="btn sm" data-act="label-record"${dis}>${esc(T("lab.addEvent", { label: T("lab." + kind) }))}</button><span class="mini">${esc(T(kind === "speaker" ? "lab.howSpeaker" : "lab.howEvent"))}</span></div>`
     : how === "pair" ? `<div class="two"><label><i>${esc(T("lab.whichTerm"))}</i>${sel("event_id", eventOpts(pairEvs.length ? pairEvs : evs), "", false, T("person.pickEvent"))}</label><label><i>${esc(T(kind === "mentor" ? "lab.pairMentee" : "lab.pairMentor"))}</i><input name="other_who" class="rc-who" list="rc-lab-dir" autocomplete="off" placeholder="${esc(T("part.whoPh"))}" data-noauto="1"><datalist id="rc-lab-dir">${(Array.isArray(S.dir) ? S.dir : []).filter(x => x.id !== (d.person || {}).id).map(x => `<option value="${esc(dirLabel(x))}"></option>`).join("")}</datalist></label></div>
         <div class="form-foot"><button class="btn sm" data-act="label-record"${dis}>${esc(T("lab.addPair", { label: T("lab." + kind) }))}</button><span class="mini">${esc(T("lab.howPair"))}</span></div>`
     : "";
@@ -1819,13 +1903,6 @@ export function personConsentHTML(d, S, canEdit) {
   return sectionHTML(T("cons.title"), `<ul class="flist rc-ticks">${row("offer_speak", "cons.speak")}${row("offer_mentor", "cons.mentor")}${row("contact_ok", "cons.contact")}${row("share_profile", "cons.profile", true)}${row("share_story", "cons.story", true)}</ul>
       ${pf.consent_at ? `<div class="mini">${esc(T("cons.at", { day: fmtDay(pf.consent_at) }))}</div>` : ""}<div class="mini">${esc(T("cons.selfOnly"))}</div>`, { id: "rc-consent" });
 }
-// 當講者的活動：活動頁的講者連到他的那幾場，點過去是那一場的編輯頁（/admin/#events/<代號>）。沒有就整塊不畫。
-export function personSpeakingHTML(d) {
-  const sp = d.speaking || [];
-  if (!sp.length) return "";
-  return sectionHTML(T("spk.title", { n: sp.length }), `<ul class="flist">${sp.map(x => `<li><div class="fhead">${x.slug ? `<a href="${esc(withLang("/admin/#events/" + encodeURIComponent(x.slug)))}"><b>${esc(x.event || x.slug)}</b></a>` : `<b>${esc(x.event || "")}</b>`} <span class="tag ${x.consent ? "ok" : "draft"}">${esc(T(x.consent ? "spk.consentYes" : "spk.consentNo"))}</span></div>
-      <div class="fmeta">${[fmtDay(x.starts_at), x.subject].filter(Boolean).map(esc).join("・")}</div></li>`).join("")}</ul>`, { id: "rc-speaking" });
-}
 // 個人連結：一行狀態（沒有、哪天開的哪天過期、打開過沒、送出過沒、過期了），管的人有開、複製、QR、開新的、撤銷。
 // QR code 那一格：svg 是 qr.js 的 qrSVG() 給的（空字串是連結太長畫不成）。白底留著，深色背景上才掃得到。
 export function qrBoxHTML(svg) {
@@ -1917,15 +1994,29 @@ export function personHTML(d, S) {
   const schHTML = sectionHTML(T("person.schools", { n: places.length }), gradBox + schList + schAdd, { id: "rc-schools" });
   const aliasHTML = (d.aliases || []).length ? `<div class="mini rc-alias">${esc(T("person.aliases"))}${esc(T("punct.colon"))}${d.aliases.map(esc).join(esc(T("punct.list")))}</div>` : "";
   const posHTML = personTermsHTML(d, S);
-  const parts = d.participation || [];
   const evs = ((S.boot && S.boot.events) || []).slice().sort((a, b) => String(b.starts_at || "").localeCompare(String(a.starts_at || "")));
   const addEv = manage && !p.forgotten_at && evs.length ? `${foldStart("paddev", "data-paddev", T("person.addEvent"), S)}
       <label><i>${esc(T("ov.event"))}</i>${sel("event_id", eventOpts(evs), "", false, T("person.pickEvent"))}</label>
-      <div class="two"><label><i>${esc(T("part.role"))}</i>${sel("role", PROLES.map(r => [r, T("prole." + r)]), p.kind === "member" ? "speaker" : "student")}</label><label><i>${esc(T("part.status"))}</i>${sel("status", PSTATUS.map(st => [st, T("pstatus." + st)]), "attended")}</label></div>
+      <div class="two"><label><i>${esc(T("part.role"))}</i>${sel("role", PROLES.map(r => [r, T("prole." + r)]), p.kind === "member" ? "speaker" : "student")}</label><label data-role-hide="speaker"><i>${esc(T("part.status"))}</i>${sel("status", PSTATUS.map(st => [st, T("pstatus." + st)]), "attended")}</label></div>
+      <label data-role-extra="speaker"><i>${esc(T("spk.topic"))}</i><input name="subject" maxlength="120" autocomplete="off" placeholder="${esc(T("spk.topicPh"))}" data-noauto="1"></label>
+      <label data-role-extra="pair"><i>${esc(T("person.pairOtherOpt"))}</i><input name="other_who" class="rc-who" list="rc-pp-dir" autocomplete="off" placeholder="${esc(T("lab.pairPh"))}" data-noauto="1"></label>
       <div class="form-foot"><button class="btn sm" data-act="person-add-event"${S.busy ? " disabled" : ""}>${esc(T("person.addEventBtn"))}</button><span class="mini">${esc(T("person.addEventHint"))}</span></div></div></details>` : "";
-  const partHTML = sectionHTML(T("person.participation", { n: parts.length }), (parts.length ? `<ul class="flist">${parts.map(x => `<li><div class="fhead"><a href="#overview/${esc(x.event_id)}" data-act="open-event" data-id="${esc(x.event_id)}"><b>${esc(x.event)}</b></a> ${kindTag(x.kind)}</div><div class="fmeta">${esc(fmtDay(x.starts_at))}${x.term_id ? "・" + esc(x.term_id) : ""}・${esc(T("prole." + x.role))}・${esc(T("pstatus." + x.status))}</div></li>`).join("")}</ul>` : `<div class="mini">${esc(T("person.noParts"))}</div>`) + addEv);
-  const pairs = d.pairs || [];
-  const pairHTML = pairs.length ? sectionHTML(T("person.pairs"), `<ul class="flist">${pairs.map(x => `<li><div class="fhead"><b>${esc(x.event || "")}</b>・${esc(x.as === "mentor" ? "Mentor" : "Mentee")}</div><div class="fmeta">${esc(T("person.pairWith"))} ${x.with_id ? `<a href="#people/${esc(x.with_id)}" data-act="open-person" data-id="${esc(x.with_id)}">${esc(x.with || "")}</a>` : esc(T("pair.forgotten"))}${x.matched_on ? "・" + esc(x.matched_on) : ""}${x.ended_on ? "・" + esc(x.ended_on) + " " + esc(T("pend." + (x.end_reason || "other"))) : ""}</div></li>`).join("")}</ul>`) : "";
+  // 2026-12-02：出席、當講者的活動、配對排成一張（participationRows）。講者那一列帶主題與活動頁的同意；mentor／mentee 那一列寫跟誰，沒記就講沒記。
+  // 選身分是講者會多問主題（存的是活動頁那一筆講者）、是 mentor／mentee 會多問對象（填了就存成一組配對）；哪一格要畫是 admin.css 照選單看的。
+  const rows = participationRows(d, (S.boot && S.boot.events) || []);
+  const partRow = x => { const sp = x.role === "speaker" ? x.speaking : null, pr = x.role === "mentor" || x.role === "mentee" ? (x.pairs || []) : null;
+    return `<li><div class="fhead"><a href="#overview/${esc(x.event_id)}" data-act="open-event" data-id="${esc(x.event_id)}"><b>${esc(x.event)}</b></a> ${x.kind ? kindTag(x.kind) : ""}</div><div class="fmeta">${[fmtDay(x.starts_at), x.term_id, T("prole." + x.role), x.status ? T("pstatus." + x.status) : ""].filter(Boolean).map(esc).join("・")}${pr && pr.length ? `・${esc(T("person.pairWith"))} ${pr.map(pairWithHTML).join(esc(T("punct.list")))}` : ""}${sp ? speakingBitsHTML(sp, x.event_id, S, canEdit, "part") : ""}${pr && !pr.length ? pairGapHTML(x, x.role, S, canEdit, "part") : ""}</div></li>`; };
+  const partHTML = sectionHTML(T("person.participation", { n: rows.length }), (rows.length ? `<ul class="flist">${rows.map(partRow).join("")}</ul>` : `<div class="mini">${esc(T("person.noParts"))}</div>`) + addEv, { id: "rc-parts" });
+  // 配對：管的人在這裡也可以直接加一組（哪一期、他是哪一邊、跟誰）。存的是同一張配對表，兩個人的出席與標籤跟著有。
+  const pairs = d.pairs || [], pairEvs = evs.filter(e => e.kind === "mentorship-term");
+  const pairAdd = canEdit && evs.length ? `${foldStart("ppadd", "data-ppadd", T("person.pairAdd"), S)}
+      <div class="two"><label><i>${esc(T("lab.whichTerm"))}</i>${sel("event_id", eventOpts(pairEvs.length ? pairEvs : evs), "", false, T("person.pickEvent"))}</label><label><i>${esc(T("person.pairSide"))}</i>${sel("as", [["mentor", "Mentor"], ["mentee", "Mentee"]], p.kind === "student" ? "mentee" : "mentor")}</label></div>
+      <label><i>${esc(T("person.pairOther"))}</i><input name="other_who" class="rc-who" list="rc-pp-dir" autocomplete="off" placeholder="${esc(T("lab.pairPh"))}" data-noauto="1"></label>
+      <div class="form-foot"><button class="btn sm" data-act="person-pair-add"${S.busy ? " disabled" : ""}>${esc(T("person.pairAddBtn"))}</button><span class="mini">${esc(T("person.pairAddHint"))}</span></div></div></details>` : "";
+  const pairList = pairs.length ? `<ul class="flist">${pairs.map(x => `<li><div class="fhead"><b>${esc(x.event || "")}</b>・${esc(x.as === "mentor" ? "Mentor" : "Mentee")}</div><div class="fmeta">${esc(T("person.pairWith"))} ${pairWithHTML(x)}${x.matched_on ? "・" + esc(x.matched_on) : ""}${x.ended_on ? "・" + esc(x.ended_on) + " " + esc(T("pend." + (x.end_reason || "other"))) : ""}</div></li>`).join("")}</ul>` : `<div class="mini">${esc(T("person.noPairs"))}</div>`;
+  const pairHTML = pairs.length || pairAdd ? sectionHTML(T("person.pairs"), pairList + pairAdd, { id: "rc-pairs" }) : "";
+  // 配對對象的那幾格共用一份名單（打名字從清單選）。只有改得動的人才畫，放在分頁外面，哪一個分頁開著都找得到。
+  const dirList = canEdit ? `<datalist id="rc-pp-dir">${(Array.isArray(S.dir) ? S.dir : []).filter(x => x.id !== p.id).map(x => `<option value="${esc(dirLabel(x))}"></option>`).join("")}</datalist>` : "";
   const outs = d.outcomes || [];
   const outHTML = sectionHTML(T("person.outcomes", { n: outs.length }), `${outs.length ? `<ul class="flist">${outs.map(o => `<li><div class="fhead"><b>${esc(T("okind." + o.kind))}</b> ${o.institution ? esc(o.institution) : ""}${o.year ? ` <span class="mini">${esc(String(o.year))}</span>` : ""}</div><div class="fmeta">${[o.title, o.country, o.major, o.note].filter(Boolean).map(esc).join("・")}・<span class="mini">${esc(T("vis." + o.visibility))}・${esc(T("osrc." + o.source))}</span>${manage ? ` <button class="btn quiet sm" data-act="out-del" data-id="${esc(o.id)}">${esc(T("common.delete"))}</button>` : ""}</div></li>`).join("")}</ul>` : `<div class="mini">${esc(T("person.noOutcomes"))}</div>`}
     ${manage && !p.forgotten_at ? `${foldStart("oadd", "data-oadd", T("out.add"), S)}<div class="two"><label><i>${esc(T("out.kind"))}</i>${sel("kind", OKINDS.map(k => [k, T("okind." + k)]), "admitted")}</label><label><i>${esc(T("out.year"))}</i><input name="year" type="number" min="2000" max="2100"></label></div>
@@ -1940,7 +2031,7 @@ export function personHTML(d, S) {
   const network = !net ? `<div class="note">${esc(T("net.noSql"))}</div>` : p.forgotten_at ? "" : null;
   // 2026-11-24：這一頁疊到十幾塊，收成四個分頁（Paul：「do the same thing… for the whole BT」）。照上面那個順序分：
   //   details  基本資料    他是誰：個人檔案（左邊照片，右邊基本資料與現在的工作，2026-11-25 排到最上面）、標籤、聯絡方式、學校
-  //   bt       參與紀錄    幹部職位、參加過的活動、當講者的活動、配對、去向（「跟 BT 的關係」那一塊 2026-11-25 拿掉了）
+  //   bt       參與紀錄    幹部職位、參加過的活動（2026-12-02 起當講者的那幾場也排在這一張裡）、配對、去向（「跟 BT 的關係」那一塊 2026-11-25 拿掉了）
   //   voice    故事與同意  他自己寫的故事、他同意了什麼、個人連結、他填過的回饋
   //   settings 設定        移除的要求（只有 Co-President 有，其他人沒有這個分頁）
   // 遷移檔還沒跑的那一句提醒（network）留在分頁外面。看不到的那一塊是空字串，整個分頁都空的就不畫那個分頁。
@@ -1948,10 +2039,10 @@ export function personHTML(d, S) {
   return head + aliasHTML + msgHTML(S.msg) + (network || "") + RAIL.pageTabsHTML("rc-person", [
     { key: "details", label: T("ptab.details"), body: (on ? personProfileHTML(d, S, canEdit, inProfile ? editInner + personLabelsHTML(d, S, canEdit) : "") : "") + edit + (on && !inProfile ? personLabelsHTML(d, S, canEdit) : "") + ctHTML + schHTML
       + (on ? personNowHTML(d, S, canEdit) + personBioHTML(d, S, canEdit) : "") + noteHTML },
-    { key: "bt", label: T("ptab.bt"), body: posHTML + partHTML + (on ? personSpeakingHTML(d) : "") + pairHTML + outHTML, n: parts.length },
+    { key: "bt", label: T("ptab.bt"), body: posHTML + partHTML + pairHTML + outHTML, n: rows.length },
     { key: "voice", label: T("ptab.voice"), body: (on ? personStoryHTML(d) + personConsentHTML(d, S, canEdit) + personLinkHTML(d, S, canEdit) : "") + respHTML },
     { key: "settings", label: T("ptab.settings"), body: forget },
-  ], { aria: T("ptab.aria") });
+  ], { aria: T("ptab.aria") }) + dirList;
 }
 // 年度比較。
 // ── 年度比較（2026-12-04 改版，Paul：「it looks really messy and pointless, make filters」）──

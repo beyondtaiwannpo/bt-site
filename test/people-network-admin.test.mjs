@@ -101,8 +101,8 @@ test("★ 一個人的頁面上的標籤：哪一年起、幾次（超過一次�
   try { assert.deepEqual(UI.labelFacts(LABELS[1]), ["since 2025", "3 events"]); assert.deepEqual(UI.labelFacts(LABELS[0]), ["since 2023", "2 terms", "Curriculum Team"]); }
   finally { zh(); }
   const h = UI.personLabelsHTML(PERSON, MGR, true);
-  assert.match(h, /<li title="現在不是了"><span class="tag who-member past">校友（前幹部）<\/span> <span class="mini">2023 年起・2 屆・Curriculum Team<\/span> <span class="mini rc-labsrc">從紀錄來的<\/span><\/li>/);
-  assert.match(h, /<li><span class="tag who-speaker">講者<\/span> <span class="mini">2025 年起・3 場<\/span> <span class="mini rc-labsrc">從紀錄來的<\/span><\/li>/);
+  assert.match(h, /<li title="現在不是了"><span class="tag who-member past">校友（前幹部）<\/span> <span class="mini">2023 年起・2 屆・Curriculum Team<\/span> <span class="mini rc-labsrc">從紀錄來的<\/span> <button class="btn quiet sm" data-act="lab-add" data-label="member">再加一筆<\/button><\/li>/);
+  assert.match(h, /<li><span class="tag who-speaker">講者<\/span> <span class="mini">2025 年起<\/span> <span class="mini rc-labsrc">從紀錄來的<\/span> <button class="btn quiet sm" data-act="lab-add" data-label="speaker">再加一筆<\/button><ul class="rc-labrecs">/);
   assert.match(h, /who-professor[^]*?<span class="mini rc-labsrc">BT 加的<\/span>/, "每一行後面寫來源");
   // 2027-01-06 那一支跑過之後每一列多 given、earned 兩個鍵：兩邊都有的那一種寫「從紀錄來的，BT 補了說明」
   assert.match(UI.personLabelsHTML({ ...PERSON, labels: [{ label: "speaker", source: "earned", given: true, earned: true, since: 2027, until: null, current: true, n: 1, detail: "Overseas Unpacked 2027" }] }, MGR, true),
@@ -158,7 +158,7 @@ test("★ 一個人的頁面：四個分頁（基本資料、參與紀錄、故�
   // 2026-12-01 重排（Paul：「renovate the whole people pages… the sequence really isn't right」）：他是誰（照片、名字、標籤）→ 怎麼找到他 → 念過哪裡（畢業年在這裡）
   // → 現在在做什麼 → 一段介紹 → BT 自己的備註。跟他自己在個人連結上填的順序同一條。
   const order = ['id="rc-profile"', "data-pedit", 'id="rc-labels"', "data-cadd", 'id="rc-schools"', 'name="grad_year"', "data-sadd", 'id="rc-now"', 'name="job_title"', 'id="rc-bio"', 'name="bio"', 'id="rc-note"', 'data-part="note"',
-    "data-paddev", 'id="rc-speaking"', "data-oadd", 'id="rc-story"', 'id="rc-consent"', 'id="rc-link-sec"'];
+    'id="rc-parts"', "data-paddev", 'id="rc-pairs"', "data-ppadd", "data-oadd", 'id="rc-story"', 'id="rc-consent"', 'id="rc-link-sec"'];
   const tabp = k => at(h, `<div class="tabp" data-ptabs="rc-person" data-tabp="${k}"`);
   assert.ok(tabp("details") < at(h, 'id="rc-profile"') && at(h, "data-sadd") < tabp("bt") && tabp("bt") < at(h, "data-paddev") && at(h, "data-oadd") < tabp("voice") && tabp("voice") < at(h, 'id="rc-story"'));
   assert.deepEqual([...h.matchAll(/data-ptab="rc-person" class="subtab(?: on)?" data-tab="([a-z]+)"/g)].map(m => m[1]), ["details", "bt", "voice", "settings"], "Co-President 四個都有");
@@ -167,11 +167,13 @@ test("★ 一個人的頁面：四個分頁（基本資料、參與紀錄、故�
   assert.deepEqual([...notPres.matchAll(/data-ptab="rc-person" class="subtab(?: on)?" data-tab="([a-z]+)"/g)].map(m => m[1]), ["details", "bt", "voice"], "不是 Co-President 沒有「設定」分頁：裡面只有移除的要求，空的分頁不畫");
   for (let i = 1; i < order.length; i++) assert.ok(at(h, order[i - 1]) < at(h, order[i]), `${order[i - 1]} 要在 ${order[i]} 前面`);
   assert.doesNotMatch(h, /id="rc-rel"|rel_owner_who|rel_open|跟 BT 的關係|團隊裡誰認識他/, "2026-11-25「跟 BT 的關係」那一塊拿掉了（Paul：「that's pretty useless to me」）");
-  for (const id of ["rc-labels", "rc-profile", "rc-story", "rc-consent", "rc-speaking", "rc-link-sec"]) assert.equal(count(h, new RegExp(`id="${id}"`, "g")), 1, `${id} 只有一塊`);
+  for (const id of ["rc-labels", "rc-profile", "rc-story", "rc-consent", "rc-parts", "rc-pairs", "rc-link-sec"]) assert.equal(count(h, new RegExp(`id="${id}"`, "g")), 1, `${id} 只有一塊`);
   // 去向多印學位或職稱
   assert.match(h, /<b>工作中<\/b> Acme Labs <span class="mini">2026<\/span><\/div><div class="fmeta">Staff Engineer・/);
-  // 沒有當過講者就沒有那一塊；已經移除的人那幾塊都不畫
-  assert.doesNotMatch(UI.personHTML({ ...PERSON, speaking: [] }, MGR), /id="rc-speaking"/);
+  // 2026-12-02：「當講者的活動」不再自己一塊，那幾場排進「出席」那一張（test/person-sync.test.mjs 守細節）；已經移除的人那幾塊都不畫
+  assert.doesNotMatch(h, /id="rc-speaking"/);
+  assert.match(h.slice(at(h, 'id="rc-parts"'), at(h, "data-paddev")), /一月分享會[\s\S]*Machine learning/, "當講者的那一場在出席那一張裡，帶主題");
+  assert.doesNotMatch(UI.personHTML({ ...PERSON, speaking: [] }, MGR), /一月分享會<\/b>|data-act="spk-unset"/);
   const gone = UI.personHTML({ ...PERSON, person: { ...PERSON.person, forgotten_at: "2026-12-02T00:00:00Z" }, labels: [], given: [], link: null }, MGR);
   assert.doesNotMatch(gone, /id="rc-(labels|profile|rel|story|consent|link-sec)"|data-autosave="pf-save"|data-act="link-create"/);
 });
@@ -200,7 +202,8 @@ test("★ 個人檔案與關係：管的人每一格改了就存（一格一格�
   assert.match(mp, /<img class="rc-photo" src="https:\/\/x\.supabase\.co\/storage\/v1\/object\/public\/people\/p1\/1-abc\.jpg" alt="">/);
   assert.match(mp, /<input type="file" accept="image\/jpeg,image\/png,image\/webp" data-act="pf-photo" data-noauto="1">/); assert.match(mp, /換一張照片/); assert.match(mp, /data-act="pf-photo-clear"/);
   assert.match(mp, /他自己在 2026-12-01 填過這一份。/);
-  assert.doesNotMatch(vp, /<input|<textarea|<select|data-autosave|data-act=/, "看的人那一塊沒有任何一格、任何一顆鈕");
+  // 2026-12-02：標籤底下多了那幾筆紀錄，活動與人的名字是連結（data-act 只有 open-event、open-person），照舊沒有任何一格、任何一顆鈕。
+  assert.doesNotMatch(vp, /<input|<textarea|<select|<button|data-autosave|data-act="(?!open-event"|open-person")/, "看的人那一塊沒有任何一格、任何一顆鈕");
   assert.match(vp, /id="rc-now">[^]*?<div>Engineer・Acme Labs<\/div><div>Machine learning<\/div><div>Taipei, Taiwan<\/div>/); assert.match(vp, /id="rc-bio">[^]*?<p class="rc-a">第一行<br>第二行<\/p>/);
   assert.ok(at(vp, 'id="rc-now"') < at(vp, 'id="rc-bio"'), "看的人也是先現在、再介紹");
   assert.match(sec(UI.personHTML({ ...PERSON, profile: { ...PROFILE, photo_url: null } }, MGR), "rc-profile", "rc-story"), /<span class="rc-photo" aria-hidden="true">N<\/span>[\s\S]*放一張照片/, "沒有照片：圓裡是名字的第一個字，沒有「拿掉照片」");
@@ -226,8 +229,8 @@ test("★ 個人檔案與關係：管的人每一格改了就存（一格一格�
       "What&#39;s one decision you&#39;d make again, and one you&#39;d change?", "What do you wish someone had told you at 17?", "If a Taiwanese student wanted your path, what should they do first?"]) assert.ok(st.includes(q), q);
   } finally { zh(); }
   // 當講者的活動：連到那一場的編輯頁
-  assert.match(m, /<a href="\/admin\/\?lang=zh#events\/jan-talk"><b>一月分享會<\/b><\/a> <span class="tag draft">活動頁的同意還沒勾<\/span>/);
-  assert.match(m, /<div class="fmeta">2027-01-03・Machine learning<\/div>/);
+  // 2026-12-02：當講者的那一場排在「出席」那一張，後面是主題、活動頁的同意、到活動頁的連結。
+  assert.match(m, /<b>一月分享會<\/b><\/a> <\/div><div class="fmeta">2027-01-03・2026-27・講者 <span class="mini">Machine learning<\/span> <span class="tag draft">活動頁的同意還沒勾<\/span> <a class="mini" href="\/admin\/\?lang=zh#events\/jan-talk">到活動頁<\/a>/);
 });
 
 test("★ 自動儲存只送得出個人檔案那六個鍵；關係那四格 2026-11-25 起不送了", () => {
@@ -264,7 +267,7 @@ test("★ 加、改標籤：十一種都可以加；已經加過的每一種一�
   const allGiven = UI.personLabelsHTML({ ...PERSON, given: UI.LABELS.map(l => ({ label: l, detail: "", since: null, until: null })) }, MGR, true);
   assert.doesNotMatch(allGiven.slice(at(allGiven, 'data-glabel="new"')), /data-act="label-save"/);
   const v = UI.personLabelsHTML(PERSON, VIEWER, false);
-  assert.doesNotMatch(v, /data-glabels|data-act=|<input/, "看的人只看得到標籤");
+  assert.doesNotMatch(v, /data-glabels|<button|data-act="(?!open-event"|open-person")|<input/, "看的人只看得到標籤（與底下那幾筆紀錄的連結）");
   assert.match(v, /who-professor/);
   const m = read("admin/records/src/main.js"), d = read("admin/records/src/data.js");
   assert.match(m, /const v = UI\.formValues\(box\), label = b\.dataset\.label \|\| v\.label; if \(!UI\.GIVEN_LABELS\.includes\(label\)\) return;/, "加新的那一塊看選單選了哪一種；不是十一種之一的不送");
