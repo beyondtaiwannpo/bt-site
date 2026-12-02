@@ -219,7 +219,7 @@ SMTP 設定。
 > 4. 一組碼只能用一次，而且**只有註冊成功才會用掉**。打錯、重試都不會浪費它。
 > 5. 你寫的心得和活動照片**只有你自己看得到**。
 >    進度牆上其他人看得到的是你的名字、團隊、大頭照，還有你蓋了哪幾格。
-> 6. 有問題寄 beyondtaiwan2020@gmail.com，不要在群組問 —— 群組裡問，
+> 6. 有問題寄 main@beyondtaiwannpo.com，不要在群組問 —— 群組裡問，
 >    你的問題會被洗掉，我也可能漏掉。
 
 第 3 點特別重要：那個畫面是註冊完那一瞬間偶爾會出現的時間誤差，重整就好。
@@ -253,7 +253,7 @@ SMTP 設定。
 
 ### 什麼情況要停下來
 
-**立刻停止發碼，先寄信到 beyondtaiwan2020@gmail.com：**
+**立刻停止發碼，先寄信到 main@beyondtaiwannpo.com：**
 
 1. **有人說他看得到別人的心得或別人的活動照片。**
    這是唯一一種「先停再說」的狀況 —— 幹部是相信心得只有自己看得到才寫的，
@@ -627,6 +627,25 @@ guideCardsHTML 上方有一句註解寫「少一個分類的文案會讓渲染�
 GitHub、Supabase、網域，全部掛 beyondtaiwan2020@gmail.com。
 **不要換成個人帳號**，否則明年交接會斷。
 
+### 對外的聯絡信箱是 main@beyondtaiwannpo.com（`supabase/migrations/2027-02-04-contact-email.sql`，2026-12-02）
+
+Paul：「i want to change my beyondtaiwan2020@gmail.com to my domain beyondtaiwannpo.com」。BT 買了 Google Workspace（一個付費使用者），信箱是 `main@beyondtaiwannpo.com`，幹部共用這一個。
+
+**兩個信箱現在各管一件事，不要搞混：**
+
+- `main@beyondtaiwannpo.com`：網站上、信裡印給外面的人看的聯絡信箱。每一頁的頁尾、隱私政策、錯誤訊息、三封 Supabase 寄的信、資料庫寄的信的信尾、後台「寄信名單」開的那個 Gmail，都是這一個。
+- `beyondtaiwan2020@gmail.com`：GitHub、Supabase、GoDaddy、Instagram 這些服務當初註冊用的帳號，還有收會議邀請的 BT 主帳號（資料庫 `mail_settings` 的 `calendar_main`）。**這次沒有動**，要換得一個服務一個服務進去改，而且要先確定舊信箱還收得到驗證信。
+
+網域收信的設定在 GoDaddy 的 DNS：收信（MX）指到 Google，另外有 SPF 與 DKIM 兩筆，是讓 `main@` 寄出去的信不會進垃圾信匣。`send` 開頭的那幾筆是網站自動寄信（`noreply@`，走 Resend）用的，不要動。`noreply@` 這個位址沒有開，回信到那裡照舊會被退回，所以信裡那句「不要回覆這封信」還是要在。
+
+各 team 的位址（例如 `sponsorship@`）用 Workspace 的別名加在 `main@` 底下，信都進同一個收件匣，寄的時候在 Gmail 的寄件人選單挑。別名不用改網站。
+
+以後要再換信箱：全站搜尋舊的那一個換掉（`docs/superpowers/` 與舊的遷移檔不要改，那是歷史），`check.sh` 有兩處寫著組織信箱要一起改，再照 `2027-02-04-contact-email.sql` 寫一支新的把資料庫函式裡的換掉。
+
+驗證：測試 1396 條、`check.sh` 全過；`scripts/db/smoke.sh` 多「信尾的信箱換成網域的那一個」那一段 6 項，全部 2784 項通過。
+
+Paul 要做的：(1) 跑 `2027-02-04-contact-email.sql`（OVERALL PASS，不改任何一列資料，只換函式裡的信箱）。(2) 把 `supabase/email-templates/` 三份重新貼進 Supabase 後台（Authentication → Emails）。(3) push。沒做 (1) (2) 之前，網站頁面是新信箱，寄出去的信還是舊信箱，兩個都收得到信就不會漏。
+
 ---
 
 ## 怎麼改活動文案
@@ -973,7 +992,7 @@ Paul 2026-11-30：「we wanted to have a mail system where we can just pull out 
    - 人（只有管得了紀錄的人看得到這一邊）：篩選跟名錄同一套（標籤、活動、屆別、team、學校、畢業年）。
 2. **檢查名單。** 同一個 email 只出現一次。不想寄的把勾拿掉。
 3. **帶到 Gmail。** 可以先填主旨。名單五十個一批，每一批兩顆：
-   - 「在 Gmail 開一封」：開 `beyondtaiwan2020@gmail.com` 的寫信頁，收件人是 BT 自己，其他人全部放密件副本，收到的人看不到彼此。內文在 Gmail 裡寫，按傳送才寄出去。
+   - 「在 Gmail 開一封」：開 `main@beyondtaiwannpo.com` 的寫信頁，收件人是 BT 自己，其他人全部放密件副本，收到的人看不到彼此。內文在 Gmail 裡寫，按傳送才寄出去。
    - 「複製 email」：貼到別的地方用。另外有「下載 CSV」（名字、學校、處室、職稱、email）。
    寄完按「記下來」，寫這一次是為了什麼。之後挑名單可以跳過這些學校，每一所學校的頁面也多一塊「聯絡過」。
 
@@ -10543,7 +10562,7 @@ Authentication → Users → 改 email。
 
 1. **資料幾乎不可能真的不見。** Supabase 的資料在暫停狀態下也還在
 2. 到 Supabase → Table Editor → `stamps`，看看列數還在不在。在就沒事
-3. 寄信到 beyondtaiwan2020@gmail.com 找人幫忙
+3. 寄信到 main@beyondtaiwannpo.com 找人幫忙
 
 給幹部的統一說法：「資料都還在，正在處理。」不要讓大家以為心得沒了。
 

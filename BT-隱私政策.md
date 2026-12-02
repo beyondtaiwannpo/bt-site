@@ -20,7 +20,7 @@
 
 Beyond Taiwan 是台灣的非營利組織，致力於讓公立高中的學生看見海外升學的選項。
 
-聯絡信箱：beyondtaiwan2020@gmail.com
+聯絡信箱：main@beyondtaiwannpo.com
 
 ## 我們收集的資料
 
@@ -106,7 +106,7 @@ BT 的成員包含未滿 18 歲者。我們採取以下措施：
 
 **刪除部分資料**：「清除這本護照」將永久刪除你的蓋章紀錄、心得與照片。此操作無法復原。
 
-**刪除帳號**：來信至 beyondtaiwan2020@gmail.com，我們將刪除你的帳號與所有相關資料。
+**刪除帳號**：來信至 main@beyondtaiwannpo.com，我們將刪除你的帳號與所有相關資料。
 
 所有刪除操作皆為永久刪除，而非隱藏或停用，且無法復原。建議於刪除前先行匯出備份。
 
@@ -127,7 +127,7 @@ BT 的成員包含未滿 18 歲者。我們採取以下措施：
 
 ## 聯絡我們
 
-beyondtaiwan2020@gmail.com
+main@beyondtaiwannpo.com
 
 ---
 
@@ -141,7 +141,7 @@ When you use our services at `beyondtaiwannpo.com`, we store certain information
 
 Beyond Taiwan is a non-profit organisation in Taiwan working to help students at public high schools see their options for studying abroad.
 
-Contact: beyondtaiwan2020@gmail.com
+Contact: main@beyondtaiwannpo.com
 
 ## What we collect
 
@@ -227,7 +227,7 @@ Parents or guardians of users under 18 may contact us to learn what data we hold
 
 **Deleting part of your data.** The reset function permanently deletes your stamps, entries, and photos. This cannot be undone.
 
-**Deleting your account.** Write to beyondtaiwan2020@gmail.com and we will delete your account and all associated data.
+**Deleting your account.** Write to main@beyondtaiwannpo.com and we will delete your account and all associated data.
 
 All deletions are permanent rather than hidden or deactivated, and cannot be reversed. We recommend exporting a backup first.
 
@@ -248,4 +248,4 @@ If we change how we collect or use data, we will update the date on this page an
 
 ## Contact
 
-beyondtaiwan2020@gmail.com
+main@beyondtaiwannpo.com

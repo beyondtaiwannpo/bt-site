@@ -72,8 +72,8 @@ test("名單：同一個 email 只留一個（大小寫不算）；取消勾選�
 test("★ Gmail 的網址：開的是 BT 的帳號，收件人是 BT 自己，其他人全部在密件副本；五十個收件人的網址不會太長", () => {
   const u = new URL(ML.gmailURL(["a@x.example", "b@y.example"], " 2027 Bootcamp 開放報名 "));
   assert.equal(u.origin + u.pathname, "https://mail.google.com/mail/");
-  assert.equal(u.searchParams.get("authuser"), "beyondtaiwan2020@gmail.com");
-  assert.equal(u.searchParams.get("to"), "beyondtaiwan2020@gmail.com");
+  assert.equal(u.searchParams.get("authuser"), "main@beyondtaiwannpo.com");
+  assert.equal(u.searchParams.get("to"), "main@beyondtaiwannpo.com");
   assert.equal(u.searchParams.get("bcc"), "a@x.example,b@y.example");
   assert.equal(u.searchParams.get("cc"), null, "不放副本：放副本的話收到的人看得到彼此");
   assert.equal(u.searchParams.get("su"), "2027 Bootcamp 開放報名");

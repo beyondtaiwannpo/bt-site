@@ -119,7 +119,7 @@ export const MINE = {
   "mb.note":          { zh: "「還沒設定時區」的人，他們填的時間畫不出來，\n      所以不會出現在團隊看板上 —— 那不是他們沒空，是我們不知道該把他們畫在哪裡。", en: "People with no time zone cannot be drawn, so they do not appear on the team board. It is not that they are busy. We just do not know where to draw them." },
   // 連不上、不是幹部
   "down.title":       { zh: "連不上資料庫", en: "Cannot reach the database" },
-  "down.lede":        { zh: "現在讀不到看板。你已經填過的時間都還在。\n      請寄信到 beyondtaiwan2020@gmail.com 請人看一下。", en: "The board cannot be read right now. The times you filled in are still there. Email beyondtaiwan2020@gmail.com to have someone look." },
+  "down.lede":        { zh: "現在讀不到看板。你已經填過的時間都還在。\n      請寄信到 main@beyondtaiwannpo.com 請人看一下。", en: "The board cannot be read right now. The times you filled in are still there. Email main@beyondtaiwannpo.com to have someone look." },
   "nc.title":         { zh: "這裡只開放給 BT 幹部", en: "For BT cadres only" },
   "nc.lede":          { zh: "時間看板存的是幹部的每週作息，只有幹部看得到。", en: "The board holds cadres' weekly schedules, so only cadres can see it." },
   // main.js

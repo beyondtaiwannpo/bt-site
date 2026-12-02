@@ -38,7 +38,7 @@ test("★ 開帳號的鈕只收資料庫發的那種碼；email 一律跳脫", (
 test("另外五種情況各有一句，有帳號與撞到帳號的叫他登入；登入的人自己不畫這一塊", () => {
   for (const en of [false, true]) {
     for (const st of ["has_account", "login"]) assert.match(P.accountHTML({ state: st, email: "a@b.co" }, en), /href="\.\.\/app\/"/, st);
-    assert.match(P.accountHTML({ state: "pending" }, en), /mailto:beyondtaiwan2020@gmail\.com/);
+    assert.match(P.accountHTML({ state: "pending" }, en), /mailto:main@beyondtaiwannpo\.com/);
     assert.match(P.accountHTML({ state: "no_email" }, en), en ? /add an email/ : /留一個 email/);
     assert.match(P.accountHTML({ state: "error", code: "too_many" }, en), en ? /Your profile is saved/ : /檔案已經存好了/);
     for (const st of ["has_account", "login", "pending", "no_email", "error"]) assert.doesNotMatch(P.accountHTML({ state: st, code: CODE }, en), /invite=/, st);
@@ -70,7 +70,7 @@ test("連結打不開：多一句可以登入；登入了卻拿不到自己的�
   for (const en of [false, true]) {
     assert.match(P.wrongLinkHTML(en), /href="\.\.\/app\/"/);
     const cadre = P.noMineHTML(en, "not_for_cadre"), none = P.noMineHTML(en, "no_record");
-    assert.match(cadre, /href="\.\.\/settings\/"/); assert.match(none, /mailto:beyondtaiwan2020@gmail\.com/);
+    assert.match(cadre, /href="\.\.\/settings\/"/); assert.match(none, /mailto:main@beyondtaiwannpo\.com/);
     assert.doesNotMatch(cadre + none, /<form|<input|<button/);
   }
 });

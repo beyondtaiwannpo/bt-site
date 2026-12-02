@@ -61,8 +61,8 @@ export const COMMON = {
   "notCadre.lede":    { zh: "你的帳號不是幹部帳號（學員、校友、實習生都一樣），後台看不到。", en: "Your account is not a cadre account (students, alumni and interns alike), so the admin is not available." },
   "notCadre.back":    { zh: "回我的帳號", en: "Back to my account" },
   "down.title":       { zh: "資料庫休眠中", en: "Database is asleep" },
-  "down.lede":        { zh: "現在連不上資料庫。請寄信到 beyondtaiwan2020@gmail.com 請人恢復。",
-                        en: "We cannot reach the database right now. Email beyondtaiwan2020@gmail.com to have it woken up." },
+  "down.lede":        { zh: "現在連不上資料庫。請寄信到 main@beyondtaiwannpo.com 請人恢復。",
+                        en: "We cannot reach the database right now. Email main@beyondtaiwannpo.com to have it woken up." },
   "down.detail":      { zh: "資料庫回的是：", en: "The database said: " },
   // 回饋（2026-10-23，第三次重整批 1）：toast 與 inline confirm 用的三句
   "toast.undo":       { zh: "復原", en: "Undo" },

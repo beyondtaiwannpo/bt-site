@@ -86,7 +86,7 @@ export const MINE = {
   "wall.stamped":      { zh: "<b>{who}</b> 蓋了 <b>{what}</b>", en: "<b>{who}</b> stamped <b>{what}</b>" },
   // 連不上
   "down.title":        { zh: "資料庫休眠中", en: "Database is asleep" },
-  "down.lede":         { zh: "資料庫休眠中，你的資料都還在。請寄信到 beyondtaiwan2020@gmail.com 請人恢復。", en: "The database is asleep. Your data is still there. Email beyondtaiwan2020@gmail.com to have it woken up." },
+  "down.lede":         { zh: "資料庫休眠中，你的資料都還在。請寄信到 main@beyondtaiwannpo.com 請人恢復。", en: "The database is asleep. Your data is still there. Email main@beyondtaiwannpo.com to have it woken up." },
   // 領護照
   "setup.edit":        { zh: "編輯護照資料", en: "Edit passport details" },
   "setup.claim":       { zh: "領你的實習護照", en: "Get your intern passport" },

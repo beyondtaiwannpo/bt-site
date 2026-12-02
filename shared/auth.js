@@ -27,7 +27,7 @@ const MSG_ZH_EN = {
   // 升級成一封求助信。**不要為了跟其他五句一致而幫它加上信箱。**
   badEmail: { zh: "這個 email 看起來不太對，檢查一下有沒有打錯。", en: "This email does not look right. Check for typos." },
   shortPw:  { zh: "密碼至少要 6 個字。", en: "The password needs at least 6 characters." },
-  offline:  { zh: "現在連不上資料庫。請寄信到 beyondtaiwan2020@gmail.com，資料都還在。", en: "We cannot reach the database right now. Email beyondtaiwan2020@gmail.com. Your data is still there." },
+  offline:  { zh: "現在連不上資料庫。請寄信到 main@beyondtaiwannpo.com，資料都還在。", en: "We cannot reach the database right now. Email main@beyondtaiwannpo.com. Your data is still there." },
   // 2026-09-01：後半句從「寄信到組織信箱」改成指向自助那顆鍵。
   // 自助入口做好之後，叫人寫信給我們等於把一件他三十秒能自己做完的事
   // 變成一封信加上一次人工重設。組織信箱那條路沒有消失，它在忘記密碼頁上。
@@ -43,8 +43,8 @@ const MSG_ZH_EN = {
   // （實測 pg_proc.prosrc：只剩 insert into profiles），
   // **於是那句話變成在任何情況下都是錯的** —— 而且它會出現在根本沒有邀請碼欄位的
   // 忘記密碼頁上，叫使用者去跟組長要一組新的碼。前提沒了，話要跟著改（README 第 11 項）。
-  serverError: { zh: "伺服器出了狀況，等一下再試一次。還是不行的話寄信到 beyondtaiwan2020@gmail.com。", en: "The server had a problem. Try again in a moment. If it keeps failing, email beyondtaiwan2020@gmail.com." },
-  other:    { zh: "出了點狀況，再試一次。還是不行的話寄信到 beyondtaiwan2020@gmail.com。", en: "Something went wrong. Try again. If it keeps failing, email beyondtaiwan2020@gmail.com." }
+  serverError: { zh: "伺服器出了狀況，等一下再試一次。還是不行的話寄信到 main@beyondtaiwannpo.com。", en: "The server had a problem. Try again in a moment. If it keeps failing, email main@beyondtaiwannpo.com." },
+  other:    { zh: "出了點狀況，再試一次。還是不行的話寄信到 main@beyondtaiwannpo.com。", en: "Something went wrong. Try again. If it keeps failing, email main@beyondtaiwannpo.com." }
 };
 let forcedLang = null;
 // 呼叫端（app/src/main.js）開頁時設一次，之後切換也設；沒設的時候自己看網址與 localStorage。

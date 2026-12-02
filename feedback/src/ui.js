@@ -10,8 +10,8 @@ const pick = (en, zh, e) => esc(en ? e : zh);
 
 // 資料告知（PDPA 第 8 條）：誰收、為什麼、什麼、多久、誰看得到、怎麼要求刪除。改字要跟 privacy/index.html 一致。
 export const NOTICE = {
-  zh: "這一份由臺灣理想行教育協會（Beyond Taiwan）收集，只用來辦好這個活動、把下一次辦得更好。我們存你的答案；只有在你自己留 email 的時候才存 email。答案由這場活動的負責幹部與 Co-President 看，不會公開、不會用在募資頁，也不會原文轉給被提到的人。具名的答案保存三屆（約三年），之後只留匿名的部分。要看、要改或要刪你的資料，寫信到 beyondtaiwan2020@gmail.com。",
-  en: "This form is collected by Beyond Taiwan (臺灣理想行教育協會) only to run this programme and improve the next one. We keep your answers; your email only if you choose to leave it. Answers are read by the cadres responsible for this event and the Co-Presidents, never published, never used on fundraising pages, and never forwarded verbatim to anyone named. Named answers are kept for three terms (about three years), then only the anonymous part remains. To see, correct or delete your data, write to beyondtaiwan2020@gmail.com.",
+  zh: "這一份由臺灣理想行教育協會（Beyond Taiwan）收集，只用來辦好這個活動、把下一次辦得更好。我們存你的答案；只有在你自己留 email 的時候才存 email。答案由這場活動的負責幹部與 Co-President 看，不會公開、不會用在募資頁，也不會原文轉給被提到的人。具名的答案保存三屆（約三年），之後只留匿名的部分。要看、要改或要刪你的資料，寫信到 main@beyondtaiwannpo.com。",
+  en: "This form is collected by Beyond Taiwan (臺灣理想行教育協會) only to run this programme and improve the next one. We keep your answers; your email only if you choose to leave it. Answers are read by the cadres responsible for this event and the Co-Presidents, never published, never used on fundraising pages, and never forwarded verbatim to anyone named. Named answers are kept for three terms (about three years), then only the anonymous part remains. To see, correct or delete your data, write to main@beyondtaiwannpo.com.",
 };
 export const ERR = {
   form_not_found: ["這個連結不對，或表單已經不在了。", "This link is not valid, or the form is gone."],
@@ -27,7 +27,7 @@ export const ERR = {
 export function says(err, en) {
   const m = String((err && err.message) || err || "");
   for (const [code, [zh, e]] of Object.entries(ERR)) if (m.includes(code)) return en ? e : zh;
-  return en ? "Could not send. Please try again, or write to beyondtaiwan2020@gmail.com." : "送不出去。再試一次，或寄信到 beyondtaiwan2020@gmail.com。";
+  return en ? "Could not send. Please try again, or write to main@beyondtaiwannpo.com." : "送不出去。再試一次，或寄信到 main@beyondtaiwannpo.com。";
 }
 // 資料庫的錯誤後面接題號（required:3、bad_answer:5），換成那一題的 id，錯誤訊息就放得到那一題底下。
 // 對不到題（沒有題號、或題號不在這份裡）回 null，main.js 就把訊息放在最上面。

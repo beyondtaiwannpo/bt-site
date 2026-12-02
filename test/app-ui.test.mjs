@@ -60,7 +60,7 @@ test("登入頁同時有 Google 與 email 密碼兩條路", () => {
 test("登入頁的忘記密碼有自助與組織信箱兩條路", () => {
   const h = authHTML("in", "");
   assert.ok(h.includes('data-m="forgot"'), "登入頁沒有自助重設的入口");
-  assert.ok(h.includes("beyondtaiwan2020@gmail.com"),
+  assert.ok(h.includes("main@beyondtaiwannpo.com"),
             "組織信箱那條路不見了 —— 連 email 都想不起來的人就沒有出口了");
 });
 
@@ -79,9 +79,9 @@ test("忘記密碼與寄出頁都走得掉", () => {
 });
 
 test("忘記密碼頁自己也留著組織信箱那條路", () => {
-  assert.ok(authHTML("forgot", "").includes("beyondtaiwan2020@gmail.com"),
+  assert.ok(authHTML("forgot", "").includes("main@beyondtaiwannpo.com"),
             "忘記密碼頁沒有人工那條路，自助失敗的人就卡住了");
-  assert.ok(authHTML("sent", "", "a@b.co").includes("beyondtaiwan2020@gmail.com"),
+  assert.ok(authHTML("sent", "", "a@b.co").includes("main@beyondtaiwannpo.com"),
             "寄出頁沒有人工那條路 —— 收不到信的人正好停在這一頁");
 });
 
@@ -166,7 +166,7 @@ test("白名單裡的每個目的地都是站內的相對路徑", () => {
 // 護照那句「你的資料都還在」對一個還沒登入的人沒有意義。
 test("連不上的那一頁不說「你的資料都還在」", () => {
   const h = downHTML();
-  assert.ok(h.includes("beyondtaiwan2020@gmail.com"), "沒有給求助的出口");
+  assert.ok(h.includes("main@beyondtaiwannpo.com"), "沒有給求助的出口");
   assert.ok(!h.includes("你的資料都還在"), "這一頁的人還沒登入，那句話對他沒有意義");
 });
 

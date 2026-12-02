@@ -6190,6 +6190,17 @@ chkas "${PAUL}" "★ 放回去之後：回到還沒對到的清單上，標過�
 chkas "${PAUL}" "沒有標過的放回去：回 false，不出錯" "false" "select public.sc_unskip('nothing-like-this')::text"
 psql -d "${DB}" -q -c "delete from public.sc_schools where name like 'Smoke %'; delete from public.sc_skipped where name ilike 'smoke %'; delete from public.people where id in ('${NS1}','${NS2}'); delete from public.profiles where id='${NSX}'; delete from auth.users where id='${NSX}';" >/dev/null 2>&1 || true
 chk "（收尾）不是學校的測試資料拿掉了" "0|0|0" "select (select count(*) from public.sc_schools where name like 'Smoke %')||'|'||(select count(*) from public.sc_skipped)||'|'||(select count(*) from public.people where id in ('${NS1}','${NS2}'))"
+echo "── 信尾的信箱換成網域的那一個（2027-02-04-contact-email.sql）──"
+CEM=supabase/migrations/2027-02-04-contact-email.sql
+chk "（換之前）還有函式寫著舊信箱" "t" "select (count(*) > 0)::text::char(1) from pg_proc where pronamespace='public'::regnamespace and prosrc like '%beyondtaiwan2020@gmail.com%'"
+CEACL=$(psql -d "${DB}" -X -A -t -q -c "select md5(string_agg(proname || coalesce(proacl::text,''), ',' order by oid)) from pg_proc where pronamespace='public'::regnamespace" 2>&1 | tail -1 | tr -d ' \n')
+ce1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${CEM}" 2>&1 || true)
+if echo "${ce1}" | grep -q "OVERALL.*PASS" && ! echo "${ce1}" | grep -q "|FAIL"; then echo "  ok   換信箱那支驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 換信箱那支驗收表："; echo "${ce1}"; fail=$((fail+1)); fi
+chk "★ 沒有函式還寫著舊信箱" "0" "select count(*) from pg_proc where pronamespace='public'::regnamespace and prosrc like '%beyondtaiwan2020@gmail.com%'"
+chk "★ 信尾（一般與家長）寫著新信箱" "t|t" "select (public.mail_tail('notice') like '%main@beyondtaiwannpo.com%')::text::char(1)||'|'||(public.mail_tail('guardian') like '%main@beyondtaiwannpo.com%')::text::char(1)"
+chk "★ 誰叫得到哪一支沒有變（每一支函式的權限跟換之前一樣）" "${CEACL}" "select md5(string_agg(proname || coalesce(proacl::text,''), ',' order by oid)) from pg_proc where pronamespace='public'::regnamespace"
+ce2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${CEM}" 2>&1 || true)
+if echo "${ce2}" | grep -q "OVERALL.*PASS"; then echo "  ok   重跑一次照樣 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑："; echo "${ce2}"; fail=$((fail+1)); fi
 echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi
 exit "$fail"

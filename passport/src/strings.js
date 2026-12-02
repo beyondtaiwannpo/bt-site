@@ -111,7 +111,7 @@ export const MINE = {
   "wall.stamped":     { zh: "<b>{who}</b> 蓋了 <b>{what}</b>", en: "<b>{who}</b> stamped <b>{what}</b>" },
   // 連不上
   "down.title":       { zh: "資料庫休眠中", en: "Database is asleep" },
-  "down.lede":        { zh: "資料庫休眠中，你的資料都還在。請寄信到 beyondtaiwan2020@gmail.com 請人恢復。", en: "The database is asleep. Your data is still there. Email beyondtaiwan2020@gmail.com to have it woken up." },
+  "down.lede":        { zh: "資料庫休眠中，你的資料都還在。請寄信到 main@beyondtaiwannpo.com 請人恢復。", en: "The database is asleep. Your data is still there. Email main@beyondtaiwannpo.com to have it woken up." },
   // 申請／編輯護照資料
   "setup.edit":       { zh: "編輯護照資料", en: "Edit passport details" },
   "setup.apply":      { zh: "申請你的 BT 護照", en: "Get your BT passport" },
@@ -166,7 +166,7 @@ export const MINE = {
   "err.noExport":     { zh: "還沒有護照可以匯出。", en: "There is no passport to export yet." },
   "err.badFile":      { zh: "這個檔案讀不出來，可能不是護照備份檔，或是在傳送過程中壞掉了。", en: "Could not read this file. It may not be a passport backup, or it was damaged in transfer." },
   "err.notBackup":    { zh: "這是一個 JSON 檔，但不是護照備份檔。請選你從護照按「匯出備份」下載的那個檔案。", en: "This is a JSON file but not a passport backup. Choose the file you downloaded with \"Export backup\"." },
-  "err.tooNew":       { zh: "這個備份檔來自比較新的版本，這個網站讀不了。請寄信到 beyondtaiwan2020@gmail.com。", en: "This backup comes from a newer version and this site cannot read it. Email beyondtaiwan2020@gmail.com." },
+  "err.tooNew":       { zh: "這個備份檔來自比較新的版本，這個網站讀不了。請寄信到 main@beyondtaiwannpo.com。", en: "This backup comes from a newer version and this site cannot read it. Email main@beyondtaiwannpo.com." },
 };
 
 export const STRINGS = { ...COMMON, ...MINE };

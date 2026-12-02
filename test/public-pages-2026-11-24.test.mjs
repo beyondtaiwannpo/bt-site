@@ -18,7 +18,7 @@ test("★ /partner/ 的用語紅線：只有贊助與支持", () => {
   for (const s of ["美國在臺協會 AIT", "EducationUSA", "TRÈS BON 好伴 café", "臺北市立第一女子高級中學", "日常營運", "暑期探索營", "導生配對計畫",
     "學員不收費是刻意的設計，不是還沒開始收。", "我們是學生組織，幹部都在上學，回信可能不會太快，但每一封都會看。", "Support us so the programmes keep running."])
     assert.ok(partner.includes(s), "原本的字不見了：" + s);
-  assert.equal((partner.match(/href="mailto:beyondtaiwan2020@gmail\.com"/g) || []).length, 6, "中英各三個寫信的地方：最上面那顆、大字的信箱、句子裡的");
+  assert.equal((partner.match(/href="mailto:main@beyondtaiwannpo\.com"/g) || []).length, 6, "中英各三個寫信的地方：最上面那顆、大字的信箱、句子裡的");
   assert.ok(!/<img[^>]*logo(?!\.png)/.test(body(partner)), "合作單位的 logo 要對方同意才放");
 });
 

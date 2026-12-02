@@ -578,7 +578,7 @@ fi
 
 # §11-20 不得出現個人聯絡方式：檢查除了組織信箱以外的 email
 mails=$(grep -rhIo --exclude-dir=vendor '[A-Za-z0-9._%+-]*@[A-Za-z0-9.-]*\.[A-Za-z]\{2,\}' $FILES 2>/dev/null \
-        | sort -u | grep -v '^beyondtaiwan2020@gmail.com$' | grep -v 'example.com$')
+        | sort -u | grep -v '^main@beyondtaiwannpo.com$' | grep -v 'example.com$')
 if [ -n "$mails" ]; then
   bad "§11-20 出現非組織信箱："
   printf '%s\n' "$mails"
@@ -939,11 +939,11 @@ for t in supabase/email-templates/*.html; do
   grep -q 'href="http' "$t" && TPL_BAD="$TPL_BAD $(basename "$t")(寫死網址)"
   grep -q '<!--' "$t" && TPL_BAD="$TPL_BAD $(basename "$t")(有註解)"
   # 「不要回覆這封信」那一句是必要的，不是禮貌用語：
-  # noreply@beyondtaiwannpo.com 沒有 MX 紀錄，按回覆會被退回，
+  # noreply@beyondtaiwannpo.com 這個信箱不存在（網域 2026-12-02 起收得到信，但沒有開 noreply 這個位址），按回覆會被退回，
   # 而那個人只會覺得沒有人理他 —— 他不會再想別的辦法聯絡我們。
   # 2026-09-02 那一句在實際收到的信裡沒有出現過一次，所以它需要守門。
   grep -q '請不要直接回覆這封信' "$t" || TPL_BAD="$TPL_BAD $(basename "$t")(少了不要回覆那句)"
-  grep -q 'beyondtaiwan2020@gmail.com' "$t" || TPL_BAD="$TPL_BAD $(basename "$t")(少了組織信箱)"
+  grep -q 'main@beyondtaiwannpo.com' "$t" || TPL_BAD="$TPL_BAD $(basename "$t")(少了組織信箱)"
 done
 if [ -z "$TPL_BAD" ] && [ "$(ls supabase/email-templates/*.html 2>/dev/null | wc -l | tr -d ' ')" = "3" ]; then
   ok "三份信件範本：連結變數各一次、沒有寫死網址、沒有註解、都有不要回覆與組織信箱"

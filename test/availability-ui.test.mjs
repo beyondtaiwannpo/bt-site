@@ -79,7 +79,7 @@ test("沒設時區的人在清單裡，而且說明他為什麼不在看板上",
 
 test("連不上的那一頁給得出下一步", () => {
   const h = downHTML();
-  assert.ok(h.includes("beyondtaiwan2020@gmail.com"));
+  assert.ok(h.includes("main@beyondtaiwannpo.com"));
   assert.ok(h.includes('data-act="retry"'));
 });
 

@@ -132,8 +132,8 @@ async function boot() {
     S.ready = true;
     S.view = "error";
     S.msg = isEn()
-      ? "We cannot reach the database right now. Please try again later, or write to beyondtaiwan2020@gmail.com."
-      : "現在連不上資料庫，等一下再試一次，或是寄信到 beyondtaiwan2020@gmail.com。";
+      ? "We cannot reach the database right now. Please try again later, or write to main@beyondtaiwannpo.com."
+      : "現在連不上資料庫，等一下再試一次，或是寄信到 main@beyondtaiwannpo.com。";
     render();
   }
 }

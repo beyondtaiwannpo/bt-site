@@ -6,15 +6,22 @@ import * as SITE from "../admin/site/src/ui.js";
 
 SITE.setLang("zh");
 const SQL = readFileSync("supabase/migrations/2026-11-05-email-layout.sql", "utf8");
+// 聯絡信箱 2026-12-02 換成網域的那一個。舊的遷移檔不回頭改（它已經在正式資料庫跑過），
+// 資料庫函式裡的信箱是 2027-02-04-contact-email.sql 換的，所以信箱這一個記號要兩支一起看：舊的那支寫舊信箱，新的那支把它換成新信箱。
+const OLD_MAIL = "beyondtaiwan2020@gmail.com", NEW_MAIL = "main@beyondtaiwannpo.com";
+const SWAP = readFileSync("supabase/migrations/2027-02-04-contact-email.sql", "utf8");
+const sqlHas = m => m === NEW_MAIL
+  ? SQL.includes(OLD_MAIL) && SWAP.includes(`v_old constant text := '${OLD_MAIL}'`) && SWAP.includes(`v_new constant text := '${NEW_MAIL}'`)
+  : SQL.includes(m.replace(/'/g, "''")) || SQL.includes(m);
 const MARKERS = [
   'width="600"', 'max-width:600px', 'background:#EDE5D8', 'https://beyondtaiwannpo.com/shared/logo.png',
   "'Barlow Condensed'", "background:#FFC46C", "line-height:48px", "border-radius:999px", "class=\"bt-btn\"", "@media only screen and (max-width:620px)",
-  "beyondtaiwan2020@gmail.com", "Beyond Taiwan · beyondtaiwannpo.com", "role=\"presentation\"",
+  "main@beyondtaiwannpo.com", "Beyond Taiwan · beyondtaiwannpo.com", "role=\"presentation\"",
 ];
 
 test("★ 版型：table 排版、600 寬、紙色底、logo 絕對網址、照片預設沒有（2026-11-16）、一顆橘色按鈕 48 高、手機全寬、信尾；JS 與 SQL 同一套記號", () => {
   const h = SITE.mailHtml({ kind: "invite", lang: "zh", subject: "主旨", body: "第一段\n\n第二段", buttonUrl: "https://beyondtaiwannpo.com/app/?invite=x" });
-  for (const m of MARKERS) { assert.ok(h.includes(m), "JS 少了 " + m); assert.ok(SQL.includes(m.replace(/'/g, "''")) || SQL.includes(m), "SQL 少了 " + m); }
+  for (const m of MARKERS) { assert.ok(h.includes(m), "JS 少了 " + m); assert.ok(sqlHas(m), "SQL 少了 " + m); }
   assert.equal((h.match(/<img /g) || []).length, 1, "預設只有 logo 一張圖");
   const withPhoto = SITE.mailHtml({ kind: "invite", lang: "zh", subject: "s", body: "b", buttonUrl: "https://x", hero: "https://x.supabase.co/storage/v1/object/public/mail-photos/invite/1.jpg" });
   assert.match(withPhoto, /<img src="https:\/\/x\.supabase\.co\/storage\/v1\/object\/public\/mail-photos\/invite\/1\.jpg" width="600"/, "放了照片才印");

@@ -105,7 +105,7 @@ Beyond Taiwan 現在有接近三十個人，全部是學生，分散在台灣、
 
 我們持續在找願意一起做這件事的個人、企業與學校。過去合作過的單位包括美國在臺協會 AIT、EducationUSA、TRÈS BON 好伴 café、臺北市立第一女子高級中學。
 
-來信：beyondtaiwan2020@gmail.com
+來信：main@beyondtaiwannpo.com
 
 ---
 ---
@@ -190,7 +190,7 @@ The next College Bootcamp and the next mentorship round are announced on Instagr
 
 We are always looking for individuals, companies and schools willing to build this with us. Past partners include the American Institute in Taiwan, EducationUSA, TRÈS BON café, and Taipei First Girls' High School.
 
-Write to us: beyondtaiwan2020@gmail.com
+Write to us: main@beyondtaiwannpo.com
 
 ---
 
@@ -204,6 +204,6 @@ Write to us: beyondtaiwan2020@gmail.com
 | 三 | 每年寒暑假各一場、免費、5–6 位不同科系校友、事先調查主修興趣、部分導生關係超過兩年 |
 | 四 | 接近 30 人、全是學生、七個國家、2020 年 5 月、7 人、五年 |
 | 五 | 250+ mentee、每年 50 對、探索營兩年、150+ 申請、100+ 學生、20+ 校友回來、五年、近 30 人、七國、免費 |
-| 六 | @beyondtaiwan、beyondtaiwan2020@gmail.com、AIT、EducationUSA、TRÈS BON、北一女 |
+| 六 | @beyondtaiwan、main@beyondtaiwannpo.com、AIT、EducationUSA、TRÈS BON、北一女 |
 
 **沒有用到但可用的：** 2020.9 導生制度 36 人、2021.6 線上博覽會 400+、2021.10 校園大使 18 位、2023.6 第一屆探索營 80+、2025.5 校友帳號 85+、IG 追蹤 3,923、月瀏覽 5–6 萬、錄取學校名單（Cambridge / Yale / USC / NUS / Michigan）。

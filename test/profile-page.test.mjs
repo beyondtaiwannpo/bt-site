@@ -110,7 +110,7 @@ test("★ 五個勾預設都沒勾；只有之前存過的才勾著；取消勾�
   for (const en of [false, true]) {
     const h = P.formHTML(again, { step: 5, en });
     for (const k of P.FLAGS) { const [title, help] = P.CONSENT[k][en ? 1 : 0]; assert.ok(h.includes(P.esc(title)) && h.includes(P.esc(help)), k); }
-    assert.match(h, /mailto:beyondtaiwan2020@gmail\.com/); assert.match(h, /href="\.\.\/privacy\/"/);
+    assert.match(h, /mailto:main@beyondtaiwannpo\.com/); assert.match(h, /href="\.\.\/privacy\/"/);
   }
 });
 
@@ -208,7 +208,7 @@ test("連結不對：一句話加 BT 的信箱，沒有表單、沒有任何格�
   for (const en of [false, true]) {
     const h = P.wrongLinkHTML(en);
     assert.doesNotMatch(h, /<form|<input|<textarea|<button|<select|data-nav/);
-    assert.match(h, /mailto:beyondtaiwan2020@gmail\.com/);
+    assert.match(h, /mailto:main@beyondtaiwannpo\.com/);
     assert.match(h, en ? /This link does not work/ : /這條連結打不開/);
     const f = P.loadFailHTML(en, false), off = P.loadFailHTML(en, true);
     assert.doesNotMatch(f + off, /<form|<input|<textarea|<button/);
@@ -435,7 +435,7 @@ test("HTML 外殼：noindex、no-referrer、預設中文、不載 nav.js、沒�
   assert.match(live, /<a class="lang" id="lang" href="\?lang=en"/, "看得到的換語言按鈕");
   assert.match(live, /<script type="module" src="\.\/src\/main\.js"><\/script>/);
   assert.match(live, /<a class="home" href="\.\.\/" aria-label="Beyond Taiwan 首頁">/);
-  assert.match(live, /href="\.\.\/privacy\/"/); assert.match(live, /beyondtaiwan2020@gmail\.com/);
+  assert.match(live, /href="\.\.\/privacy\/"/); assert.match(live, /main@beyondtaiwannpo\.com/);
   assert.doesNotMatch(live, /nav\.js|rail\.js|auth\.js|forms\.js/, "不載站內選單、不碰登入");
   assert.doesNotMatch(live, /type="file"|<form|localStorage/);
   assert.match(live, /點下去要有回饋/); assert.match(live, /@media \(prefers-reduced-motion:reduce\)/);

@@ -14,7 +14,7 @@ const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&a
 const opt = (v, label, cur) => `<option value="${esc(v)}"${String(v) === String(cur == null ? "" : cur) ? " selected" : ""}>${esc(label)}</option>`;
 
 // BT 的 Gmail。寄信用這個帳號開（網址帶 authuser，瀏覽器登了好幾個 Google 帳號的時候才不會開錯）。這個信箱本來就印在官網頁尾。
-export const BT_GMAIL = "beyondtaiwan2020@gmail.com";
+export const BT_GMAIL = "main@beyondtaiwannpo.com";
 // 一批幾個收件人。Gmail 的寫信網址把收件人放在網址裡，太長會開不起來；五十個大約兩千個字元，安全。
 // 免費的 Gmail 一天大約寄得出 500 個收件人，所以四百所學校是八批，一天寄得完，再多就要分兩天。
 export const BATCH = 50;

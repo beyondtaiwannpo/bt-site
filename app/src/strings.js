@@ -45,20 +45,20 @@ export const MINE = {
   "fp.send":          { zh: "寄出重設連結", en: "Send reset link" },
   "fp.back":          { zh: "回登入", en: "Back to sign in" },
   "fp.google":        { zh: "<b>用 Google 登入的話不需要密碼</b>，回登入頁直接按那顆 Google 按鈕就好。這一頁只對「用 email + 密碼註冊」的人有用。", en: "<b>If you sign in with Google you do not need a password.</b> Go back and press the Google button. This page is only for people who signed up with email and password." },
-  "fp.noEmail":       { zh: "連 email 也想不起來？寄信到 beyondtaiwan2020@gmail.com，我們幫你找。", en: "Cannot remember the email either? Write to beyondtaiwan2020@gmail.com and we will look it up." },
+  "fp.noEmail":       { zh: "連 email 也想不起來？寄信到 main@beyondtaiwannpo.com，我們幫你找。", en: "Cannot remember the email either? Write to main@beyondtaiwannpo.com and we will look it up." },
   // 寄出之後
   "sent.title":       { zh: "信寄出去了", en: "Email sent" },
   "sent.sub":         { zh: "如果 <b>{email}</b> 有帳號，我們寄了一封重設連結給它。", en: "If <b>{email}</b> has an account, we sent it a reset link." },
   "sent.thatEmail":   { zh: "那個信箱", en: "that address" },
   "sent.note":        { zh: "沒收到的話，先看一下垃圾郵件匣。連結大約一小時內有效，過期了再回來要一次就好。", en: "If it does not arrive, check your spam folder. The link works for about an hour. If it expires, come back and ask for another." },
-  "sent.help":        { zh: "試了幾次都收不到？寄信到 beyondtaiwan2020@gmail.com，我們直接幫你處理。", en: "Still nothing after a few tries? Write to beyondtaiwan2020@gmail.com and we will sort it out." },
+  "sent.help":        { zh: "試了幾次都收不到？寄信到 main@beyondtaiwannpo.com，我們直接幫你處理。", en: "Still nothing after a few tries? Write to main@beyondtaiwannpo.com and we will sort it out." },
   // 註冊完等確認信
   "check.title":      { zh: "去收一封信", en: "Check your email" },
   "check.sub":        { zh: "我們寄了一封確認信到 <b>{email}</b>。點裡面的連結就完成註冊。", en: "We sent a confirmation email to <b>{email}</b>. Click the link inside to finish signing up." },
   "check.yourEmail":  { zh: "你的信箱", en: "your inbox" },
   "check.note":       { zh: "沒收到的話先看垃圾郵件匣。信可能要等一兩分鐘。", en: "If it does not arrive, check your spam folder. It can take a minute or two." },
   "check.done":       { zh: "我點過了，去登入", en: "I clicked it, take me to sign in" },
-  "check.help":       { zh: "一直收不到？寄信到 beyondtaiwan2020@gmail.com，我們直接幫你處理。", en: "Still nothing? Write to beyondtaiwan2020@gmail.com and we will sort it out." },
+  "check.help":       { zh: "一直收不到？寄信到 main@beyondtaiwannpo.com，我們直接幫你處理。", en: "Still nothing? Write to main@beyondtaiwannpo.com and we will sort it out." },
   // 登入與註冊
   "auth.signup":      { zh: "註冊", en: "Sign up" },
   "auth.signin":      { zh: "登入", en: "Sign in" },
@@ -92,7 +92,7 @@ export const MINE = {
   "auth.googleNote":  { zh: "用 Google 進來的話不需要密碼。<b>還是需要邀請碼</b>——登入之後再輸入。", en: "With Google you do not need a password. <b>You still need an invite code</b>, entered after you sign in." },
   "auth.forgot":      { zh: "忘記密碼？", en: "Forgot your password?" },
   "auth.sendReset":   { zh: "寄一封重設連結給我", en: "Send me a reset link" },
-  "auth.noEmail":     { zh: "連 email 也想不起來的話，寄信到 beyondtaiwan2020@gmail.com。", en: "If you cannot remember the email either, write to beyondtaiwan2020@gmail.com." },
+  "auth.noEmail":     { zh: "連 email 也想不起來的話，寄信到 main@beyondtaiwannpo.com。", en: "If you cannot remember the email either, write to main@beyondtaiwannpo.com." },
   // 還不是幹部
   "nc.title":         { zh: "你還不是 BT 幹部", en: "You are not a BT cadre yet" },
   "nc.sub":           { zh: "護照只開放給幹部與實習生。你已經登入了，但還沒有升級。", en: "The passport is only for cadres and interns. You are signed in but not upgraded yet." },
@@ -104,7 +104,7 @@ export const MINE = {
   "nc.keep":          { zh: "還不是幹部也沒關係，這個帳號留著。學員的功能用的是同一個帳號。", en: "Not being a cadre is fine. Keep this account. Student features use the same one." },
   // 連不上
   "down.title":       { zh: "資料庫休眠中", en: "Database is asleep" },
-  "down.lede":        { zh: "現在連不上資料庫，所以沒有辦法登入。請寄信到 beyondtaiwan2020@gmail.com 請人恢復。", en: "We cannot reach the database right now, so you cannot sign in. Email beyondtaiwan2020@gmail.com to have it woken up." },
+  "down.lede":        { zh: "現在連不上資料庫，所以沒有辦法登入。請寄信到 main@beyondtaiwannpo.com 請人恢復。", en: "We cannot reach the database right now, so you cannot sign in. Email main@beyondtaiwannpo.com to have it woken up." },
   // 補完資料
   "cp.title":         { zh: "還差幾個欄位", en: "A few more details" },
   "cp.sub":           { zh: "填完就可以用了。之後隨時改得動。", en: "Fill these in and you are set. You can change them any time." },

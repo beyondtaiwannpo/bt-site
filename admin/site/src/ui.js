@@ -880,8 +880,8 @@ const kindOf = v => MAIL_KINDS.find(k => k.v === v) || MAIL_KINDS[0];
 // ⚠ 這是真的會寄出去的那一段，信是寄給台灣的學生與家長的，所以**不跟著後台的語言翻**。
 export function mailTail(kind) {
   return kind === "guardian"
-    ? "這封信是告知，不需要回覆或簽名。有任何問題請寄到 beyondtaiwan2020@gmail.com。\n\nBeyond Taiwan"
-    : "不要回覆這封信，這個信箱沒有人看。有問題請寄到 beyondtaiwan2020@gmail.com。\n\nBeyond Taiwan";
+    ? "這封信是告知，不需要回覆或簽名。有任何問題請寄到 main@beyondtaiwannpo.com。\n\nBeyond Taiwan"
+    : "不要回覆這封信，這個信箱沒有人看。有問題請寄到 main@beyondtaiwannpo.com。\n\nBeyond Taiwan";
 }
 
 // 代換。**跟資料庫那一支 mail_fill() 是同一套規則**，
@@ -1000,8 +1000,8 @@ export function mailHtml(o) {
   const paras = String(o.body || "").split(/\n\s*\n/).map(p => p.trim()).filter(p => p && !(url && p === url))
     .map(p => `<p style="margin:0 0 14px;font-family:Helvetica,Arial,sans-serif;font-size:16px;line-height:1.7;color:#102A86;">${esc(p).replace(/\n/g, "<br>")}</p>`).join("");
   const contact = kind === "guardian"
-    ? (lang === "en" ? "This email is for your information; no reply or signature is needed. Questions: beyondtaiwan2020@gmail.com" : "這封信是告知，不需要回覆或簽名。有任何問題請寄到 beyondtaiwan2020@gmail.com。")
-    : (lang === "en" ? "Please do not reply to this email; nobody reads this mailbox. Questions: beyondtaiwan2020@gmail.com" : "不要回覆這封信，這個信箱沒有人看。有問題請寄到 beyondtaiwan2020@gmail.com。");
+    ? (lang === "en" ? "This email is for your information; no reply or signature is needed. Questions: main@beyondtaiwannpo.com" : "這封信是告知，不需要回覆或簽名。有任何問題請寄到 main@beyondtaiwannpo.com。")
+    : (lang === "en" ? "Please do not reply to this email; nobody reads this mailbox. Questions: main@beyondtaiwannpo.com" : "不要回覆這封信，這個信箱沒有人看。有問題請寄到 main@beyondtaiwannpo.com。");
   return `<!doctype html><html lang="${lang === "en" ? "en" : "zh-Hant"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(o.subject)}</title>`
     + `<style>@media only screen and (max-width:620px){.bt-wrap{width:100%!important}.bt-pad{padding:20px!important}.bt-btn{display:block!important;width:100%!important;box-sizing:border-box!important}}</style>`
     + `</head><body style="margin:0;padding:0;background:#EDE5D8;">`

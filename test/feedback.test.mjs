@@ -141,7 +141,7 @@ test("★ 填到一半的答案只放這個分頁（sessionStorage 的位置）�
 
 test("填寫頁外框：資料告知一定在；收起來的表單只印一句，不畫題目", () => {
   const open = FB.shellHTML({ form: { title: "Winter feedback", open: true, intro: "Two minutes." } }, "");
-  assert.match(open, /id="fx-run"/); assert.match(open, /beyondtaiwan2020@gmail\.com/); assert.match(open, /Two minutes\./);
+  assert.match(open, /id="fx-run"/); assert.match(open, /main@beyondtaiwannpo\.com/); assert.match(open, /Two minutes\./);
   const closed = FB.shellHTML({ form: { title: "Winter feedback", open: false } }, "");
   assert.doesNotMatch(closed, /fx-run/); assert.match(closed, /收起來了/);
   assert.match(FB.shellHTML({ form: { title: "<b>x</b>", open: true } }, ""), /&lt;b&gt;x/);

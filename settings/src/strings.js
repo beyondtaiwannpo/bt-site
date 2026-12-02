@@ -90,7 +90,7 @@ export const MINE = {
   "s.myProfile":      { zh: "我的檔案", en: "My profile" },
   "s.myProfileNote":  { zh: "你的介紹、學歷、工作、故事，還有 BT 可以拿去做什麼，都在這一份裡面。改了就存，BT 看到的是同一份。", en: "Your intro, education, work, story, and what BT may do with them are all in one place. Changes save there, and BT sees the same profile." },
   "s.goProfile":      { zh: "去我的檔案", en: "Go to my profile" },
-  "s.leave":          { zh: "要離開 BT 的話，帳號的處理是換屆交接的一部分，\n             寄信到 <a href=\"mailto:beyondtaiwan2020@gmail.com\">beyondtaiwan2020@gmail.com</a>。", en: "If you are leaving BT, your account is handled as part of the handover. Email <a href=\"mailto:beyondtaiwan2020@gmail.com\">beyondtaiwan2020@gmail.com</a>." },
+  "s.leave":          { zh: "要離開 BT 的話，帳號的處理是換屆交接的一部分，\n             寄信到 <a href=\"mailto:main@beyondtaiwannpo.com\">main@beyondtaiwannpo.com</a>。", en: "If you are leaving BT, your account is handled as part of the handover. Email <a href=\"mailto:main@beyondtaiwannpo.com\">main@beyondtaiwannpo.com</a>." },
   "s.delete":         { zh: "刪除我的帳號與所有資料", en: "Delete my account and all my data" },
   // 大頭照
   "av.title":         { zh: "大頭照", en: "Avatar" },
@@ -197,7 +197,7 @@ export const MINE = {
   "sf.half":          { zh: "你的資料存起來了，但「我的故事」那一段沒有存進去：{why}。再改一下那一段就會再存一次。", en: "Your details were saved, but the \"My story\" part was not: {why}. Edit that part again and it will retry." },
   "err.save":         { zh: "存不起來：{why}", en: "Could not save: {why}" },
   "down.title":       { zh: "資料庫休眠中", en: "Database is asleep" },
-  "down.lede":        { zh: "現在連不上資料庫。請寄信到 beyondtaiwan2020@gmail.com 請人恢復。", en: "We cannot reach the database right now. Email beyondtaiwan2020@gmail.com to have it woken up." },
+  "down.lede":        { zh: "現在連不上資料庫。請寄信到 main@beyondtaiwannpo.com 請人恢復。", en: "We cannot reach the database right now. Email main@beyondtaiwannpo.com to have it woken up." },
   // main.js
   "m.avatarConfirm":  { zh: "你的大頭照會出現在全體進度牆上，其他 BT 幹部看得到{extra}。要繼續上傳嗎？", en: "Your avatar appears on the progress wall where other BT cadres can see it{extra}. Continue uploading?" },
   "m.avatarExtra":    { zh: "，而且因為你勾了公開，它也會出現在任何人都看得到的團隊頁上", en: ", and because you ticked public it also appears on the team page anyone can see" },

@@ -16,7 +16,7 @@
 import * as F from "../../shared/forms.js";
 
 export const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-export const MAIL = "beyondtaiwan2020@gmail.com";
+export const MAIL = "main@beyondtaiwannpo.com";
 // 句子裡的那個信箱變成點得下去的連結（先逃脫再換）。
 const mail = text => esc(text).replace(MAIL, `<a href="mailto:${MAIL}">${MAIL}</a>`);
 
@@ -87,16 +87,16 @@ export const TX = {
   evNext: ["你會在「{title}」分享，日期是台灣時間 {date}。", "You are speaking at {title} on {date} (Taiwan time)."],
   evNextNoDate: ["你會在「{title}」分享。", "You are speaking at {title}."],
   evPast: ["你在「{title}」分享過，那一天是 {date}。", "You spoke at {title} on {date}."],
-  photoHas: ["這張照片是 BT 放的。想換一張或拿掉，寫信到 beyondtaiwan2020@gmail.com 跟 BT 說一聲就好。",
-             "BT added this photo. To change or remove it, write to beyondtaiwan2020@gmail.com."],
+  photoHas: ["這張照片是 BT 放的。想換一張或拿掉，寫信到 main@beyondtaiwannpo.com 跟 BT 說一聲就好。",
+             "BT added this photo. To change or remove it, write to main@beyondtaiwannpo.com."],
   photoNone: ["這一頁沒辦法上傳照片。需要照片的時候，BT 會另外跟你要。", "This page cannot take photo uploads. If BT needs a photo, we will ask you separately."],
   photoAlt: ["BT 放的照片", "Photo added by BT"],
   nameH: ["名字", "Name"], nameLead: ["名字一定要填，中文或英文至少一個。", "A name is required: English, Chinese, or both."],
   whereH: ["現在在哪裡", "Where you are now"],
   contactsH: ["聯絡方式", "Contact details"],
   contactsLead: ["這些是讓 BT 聯絡你用的，不會放在任何對外的頁面。每一格都可以空著。", "These are for BT to reach you and are never shown on any public page. Leave any of them blank."],
-  emailHint: ["這一格清空不會刪掉 BT 原本有的 email。想請 BT 刪掉，寫信到 beyondtaiwan2020@gmail.com。",
-              "Clearing this box does not delete the email BT already has. To have it removed, write to beyondtaiwan2020@gmail.com."],
+  emailHint: ["這一格清空不會刪掉 BT 原本有的 email。想請 BT 刪掉，寫信到 main@beyondtaiwannpo.com。",
+              "Clearing this box does not delete the email BT already has. To have it removed, write to main@beyondtaiwannpo.com."],
   phoneHint: ["記得加國碼，例如 +886。", "Include the country code, for example +1."],
   eduLead: ["先看高中對不對，再列出你念過或正在念的大學跟研究所。都可以跳過。", "Check your high school, then list the universities you attended or are attending. All of it is optional."],
   eduH: ["大學與研究所", "Universities"], eduRow: ["第 {i} 所", "School {i}"], eduEmpty: ["還沒有列任何學校。", "No schools listed yet."],
@@ -118,8 +118,8 @@ export const TX = {
   consentAgain: ["你之前勾過的還在。取消勾選再按儲存，就是收回。", "The boxes you ticked before are still ticked. Untick one and press Save to withdraw it."],
   mayH: ["BT 可以做的事", "What BT may do"], offerH: ["你願意的事", "What you are open to"],
   adult: ["我已滿 18 歲", "I am 18 or older"], adultHelp: ["必填。這一頁只給成年人填。", "Required. This page is for adults only."],
-  later: ["這些之後都可以改，也可以收回：再打開同一條連結改掉，或寫信到 beyondtaiwan2020@gmail.com。",
-          "You can change or withdraw any of this later: open this same link again, or write to beyondtaiwan2020@gmail.com."],
+  later: ["這些之後都可以改，也可以收回：再打開同一條連結改掉，或寫信到 main@beyondtaiwannpo.com。",
+          "You can change or withdraw any of this later: open this same link again, or write to main@beyondtaiwannpo.com."],
   privacyPre: ["BT 怎麼保管資料，寫在", "How BT looks after your data is set out in the "], privacy: ["隱私政策", "Privacy Policy"], privacyPost: ["。", "."],
   back: ["上一步", "Back"], next: ["下一步", "Next"], save: ["儲存", "Save"], saving: ["儲存中…", "Saving…"],
   keep: ["你打的內容會先留在這個分頁，重新整理不會不見。關掉分頁就沒了，按了儲存才算數。",
@@ -134,15 +134,15 @@ export const TX = {
   doneUntil: ["這條連結到台灣時間 {date}之前都打得開，想改隨時回來。", "This link keeps working until {date} (Taiwan time), so you can come back and edit."],
   doneLater: ["想改的時候，再打開同一條連結就好。", "To change anything, just open this same link again."],
   doneEdit: ["回去修改", "Go back and edit"], home: ["回 Beyond Taiwan 首頁", "Back to Beyond Taiwan"],
-  wrong: ["這條連結打不開，可能是過期了，或是已經換成新的。寫信到 beyondtaiwan2020@gmail.com，BT 會再給你一條。",
-          "This link does not work. It may have expired or been replaced. Write to beyondtaiwan2020@gmail.com and BT will send you a new one."],
-  loadFail: ["現在連不上資料庫。等一下重新整理再試，或是寫信到 beyondtaiwan2020@gmail.com。",
-             "We cannot reach the database right now. Please reload in a moment, or write to beyondtaiwan2020@gmail.com."],
+  wrong: ["這條連結打不開，可能是過期了，或是已經換成新的。寫信到 main@beyondtaiwannpo.com，BT 會再給你一條。",
+          "This link does not work. It may have expired or been replaced. Write to main@beyondtaiwannpo.com and BT will send you a new one."],
+  loadFail: ["現在連不上資料庫。等一下重新整理再試，或是寫信到 main@beyondtaiwannpo.com。",
+             "We cannot reach the database right now. Please reload in a moment, or write to main@beyondtaiwannpo.com."],
   loadOffline: ["你現在好像沒有連上網路。連上之後重新整理就好。", "You seem to be offline. Reconnect, then reload this page."],
   // 2027-01-25：帳號。存好之後那一塊、登入之後的那一行、連結打不開時多的那一句。
   wrongLogin: ["已經有 BT 的帳號了？", "Already have a BT account?"], signIn: ["登入", "Sign in"],
-  laterSelf: ["這些之後都可以改，也可以收回：登入之後回到這一頁改掉，或寫信到 beyondtaiwan2020@gmail.com。",
-              "You can change or withdraw any of this later: sign in and come back to this page, or write to beyondtaiwan2020@gmail.com."],
+  laterSelf: ["這些之後都可以改，也可以收回：登入之後回到這一頁改掉，或寫信到 main@beyondtaiwannpo.com。",
+              "You can change or withdraw any of this later: sign in and come back to this page, or write to main@beyondtaiwannpo.com."],
   selfBar: ["你已經登入，這是你在 BT 的檔案，改完按儲存。", "You are signed in. This is your BT profile; press Save when you are done."],
   settings: ["設定", "Settings"], events: ["活動", "Events"],
   accH: ["你的帳號", "Your account"],
@@ -154,13 +154,13 @@ export const TX = {
            "Sign in or sign up with {email}. Google works too (pick the same email). Once it is set up, signing in brings you back to this profile."],
   accHas: ["你已經有 BT 的帳號了。之後想改，登入就好，不用再找這條連結。", "You already have a BT account. To change anything later, just sign in; you will not need this link."],
   accLogin: ["{email} 已經有一個 BT 的帳號，用它登入就好。BT 會把兩邊的資料合成一份。", "{email} already has a BT account, so just sign in with it. BT will merge the two records into one."],
-  accPending: ["BT 已經寄過一封邀請信給你，用那封信裡的連結開帳號就好。找不到那封信的話，寫信到 beyondtaiwan2020@gmail.com。",
-               "BT has already emailed you an invitation. Use the link in that email to set up your account. If you cannot find it, write to beyondtaiwan2020@gmail.com."],
+  accPending: ["BT 已經寄過一封邀請信給你，用那封信裡的連結開帳號就好。找不到那封信的話，寫信到 main@beyondtaiwannpo.com。",
+               "BT has already emailed you an invitation. Use the link in that email to set up your account. If you cannot find it, write to main@beyondtaiwannpo.com."],
   accNoEmail: ["想要一個帳號的話，回到第一步留一個 email 再存一次，我們就會寄登入的信給你。", "If you would like an account, go back to step one, add an email and save again. We will send you a sign-in email."],
-  accFail: ["檔案已經存好了，但帳號這一步現在沒成功。等一下再按一次儲存，或寫信到 beyondtaiwan2020@gmail.com。",
-            "Your profile is saved, but setting up your account did not work just now. Press Save again in a moment, or write to beyondtaiwan2020@gmail.com."],
-  noMine: ["你的帳號還沒有連到 BT 名單上的檔案。寫信到 beyondtaiwan2020@gmail.com，BT 會幫你接上。",
-           "Your account is not linked to a profile in BT's list yet. Write to beyondtaiwan2020@gmail.com and BT will connect it."],
+  accFail: ["檔案已經存好了，但帳號這一步現在沒成功。等一下再按一次儲存，或寫信到 main@beyondtaiwannpo.com。",
+            "Your profile is saved, but setting up your account did not work just now. Press Save again in a moment, or write to main@beyondtaiwannpo.com."],
+  noMine: ["你的帳號還沒有連到 BT 名單上的檔案。寫信到 main@beyondtaiwannpo.com，BT 會幫你接上。",
+           "Your account is not linked to a profile in BT's list yet. Write to main@beyondtaiwannpo.com and BT will connect it."],
   noMineCadre: ["幹部的資料在設定那一頁。", "As a BT cadre, your details are on the Settings page."],
 };
 const fill = (s, vars) => String(s).replace(/\{(\w+)\}/g, (m, k) => (vars && vars[k] != null ? String(vars[k]) : ""));
@@ -170,8 +170,8 @@ const lab = (key, en) => (LABEL[key] || ["", ""])[en ? 1 : 0];
 // ── 錯誤 ────────────────────────────────────────────────────────────────
 // 資料庫丟回來的代碼（rc_public_profile_save）加上這一頁自己先擋的幾種。每一種兩個語言各一句。
 export const ERR = {
-  bad_link: ["這條連結已經失效，所以沒有存進去。先把你寫的內容複製起來，再寫信到 beyondtaiwan2020@gmail.com 跟 BT 要一條新的。",
-             "This link is no longer valid, so nothing was saved. Copy what you wrote somewhere safe, then write to beyondtaiwan2020@gmail.com for a new link."],
+  bad_link: ["這條連結已經失效，所以沒有存進去。先把你寫的內容複製起來，再寫信到 main@beyondtaiwannpo.com 跟 BT 要一條新的。",
+             "This link is no longer valid, so nothing was saved. Copy what you wrote somewhere safe, then write to main@beyondtaiwannpo.com for a new link."],
   adult_only: ["要先勾「我已滿 18 歲」才能儲存。", "Please confirm that you are 18 or older before saving."],
   need_name: ["中文名字或英文名字至少填一個。", "Please fill in at least one name, English or Chinese."],
   bad_email: ["email 的格式不對，再看一下。", "That email does not look right. Please check it."],
@@ -181,15 +181,15 @@ export const ERR = {
   too_many: ["這條連結過去 1 個小時存了太多次。你打的內容都還在，過 1 個小時再按一次儲存。",
              "This link has been saved too many times in the past hour. Everything you typed is still here. Please press Save again in an hour."],
   too_many_rows: ["學歷跟以前的工作各最多 10 筆，拿掉幾筆再存。", "You can list at most 10 schools and 10 past roles. Please remove a few and save again."],
-  bad_list: ["學歷或工作經歷那一段的格式怪怪的。重新整理再試一次，還是不行就寫信到 beyondtaiwan2020@gmail.com。",
-             "Something is wrong with the education or work list. Reload and try again. If it keeps happening, write to beyondtaiwan2020@gmail.com."],
+  bad_list: ["學歷或工作經歷那一段的格式怪怪的。重新整理再試一次，還是不行就寫信到 main@beyondtaiwannpo.com。",
+             "Something is wrong with the education or work list. Reload and try again. If it keeps happening, write to main@beyondtaiwannpo.com."],
   bad_year: ["年份要填 4 位數的西元年，1950 到 2100 之間。", "Use a four-digit year between 1950 and 2100."],
   row_need_school: ["這一筆少了學校的名字。補上去，或是把這一筆拿掉。", "This entry has no school name. Add one, or remove the entry."],
   row_need_org: ["這一筆少了公司或單位的名字。補上去，或是把這一筆拿掉。", "This entry has no organisation name. Add one, or remove the entry."],
   network: ["連不上 BT 的資料庫，所以還沒存進去。你打的內容都還在，確認網路之後再按一次儲存。",
             "We could not reach BT's database, so nothing has been saved yet. Everything you typed is still here. Check your connection and press Save again."],
-  unknown: ["沒有存進去。你打的內容都還在，再按一次儲存；還是不行就寫信到 beyondtaiwan2020@gmail.com。",
-            "That did not save. Everything you typed is still here. Press Save again, and if it keeps failing write to beyondtaiwan2020@gmail.com."],
+  unknown: ["沒有存進去。你打的內容都還在，再按一次儲存；還是不行就寫信到 main@beyondtaiwannpo.com。",
+            "That did not save. Everything you typed is still here. Press Save again, and if it keeps failing write to main@beyondtaiwannpo.com."],
 };
 // 錯誤（資料庫回的物件、Error、或這一頁自己的代碼字串）→ { code, field }。field 是「寫太長了」後面接的那一格。
 export function parseError(err) {

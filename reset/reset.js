@@ -42,7 +42,7 @@ const VIEW = {
     <h1>這個連結不能用了</h1>
     <p class="sub">${esc(msg || "重設密碼的連結有時效，通常一小時後就會過期。")}</p>
     <div class="note">重新要一封就好：回到登入頁，用「忘記密碼」再寄一次。
-    如果還是不行，寄信到 beyondtaiwan2020@gmail.com，我們直接幫你處理。</div>
+    如果還是不行，寄信到 main@beyondtaiwannpo.com，我們直接幫你處理。</div>
     <p><a href="../app/">回登入頁</a></p>`),
 
   // 送去 /app/ 而不是直接進護照：他已經登入了，但不一定是幹部。
