@@ -11,6 +11,36 @@
   ],
   "updates": [
     {
+      "id": "2026-12-03-apply-staff-can-fill",
+      "date": "2026-12-03",
+      "kind": "fixed",
+      "area": {
+        "zh": "表單",
+        "en": "Forms"
+      },
+      "title": {
+        "zh": "幹部用自己的帳號也填得了報名表了",
+        "en": "Cadres can now fill in a sign-up form with their own account"
+      },
+      "body": {
+        "zh": "以前幹部點進一張開放中的報名表，會看到「現在還不能填」跟一顆「填我的資料」，按了又回到同一頁。原因是那一頁要學校與年級，幹部的帳號沒有這兩格。現在幹部與實習生有名字就可以填。學員照舊要先填姓名、學校、年級，那一行字也改成講清楚還差哪一步。",
+        "en": "A cadre opening an open sign-up form used to see \"you cannot fill it in yet\" and a button that led back to the same page. The page wanted a school and year, which cadre accounts do not have. Cadres and interns can now fill it in with just a name. Students still give name, school and year first."
+      },
+      "steps": {
+        "zh": [
+          "把表單的狀態設成開放，複製底下那一條公開連結。",
+          "用你自己的帳號打開那條連結，直接看到可以填的表單。",
+          "試填送出的那一份會出現在回覆裡，記得自己拿掉或標成測試。"
+        ],
+        "en": [
+          "Set the form's status to Open and copy the public link under it.",
+          "Open that link with your own account. You see the form ready to fill in.",
+          "A test you submit shows up in the responses, so remember to remove it or mark it as a test."
+        ]
+      },
+      "link": "apply/"
+    },
+    {
       "id": "2026-12-03-side-rail-shrinks-fixed",
       "date": "2026-12-03",
       "kind": "fixed",

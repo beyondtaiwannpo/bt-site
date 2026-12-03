@@ -228,7 +228,16 @@ test("★ 從活動頁按立即報名：/apply/?f= 只有那一張表，回去�
   assert.match(withEv, /data-act="back">← 回到這場活動<\/button>/); assert.match(withEv, /<p class="ap-ev">[^<]*Taipei<\/p>/);
   assert.match(plain, /data-act="back">← 看全部開放中的<\/button>/); assert.doesNotMatch(plain, /class="ap-ev"/);
   assert.match(withEv, /報名要先登入，或開一個免費的 BT 帳號，一分鐘。登入之後會回到這張表。/);
-  assert.match(withEv, /<p class="ap-pre">這張表會問的問題（現在還不能填）<\/p>/, "還不能填的時候講清楚底下只是先給他看");
-  assert.match(AP.formHTML(form, [], "needProfile", "", false, false, "", "", null, ev), /填我的資料，填完會回到這張表/);
+  // 2026-12-03：原本兩種情況都寫「現在還不能填」，Paul 開了表、用自己的帳號點進去，以為表單沒開（「the form says 現在還不能填, which is like not open at this point」）。
+  // 現在講的是還差哪一步：沒登入的寫登入，資料沒填完的寫資料，而且那一條提示先講這張表開放中。
+  assert.match(withEv, /<p class="ap-pre">這張表會問的問題（登入之後就可以填）<\/p>/, "底下只是先給他看，講清楚還差登入");
+  const needP = AP.formHTML(form, [], "needProfile", "", false, false, "", "", null, ev);
+  assert.match(needP, /填我的資料，填完會回到這張表/);
+  assert.match(needP, /<p class="ap-pre">這張表會問的問題（填完你的資料就可以填）<\/p>/);
+  assert.match(needP, /<div class="warn">這張表開放中。先把你的姓名、學校、年級填一下，送出申請要用。<\/div>/);
+  for (const st of ["needIn", "needProfile"]) for (const en of [false, true]) assert.doesNotMatch(AP.formHTML(form, [], st, "", false, en, "", "", null, ev), /現在還不能填|cannot fill it in yet/, st + " 不准再寫得像表單沒開");
+  assert.match(AP.formHTML(form, [], "needIn", "", false, true, "", "", null, ev), /<p class="ap-pre">What this form asks \(sign in to fill it in\)<\/p>/);
+  assert.match(AP.formHTML(form, [], "needProfile", "", false, true, "", "", null, ev), /<p class="ap-pre">What this form asks \(fill in your details first, then you can answer\)<\/p>/);
+  assert.match(AP.formHTML(form, [], "needProfile", "", false, true, "", "", null, ev), /This form is open\. Fill in your name, school and year first\. We need them to send your application\./);
   assert.doesNotMatch(AP.formHTML(form, [], "signedIn", "", false, false, "", "", null, ev), /class="ap-pre"/, "可以填的時候沒有那一行");
 });

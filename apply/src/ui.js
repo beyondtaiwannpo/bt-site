@@ -17,7 +17,10 @@ const DICT = {
   notify2:  [" 前通知", ""],
   back:     ["← 看全部開放中的", "← Everything that is open"],
   backEvent:["← 回到這場活動", "← Back to the event"],
-  preHead:  ["這張表會問的問題（現在還不能填）", "What this form asks (you cannot fill it in yet)"],
+  // 2026-12-03：原本兩種情況都寫「現在還不能填」，讀起來像表單沒開（Paul 開了表、用自己的帳號點進去就是這樣以為的）。
+  // 現在講還差哪一步：沒登入的寫登入（preIn），姓名、學校、年級沒填完的寫資料（preProfile）。
+  preIn:      ["這張表會問的問題（登入之後就可以填）", "What this form asks (sign in to fill it in)"],
+  preProfile: ["這張表會問的問題（填完你的資料就可以填）", "What this form asks (fill in your details first, then you can answer)"],
   needIn:   ["報名要先登入，或開一個免費的 BT 帳號，一分鐘。登入之後會回到這張表。", "Sign in or create a free Beyond Taiwan account to sign up. It takes a minute, and you come straight back to this form."],
   signin:   ["登入或註冊", "Sign in or sign up"],
   preview:  ["下面是這份申請會問的問題，可以先看過再決定。",
@@ -33,8 +36,8 @@ const DICT = {
   guardHelp:["未滿 18 歲請填。我們會寄一封信告訴他你申請了什麼、我們保存哪些資料。不是要簽名。",
              "If you are under 18. We send them one email saying what you applied for and what we keep. No signature needed."],
   required: ["必填", "required"],
-  profile:  ["先把你的姓名、學校、年級填一下，送出申請要用。",
-             "Please fill in your name, school and year first."],
+  profile:  ["這張表開放中。先把你的姓名、學校、年級填一下，送出申請要用。",
+             "This form is open. Fill in your name, school and year first. We need them to send your application."],
   toProfile:["填我的資料，填完會回到這張表", "Fill in my details, then come back here"],
   full:     ["這一份已經收滿了，謝謝你的興趣。下一場會先公布在 Instagram。", "This one is full. Thank you for your interest. The next one will be on Instagram first."],
   notYet:   ["這一份還沒開始收件。", "This one is not open yet."],
@@ -172,7 +175,16 @@ export function formHTML(form, questions, state, msg, busy, en, run, reason, tk,
     + (state === "needProfile" ? `<div class="warn">${esc(T("profile", en))}</div>
       <p><button class="btn" data-act="signin">${esc(T("toProfile", en))}</button></p>` : "")
     // 還不能填的時候，底下的題目只是給他先看過（每一格都鎖著）。上面加一行字講清楚，不然看起來像一張壞掉的表。
-    + (state === "already" || state === "closed" ? "" : `<p class="ap-pre">${esc(T("preHead", en))}</p>` + F.flatHTML(questions, en));
+    + (state === "already" || state === "closed" ? "" : `<p class="ap-pre">${esc(T(state === "needProfile" ? "preProfile" : "preIn", en))}</p>` + F.flatHTML(questions, en));
+}
+
+// 誰可以開始填（2026-12-03）。學員要姓名、學校、年級都有（審核的人要看）。
+// 幹部與實習生的帳號沒有學校與年級那兩格（設定頁只給學員），/app/ 也不問他們、直接把人送回這張表，
+// 所以以前他們會看到「先把資料填一下」加一顆按了又回到原地的鈕。資料庫送出的時候只要求有名字
+//（submit_application 的 profile_incomplete），這裡對他們就照資料庫的。p 是 profiles 自己那一列。
+export function profileOk(p) {
+  if (!p || !(p.name_zh || p.name_en)) return false;
+  return !!(p.school && p.grade) || p.role === "cadre" || p.role === "intern";
 }
 
 // 最後一頁送出鈕上面那一格：家長或監護人的 email（2026-09-07 拍板，未滿 18 歲請填）。

@@ -118,8 +118,8 @@ async function boot() {
       S.user = who.offline ? null : who.user;
       if (S.user) {
         const { data: p } = await supabase.from("profiles")
-          .select("name_zh, name_en, school, grade").eq("id", S.user.id).maybeSingle();
-        S.profileOk = !!(p && (p.name_zh || p.name_en) && p.school && p.grade);
+          .select("role, name_zh, name_en, school, grade").eq("id", S.user.id).maybeSingle();
+        S.profileOk = UI.profileOk(p);
       }
     } catch (e) { console.warn("讀不到登入狀態，當成沒登入。", e); }
 

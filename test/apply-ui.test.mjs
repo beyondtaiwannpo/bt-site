@@ -421,3 +421,22 @@ test("★ /apply/：活動卡片上已經有的表單不再列一次；沒掛在
   assert.match(page, /<a href="\.\.\/year\/"><span class="zh">看我們有哪些活動與計畫<\/span><span class="en">See our programmes<\/span><\/a>/);
   assert.match(page, /<h2><span class="zh">想參加的還沒開放<\/span><span class="en">Not open yet<\/span><\/h2>/);
 });
+
+// 2026-12-03：Paul 開了一張表、用自己的帳號（幹部）點進去，看到「現在還不能填」加一顆「填我的資料」，按了又回到同一頁。
+// 幹部與實習生的帳號沒有學校與年級那兩格（設定頁只給學員），/app/ 也不問他們，直接把人送回這張表，所以那一顆是個迴圈。
+// 資料庫送出的時候只要求有名字（submit_application 的 profile_incomplete），學校與年級是這一頁自己多要的。
+test("★ 誰可以開始填：學員要姓名、學校、年級；幹部與實習生沒有那兩格，有名字就可以", async () => {
+  const ok = A.profileOk;
+  assert.equal(ok({ role: "student", name_zh: "王小明", school: "市立建國中學", grade: "g11" }), true);
+  assert.equal(ok({ role: "student", name_zh: "王小明", school: "", grade: "g11" }), false, "學員少一格就先補資料");
+  assert.equal(ok({ role: "student", name_zh: "王小明", school: "市立建國中學", grade: "" }), false);
+  assert.equal(ok({ role: "cadre", name_en: "Paul", school: null, grade: null }), true, "幹部沒有學校與年級可以填，有名字就放行");
+  assert.equal(ok({ role: "intern", name_zh: "實習生", school: null, grade: null }), true);
+  assert.equal(ok({ role: "cadre", name_zh: "", name_en: "", school: null, grade: null }), false, "沒有名字誰都不行（資料庫也會擋）");
+  assert.equal(ok({ role: "alumni", name_en: "Ann", school: null, grade: null }), false, "校友照舊先補資料：/app/ 會問他");
+  assert.equal(ok({ role: null, name_zh: "王小明", school: null, grade: null }), false);
+  assert.equal(ok(null), false); assert.equal(ok(undefined), false);
+  const { readFileSync } = await import("node:fs");
+  const main = readFileSync("apply/src/main.js", "utf8");
+  assert.match(main, /\.select\("role, name_zh, name_en, school, grade"\)\.eq\("id", S\.user\.id\)\.maybeSingle\(\);\s*\n\s*S\.profileOk = UI\.profileOk\(p\);/);
+});

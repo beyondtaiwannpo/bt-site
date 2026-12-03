@@ -1592,6 +1592,25 @@ Paul 2026-11-14 說「do the new menu and merged home next」，這是後台重�
 
 **同一天順手改的**：人與權限 → 幹部名單，同一屆兼好幾個職位的人，職位照職級排（Co-President、Senior Adviser、Director、Adviser、Associate）。以前照輸入的順序，兩位 Co-President 一位的「Co-President」在第一行、另一位在第二行。`admin/people/src/ui.js` 的 `positionsFor()`；改一個人那一頁的職位列也是這個順序。
 
+## 報名表開著，幹部點進去卻看到「現在還不能填」（2026-12-03）
+
+Paul 貼著兩張截圖（後台那張表的狀態是 Open，對外那一頁寫「這張表會問的問題（現在還不能填）」）：「the form is open at this point, but as I click into the front page, the form says 現在還不能填, which is like not open… Why is that? And fix that. Or there's something I missed.」
+
+**表單是開著的，他沒有漏設任何東西。** 那一行字不是在講表單沒開，是在講「你還差一步」：
+
+1. `/apply/` 要登入的人姓名、學校、年級都有才讓他填（學員註冊的時候就填了，所以學員看不到這一幕）。
+2. Paul 用的是自己的幹部帳號。幹部與實習生的帳號**沒有學校與年級那兩格**（設定頁只給學員）。
+3. 那一顆「填我的資料，填完會回到這張表」會送他去 `/app/`，而 `/app/` 對幹部與實習生不問資料、直接送回原本那張表。所以按了又回到同一頁，是一個迴圈。
+4. 資料庫送出的時候只要求有名字（`submit_application` 的 `profile_incomplete`），學校與年級是這一頁自己多要的。
+
+**改了兩件事**（都在 `apply/src/`，沒有動資料庫）：
+
+- **誰可以開始填**（`profileOk()`）：學員照舊要姓名、學校、年級；幹部與實習生有名字就可以。校友與其他身分照舊先補資料，`/app/` 會問他們。
+  幹部送出的那一份學校與年級是空的，會出現在那張表的回覆裡。
+- **那一行字講還差哪一步**，不再寫得像表單沒開：沒登入的是「登入之後就可以填」，資料沒填完的是「填完你的資料就可以填」，而且上面那一條提示先講「這張表開放中」。
+
+驗證：`test/apply-ui.test.mjs` 多一條（誰可以開始填）、`test/whats-on.test.mjs` 那一條跟著改（兩種情況的字，中英都不准再出現「現在還不能填」）。本機瀏覽器用一個幹部帳號打開一張開放中的表：直接是可以填的表單，填完送得出去。
+
 ## 側欄突然只剩兩三行：「我能進哪裡」那一趟沒問到，被當成什麼都沒被派（2026-12-03）
 
 Paul 貼著紀錄的「人」那一頁：側欄只剩首頁、需求、Sponsorship（看），頭銜印「President · Sponsorship Team」，頂欄只剩「我的故事」。問「why?」，又說「when I press into people my side bar just disappear」。
