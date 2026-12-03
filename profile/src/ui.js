@@ -12,6 +12,11 @@
 //   3. 連結上的 token 只出現在兩個地方：main.js 叫資料庫的那兩句，以及換語言那顆的網址（langHref）。
 //      草稿的鑰匙用 token 的雜湊（hashToken），不是 token 本身；這一支印出來的畫面裡沒有它。
 // 畫面一次只印一種語言（en 旗標），換語言時 main.js 先把畫面上的字讀回來再重畫一次。
+//
+// 2027-02-09（Paul 2026-12-03：「a set of personal profile pages with labels… his profile is going to have a tab that says, speaker questions…
+// I want it to be as simple as possible… Even I don't know where to fill out what and what's going to show up where.」）：
+// 五步的精靈改成**一頁、幾個分頁**（tabsOf）：關於我、學經歷，後面是他的標籤對到的每一套題目各一個分頁（講者的題目、招生官的題目…），
+// 一套都沒有的人是內建的六題。每一個分頁最上面一行寫「會出現在哪裡」，最下面都有儲存（每一次存照舊送整份）。
 
 import * as F from "../../shared/forms.js";
 
@@ -20,7 +25,13 @@ export const MAIL = "main@beyondtaiwannpo.com";
 // 句子裡的那個信箱變成點得下去的連結（先逃脫再換）。
 const mail = text => esc(text).replace(MAIL, `<a href="mailto:${MAIL}">${MAIL}</a>`);
 
-export const STEPS = ["about", "education", "work", "story", "consent"];
+// 前兩個分頁是固定的；後面的看這個人有哪幾套題目（tabsOf）。
+export const STEPS = ["about", "background"];
+// 一套題目只給一種標籤的時候，分頁的名字照標籤（Paul：「a tab that says, speaker questions」）；給好幾種標籤的用那一套自己的名稱。
+export const SET_TAB = {
+  speaker: ["講者的題目", "Speaker questions"], mentor: ["Mentor 的題目", "Mentor questions"], professor: ["教授的題目", "Professor questions"],
+  admission_officer: ["招生官的題目", "Admission officer questions"], mentee: ["Mentee 的題目", "Mentee questions"],
+};
 export const STORY_KEYS = ["highschool", "turning", "hardest", "decision", "wish17", "first_step"];
 export const CONTACT_KEYS = ["email", "phone", "linkedin", "ig", "line", "website"];
 // 五個勾：前兩個是同意（BT 可以公開、可以引用），第三個是可以再聯絡，後兩個是他自己舉的手。
@@ -85,16 +96,28 @@ export const CONSENT = {
 // 畫面上其他的字：[中文, 英文]。{x} 是要代入的值。
 export const TX = {
   title: ["你在 Beyond Taiwan 的資料", "Your details with Beyond Taiwan"],
-  s_about: ["關於你", "About you"], s_education: ["學歷", "Education"], s_work: ["工作", "Work"], s_story: ["你的故事", "Your story"], s_consent: ["聯絡方式與意願", "Contact and offers"],
-  stepOf: ["第 {i} 步，共 {n} 步", "Step {i} of {n}"], stepsNav: ["填寫步驟", "Steps"],
+  s_about: ["關於我", "About me"], s_background: ["學經歷", "Background"], s_story: ["你的故事", "Your story"],
+  stepsNav: ["檔案的每一頁", "Profile sections"],
+  showsH: ["會出現在哪裡：", "Where this shows:"],
+  showsAbout: ["你在 BT 的活動分享的話，名字、照片與職稱會出現在那一場的活動頁上。這一頁其他的內容（所在地、自我介紹、聯絡方式）只有 BT 內部看得到。",
+               "If you speak at a BT event, your name, photo and title appear on that event's page. Everything else on this page (where you live, your bio, contact details) stays inside BT."],
+  showsBackground: ["只有 BT 內部看得到。學生有問題的時候，BT 靠這些找到可以請教的人。", "BT's team only. We use it to find the right person when a student has a question."],
+  showsSpeaker: ["你的答案會跟名字一起，出現在你分享的那一場活動頁上。不想公開的就不要寫。",
+                 "Your answers appear with your name on the public page of the event you speak at. Leave out anything you would rather keep private."],
+  showsInternal: ["只有 BT 內部看得到，不會自動放上任何對外的頁面。BT 可能引用在貼文與給學生看的材料裡，不想被引用的就不要寫。",
+                  "BT's team only. Nothing here is put on a public page automatically. BT may quote it in posts and materials for students, so leave out anything you would rather not see quoted."],
+  showsStory: ["你在 BT 的活動分享的話，這幾題的答案會出現在那一場的活動頁上。其他時候只有 BT 內部看得到。",
+               "If you speak at a BT event, these answers appear on that event's page. Otherwise only BT's team sees them."],
+  saveNext: ["儲存，接著填「{next}」", "Save and continue to {next}"],
+  saved: ["存好了。", "Saved."], savedNext: ["存好了。接著是「{next}」。", "Saved. Next: {next}."],
   hello: ["{name}，你好。", "Hello {name},"], helloPlain: ["你好。", "Hello,"],
   who: ["Beyond Taiwan（BT）是學生自己在經營的非營利組織，幫台灣的公立高中生申請國外的大學。",
         "Beyond Taiwan (BT) is a student-run non-profit that helps students from Taiwan's public high schools apply to universities abroad."],
   why: ["BT 想把每一位幫過忙的人記清楚：介紹你的時候才不會講錯，學生有問題的時候，也知道可以請教誰。所以想請你看一下 BT 手上的資料對不對，再補幾件事。",
         "We want to keep an accurate record of the people who help us, so that we introduce you correctly and know who to ask when a student has a question. Please check what we have about you and add a few things."],
   time: ["大概花 10 分鐘。只有名字一定要填，其他的都可以跳過。", "It takes about ten minutes. Only your name is required. Everything else is optional."],
-  how: ["到最後一步按「儲存」才會送出。之後再打開同一條連結，看得到你存過的內容，隨時可以回來改。",
-        "Nothing is sent until you press Save on the last step. Open this same link again later to see what you saved and change it."],
+  how: ["每一頁最下面都有「儲存」，按了才會送出。之後再打開同一條連結，看得到你存過的內容，隨時可以回來改。",
+        "Each section has a Save button at the bottom, and nothing is sent until you press it. Open this same link again later to see what you saved and change it."],
   again: ["你上次是 {date}存的，下面是當時的內容，可以直接改。", "You last saved on {date}. What you saved is below, and you can change any of it."],
   evNext: ["你會在「{title}」分享，日期是台灣時間 {date}。", "You are speaking at {title} on {date} (Taiwan time)."],
   evNextNoDate: ["你會在「{title}」分享。", "You are speaking at {title}."],
@@ -110,7 +133,7 @@ export const TX = {
   emailHint: ["這一格清空不會刪掉 BT 原本有的 email。想請 BT 刪掉，寫信到 main@beyondtaiwannpo.com。",
               "Clearing this box does not delete the email BT already has. To have it removed, write to main@beyondtaiwannpo.com."],
   phoneHint: ["記得加國碼，例如 +886。", "Include the country code, for example +1."],
-  eduLead: ["先看高中對不對，再列出你念過或正在念的大學跟研究所。都可以跳過。", "Check your high school, then list the universities you attended or are attending. All of it is optional."],
+  eduLead: ["念過哪裡、做過什麼。先看高中對不對，再列大學、研究所跟以前的工作。都可以跳過。", "Where you studied and what you have done. Check your high school, then list universities and past roles. All of it is optional."],
   eduH: ["大學與研究所", "Universities"], eduRow: ["第 {i} 所", "School {i}"], eduEmpty: ["還沒有列任何學校。", "No schools listed yet."],
   eduYearHint: ["西元年，4 位數。還沒畢業就填預計畢業的那一年。", "Four digits. If you have not graduated yet, give the year you expect to."],
   enrolled: ["我還在這裡念書", "I am still studying here"],
@@ -124,8 +147,8 @@ export const TX = {
   careerYearHint: ["西元年，4 位數。", "Four digits."],
   careerAdd: ["加一份工作", "Add a role"], careerDel: ["拿掉第 {i} 份工作", "Remove role {i}"],
   del: ["拿掉這一筆", "Remove"], rowsMax: ["最多列 10 筆。", "You can list up to 10."],
-  storyLead: ["這 6 題都可以不寫。不用寫得漂亮，短短幾句老實話就很好。你寫的 BT 可以引用在介紹你的文字、貼文與給學生看的材料裡，不想公開的就不要寫。",
-              "All six questions are optional. Short, honest answers are better than polished ones. BT may quote what you write here in introductions, posts and materials for students, so leave out anything you would rather keep private."],
+  storyLead: ["這 6 題都可以不寫。不用寫得漂亮，短短幾句老實話就很好。",
+              "All six questions are optional. Short, honest answers are better than polished ones."],
   // 2027-02-07：三個同意的勾拿掉之後，換成這一段話。填了就是願意公開；要收回寫信。
   shareNote: ["你在這一頁填的名字、照片、職稱跟故事，BT 可以放在活動頁與講者名單上，也可以引用在貼文與給學生看的材料裡。之後有活動想邀請你，或有學生的問題想請教你，BT 也可能再聯絡你。不想公開的就不要填。之後想收回，寫信到 main@beyondtaiwannpo.com。",
               "What you fill in on this page (name, photo, title, story) may be shown by BT on event pages and speaker lists, and quoted in posts and materials for students. BT may also contact you again to invite you to a later event or pass on a student's question. Leave out anything you would rather keep private. To take something back later, write to main@beyondtaiwannpo.com."],
@@ -135,14 +158,14 @@ export const TX = {
           "You can change or withdraw any of this later: open this same link again, or write to main@beyondtaiwannpo.com."],
   privacyPre: ["BT 怎麼保管資料，寫在", "How BT looks after your data is set out in the "], privacy: ["隱私政策", "Privacy Policy"], privacyPost: ["。", "."],
   back: ["上一步", "Back"], next: ["下一步", "Next"], save: ["儲存", "Save"], saving: ["儲存中…", "Saving…"],
-  keep: ["你打的內容會先留在這個分頁，重新整理不會不見。關掉分頁就沒了，按了儲存才算數。",
-         "What you type is kept in this tab only, so a refresh does not lose it. Closing the tab clears it. Nothing counts until you press Save."],
+  keep: ["你打的內容會先留在這個瀏覽器視窗裡，重新整理、換到別頁都不會不見。關掉就沒了，按了儲存才算數。",
+         "What you type is kept in this browser tab only, so a refresh or switching sections does not lose it. Closing the browser tab clears it. Nothing counts until you press Save."],
   fix: ["有幾格要再看一下，已經標出來了。", "A few boxes need another look. They are marked below."],
   doneH: ["存好了，謝謝你。", "Saved. Thank you."], doneLead: ["BT 現在有的是這些：", "Here is what BT now has:"],
   doneName: ["名字：{v}", "Name: {v}"], doneEdu: ["學歷：{n} 筆", "Education entries: {n}"], doneCareer: ["以前的工作：{n} 筆", "Past roles: {n}"],
   doneStory: ["故事：{of} 題裡寫了 {n} 題", "Story questions answered: {n} of {of}"],
-  storyLeadSet: ["每一題都可以不寫。不用寫得漂亮，短短幾句老實話就很好。你寫的 BT 可以引用在介紹你的文字、貼文與給學生看的材料裡，不想公開的就不要寫。",
-                 "Every question is optional. Short, honest answers are better than polished ones. BT may quote what you write here in introductions, posts and materials for students, so leave out anything you would rather keep private."],
+  storyLeadSet: ["每一題都可以不寫。不用寫得漂亮，短短幾句老實話就很好。",
+                 "Every question is optional. Short, honest answers are better than polished ones."],
   doneYes: ["你勾了這幾項：", "You ticked:"],
   doneUntil: ["這條連結到台灣時間 {date}之前都打得開，想改隨時回來。", "This link keeps working until {date} (Taiwan time), so you can come back and edit."],
   doneLater: ["想改的時候，再打開同一條連結就好。", "To change anything, just open this same link again."],
@@ -169,7 +192,7 @@ export const TX = {
   accLogin: ["{email} 已經有一個 BT 的帳號，用它登入就好。BT 會把兩邊的資料合成一份。", "{email} already has a BT account, so just sign in with it. BT will merge the two records into one."],
   accPending: ["BT 已經寄過一封邀請信給你，用那封信裡的連結開帳號就好。找不到那封信的話，寫信到 main@beyondtaiwannpo.com。",
                "BT has already emailed you an invitation. Use the link in that email to set up your account. If you cannot find it, write to main@beyondtaiwannpo.com."],
-  accNoEmail: ["想要一個帳號的話，回到第一步留一個 email 再存一次，我們就會寄登入的信給你。", "If you would like an account, go back to step one, add an email and save again. We will send you a sign-in email."],
+  accNoEmail: ["想要一個帳號的話，回到「關於我」留一個 email 再存一次，我們就會寄登入的信給你。", "If you would like an account, go back to About me, add an email and save again. We will send you a sign-in email."],
   accFail: ["檔案已經存好了，但帳號這一步現在沒成功。等一下再按一次儲存，或寫信到 main@beyondtaiwannpo.com。",
             "Your profile is saved, but setting up your account did not work just now. Press Save again in a moment, or write to main@beyondtaiwannpo.com."],
   noMine: ["你的帳號還沒有連到 BT 名單上的檔案。寫信到 main@beyondtaiwannpo.com，BT 會幫你接上。",
@@ -261,7 +284,18 @@ const obj = (keys, f) => Object.fromEntries(keys.map(k => [k, f(k)]));
 export function blank() {
   return Object.assign(obj(TEXT_KEYS, () => ""), {
     story: obj(STORY_KEYS, () => ""), contacts: obj(CONTACT_KEYS, () => ""), education: [], career: [],
-  }, obj(FLAGS, () => false), { adult: false, set: null, answers: {} });
+  }, obj(FLAGS, () => false), { adult: false, sets: [], answers: {} });
+}
+// 這個人的檔案有哪幾個分頁：關於我、學經歷，再來一套題目一個；一套都沒有就是內建的六題。
+export function tabsOf(state) {
+  const sets = (state && state.sets) || [];
+  return [{ k: "about" }, { k: "background" }].concat(sets.length ? sets.map(x => ({ k: "set", set: x })) : [{ k: "story" }]);
+}
+export function tabLabel(tab, en) {
+  if (!tab) return "";
+  if (tab.k !== "set") return t("s_" + tab.k, en);
+  const fl = (tab.set && tab.set.for_labels) || [];
+  return fl.length === 1 && SET_TAB[fl[0]] ? SET_TAB[fl[0]][en ? 1 : 0] : str(tab.set && tab.set.title) || t("s_story", en);
 }
 // 資料庫回的那一份（rc_public_profile）→ 表單的狀態。五個勾只有資料庫裡真的是 true 才勾；adult 永遠是 false。
 export function fromServer(d) {
@@ -274,36 +308,47 @@ export function fromServer(d) {
   s.education = ((d && d.education) || []).map(r => ({ id: str(r.id), institution: str(r.institution), title: str(r.title), major: str(r.major), year: str(r.year), enrolled: r.kind === "enrolled" }));
   s.career = ((d && d.career) || []).map(r => ({ id: str(r.id), institution: str(r.institution), title: str(r.title), year: str(r.year) }));
   // 2027-01-26：這一條連結的那一套故事題。答案照題目代號（沒有代號用題目 id）從 story 倒回來，多選倒回陣列。
-  const set = d && d.set;
-  if (set && Array.isArray(set.questions) && set.questions.length) {
-    s.set = { id: str(set.id), title: str(set.title), intro: str(set.intro), lang: set.lang === "en" ? "en" : "zh", questions: set.questions };
-    for (const q of setInputs(s)) s.answers[q.id] = F.fromText(F.normalize(q), str(st[storyKey(q)]));
-  }
+  // 2027-02-09：資料庫回 sets（他的標籤對到的每一套，連結的那一套排第一）；還沒跑那一支遷移檔的資料庫只回 set，就當成只有那一套。
+  const raw = Array.isArray(d && d.sets) ? d.sets : (d && d.set ? [d.set] : []);
+  s.sets = raw.filter(x => x && Array.isArray(x.questions) && x.questions.length).map(x => ({
+    id: str(x.id), title: str(x.title), intro: str(x.intro), lang: x.lang === "en" ? "en" : "zh", questions: x.questions,
+    for_labels: Array.isArray(x.for_labels) ? x.for_labels.map(str) : [] }));
+  for (const q of setInputs(s)) s.answers[q.id] = F.fromText(F.normalize(q), str(st[storyKey(q)]));
   return s;
 }
 // ── 一套故事題（2027-01-26）────────────────────────────────────────────
 // 存在 story 裡的鍵：題目代號，沒有代號用題目 id（跟 rc_public_profile_save 同一條規矩）。
 export const storyKey = q => str(q && q.key) || str(q && q.id);
-// 這一套裡收答案的那幾題（排版區塊、換頁、檔案不算）。
-export const setInputs = s => ((s && s.set && s.set.questions) || []).filter(q => F.isInput(q) && q.type !== "file" && q.type !== "page");
-const setEval = s => F.evaluate((s.set && s.set.questions) || [], s.answers || {});
-// 第 4 步畫面上的答案讀回狀態（引擎的 readValue；格子的名字是 fx-題目 id，readForm 不認得，所以另外讀）。
+// 一套裡收答案的那幾題（排版區塊、換頁、檔案不算）。setInputs(s) 是每一套的；給了 set 就只算那一套。
+const inputsOf = set => ((set && set.questions) || []).filter(q => F.isInput(q) && q.type !== "file" && q.type !== "page");
+export const setInputs = (s, set) => (set ? [set] : (s && s.sets) || []).flatMap(inputsOf);
+const hasSets = s => !!(s && s.sets && s.sets.length);
+// 條件邏輯一套算一套（題目只看得到同一套的別題）。
+const setEval = (s, set) => F.evaluate((set && set.questions) || [], s.answers || {});
+// 畫面上那一套的答案讀回狀態（引擎的 readValue；格子的名字是 fx-題目 id，readForm 不認得，所以另外讀）。
+// 兩套用同一個代號的題目是同一題（資料庫只存一份）：在這一套改了，另一套那一題跟著改，不然存的時候排前面的那一套會把它蓋回去。
 export function readSet(root, state) {
-  if (!(state && state.set) || !root) return state;
-  const s = clone(state);
-  for (const q of setInputs(s)) if (root.querySelector(`[data-fx="${String(q.id).replace(/"/g, "")}"]`)) s.answers[q.id] = F.readValue(root, q);
+  if (!hasSets(state) || !root) return state;
+  const s = clone(state), all = setInputs(s);
+  for (const q of all) if (root.querySelector(`[data-fx="${String(q.id).replace(/"/g, "")}"]`)) {
+    const v = F.readValue(root, q);
+    s.answers[q.id] = v;
+    for (const o of all) if (o.id !== q.id && o.type === q.type && storyKey(o) === storyKey(q)) s.answers[o.id] = Array.isArray(v) ? v.slice() : v;
+  }
   return s;
 }
 // 打字或勾選之後：條件邏輯讓哪幾題藏起來、哪幾題變必填，只動那幾塊的 hidden 與必填記號（不整頁重畫，打到一半的那一格不會失去游標）。
 export function refreshSet(root, state, en) {
-  if (!(state && state.set) || !root) return;
-  const e = setEval(state);
-  for (const it of e.items) {
-    const node = root.querySelector(`[data-fx="${String(it.id).replace(/"/g, "")}"]`); if (!node) continue;
-    node.hidden = e.hidden.has(it.id);
-    const tag = node.querySelector(".fx-req"), req = e.required.has(it.id);
-    if (req && !tag && F.isInput(it) && it.type !== "consent") { const l = node.querySelector(".fx-label"); if (l) l.insertAdjacentHTML("beforeend", ` <span class="fx-req">*${en ? "required" : "必填"}</span>`); }
-    if (!req && tag) tag.remove();
+  if (!hasSets(state) || !root) return;
+  for (const set of state.sets) {
+    const e = setEval(state, set);
+    for (const it of e.items) {
+      const node = root.querySelector(`[data-fx="${String(it.id).replace(/"/g, "")}"]`); if (!node) continue;
+      node.hidden = e.hidden.has(it.id);
+      const tag = node.querySelector(".fx-req"), req = e.required.has(it.id);
+      if (req && !tag && F.isInput(it) && it.type !== "consent") { const l = node.querySelector(".fx-label"); if (l) l.insertAdjacentHTML("beforeend", ` <span class="fx-req">*${en ? "required" : "必填"}</span>`); }
+      if (!req && tag) tag.remove();
+    }
   }
 }
 export const ensureFx = doc => F.ensureStyle(doc);
@@ -359,7 +404,7 @@ export function toPayload(state, pf) {
     adult: s.adult === true,
     name_zh: tr(s.name_zh), name_en: tr(s.name_en), school: tr(s.school),
     profile: obj(PROFILE_KEYS, k => tr(s[k])),
-    story: s.set ? setStory(s) : obj(STORY_KEYS, k => tr((s.story || {})[k])),
+    story: hasSets(s) ? setStory(s) : obj(STORY_KEYS, k => tr((s.story || {})[k])),
     contacts: obj(CONTACT_KEYS, k => tr((s.contacts || {})[k])),
     education: rowsOut(s, "education").map(r => Object.assign(r.id ? { id: r.id } : {}, {
       kind: r.enrolled ? "enrolled" : "graduated", institution: tr(r.institution), major: tr(r.major), title: tr(r.title), year: yearOut(r.year) })),
@@ -367,34 +412,43 @@ export function toPayload(state, pf) {
   }, obj(OFFERS, k => s[k] === true), shareOut(pf));
 }
 
-// 一套故事題送出去的那一份：每一題都在（藏起來的送空字串，就是拿掉），多選用換行接起來。
+// 故事題送出去的那一份：每一套的每一題都在（藏起來的送空字串，就是拿掉），多選用換行接起來。
+// 兩套用同一個代號的題目只送一次，照排前面的那一套（資料庫也是這樣收）。
 function setStory(s) {
-  const e = setEval(s), out = {};
-  for (const q of setInputs(s)) out[storyKey(q)] = e.hidden.has(q.id) ? "" : F.toText(F.normalize(q), (s.answers || {})[q.id]);
+  const out = {};
+  for (const set of s.sets) {
+    const e = setEval(s, set);
+    for (const q of inputsOf(set)) { const k = storyKey(q); if (!(k in out)) out[k] = e.hidden.has(q.id) ? "" : F.toText(F.normalize(q), (s.answers || {})[q.id]); }
+  }
   return out;
 }
 
 // ── 檢查 ────────────────────────────────────────────────────────────────
 export const isEmail = v => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(str(v).trim());
 const yearOk = v => { const y = str(v).trim(); return y === "" || (/^\d{4}$/.test(y) && Number(y) >= 1950 && Number(y) <= 2100); };
-// 一格的路徑在第幾步（1 到 5）。2026-12-01 重排：關於你（名字、在哪裡）、學歷、工作、故事（介紹在最上面）、聯絡方式與同意。
-export function stepOf(path) {
-  const p = String(path || "").split(".")[0];
-  if (p === "education" || p === "school") return 2;
-  if (p === "career" || ["job_title", "job_org", "field"].includes(p)) return 3;
-  if (p === "story" || p === "ans" || p === "bio") return 4;
-  if (FLAGS.includes(p) || p === "adult" || p === "contacts") return 5;
+// 一格的路徑在第幾個分頁（從 1 算）。2027-02-09：1 關於我（名字、現在、所在地、介紹、聯絡方式、意願）、2 學經歷、3 之後是題目。
+// 「我已滿 18 歲」每一個分頁最下面都有，回 0（不屬於哪一頁）。題目的路徑是 ans.題目 id，要看它在哪一套，所以要傳狀態進來。
+export function stepOf(path, state) {
+  const p = String(path || "").split(".");
+  if (p[0] === "adult") return 0;
+  if (p[0] === "education" || p[0] === "school" || p[0] === "career") return 2;
+  if (p[0] === "story") return 3;
+  if (p[0] === "ans") {
+    const id = p.slice(1).join("."), i = ((state && state.sets) || []).findIndex(x => inputsOf(x).some(q => String(q.id) === id));
+    return 3 + Math.max(i, 0);
+  }
   return 1;
 }
-// 送出前（或按下一步前）看一遍。回 { ok, errors: { 路徑: 代碼 }, step: 第一個有錯的那一步 }。
-// 給了 step 就只看那一步的格子（按「下一步」時用）；沒給就整份都看（按「儲存」時用，這時才要求勾滿 18 歲）。
+// 按儲存前看一遍。回 { ok, errors: { 路徑: 代碼 }, step: 第一個有錯的分頁（只差沒勾滿 18 歲的時候是 0） }。
+// 每一次存都是整份，所以整份都看。給了 step（現在在哪一個分頁）的時候，**別的分頁的題目**先不擋：
+// 拿連結的人是一頁一頁往下存的，後面那一套還沒看到的必填題不該擋住前面這一頁。
 export function validate(state, step, en) {
   const s = state || blank(), errors = {};
   if (len(s.name_en) === 0 && len(s.name_zh) === 0) errors.name_en = "need_name";
   for (const k of TEXT_KEYS) if (len(s[k]) > LIMITS[k]) errors[k] = "too_long:" + k;
   for (const k of CONTACT_KEYS) if (len(s.contacts[k]) > LIMITS.contact) errors["contacts." + k] = "too_long:contacts." + k;
   if (len(s.contacts.email) > 0 && !isEmail(s.contacts.email)) errors["contacts.email"] = "bad_email";
-  if (s.set) { const fx = F.validateAll(setEval(s), s.answers || {}, !!en, null); for (const id of Object.keys(fx)) errors["ans." + id] = "fx:" + fx[id]; }
+  if (hasSets(s)) for (const set of s.sets) { const fx = F.validateAll(setEval(s, set), s.answers || {}, !!en, null); for (const id of Object.keys(fx)) errors["ans." + id] = "fx:" + fx[id]; }
   else for (const k of STORY_KEYS) if (len(s.story[k]) > LIMITS.story) errors["story." + k] = "too_long:story." + k;
   for (const list of ["education", "career"]) {
     if (s[list].length > LIMITS.rows) errors[list] = "too_many_rows";
@@ -405,10 +459,10 @@ export function validate(state, step, en) {
       if (!yearOk(r.year)) errors[at("year")] = "bad_year";
     });
   }
-  if (step == null && s.adult !== true) errors.adult = "adult_only";
-  const kept = step == null ? errors : Object.fromEntries(Object.entries(errors).filter(([p]) => stepOf(p) === Number(step)));
-  const steps = Object.keys(kept).map(stepOf).sort((a, b) => a - b);
-  return { ok: steps.length === 0, errors: kept, step: steps.length ? steps[0] : 0 };
+  if (s.adult !== true) errors.adult = "adult_only";
+  const kept = step == null ? errors : Object.fromEntries(Object.entries(errors).filter(([p]) => !p.startsWith("ans.") || stepOf(p, s) === Number(step)));
+  const steps = Object.keys(kept).map(p => stepOf(p, s)).filter(Boolean).sort((a, b) => a - b);
+  return { ok: Object.keys(kept).length === 0, errors: kept, step: steps.length ? steps[0] : 0 };
 }
 
 // ── 日期（台灣時間）─────────────────────────────────────────────────────
@@ -460,7 +514,7 @@ export const draftKey = token => "bt.pf.draft." + hashToken(token);
 const ss = store => store || (typeof sessionStorage !== "undefined" ? sessionStorage : null);
 export function draftSave(token, state, step, base, store) {
   try {
-    const s = clone(state || blank()); delete s.adult; delete s.set;   // 題目不進草稿，每次都照資料庫那一份
+    const s = clone(state || blank()); delete s.adult; delete s.sets;   // 題目不進草稿，每次都照資料庫那一份
     if (ss(store)) ss(store).setItem(draftKey(token), JSON.stringify({ state: s, step: Number(step) || 1, base: str(base) }));
   } catch (e) { /* 存不了就算了 */ }
 }
@@ -481,7 +535,8 @@ export function draftLoad(token, base, store) {
     const a = d.state.answers && typeof d.state.answers === "object" ? d.state.answers : {};
     for (const [k, v] of Object.entries(a).slice(0, 200)) if (typeof v === "string" || (Array.isArray(v) && v.every(x => typeof x === "string"))) s.answers[k] = v;
     const step = Number(d.step);
-    return { state: s, step: step >= 1 && step <= STEPS.length ? step : 1 };
+    // 有幾個分頁要看這個人有幾套題目，這裡不知道；main.js 載進來的時候再照實際的分頁數收。
+    return { state: s, step: step >= 1 && step <= 40 ? Math.floor(step) : 1 };
   } catch (e) { return null; }
 }
 export function draftClear(token, store) { try { if (ss(store)) ss(store).removeItem(draftKey(token)); } catch (e) { /* 同上 */ } }
@@ -516,18 +571,24 @@ function tick(path, on, errors, en, o) {
   return `<div class="pf-f${code ? " pf-bad" : ""}" data-f="${esc(path)}"><label class="pf-opt" for="${id}"><input type="checkbox" id="${id}" name="${esc(path)}"${on ? " checked" : ""}${o.required ? ' aria-required="true"' : ""}${code ? ' aria-invalid="true"' : ""}${describedBy(path, !!o.help, code)}><span><b>${esc(o.title)}</b>${o.help ? `<span class="pf-oh" id="${id}-h">${esc(o.help)}</span>` : ""}</span></label>${errLine(path, code, en)}</div>`;
 }
 
+// 每一個分頁最上面那一行：這一頁填的東西會出現在哪裡（Paul：「Even I don't know… what's going to show up where」）。
+const showsHTML = (key, en) => `<p class="pf-shows" data-shows="${key}"><b>${esc(t("showsH", en))}</b> ${esc(t(key, en))}</p>`;
+// 關於我：他是誰、現在在做什麼、怎麼找到他、他願意的事。2027-02-09 把原本散在第一、三、四、五步的這幾塊收成一頁。
+// 登入的人（改自己的那一份）不用再看一次「BT 是誰、為什麼問」。
 function aboutHTML(s, v) {
   const en = v.en, m = v.meta || {}, name = str(en ? (s.name_en || s.name_zh) : (s.name_zh || s.name_en)).trim();
   const photo = /^https:\/\//.test(str(m.photo_url))
     ? `<div class="pf-photo"><img src="${esc(m.photo_url)}" alt="${esc(t("photoAlt", en))}" width="72" height="72" loading="lazy" decoding="async"><p class="pf-h">${mail(t("photoHas", en))}</p></div>`
     : `<p class="pf-h pf-nophoto">${esc(t("photoNone", en))}</p>`;
   const saved = dateText(m.done_at, en);
+  const one = k => tick(k, s[k] === true, v.errors, en, { title: CONSENT[k][en ? 1 : 0][0], help: CONSENT[k][en ? 1 : 0][1] });
   return `<div class="pf-hello">
       <p class="pf-hi">${esc(name ? t("hello", en, { name }) : t("helloPlain", en))}</p>
-      <p>${esc(t("who", en))}</p><p>${esc(t("why", en))}</p><p>${esc(t("time", en))}</p><p>${esc(t("how", en))}</p>
+      ${m.self ? "" : `<p>${esc(t("who", en))}</p><p>${esc(t("why", en))}</p><p>${esc(t("time", en))}</p><p>${esc(t("how", en))}</p>`}
       ${eventLines(m.events, en, m.now).map(x => `<p class="pf-ev">${esc(x)}</p>`).join("")}
       ${saved ? `<p class="pf-again">${esc(t("again", en, { date: saved }))}</p>` : ""}
     </div>
+    ${showsHTML("showsAbout", en)}
     <h3 class="pf-sub">${esc(t("nameH", en))}</h3>
     <p class="pf-h">${esc(t("nameLead", en))}</p>
     <div class="pf-grid">
@@ -535,11 +596,19 @@ function aboutHTML(s, v) {
       ${text("name_zh", s, v.errors, en, { lang: "zh-Hant" })}
     </div>
     ${photo}
-    <h3 class="pf-sub">${esc(t("whereH", en))}</h3>
+    <h3 class="pf-sub">${esc(t("nowH", en))}</h3>
     <div class="pf-grid">
+      ${text("job_title", s, v.errors, en, { auto: "organization-title" })}
+      ${text("job_org", s, v.errors, en, { auto: "organization" })}
+      ${text("field", s, v.errors, en, { hint: t("fieldHint", en), wide: true })}
       ${text("city", s, v.errors, en, { auto: "address-level2" })}
       ${text("country", s, v.errors, en, { auto: "country-name" })}
-    </div>`;
+    </div>
+    ${bioHTML(s, v)}
+    ${contactsHTML(s, v)}
+    <h3 class="pf-sub">${esc(t("offerH", en))}</h3>
+    ${one("offer_speak")}${one("offer_mentor")}
+    <p class="pf-h" data-share-note>${mail(t("shareNote", en))}</p>`;
 }
 // 聯絡方式那六格。2026-12-01 從第一步搬到最後一步（Paul：「consider like when they're filling out their own profile, what's the best sequence」）：
 // 一打開就先問電話與 LINE 的話，人還沒開始寫就走了；跟「BT 可以拿你的資料做什麼」放同一步，是同一件事的兩半（怎麼找到你、可以做什麼）。
@@ -578,80 +647,70 @@ function rowsHTML(list, s, v) {
     ${over ? `<p class="pf-err" role="alert">${mail(errorText(over, en))}</p>` : ""}
     ${rows.length >= LIMITS.rows ? `<p class="pf-h">${esc(t("rowsMax", en))}</p>` : `<button type="button" class="btn ghost pf-add" data-add="${list}">${esc(t(edu ? "eduAdd" : "careerAdd", en))}</button>`}`;
 }
-function educationHTML(s, v) {
-  return `<p class="pf-lead">${esc(t("eduLead", v.en))}</p>
-    ${text("school", s, v.errors, v.en, { list: "pf-schools" })}
-    <h3 class="pf-sub">${esc(t("eduH", v.en))}</h3>
-    ${rowsHTML("education", s, v)}`;
-}
-function workHTML(s, v) {
+// 學經歷：高中、大學與研究所、以前的工作。只有 BT 內部看得到。
+function backgroundHTML(s, v) {
   const en = v.en;
-  return `<p class="pf-lead">${esc(t("workLead", en))}</p>
-    <h3 class="pf-sub">${esc(t("nowH", en))}</h3>
-    <div class="pf-grid">
-      ${text("job_title", s, v.errors, en, { auto: "organization-title" })}
-      ${text("job_org", s, v.errors, en, { auto: "organization" })}
-      ${text("field", s, v.errors, en, { hint: t("fieldHint", en), wide: true })}
-    </div>
+  return `${showsHTML("showsBackground", en)}
+    <p class="pf-lead">${esc(t("eduLead", en))}</p>
+    ${text("school", s, v.errors, en, { list: "pf-schools" })}
+    <h3 class="pf-sub">${esc(t("eduH", en))}</h3>
+    ${rowsHTML("education", s, v)}
     <h3 class="pf-sub">${esc(t("careerH", en))}</h3>
     ${rowsHTML("career", s, v)}`;
 }
-// 2026-12-01：簡短的自我介紹從「工作」搬到這一步的最上面。前兩步剛把念過哪裡、做過什麼想過一遍，這時候寫一段介紹最順；故事題接在後面。
+// 簡短的自我介紹。2027-02-09 起在「關於我」（它講的是他這個人，跟哪一套題目無關）。
 const bioHTML = (s, v) => text("bio", s, v.errors, v.en, { area: true, rows: 5, hint: t("bioHint", v.en), counter: true, wide: true });
+// 一套題目的分頁（2027-01-26 的那一套引擎；2027-02-09 起一套一個分頁）。題目是那一套的語言（一套只有一種），所以包一層 lang，讀螢幕的人念得對。
+// 給講者的那幾套（for_labels 有 speaker）答案會出現在對外的活動頁（public_event_extras 的 answers），其他的只在 BT 內部。
+function setHTML(set, s, v) {
+  const e = setEval(s, set), en = v.en;
+  const items = e.items.filter(it => it.type !== "page" && it.type !== "file").map(it => {
+    const code = (v.errors || {})["ans." + it.id];
+    const h = F.questionHTML(it, (s.answers || {})[it.id], { en, err: code ? errorText(code, en) : "", required: e.required.has(it.id) });
+    return e.hidden.has(it.id) ? h.replace(/^<div class="fx-q/, '<div hidden class="fx-q') : h;
+  }).join("");
+  return `${showsHTML((set.for_labels || []).includes("speaker") ? "showsSpeaker" : "showsInternal", en)}
+    <p class="pf-lead">${esc(set.intro || t("storyLeadSet", en))}</p>
+    <div class="fx-form pf-set" lang="${set.lang === "en" ? "en" : "zh-Hant"}">${items}</div>`;
+}
+// 內建的六題：一套題目都沒有的人才有這個分頁。
 function storyHTML(s, v) {
-  if (s.set) {
-    // 2027-01-26：BT 給這一條連結的那一套題目。題目是那一套的語言（一套只有一種），所以包一層 lang，讀螢幕的人念得對。
-    const e = setEval(s), en = v.en;
-    const items = e.items.filter(it => it.type !== "page" && it.type !== "file").map(it => {
-      const code = (v.errors || {})["ans." + it.id];
-      const h = F.questionHTML(it, (s.answers || {})[it.id], { en, err: code ? errorText(code, en) : "", required: e.required.has(it.id) });
-      return e.hidden.has(it.id) ? h.replace(/^<div class="fx-q/, '<div hidden class="fx-q') : h;
-    }).join("");
-    return `${bioHTML(s, v)}
-    <p class="pf-lead">${esc(s.set.intro || t("storyLeadSet", en))}</p>
-    <div class="fx-form pf-set" lang="${s.set.lang === "en" ? "en" : "zh-Hant"}">${items}</div>`;
-  }
-  return `${bioHTML(s, v)}
+  return `${showsHTML("showsStory", v.en)}
     <p class="pf-lead">${esc(t("storyLead", v.en))}</p>
     ${STORY_KEYS.map(k => field("story." + k, s.story[k], v.errors, v.en, { label: STORY[k][v.en ? 1 : 0], max: LIMITS.story, area: true, rows: 5 })).join("")}`;
 }
-function consentHTML(s, v) {
-  const en = v.en, m = v.meta || {}, one = k => tick(k, s[k] === true, v.errors, en, { title: CONSENT[k][en ? 1 : 0][0], help: CONSENT[k][en ? 1 : 0][1] });
-  // 2027-02-07：「BT 可以做的事」那三個勾拿掉了（Paul：「People don't know what that's for」），換成一段話講清楚填了會被怎麼用。
-  return `${contactsHTML(s, v)}
-    <p class="pf-lead" data-share-note>${mail(t("shareNote", en))}</p>
-    <h3 class="pf-sub">${esc(t("offerH", en))}</h3>
-    ${one("offer_speak")}${one("offer_mentor")}
-    <div class="pf-adult">
+const tabHTML = (tab, s, v) => (tab.k === "about" ? aboutHTML(s, v) : tab.k === "background" ? backgroundHTML(s, v) : tab.k === "set" ? setHTML(tab.set, s, v) : storyHTML(s, v));
+// 每一個分頁最下面：滿 18 歲那個勾、之後怎麼改、隱私政策、儲存。
+// 拿連結的人一頁一頁往下存（那顆鈕寫著接著是哪一頁，最後一頁才是單純的「儲存」）；登入的人改哪一頁存哪一頁，留在原地。
+function saveBarHTML(s, v, nextLabel) {
+  const en = v.en, m = v.meta || {};
+  const label = v.busy ? t("saving", en) : nextLabel ? t("saveNext", en, { next: nextLabel }) : t("save", en);
+  return `<div class="pf-adult">
       ${tick("adult", s.adult === true, v.errors, en, { title: t("adult", en), help: t("adultHelp", en), required: true })}
       <p class="pf-h">${mail(t(m.self ? "laterSelf" : "later", en))}</p>
       <p class="pf-h">${esc(t("privacyPre", en))}<a href="../privacy/" target="_blank" rel="noopener">${esc(t("privacy", en))}</a>${esc(t("privacyPost", en))}</p>
-    </div>`;
+    </div>
+    <div class="pf-nav"><button type="button" class="btn" data-nav="save"${v.busy ? " disabled" : ""}>${esc(label)}</button></div>`;
 }
-const STEP_HTML = [aboutHTML, educationHTML, workHTML, storyHTML, consentHTML];
 
-// 上面那一排步驟：五顆可以直接點（回來只改一格的人不用一步一步按），現在這一步標 aria-current。
-export function stepsHTML(step, en) {
-  return `<nav class="pf-steps" aria-label="${esc(t("stepsNav", en))}"><ol>${STEPS.map((k, i) =>
-    `<li><button type="button" data-go="${i + 1}"${i + 1 === step ? ' aria-current="step"' : ""}${i + 1 < step ? ' class="pf-past"' : ""}><b>${i + 1}</b><span>${esc(t("s_" + k, en))}</span></button></li>`).join("")}</ol></nav>
-    <p class="pf-count">${esc(t("stepOf", en, { i: step, n: STEPS.length }))}</p>`;
+// 上面那一排分頁：每一顆都可以直接點，現在這一頁標 aria-current。手機上也印名字（看數字不知道哪一頁是哪一頁）。
+export function stepsHTML(step, en, state) {
+  return `<nav class="pf-tabs" aria-label="${esc(t("stepsNav", en))}"><ol>${tabsOf(state).map((tab, i) =>
+    `<li><button type="button" data-go="${i + 1}" data-tab="${tab.k}"${i + 1 === step ? ' aria-current="page"' : ""}>${esc(tabLabel(tab, en))}</button></li>`).join("")}</ol></nav>`;
 }
-// 整張表單（現在這一步）。v：{ step, en, errors, msg, busy, meta: { events, photo_url, expires_at, done_at, now } }
+// 整張表單（現在這一個分頁）。v：{ step, en, errors, msg, ok, busy, meta: { events, photo_url, expires_at, done_at, now, self } }
 export function formHTML(state, view) {
-  const v = Object.assign({ step: 1, en: false, errors: {}, msg: "", busy: false, meta: {} }, view || {});
-  const step = Math.min(Math.max(Number(v.step) || 1, 1), STEPS.length), en = v.en, last = step === STEPS.length, s = state || blank();
+  const v = Object.assign({ step: 1, en: false, errors: {}, msg: "", ok: "", busy: false, meta: {} }, view || {});
+  const s = state || blank(), tabs = tabsOf(s), step = Math.min(Math.max(Number(v.step) || 1, 1), tabs.length), en = v.en;
+  const tab = tabs[step - 1], next = !(v.meta && v.meta.self) && tabs[step] ? tabLabel(tabs[step], en) : "";
   return `<h1>${esc(t("title", en))}</h1>
     ${selfBarHTML(v.meta, en)}
-    ${stepsHTML(step, en)}
-    <div id="pf-msg">${v.msg ? `<div class="warn" role="alert">${mail(v.msg)}</div>` : ""}</div>
+    ${stepsHTML(step, en, s)}
+    <div id="pf-msg">${v.msg ? `<div class="warn" role="alert">${mail(v.msg)}</div>` : v.ok ? `<div class="pf-ok" role="status">${esc(v.ok)}</div>` : ""}</div>
     <form id="pf-form" class="pf-card" novalidate>
-      <h2 id="pf-h" tabindex="-1">${esc(t("s_" + STEPS[step - 1], en))}</h2>
-      ${STEP_HTML[step - 1](s, v)}
-      <div class="pf-nav">
-        ${step > 1 ? `<button type="button" class="btn ghost" data-nav="back"${v.busy ? " disabled" : ""}>${esc(t("back", en))}</button>` : ""}
-        ${last ? `<button type="button" class="btn" data-nav="save"${v.busy ? " disabled" : ""}>${esc(t(v.busy ? "saving" : "save", en))}</button>`
-               : `<button type="button" class="btn" data-nav="next">${esc(t("next", en))}</button>`}
-      </div>
+      <h2 id="pf-h" tabindex="-1">${esc(tabLabel(tab, en))}</h2>
+      ${tabHTML(tab, s, v)}
+      ${saveBarHTML(s, v, next)}
     </form>
     <p class="mini pf-keep">${esc(t("keep", en))}</p>`;
 }
@@ -708,8 +767,10 @@ export function doneHTML(state, meta, en) {
 // 故事寫了幾題：一套題目照那一套算（藏起來的不算在題數裡），內建的照六題算。
 export function storyCount(state) {
   const s = state || blank();
-  if (!s.set) return { of: STORY_KEYS.length, n: STORY_KEYS.filter(k => len(s.story[k]) > 0).length };
-  const e = setEval(s), qs = setInputs(s).filter(q => !e.hidden.has(q.id));
+  if (!hasSets(s)) return { of: STORY_KEYS.length, n: STORY_KEYS.filter(k => len(s.story[k]) > 0).length };
+  // 每一套都算；兩套用同一個代號的題目算一題。
+  const seen = new Set(), qs = [];
+  for (const set of s.sets) { const e = setEval(s, set); for (const q of inputsOf(set)) if (!e.hidden.has(q.id) && !seen.has(storyKey(q))) { seen.add(storyKey(q)); qs.push(q); } }
   return { of: qs.length, n: qs.filter(q => len(F.toText(F.normalize(q), (s.answers || {})[q.id])) > 0).length };
 }
 // 連結不對、過期、被撤銷，或網址上根本沒有 token：一句話加 BT 的信箱，**沒有表單**。

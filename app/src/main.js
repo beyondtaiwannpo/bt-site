@@ -69,7 +69,8 @@ function render() {
   // 不走學員那條補學校年級的路：那是問高中生的，而他在名單上本來就是一個人，檔案就是他在這個站上的東西。
   if (S.role === "connection") {
     el.innerHTML = `<div class="empty">${T("m.taking")}</div>`;
-    location.replace("../profile/");
+    // 2027-02-09：帶著現在的語言過去（那一頁不記語言，預設中文；用英文開帳號的人不該突然看到中文）。
+    location.replace("../profile/?lang=" + lang());
     return;
   }
 
@@ -437,6 +438,9 @@ document.addEventListener("click", async e => {
 // shared/auth.js 的六句錯誤訊息也要知道語言（setAuthLang），不然登入失敗那一句會跟畫面不同語言。
 function readStored() { try { return localStorage.getItem(STORE_KEY); } catch (e) { return null; } }
 setLang(pickLang(location.search, readStored()));
+// 2027-02-09：從個人連結那一頁（或那一封信）帶著 ?invite= 與 ?lang= 進來的人，把語言記下來。
+// 不記的話，他用中文填完檔案、開好帳號，之後每一個登入後的頁面都是英文（預設），因為那一頁自己不記語言。
+try { const q = new URLSearchParams(location.search); if (q.get("invite") && (q.get("lang") === "zh" || q.get("lang") === "en")) localStorage.setItem(STORE_KEY, lang()); } catch (e) { /* 記不了就算了 */ }
 AUTH.setAuthLang(lang());
 document.documentElement.lang = lang() === "zh" ? "zh-Hant" : "en";
 boot();

@@ -286,6 +286,15 @@ export function speakerMore(x) {
   const st = x && x.story && typeof x.story === "object" && !Array.isArray(x.story) ? x.story : {};
   return { job, story: STORY_KEYS.filter(k => typeof st[k] === "string" && st[k].trim()).map(k => [k, st[k].trim()]) };
 }
+// 2027-02-09：講者那一套題目的答案（個人檔案的「講者的題目」分頁；public_event_extras 的 answers：[{ k, q, a }]，q 是他填的時候問的那一句）。
+// Paul 2026-12-03：「his profile is going to have a tab that says, speaker questions. Whereas that questions can be shown up on our events page.」
+// 那一套的答案排前面；內建六題裡那一套沒問過的接在後面（同一個代號不印兩次）。回 [[題目的 HTML, 答案]…]：資料庫來的題目先 esc()，答案畫的時候再 esc()。
+export function speakerQA(x, li) {
+  const str = v => (typeof v === "string" ? v.trim() : "");
+  const ans = (x && Array.isArray(x.answers) ? x.answers : []).filter(a => a && str(a.q) && str(a.a)).slice(0, 30);
+  const seen = new Set(ans.map(a => str(a.k)));
+  return ans.map(a => [esc(str(a.q)), str(a.a)]).concat(speakerMore(x).story.filter(([k]) => !seen.has(k)).map(([k, v]) => [STORY_Q[k][li], v]));
+}
 // 講者的照片收兩種：https 的網址（講者卡、名單），或帳號上的大頭照（設定頁存成 data:image 的 jpeg、png、webp，2026-12-03 起資料庫會回）。
 export const SPEAKER_PHOTO_RE = /^(https:\/\/|data:image\/(jpeg|png|webp);base64,)/;
 export function speakersHTML(extras, l) {
@@ -297,11 +306,11 @@ export function speakersHTML(extras, l) {
   const lines = (x, m) => `<b>${esc(String(x.name).trim())}</b>${m.job ? `<span class="ev-sp-job">${esc(m.job)}</span>` : ""}${x.subject ? `<span>${esc(x.subject)}</span>` : ""}${x.school ? `<span class="ev-sp-school">${esc(x.school)}</span>` : ""}`;
   const dlgs = [];
   const card = (x, i) => {
-    const m = speakerMore(x), id = `ev-sp-${l === "en" ? "en" : "zh"}-${i}`;
-    if (m.story.length) dlgs.push(`<dialog class="ev-sp-dlg" id="${id}" aria-label="${esc(String(x.name).trim())}"><button type="button" class="ev-sp-x" data-act="sp-close" aria-label="${s.spClose}">×</button>
+    const m = speakerMore(x), qa = speakerQA(x, li), id = `ev-sp-${l === "en" ? "en" : "zh"}-${i}`;
+    if (qa.length) dlgs.push(`<dialog class="ev-sp-dlg" id="${id}" aria-label="${esc(String(x.name).trim())}"><button type="button" class="ev-sp-x" data-act="sp-close" aria-label="${s.spClose}">×</button>
         <div class="ev-sp-dh">${face(x)}<span class="ev-sp-t">${lines(x, m)}</span></div>
-        <b class="ev-sp-sh">${s.spStory}</b><dl class="ev-sp-story">${m.story.map(([k, v]) => `<dt>${STORY_Q[k][li]}</dt><dd>${esc(v).replace(/\r?\n/g, "<br>")}</dd>`).join("")}</dl></dialog>`);
-    return `<li${m.story.length ? ` class="has-more"` : ""}>${face(x)}<span class="ev-sp-t">${lines(x, m)}${m.story.length ? `<button type="button" class="ev-sp-more" data-act="sp-open" data-dlg="${id}">${s.spMore} →</button>` : ""}</span></li>`;
+        <b class="ev-sp-sh">${s.spStory}</b><dl class="ev-sp-story">${qa.map(([q, v]) => `<dt>${q}</dt><dd>${esc(v).replace(/\r?\n/g, "<br>")}</dd>`).join("")}</dl></dialog>`);
+    return `<li${qa.length ? ` class="has-more"` : ""}>${face(x)}<span class="ev-sp-t">${lines(x, m)}${qa.length ? `<button type="button" class="ev-sp-more" data-act="sp-open" data-dlg="${id}">${s.spMore} →</button>` : ""}</span></li>`;
   };
   return `<h3>${s.speakers}</h3><ul class="ev-sp-grid">${sp.map(card).join("")}</ul>${dlgs.join("")}`;
 }

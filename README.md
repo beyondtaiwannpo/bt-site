@@ -1173,7 +1173,7 @@ Paul：「can you renovate the whole people pages? The right now details its nam
 - 遷移檔還沒跑、畫不出個人檔案的舊資料庫照舊是一張表單（名字、畢業年、備註、一顆存起來）。
 - 其他三個分頁（參與紀錄、故事與同意、設定）沒有動。
 
-**他自己填的個人連結 `/profile/`**（`profile/src/ui.js`），照舊五步：
+**他自己填的個人連結 `/profile/`**（`profile/src/ui.js`），照舊五步（**2026-12-04 起改成分頁，這一段是當時的樣子**，見「個人檔案改成一頁、一個標籤一個分頁」）：
 
 1. 關於你：名字、現在在哪裡。**只剩四格**。
 2. 學歷：高中那一格打字會跳出全國高中的建議（`app/schools.json`，走到這一步才載），清單上沒有的照樣打得進去。
@@ -1591,6 +1591,43 @@ Paul 2026-11-14 說「do the new menu and merged home next」，這是後台重�
 **正式資料庫**：2026-11-14 Paul 把 `2026-12-18-meeting-templates.sql` 到 `2026-12-25-access-model.sql` 八支依序在正式 Supabase 上跑完。
 
 **同一天順手改的**：人與權限 → 幹部名單，同一屆兼好幾個職位的人，職位照職級排（Co-President、Senior Adviser、Director、Adviser、Associate）。以前照輸入的順序，兩位 Co-President 一位的「Co-President」在第一行、另一位在第二行。`admin/people/src/ui.js` 的 `positionsFor()`；改一個人那一頁的職位列也是這個順序。
+
+## 個人檔案改成一頁、一個標籤一個分頁（`supabase/migrations/2027-02-09-profile-tabs.sql`，2026-12-04）
+
+Paul 2026-12-03：「I wanted to make… a set of personal profile pages with labels… he's going to be labeled as speaker, and… his profile is going to have a tab that says, speaker questions. Whereas that questions can be shown up on our events page. And the same apply for, mentor, professor, admission officer. Each have their own questions in their profile tab… I want it to be as simple as possible… Even I don't know where to fill out what and what's going to show up where.」看過做法回「Yes, build it」。
+
+**一句話**：外面的人填的 `/profile/` 從五步的精靈改成一頁幾個分頁。前兩個分頁每個人都一樣，後面的分頁看他有哪些標籤。
+
+| 分頁 | 裡面有什麼 | 會出現在哪裡（那一頁最上面那一行寫的） |
+|---|---|---|
+| 關於我 | 名字、照片、現在的職稱與單位、專長、所在地、自我介紹、聯絡方式、願意的事 | 他在 BT 的活動分享的話，名字、照片、職稱會在那一場的活動頁。其他只有 BT 內部看得到 |
+| 學經歷 | 高中、大學與研究所、以前的工作 | 只有 BT 內部 |
+| 講者的題目 | 給講者的那一套 | **那一場活動頁他那一張卡**（點「看他的經歷」） |
+| 招生官、教授、Mentor、Mentee 的題目 | 各自那一套 | 只有 BT 內部（BT 可能引用） |
+| 你的故事 | 內建的六題。**一套題目都沒有的人才有這一頁** | 他有分享的話在活動頁，不然只有 BT 內部 |
+
+- **哪一個標籤對到哪一套**：在「紀錄 → 表單」那一套的「給哪些人」。一套只給一種標籤的時候，分頁的名字照標籤（講者的題目、教授的題目…，`profile/src/ui.js` 的 `SET_TAB`）；給好幾種標籤的用那一套自己的名稱。一個人有兩個標籤就有兩個分頁。
+- **題目現在有五套**：講者、招生官（原本「教授與招生官」那一套，改成只給招生官）、以前的 mentee、**Mentor（新的）**、**教授（新的）**。要改題目照舊在「紀錄 → 表單」。
+- **每一頁最下面都有儲存**，每一次存照舊送整份。拿連結的人一頁一頁往下存（那顆鈕寫著接著是哪一頁），最後一頁存完才到「存好了」那一頁；登入的人改哪一頁存哪一頁，留在原地。換分頁不會掉字（草稿照舊只留在那個瀏覽器分頁裡）。
+- **「我已滿 18 歲」照舊永遠不預先勾**，每一頁的儲存都要求它；同一次打開勾過一次就不用再勾。
+- **兩套都有的同一題**（代號一樣，例如 `first_step`）是同一題：資料庫只存一份，在一頁改了另一頁跟著改。
+
+**資料庫那一支做了什麼**（沒有新的表、沒有新的欄位、沒有動任何一條 RLS 政策；可以重跑；最後一張 PASS / FAIL 表）：
+
+1. `rc_profile_sets_for()`（新的，前端叫不到）：一個人該看到哪幾套。連結的那一套排第一，後面是他的標籤對到的每一套開放中的題目。
+2. `rc_public_profile()` 多回 `sets`；`set` 照舊回，舊畫面不會壞。
+3. `rc_public_profile_save()`：那幾套的答案都收。**這一次沒送來的鍵不動**（以前是沒送就當成拿掉）。
+4. `public_event_extras()` 多回 `answers`：**只有給講者的那幾套**裡他有寫的短答與長答，帶當時問的那一句。照舊要他願意（`share_story`）、要那一格勾了「放在對外頁」。以前講者那一套自己的題目從來沒有出現在活動頁上，只有內建六題的代號會出去。
+5. `rc_claim_connection()`（用連結開帳號）：**有職位才是校友**。以前名單上被標成「成員」也算，一位從來沒有職位的講者開了帳號會看到「你是 BT 的校友」。另外，帳號上兩個名字都是空的就補上名單上的名字。已經開好的帳號不動。
+6. 三套舊題目的開場白裡「在下一步同意」那一句（那一步 2026-12-02 拿掉了）：還是原本那一句才換，改過的不動。
+
+**跟著改的**：對外活動頁（`events/src/ui.js` 的 `speakerQA`）先印講者那一套的答案，內建六題裡沒被那一套問過的接在後面。`/app/` 把從個人連結帶來的語言記下來（以前用中文填完、開好帳號，之後每一個登入後的頁面都是英文），BT 的朋友進檔案的時候帶著語言。
+
+**要 Paul 做的**：在正式 Supabase 跑 `2027-02-09-profile-tabs.sql`（接在 2027-02-08 後面）。沒跑之前新畫面照樣能用，只是每個人只看得到連結上的那一套，活動頁也沒有講者那一套的答案。
+
+**還沒做的**（這一批是四批裡的第二批）：校友在設定頁的「我的故事」還在設定頁；活動編輯頁還看不出哪幾位講者填了。
+
+驗證：測試 1443 條（新的 `test/profile-tabs.test.mjs` 九條；`profile-page`、`profile-sets`、`profile-account` 三檔裡釘著五步的那幾條改成釘分頁）；`check.sh` 全過；`smoke.sh` 2921 項全過（多 33 項，含兩個破壞測試：活動頁不分哪一套的話教授那一題真的跑出去、驗收表變紅）。本機瀏覽器用一位同時是講者與教授的示範帳號走過：四個分頁、沒勾滿 18 存不了、存完往下一頁、最後一頁到「存好了」，活動頁那一張卡點得開、看得到講者那一題。
 
 ## 刪掉職位的帳號不會再從名單上消失（2026-12-04）
 
@@ -2490,7 +2527,7 @@ Paul 2026-11-27：「once they fill out the form, they should get their account�
 
 Paul 2026-11-27：「this applies to a lot of different people, we can send a link to speaker… past mentee… college professor… I need to be able to edit those questions as well, because not every link is gonna be the same questions」。2026-11-28 看完提案：「Yes, build it」。
 
-**一句話**：個人連結第 4 步（他的故事）的題目不再寫死。每一種人一套題目，在「紀錄 → 表單」用原本那個表單編輯器改；開連結的時候照那個人的標籤自動挑一套，也可以手動換。第 1、2、3、5 步（基本資料、學歷、工作、同意）不變。
+**一句話**：個人連結第 4 步（他的故事；2026-12-04 起是一套題目一個分頁）的題目不再寫死。每一種人一套題目，在「紀錄 → 表單」用原本那個表單編輯器改；開連結的時候照那個人的標籤自動挑一套，也可以手動換。第 1、2、3、5 步（基本資料、學歷、工作、同意）不變。
 
 #### 管紀錄的人怎麼用
 1. **改題目**：紀錄 → 表單，種類是「個人連結的故事題」的那幾份。點進去，題目分頁就是平常的表單編輯器（十幾種題型、條件邏輯、拖曳）。設定分頁只有四格：名稱（只有 BT 看得到）、開頭那一段話（拿到連結的人看得到）、語言、給哪些人（勾標籤）。

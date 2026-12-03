@@ -6405,6 +6405,89 @@ chkrole anon "" "破壞之後學員的大頭照真的跑到對外頁（所以那
 rm -f "${BROKEN}"
 av3=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${AVF}" 2>&1 || true)
 if echo "${av3}" | grep -q "OVERALL.*PASS"; then echo "  ok   原本那一支跑回去，照樣 PASS"; pass=$((pass+1)); else echo "  FAIL 跑回去：${av3}" | head -20; fail=$((fail+1)); fi
+echo "── 個人檔案一頁幾個分頁：一個標籤一套題目（2027-02-09-profile-tabs.sql）──"
+# Paul 2026-12-03：「his profile is going to have a tab that says, speaker questions. Whereas that questions can be shown up on our events page.
+# And the same apply for, mentor, professor, admission officer. Each have their own questions in their profile tab.」
+# 這一段自己建一場上架的活動、一位又是講者又是教授的人（名單上標成成員、沒有職位），與一位有職位的人。
+TBM=supabase/migrations/2027-02-09-profile-tabs.sql
+TBS1=b7a1c0de-0000-4000-8000-000000000001; TBS2=b7a1c0de-0000-4000-8000-000000000002
+TBS4=b7a1c0de-0000-4000-8000-000000000004; TBS5=b7a1c0de-0000-4000-8000-000000000005
+TBU=aaaa0209-0000-0000-0000-000000000001; TBV=aaaa0209-0000-0000-0000-000000000002
+tbq() { psql -d "${DB}" -X -A -t -q -c "select set_config('test.uid','${PAUL}',false);" -c "$1" 2>&1 | tail -1 | tr -d ' \n'; }
+TBPOL=$(psql -d "${DB}" -X -A -t -q -c "select count(*) from pg_policies where schemaname = 'public'" | tr -d ' \n')
+TBP=$(tbq "select public.rc_save_person(null, '{\"name_en\":\"Tab Speaker\",\"email\":\"tab-sp@example.com\",\"kind\":\"member\"}'::jsonb)")
+TBEV=$(tbq "select public.create_event('${AMTEAM}','tb-smoke','分頁測試','Tabs smoke',false)")
+psql -d "${DB}" -q -v ON_ERROR_STOP=1 <<SQL >/dev/null
+update public.events set status = 'published', published_at = now() where id = '${TBEV}';
+insert into public.event_speakers (event_id, person_id, display_name, school, consent, sort) values ('${TBEV}', '${TBP}', 'Tab Speaker', 'S', true, 10);
+SQL
+tbq "select public.rc_label_set('${TBP}','professor',true,'',null,null)" >/dev/null
+TBT=$(tbq "select public.rc_profile_link_set('${TBP}','create','')->>'token'")
+chk "（準備）這個人有講者與教授兩個標籤（以前的也算）" "speaker,professor" "select string_agg(distinct split_part(c, ':', 1), ',' order by split_part(c, ':', 1) desc) from jsonb_array_elements_text(public.rc_label_codes('${TBP}')) c where split_part(c, ':', 1) in ('speaker','professor')"
+chkrole anon "" "（跑之前）拿連結的人只拿到一套，沒有 sets" "false" "select (public.rc_public_profile('${TBT}') ? 'sets')::text"
+tb1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${TBM}" 2>&1 || true)
+if echo "${tb1}" | grep -q "OVERALL.*PASS" && ! echo "${tb1}" | grep -q "|FAIL"; then echo "  ok   分頁那一支驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 分頁那一支驗收表：${tb1}" | head -30; fail=$((fail+1)); fi
+chk "沒有任何一條 RLS 政策多出來或少掉" "${TBPOL}" "select count(*) from pg_policies where schemaname = 'public'"
+chk "★ 原本「教授與招生官」那一套改成只給招生官；多 Mentor（五題）與教授（六題）兩套，都開放中" "admission_officer|招生官的故事題|mentor|5|professor|6|2" \
+  "select (select array_to_string(for_labels, ',')||'|'||title from public.rc_forms where id='${TBS2}')||'|'||(select array_to_string(for_labels, ',') from public.rc_forms where id='${TBS4}')||'|'||(select count(*) from public.rc_questions where form_id='${TBS4}')||'|'||(select array_to_string(for_labels, ',') from public.rc_forms where id='${TBS5}')||'|'||(select count(*) from public.rc_questions where form_id='${TBS5}')||'|'||(select count(*) from public.rc_forms where id in ('${TBS4}','${TBS5}') and status='open' and kind='profile')"
+chk "開場白裡「在下一步同意」那一句換掉了（那一步 2026-12-02 拿掉了）" "0" "select count(*) from public.rc_forms where kind='profile' and intro like '%下一步同意%'"
+chkas "${PAUL}" "把他的連結指到講者那一套" "${TBS1}" "select public.rc_profile_link_set('${TBP}','set','${TBS1}')->>'form_id'"
+chkrole anon "" "★ 拿連結的人拿到兩套：連結的那一套排第一，後面是教授那一套；每一套帶給哪些標籤；沒有 owner、沒有別人的答案" "2|${TBS1}|${TBS5}|speaker|professor|true|false" \
+  "select jsonb_array_length(j->'sets')||'|'||(j->'sets'->0->>'id')||'|'||(j->'sets'->1->>'id')||'|'||(j->'sets'->0->'for_labels'->>0)||'|'||(j->'sets'->1->'for_labels'->>0)||'|'||((j->'set'->>'id') = '${TBS1}')::text||'|'||(j->'sets'->0 ? 'owner' or j->'sets'->0 ? 'responses')::text from public.rc_public_profile('${TBT}') j"
+chkrole anon "" "★ 一次存兩套的答案（講的主題、教授那一題、兩套都有的那一題）" "true" \
+  "select (public.rc_public_profile_save('${TBT}', '{\"adult\":true,\"name_en\":\"Tab Speaker\",\"share_profile\":true,\"share_story\":true,\"contact_ok\":true,\"story\":{\"talk_topic\":\"TB-TOPIC\",\"prof_now\":\"TB-PROF\",\"first_step\":\"TB-FIRST\",\"role_now\":\"NOT-HIS-SET\"}}'::jsonb)->>'ok')"
+chk "★ 兩套的答案都存進去；兩套都有的那一題算排前面那一套的；不是他的那一套的鍵不收" "TB-TOPIC|TB-PROF|${TBS5}|${TBS1}|false" \
+  "select (story->>'talk_topic')||'|'||(story->>'prof_now')||'|'||(story_q->'prof_now'->>'form_id')||'|'||(story_q->'first_step'->>'form_id')||'|'||(story ? 'role_now')::text from public.rc_profiles where person_id='${TBP}'"
+chkrole anon "" "只送教授那一題（舊畫面只送它那一套的樣子）" "true" \
+  "select (public.rc_public_profile_save('${TBT}', '{\"adult\":true,\"name_en\":\"Tab Speaker\",\"share_profile\":true,\"share_story\":true,\"contact_ok\":true,\"story\":{\"prof_now\":\"TB-PROF2\"}}'::jsonb)->>'ok')"
+chk "★ 這一次沒送來的鍵不動：講者那一套寫過的還在" "TB-TOPIC|TB-PROF2|TB-FIRST" "select (story->>'talk_topic')||'|'||(story->>'prof_now')||'|'||(story->>'first_step') from public.rc_profiles where person_id='${TBP}'"
+chkrole anon "" "送空字串就是拿掉那一題" "true" \
+  "select (public.rc_public_profile_save('${TBT}', '{\"adult\":true,\"name_en\":\"Tab Speaker\",\"share_profile\":true,\"share_story\":true,\"contact_ok\":true,\"story\":{\"prof_now\":\"\"}}'::jsonb)->>'ok')"
+chk "★ 拿掉了，別題還在" "false|false|TB-TOPIC" "select (story ? 'prof_now')::text||'|'||(story_q ? 'prof_now')::text||'|'||(story->>'talk_topic') from public.rc_profiles where person_id='${TBP}'"
+chkrole anon "" "把教授那一題寫回去" "true" \
+  "select (public.rc_public_profile_save('${TBT}', '{\"adult\":true,\"name_en\":\"Tab Speaker\",\"share_profile\":true,\"share_story\":true,\"contact_ok\":true,\"story\":{\"prof_now\":\"TB-PROF3\"}}'::jsonb)->>'ok')"
+chkraise "★ 沒勾滿 18 歲照舊存不了（adult_only）" "adult_only" "set local role anon; perform public.rc_public_profile_save('${TBT}', '{\"name_en\":\"Tab Speaker\",\"story\":{\"talk_topic\":\"X\"}}'::jsonb);"
+TBANS="select coalesce(string_agg((a->>'k')||'='||(a->>'a'), ',' order by n), 'none') from jsonb_array_elements(case when jsonb_typeof(public.public_event_extras('tb-smoke')->'speakers'->0->'answers') = 'array' then public.public_event_extras('tb-smoke')->'speakers'->0->'answers' else '[]'::jsonb end) with ordinality y(a, n)"
+chkrole anon "" "★ 對外活動頁：只有講者那一套的答案（照題目的順序），教授那一題不在" "talk_topic=TB-TOPIC,first_step=TB-FIRST" "${TBANS}"
+chk "★ 每一題帶著當時問的那一句" "true" \
+  "select bool_and((a->>'q') = (select label from public.rc_questions where form_id='${TBS1}' and key = a->>'k'))::text from jsonb_array_elements(public.public_event_extras('tb-smoke')->'speakers'->0->'answers') a"
+chkrole anon "" "★ 對外回的鍵只多 answers 一個" "0" \
+  "select count(*) from jsonb_array_elements(public.public_event_extras('tb-smoke')->'speakers') x, jsonb_object_keys(x) k where k not in ('name','subject','school','photo_url','job','story','answers')"
+psql -d "${DB}" -X -A -t -q -c "update public.rc_profiles set share_story = false where person_id = '${TBP}';" >/dev/null
+chkrole anon "" "★ 他不願意被引用（share_story 關掉）：答案不出去" "none" "${TBANS}"
+psql -d "${DB}" -X -A -t -q -c "update public.rc_profiles set share_story = true where person_id = '${TBP}'; update public.event_speakers set consent = false where event_id = '${TBEV}';" >/dev/null
+chkrole anon "" "★ 那一格沒勾「放在對外頁」：整位講者不在" "0" "select jsonb_array_length(public.public_event_extras('tb-smoke')->'speakers')"
+psql -d "${DB}" -X -A -t -q -c "update public.event_speakers set consent = true where event_id = '${TBEV}';" >/dev/null
+# ── 用連結開帳號：有職位才是校友；帳號上空的名字補上 ──
+chkrole anon "" "開帳號" "invited" "select public.rc_public_profile_save('${TBT}', '{\"adult\":true,\"name_en\":\"Tab Speaker\",\"share_profile\":true,\"share_story\":true,\"contact_ok\":true,\"contacts\":{\"email\":\"tab-sp@example.com\"}}'::jsonb); select public.rc_public_profile_account('${TBT}', 'zh')->>'state'"
+TBCODE=$(psql -d "${DB}" -X -A -t -q -c "select code from public.invite_codes where person_id='${TBP}'" | tr -d ' \n')
+psql -d "${DB}" -q -c "insert into auth.users (id,email) values ('${TBU}','tab-sp@example.com'); insert into public.profiles (id) values ('${TBU}');" >/dev/null
+chkrole authenticated "${TBU}" "★ 名單上標成成員、但從來沒有職位的講者：認領之後是 BT 的朋友，不是校友" "upgraded_connection" "select public.claim_invite('${TBCODE}')"
+chk "★ 帳號上空的名字補上名單上的" "TabSpeaker|connection" "select coalesce(name_en,'')||'|'||role from public.profiles where id='${TBU}'"
+TBD=$(tbq "select public.rc_save_person(null, '{\"name_en\":\"Tab Former\",\"email\":\"tab-fm@example.com\",\"kind\":\"guest\"}'::jsonb)")
+psql -d "${DB}" -X -A -t -q -c "insert into public.positions (person_id, term_id, title_zh, title_en, team) values ('${TBD}', (select id from public.terms order by starts_on limit 1), '組員', 'Associate', 'Curriculum Team');" >/dev/null
+TBDT=$(tbq "select public.rc_profile_link_set('${TBD}','create','')->>'token'")
+chkrole anon "" "有職位的那一位：存一次、開帳號" "invited" "select public.rc_public_profile_save('${TBDT}', '{\"adult\":true,\"name_en\":\"Tab Former\"}'::jsonb); select public.rc_public_profile_account('${TBDT}', 'zh')->>'state'"
+TBDCODE=$(psql -d "${DB}" -X -A -t -q -c "select code from public.invite_codes where person_id='${TBD}'" | tr -d ' \n')
+psql -d "${DB}" -q -c "insert into auth.users (id,email) values ('${TBV}','tab-fm@example.com'); insert into public.profiles (id, name_en) values ('${TBV}', 'Keep Me');" >/dev/null
+chkrole authenticated "${TBV}" "★ 有職位的人照舊是校友" "upgraded_alumni" "select public.claim_invite('${TBDCODE}')"
+chk "★ 帳號上已經有名字的不動" "KeepMe|alumni" "select coalesce(name_en,'')||'|'||role from public.profiles where id='${TBV}'"
+# ── 破壞測試 ──
+BROKEN=$(mktemp)
+sed "s/ and 'speaker' = any (f.for_labels)//" "${TBM}" > "${BROKEN}"
+if cmp -s "${BROKEN}" "${TBM}"; then echo "  FAIL 破壞測試沒有改到檔（那一行的字變了）"; fail=$((fail+1)); fi
+bk=$(psql -d "${DB}" -X -A -t -q -f "${BROKEN}" 2>&1 || true)
+if echo "${bk}" | grep -q "OVERALL.*FAIL" && echo "${bk}" | grep -q "^6|.*|FAIL"; then echo "  ok   ★ 破壞測試：活動頁不分哪一套，驗收表第 6 列變紅"; pass=$((pass+1)); else echo "  FAIL 破壞測試驗收表沒有變紅"; fail=$((fail+1)); fi
+chkrole anon "" "破壞之後教授那一題真的跑到對外頁（所以那一道門是有用的）" "true" "select (position('prof_now=TB-PROF3' in (${TBANS})) > 0)::text"
+sed 's/^revoke all on function public.rc_profile_sets_for(uuid, uuid) from public, anon, authenticated;/grant execute on function public.rc_profile_sets_for(uuid, uuid) to anon;/' "${TBM}" > "${BROKEN}"
+bk=$(psql -d "${DB}" -X -A -t -q -f "${BROKEN}" 2>&1 || true)
+if echo "${bk}" | grep -q "OVERALL.*FAIL" && echo "${bk}" | grep -q "^2|.*|FAIL"; then echo "  ok   ★ 破壞測試：挑哪幾套那一支開給沒登入的人，驗收表第 2 列變紅"; pass=$((pass+1)); else echo "  FAIL 開給 anon 驗收表沒變紅"; fail=$((fail+1)); fi
+rm -f "${BROKEN}"
+tb2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${TBM}" 2>&1 || true)
+if echo "${tb2}" | grep -q "OVERALL.*PASS" && ! echo "${tb2}" | grep -q "|FAIL"; then echo "  ok   ★ 裝回去、重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後驗收表沒有全 PASS"; echo "${tb2}" | head -16; fail=$((fail+1)); fi
+chkrole anon "" "裝回去之後教授那一題不在對外頁" "talk_topic=TB-TOPIC,first_step=TB-FIRST" "${TBANS}"
+chk "重跑不多一份題目、也不多題" "2|11" "select count(*)||'|'||(select count(*) from public.rc_questions where form_id in ('${TBS4}','${TBS5}')) from public.rc_forms where id in ('${TBS4}','${TBS5}')"
+psql -d "${DB}" -X -A -t -q -c "update public.events set status = 'archived' where id = '${TBEV}';" >/dev/null
 echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi
 exit "$fail"

@@ -26,7 +26,7 @@ const SERVER = {
 
 test("★ 一套題目載進來：答案照代號倒回去，沒有代號用題目 id，多選倒回陣列；排版區塊不收答案", () => {
   const s = P.fromServer(SERVER);
-  assert.equal(s.set.id, SET.id);
+  assert.equal(s.sets.length, 1, "還沒跑 2027-02-09 的資料庫只回 set：當成只有那一套"); assert.equal(s.sets[0].id, SET.id);
   assert.equal(s.answers[Q1], "假的講題");
   assert.deepEqual(s.answers[Q2], ["再來講一次", "當 mentor"]);
   assert.equal(s.answers[Q3], "假的回答");
@@ -46,19 +46,19 @@ test("★ 送出去的 story 只有這一套的鍵：多選用換行接，藏起
 
 test("沒有一套題目的連結照舊是內建的六題", () => {
   const s = P.fromServer(Object.assign({}, SERVER, { set: null }));
-  assert.equal(s.set, null);
+  assert.deepEqual(s.sets, []);
   assert.ok("turning" in P.toPayload(s).story);
   assert.deepEqual(P.storyCount(s).of, 6);
 });
 
-test("必填的那一題沒寫：錯在第 4 步，路徑是 ans.題目 id", () => {
-  const s = P.fromServer(SERVER);
+test("必填的那一題沒寫：錯在那一套的分頁（第 3 頁），路徑是 ans.題目 id", () => {
+  const s = Object.assign(P.fromServer(SERVER), { adult: true });
   s.answers[Q1] = "";
-  const v = P.validate(s, 4, false);
-  assert.equal(v.ok, false); assert.equal(v.step, 4);
+  const v = P.validate(s, 3, false);
+  assert.equal(v.ok, false); assert.equal(v.step, 3);
   assert.match(v.errors["ans." + Q1], /^fx:/);
-  assert.equal(P.stepOf("ans." + Q1), 4);
-  assert.equal(P.validate(Object.assign(s, { answers: Object.assign({}, s.answers, { [Q1]: "有寫" }) }), 4, false).ok, true);
+  assert.equal(P.stepOf("ans." + Q1, s), 3);
+  assert.equal(P.validate(Object.assign(s, { answers: Object.assign({}, s.answers, { [Q1]: "有寫" }) }), 3, false).ok, true);
 });
 
 test("寫了幾題：藏起來的不算", () => {
@@ -68,9 +68,9 @@ test("寫了幾題：藏起來的不算", () => {
   assert.deepEqual(P.storyCount(s), { of: 2, n: 0 });
 });
 
-test("第 4 步畫的是這一套：開頭那一段話、引擎的格子、這一套的語言", () => {
+test("第 3 頁畫的是這一套：開頭那一段話、引擎的格子、這一套的語言", () => {
   const s = P.fromServer(SERVER);
-  const html = P.formHTML(s, { step: 4, en: true, meta: {} });
+  const html = P.formHTML(s, { step: 3, en: true, meta: {} });
   assert.ok(html.includes("謝謝你來分享（假的開頭）。"));
   assert.ok(html.includes(`data-fx="${Q1}"`) && html.includes(`data-fx="${Q2}"`));
   assert.ok(html.includes('lang="zh-Hant"'));

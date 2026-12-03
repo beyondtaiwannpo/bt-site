@@ -11,6 +11,39 @@
   ],
   "updates": [
     {
+      "id": "2026-12-04-profile-tabs",
+      "date": "2026-12-04",
+      "kind": "better",
+      "area": {
+        "zh": "個人連結",
+        "en": "Personal link"
+      },
+      "title": {
+        "zh": "個人檔案改成一頁：一個標籤一個分頁",
+        "en": "Profiles are one page now, with a tab per label"
+      },
+      "body": {
+        "zh": "外面的人填的個人檔案不再是五步。現在是一頁：關於我、學經歷，再加上他的標籤對到的題目，講者看到「講者的題目」，招生官看到「招生官的題目」，Mentor 與教授也各有一套。每一頁最上面寫明會出現在哪裡。講者那一頁的答案會出現在他講的那一場活動頁。",
+        "en": "The profile outside people fill in is no longer five steps. It is one page: About me, Background, then a tab for each label they hold. A speaker sees Speaker questions, and mentors and professors now have their own sets. Each tab says where it shows. Speaker answers appear on their event page."
+      },
+      "steps": {
+        "zh": [
+          "到「紀錄」打開一個人，照舊給他標籤、開個人連結。",
+          "他打開連結，看到的分頁照他的標籤來，每一頁最下面都有儲存。",
+          "講者在「講者的題目」寫的，會出現在那一場活動頁他那一張卡上。",
+          "題目照舊在「紀錄 → 表單」改，改完他下次打開就是新的。"
+        ],
+        "en": [
+          "In Records, open a person, give them a label and create their personal link as before.",
+          "They open the link and see tabs that match their labels. Every tab has its own Save.",
+          "What a speaker writes under Speaker questions shows on their card on that event page.",
+          "Edit the questions under Records, Forms. They see the new ones next time they open it."
+        ]
+      },
+      "link": "admin/records/",
+      "shot": "2026-12-04-profile-tabs.jpg"
+    },
+    {
       "id": "2026-12-04-roster-loose-accounts",
       "date": "2026-12-04",
       "kind": "fixed",

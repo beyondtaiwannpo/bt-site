@@ -16,7 +16,9 @@ import * as UI from "./ui.js";
 
 // view：loading（HTML 裡那一句）、form、done、wrong（連結不對）、fail（載不進來）
 // self：登入的人改自己的那一份（沒有網址上的 token）。tok：那時候跟資料庫要來的那一條。account：存完之後開帳號那一步的結果。
-const S = { view: "loading", data: null, form: UI.blank(), step: 1, errors: {}, msg: "", busy: false, offline: false, base: "", self: false, tok: "", account: null, mine: "" };
+// 2027-02-09：step 是現在在第幾個分頁（UI.tabsOf，從 1 算）。ok 是存好之後那一句（留在表單上的時候才有）。
+const S = { view: "loading", data: null, form: UI.blank(), step: 1, errors: {}, msg: "", ok: "", busy: false, offline: false, base: "", self: false, tok: "", account: null, mine: "" };
+const tabCount = () => UI.tabsOf(S.form).length;
 const root = () => document.getElementById("pf-root");
 const isEn = () => document.documentElement.getAttribute("data-lang") === "en";
 const urlToken = () => new URLSearchParams(location.search).get("t") || "";
@@ -42,7 +44,7 @@ function render() {
   else if (S.view === "nomine") el.innerHTML = UI.noMineHTML(isEn(), S.mine);
   else if (S.view === "fail") el.innerHTML = UI.loadFailHTML(isEn(), S.offline);
   else if (S.view === "done") el.innerHTML = UI.doneHTML(S.form, meta(), isEn());
-  else if (S.view === "form") el.innerHTML = UI.formHTML(S.form, { step: S.step, en: isEn(), errors: S.errors, msg: S.msg, busy: S.busy, meta: meta() });
+  else if (S.view === "form") el.innerHTML = UI.formHTML(S.form, { step: S.step, en: isEn(), errors: S.errors, msg: S.msg, ok: S.ok, busy: S.busy, meta: meta() });
 }
 // 換步或存完之後：捲回最上面，焦點放到那一步的標題（讀螢幕的人聽得到換到哪一步）；有錯就放到第一個有錯的格子。
 function land() {
@@ -63,18 +65,11 @@ let draftTimer = 0;
 function keep() { clearTimeout(draftTimer); draftTimer = 0; if (S.view === "form") UI.draftSave(token(), S.form, S.step, S.base); }
 function keepSoon() { clearTimeout(draftTimer); draftTimer = setTimeout(keep, 300); }
 
+// 換分頁：不檢查、不存，打到一半的留在狀態與草稿裡（存的時候每一次都送整份，別頁改過的也一起存）。
 function go(step) {
   sync();
-  S.step = Math.min(Math.max(step, 1), UI.STEPS.length); S.msg = "";
+  S.step = Math.min(Math.max(step, 1), tabCount()); S.msg = ""; S.ok = "";
   keep(); render(); land();
-}
-function next() {
-  sync();
-  // 只看現在這一步的格子。這一步舊的錯誤先收掉，照這一次看到的重新標。
-  const v = UI.validate(S.form, S.step, isEn()), here = S.step;
-  S.errors = Object.assign(Object.fromEntries(Object.entries(S.errors).filter(([p]) => UI.stepOf(p) !== here)), v.errors);
-  if (!v.ok) { S.msg = UI.t("fix", isEn()); keep(); render(); land(); return; }
-  go(S.step + 1);
 }
 
 async function load() {
@@ -85,9 +80,10 @@ async function load() {
 async function save() {
   if (S.busy) return;
   sync();
-  // 整份看一遍。沒勾「我已滿 18 歲」、名字空的、格式不對的，都在這裡擋下來，不叫資料庫。
-  const v = UI.validate(S.form, null, isEn());
-  if (!v.ok) { S.errors = v.errors; S.step = v.step; S.msg = v.step === UI.STEPS.length && Object.keys(v.errors).length === 1 && v.errors.adult ? "" : UI.t("fix", isEn()); keep(); render(); land(); return; }
+  // 整份看一遍（別的分頁還沒看到的題目先不擋，UI.validate 的第二個參數）。沒勾「我已滿 18 歲」、名字空的、格式不對的，都在這裡擋下來，不叫資料庫。
+  const here = S.step, v = UI.validate(S.form, here, isEn());
+  S.ok = "";
+  if (!v.ok) { S.errors = v.errors; if (v.step) S.step = v.step; S.msg = Object.keys(v.errors).length === 1 && v.errors.adult ? "" : UI.t("fix", isEn()); keep(); render(); land(); return; }
   S.errors = {}; S.msg = ""; S.busy = true; keep(); render();
   try {
     if (!supabase) throw new Error("no_client");
@@ -101,15 +97,23 @@ async function save() {
       if (d) { S.data = d; S.base = (d.profile && d.profile.updated_at) || ""; S.form = Object.assign(UI.fromServer(d), { adult: S.form.adult }); }
     } catch (e) { /* 留著原本那一份 */ }
     // 開帳號：登入的人本來就有帳號，不用問。這一步失敗不算沒存（檔案已經存進去了），那一塊講一句就好。
-    S.account = S.self ? { state: "self" } : await accountFor();
-    S.busy = false; S.view = "done"; render(); land();
+    // 2027-02-09：拿連結的人第一次存（不用等到最後一頁）就開；問過、有結果了就不再問（不然每存一頁寄一次）。
+    if (S.self) S.account = { state: "self" };
+    else if (!S.account || S.account.state === "error" || S.account.state === "no_email") S.account = await accountFor();
+    S.busy = false;
+    // 登入的人：留在這一頁，講一句存好了。拿連結的人：往下一頁；最後一頁存完才是「存好了」那一頁（帳號那一塊在那裡）。
+    const tabs = UI.tabsOf(S.form);
+    if (S.self) S.ok = UI.t("saved", isEn());
+    else if (here < tabs.length) { S.step = here + 1; S.ok = UI.t("savedNext", isEn(), { next: UI.tabLabel(tabs[here], isEn()) }); }
+    else S.view = "done";
+    render(); land();
   } catch (err) {
     // 沒存進去：他打的每一個字都留在 S.form 與草稿裡，畫面回到有錯的那一步，講原因。
     const at = UI.errorField(err);
     S.busy = false;
     const pe = UI.parseError(err);
     // 對得到格子的錯誤放在那一格底下（存的是代碼，換語言重畫時句子跟著換）；對不到的放最上面。
-    if (at) { S.errors = { [at]: pe.code === "too_long" ? "too_long:" + pe.field : pe.code }; S.step = UI.stepOf(at); S.msg = ""; }
+    if (at) { S.errors = { [at]: pe.code === "too_long" ? "too_long:" + pe.field : pe.code }; S.step = UI.stepOf(at, S.form) || S.step; S.msg = ""; }
     else S.msg = UI.errorText(navigator.onLine === false ? "network" : err, isEn());
     console.error("/profile/ 沒存進去：", pe.code);
     keep(); render(); land();
@@ -153,7 +157,7 @@ async function boot() {
     S.data = d; S.base = (d.profile && d.profile.updated_at) || ""; S.form = UI.fromServer(d);
     const draft = UI.draftLoad(token(), S.base);
     // 草稿裡沒有題目（每次照資料庫那一份）；答案疊在資料庫那一份上面，草稿比較舊的那幾題不會把存過的蓋成空的。
-    if (draft) { S.form = Object.assign(draft.state, { set: S.form.set, answers: Object.assign({}, S.form.answers, draft.state.answers) }); S.step = draft.step; }
+    if (draft) { S.form = Object.assign(draft.state, { sets: S.form.sets, answers: Object.assign({}, S.form.answers, draft.state.answers) }); S.step = Math.min(draft.step, tabCount()); }
     S.view = "form"; render();
   } catch (e) {
     console.error("/profile/ 載入失敗：", UI.parseError(e).code);
@@ -195,10 +199,9 @@ document.addEventListener("change", onInput);
 document.addEventListener("click", e => {
   const b = e.target && e.target.closest && e.target.closest("#pf-root [data-nav],#pf-root [data-go],#pf-root [data-add],#pf-root [data-del]");
   if (!b || b.disabled) return;
-  if (b.dataset.nav === "back") go(S.step - 1);
-  else if (b.dataset.nav === "next") next();
-  else if (b.dataset.nav === "save") save();
-  else if (b.dataset.nav === "edit") { S.view = "form"; S.step = 1; S.errors = {}; S.msg = ""; render(); land(); }
+  if (b.dataset.nav === "save") save();
+  // 回去改：回到他剛才那一頁（最後一頁存完才會到「存好了」，所以是最後一頁）。
+  else if (b.dataset.nav === "edit") { S.view = "form"; S.step = Math.min(S.step, tabCount()); S.errors = {}; S.msg = ""; S.ok = ""; render(); land(); }
   else if (b.dataset.go) go(Number(b.dataset.go));
   else if (b.dataset.add) {
     sync(); S.form = UI.addRow(S.form, b.dataset.add); keep(); render();
@@ -230,6 +233,7 @@ function langLink() {
 document.addEventListener("bt-lang", () => {
   sync();
   if (S.msg) S.msg = "";
+  S.ok = "";
   try { history.replaceState(null, "", UI.langHref(urlToken(), isEn() ? "en" : "zh")); } catch (e) { /* 換不了網址不影響填寫 */ }
   langLink(); render();
 });
