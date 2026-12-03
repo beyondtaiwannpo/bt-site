@@ -222,7 +222,8 @@ export function settingsHTML(me, msg, busy, story, outcomes, tz, founder, mine) 
     ${named && !friend ? avatarHTML(me, cadre, intern) : ""}
     <div class="autorow">${autosaveHint("profile")}<span class="savenote">${T("s.autoNote")}</span></div>
     </div>
-    ${alumni && mine && mine.page === true ? `<h3 class="sec-h">${T("s.myProfile")}</h3>
+    ${/* 2027-02-12：幹部也有 /profile/ 那一頁了（資料庫的 rc_my_profile 對幹部回 page: true），一樣不再問那八格。 */ ""}
+    ${teller && mine && mine.page === true ? `<h3 class="sec-h">${T("s.myProfile")}</h3>
     <p class="sec-note">${T("s.myProfileNote")}</p>
     <div class="row"><a class="btn ghost sm" href="../profile/">${T("s.goProfile")}</a></div>` : teller ? myProfileHTML(mine) : ""}
     ${cadre ? tzHTML(me, tz) : ""}
@@ -254,7 +255,7 @@ export function settingsHTML(me, msg, busy, story, outcomes, tz, founder, mine) 
 export function storyPageHTML(me, msg, story, outcomes, founder, mine) {
   const fd = founderHTML(founder);
   // 2027-02-10：有 /profile/ 那一頁的校友是從那一頁的「校友頁」分頁過來的，給他一條回去的路。
-  const back = me && me.role === "alumni" && mine && mine.page === true ? `<p class="sec-note"><a href="../profile/">${T("st.backProfile")}</a></p>` : "";
+  const back = me && (me.role === "alumni" || me.role === "cadre") && mine && mine.page === true ? `<p class="sec-note"><a href="../profile/">${T("st.backProfile")}</a></p>` : "";
   return `<div class="card">
     <h2>${T("st.title")}</h2>
     <div class="sub">${T("st.pageSub")}</div>

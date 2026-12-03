@@ -17,7 +17,7 @@ import * as UI from "./ui.js";
 // view：loading（HTML 裡那一句）、form、done、wrong（連結不對）、fail（載不進來）
 // self：登入的人改自己的那一份（沒有網址上的 token）。tok：那時候跟資料庫要來的那一條。account：存完之後開帳號那一步的結果。
 // 2027-02-09：step 是現在在第幾個分頁（UI.tabsOf，從 1 算）。ok 是存好之後那一句（留在表單上的時候才有）。
-const S = { view: "loading", data: null, form: UI.blank(), step: 1, errors: {}, msg: "", ok: "", busy: false, offline: false, base: "", self: false, tok: "", account: null, mine: "", uid: "", alumni: null };
+const S = { view: "loading", data: null, form: UI.blank(), step: 1, errors: {}, msg: "", ok: "", busy: false, offline: false, base: "", self: false, tok: "", account: null, mine: "", uid: "", alumni: null, member: null };
 const tabCount = () => UI.tabsOf(S.form).length;
 const root = () => document.getElementById("pf-root");
 const isEn = () => document.documentElement.getAttribute("data-lang") === "en";
@@ -142,8 +142,17 @@ async function alumniFor(uid) {
     S.alumni = { state: UI.alumniState(row) };
   } catch (e) { /* 沒有這一頁就是了 */ }
 }
-// 把校友頁那一格放回表單的狀態（從資料庫或草稿重建之後都要放一次）。
-const withAlumni = f => (S.alumni ? Object.assign(f, { alumni: S.alumni }) : f);
+// 2027-02-12：登入的幹部多一個分頁「幹部」。只讀自己那一列的兩格（團隊頁現在的狀態），這一頁不寫 profiles（大頭照與 team 照舊在 /settings/ 改）。
+// 不是幹部、讀不到，都當成沒有這一頁（S.member 留 null）。
+async function memberFor(uid) {
+  try {
+    const { data: me, error } = await supabase.from("profiles").select("role, public_profile, public_approved").eq("id", uid).maybeSingle();
+    if (error || !me || !(me.role === "cadre")) return;
+    S.member = { team: UI.memberState(me) };
+  } catch (e) { /* 沒有這一頁就是了 */ }
+}
+// 把校友頁、幹部那兩格放回表單的狀態（從資料庫或草稿重建之後都要放一次）。
+const withAlumni = f => Object.assign(f, S.alumni ? { alumni: S.alumni } : {}, S.member ? { member: S.member } : {});
 // 登入的人：跟資料庫要他自己的那一條。沒登入、名單上沒有他、他是幹部，都回空字串（S.mine 記為什麼）。
 async function mine() {
   let session = null;
@@ -168,11 +177,12 @@ async function boot() {
     if (!supabase) throw new Error("no_client");
     const d = await load();
     if (!d) { S.view = "wrong"; render(); return; }
-    if (S.self) await alumniFor(S.uid);
+    if (S.self) { await alumniFor(S.uid); await memberFor(S.uid); }
     S.data = d; S.base = (d.profile && d.profile.updated_at) || ""; S.form = withAlumni(UI.fromServer(d));
     const draft = UI.draftLoad(token(), S.base);
     // 草稿裡沒有題目（每次照資料庫那一份）；答案疊在資料庫那一份上面，草稿比較舊的那幾題不會把存過的蓋成空的。
-    if (draft) { S.form = withAlumni(Object.assign(draft.state, { sets: S.form.sets, answers: Object.assign({}, S.form.answers, draft.state.answers) })); S.step = Math.min(draft.step, tabCount()); }
+    // 要不要勾滿 18 歲也照資料庫那一份（草稿裡沒有，倒回來是「要勾」）。
+    if (draft) { S.form = withAlumni(Object.assign(draft.state, { needAdult: S.form.needAdult, sets: S.form.sets, answers: Object.assign({}, S.form.answers, draft.state.answers) })); S.step = Math.min(draft.step, tabCount()); }
     S.view = "form"; render();
   } catch (e) {
     console.error("/profile/ 載入失敗：", UI.parseError(e).code);

@@ -107,6 +107,16 @@ export const TX = {
   alumniNote: ["校友頁的故事是另外一份：你念的學校、現在在哪裡、想對學弟妹說的一句話。跟前面幾個分頁分開存。",
                "The alumni page story is a separate piece: your school, where you are now, and one line for the students after you. It saves separately from the other tabs."],
   alumniGo: ["寫或修改校友頁的故事", "Write or edit my alumni page story"],
+  // 2027-02-12：登入的幹部才有的最後一個分頁。大頭照、team、團隊頁都照舊在 /settings/ 改，這一頁講團隊頁現在的狀態、給兩條路過去。
+  s_member: ["幹部", "Team member"],
+  showsMember: ["BT 官網的團隊頁：名字、頭銜、team、大頭照。在設定頁放了大頭照、Co-President 核可之後才會放上去。",
+                "The Team page on the BT website: your name, title, team and photo. You go up after you add a photo in Settings and a Co-President approves."],
+  mb_off: ["你現在不在團隊頁上（還沒放大頭照，或請 Co-President 拿下來了）。", "You are not on the Team page right now (no photo yet, or you asked a Co-President to take you off)."],
+  mb_pending: ["你的大頭照放好了，在等 Co-President 核可。核可之後才會出現在團隊頁上。", "Your photo is in and waiting for a Co-President to approve. You show on the Team page after that."],
+  mb_live: ["你現在在團隊頁上。", "You are on the Team page now."],
+  memberNote: ["名字、team、大頭照、時區都在設定頁改。前面幾個分頁寫的（關於我、學經歷）不會自動放上團隊頁。",
+               "Your name, team, photo and time zone are changed in Settings. What you write in the other tabs (About me, Background) does not go on the Team page by itself."],
+  memberGo: ["到設定頁", "Open Settings"], memberStory: ["我的故事", "My story"],
   stepsNav: ["檔案的每一頁", "Profile sections"],
   showsH: ["會出現在哪裡：", "Where this shows:"],
   showsAbout: ["你在 BT 的活動分享的話，名字、照片與職稱會出現在那一場的活動頁上。這一頁其他的內容（所在地、自我介紹、聯絡方式）只有 BT 內部看得到。",
@@ -294,13 +304,21 @@ const obj = (keys, f) => Object.fromEntries(keys.map(k => [k, f(k)]));
 export function blank() {
   return Object.assign(obj(TEXT_KEYS, () => ""), {
     story: obj(STORY_KEYS, () => ""), contacts: obj(CONTACT_KEYS, () => ""), education: [], career: [],
-  }, obj(FLAGS, () => false), { adult: false, sets: [], answers: {} });
+  }, obj(FLAGS, () => false), { adult: false, needAdult: true, sets: [], answers: {} });
 }
 // 這個人的檔案有哪幾個分頁：關於我、學經歷，再來一套題目一個；一套都沒有就是內建的六題。
 export function tabsOf(state) {
   const sets = (state && state.sets) || [];
   return [{ k: "about" }, { k: "background" }].concat(sets.length ? sets.map(x => ({ k: "set", set: x })) : [{ k: "story" }])
-    .concat(state && state.alumni ? [{ k: "alumni" }] : []);   // 2027-02-10：校友多一頁，排最後（main.js 在登入的校友身上才放 state.alumni）
+    .concat(state && state.alumni ? [{ k: "alumni" }] : [])    // 2027-02-10：校友多一頁，排最後（main.js 在登入的校友身上才放 state.alumni）
+    .concat(state && state.member ? [{ k: "member" }] : []);   // 2027-02-12：幹部多一頁（main.js 在登入的幹部身上才放 state.member）
+}
+// 這兩種分頁只講狀態、給一條路，沒有東西可以存（沒有儲存那一顆，也不會是「接著是哪一頁」的那一頁）。
+const READ_ONLY = ["alumni", "member"];
+// 幹部在團隊頁上的狀態（profiles 的 public_profile、public_approved）：沒放、等核可、已經在頁面上。跟設定頁的 pubNote 同一個判斷。
+export function memberState(row) {
+  if (!row || row.public_profile !== true) return "off";
+  return row.public_approved === true ? "live" : "pending";
 }
 // 校友故事那一列（alumni_stories 的 public_story、story_approved）→ 四種狀態。跟設定頁的 storyStatus 同一個判斷。
 export function alumniState(row) {
@@ -322,6 +340,9 @@ export function fromServer(d) {
   for (const k of STORY_KEYS) s.story[k] = str(st[k]);
   for (const k of CONTACT_KEYS) s.contacts[k] = str(ct[k]);
   for (const k of FLAGS) s[k] = pf[k] === true;
+  // 2027-02-12（Paul：「only students need that」）：這個人存的時候要不要勾「我已滿 18 歲」，照資料庫講的（rc_needs_adult）。
+  // 資料庫沒講（還沒跑那一支遷移檔）就照舊要勾：那時候資料庫也還是每一個人都擋。
+  s.needAdult = !(d && d.need_adult === false);
   s.education = ((d && d.education) || []).map(r => ({ id: str(r.id), institution: str(r.institution), title: str(r.title), major: str(r.major), year: str(r.year), enrolled: r.kind === "enrolled" }));
   s.career = ((d && d.career) || []).map(r => ({ id: str(r.id), institution: str(r.institution), title: str(r.title), year: str(r.year) }));
   // 2027-01-26：這一條連結的那一套故事題。答案照題目代號（沒有代號用題目 id）從 story 倒回來，多選倒回陣列。
@@ -476,7 +497,7 @@ export function validate(state, step, en) {
       if (!yearOk(r.year)) errors[at("year")] = "bad_year";
     });
   }
-  if (s.adult !== true) errors.adult = "adult_only";
+  if (s.needAdult !== false && s.adult !== true) errors.adult = "adult_only";
   const kept = step == null ? errors : Object.fromEntries(Object.entries(errors).filter(([p]) => !p.startsWith("ans.") || stepOf(p, s) === Number(step)));
   const steps = Object.keys(kept).map(p => stepOf(p, s)).filter(Boolean).sort((a, b) => a - b);
   return { ok: Object.keys(kept).length === 0, errors: kept, step: steps.length ? steps[0] : 0 };
@@ -531,7 +552,8 @@ export const draftKey = token => "bt.pf.draft." + hashToken(token);
 const ss = store => store || (typeof sessionStorage !== "undefined" ? sessionStorage : null);
 export function draftSave(token, state, step, base, store) {
   try {
-    const s = clone(state || blank()); delete s.adult; delete s.sets; delete s.alumni;   // 題目與校友頁的狀態不進草稿，每次都照資料庫那一份
+    // 題目、校友頁與幹部那一頁的狀態、要不要勾滿 18 歲，都不進草稿，每次都照資料庫那一份
+    const s = clone(state || blank()); delete s.adult; delete s.needAdult; delete s.sets; delete s.alumni; delete s.member;
     if (ss(store)) ss(store).setItem(draftKey(token), JSON.stringify({ state: s, step: Number(step) || 1, base: str(base) }));
   } catch (e) { /* 存不了就算了 */ }
 }
@@ -704,15 +726,24 @@ function alumniHTML(s, v) {
     <p class="pf-alumni" data-alumni="${st}">${esc(t("al_" + st, en))}</p>
     <div class="pf-nav"><a class="btn" href="../settings/#story">${esc(t("alumniGo", en))}</a></div>`;
 }
+// 幹部那一頁（2027-02-12）：團隊頁現在的狀態，兩條到設定頁的路。跟校友頁那一頁一樣不存東西。
+function memberHTML(s, v) {
+  const en = v.en, st = ["off", "pending", "live"].includes((s.member || {}).team) ? s.member.team : "off";
+  return `${showsHTML("showsMember", en)}
+    <p class="pf-alumni" data-member="${st}">${esc(t("mb_" + st, en))}</p>
+    <p class="pf-h">${esc(t("memberNote", en))}</p>
+    <div class="pf-nav"><a class="btn" href="../settings/">${esc(t("memberGo", en))}</a> <a class="btn ghost" href="../settings/#story">${esc(t("memberStory", en))}</a></div>`;
+}
 const tabHTML = (tab, s, v) => (tab.k === "about" ? aboutHTML(s, v) : tab.k === "background" ? backgroundHTML(s, v) : tab.k === "set" ? setHTML(tab.set, s, v)
-  : tab.k === "alumni" ? alumniHTML(s, v) : storyHTML(s, v));
+  : tab.k === "alumni" ? alumniHTML(s, v) : tab.k === "member" ? memberHTML(s, v) : storyHTML(s, v));
 // 每一個分頁最下面：滿 18 歲那個勾、之後怎麼改、隱私政策、儲存。
 // 拿連結的人一頁一頁往下存（那顆鈕寫著接著是哪一頁，最後一頁才是單純的「儲存」）；登入的人改哪一頁存哪一頁，留在原地。
 function saveBarHTML(s, v, nextLabel) {
   const en = v.en, m = v.meta || {};
   const label = v.busy ? t("saving", en) : nextLabel ? t("saveNext", en, { next: nextLabel }) : t("save", en);
+  // 2027-02-12：那個勾只有學員要（s.needAdult，資料庫講的）。幹部、BT 的朋友、校友不畫。
   return `<div class="pf-adult">
-      ${tick("adult", s.adult === true, v.errors, en, { title: t("adult", en), help: t("adultHelp", en), required: true })}
+      ${s.needAdult !== false ? tick("adult", s.adult === true, v.errors, en, { title: t("adult", en), help: t("adultHelp", en), required: true }) : ""}
       <p class="pf-h">${mail(t(m.self ? "laterSelf" : "later", en))}</p>
       <p class="pf-h">${esc(t("privacyPre", en))}<a href="../privacy/" target="_blank" rel="noopener">${esc(t("privacy", en))}</a>${esc(t("privacyPost", en))}</p>
     </div>
@@ -728,7 +759,8 @@ export function stepsHTML(step, en, state) {
 export function formHTML(state, view) {
   const v = Object.assign({ step: 1, en: false, errors: {}, msg: "", ok: "", busy: false, meta: {} }, view || {});
   const s = state || blank(), tabs = tabsOf(s), step = Math.min(Math.max(Number(v.step) || 1, 1), tabs.length), en = v.en;
-  const tab = tabs[step - 1], next = !(v.meta && v.meta.self) && tabs[step] && tabs[step].k !== "alumni" ? tabLabel(tabs[step], en) : "";
+  const tab = tabs[step - 1], next = !(v.meta && v.meta.self) && tabs[step] && !READ_ONLY.includes(tabs[step].k) ? tabLabel(tabs[step], en) : "";
+  const noSave = READ_ONLY.includes(tab.k);
   return `<h1>${esc(t("title", en))}</h1>
     ${selfBarHTML(v.meta, en)}
     ${stepsHTML(step, en, s)}
@@ -736,9 +768,9 @@ export function formHTML(state, view) {
     <form id="pf-form" class="pf-card" novalidate>
       <h2 id="pf-h" tabindex="-1">${esc(tabLabel(tab, en))}</h2>
       ${tabHTML(tab, s, v)}
-      ${tab.k === "alumni" ? "" : saveBarHTML(s, v, next)}
+      ${noSave ? "" : saveBarHTML(s, v, next)}
     </form>
-    ${tab.k === "alumni" ? "" : `<p class="mini pf-keep">${esc(t("keep", en))}</p>`}`;
+    ${noSave ? "" : `<p class="mini pf-keep">${esc(t("keep", en))}</p>`}`;
 }
 
 // 登入的人改自己的那一份（2027-01-25）：最上面一行說他登入了，兩條路回設定與活動。這一頁不載站內頂欄，所以路放在這裡。

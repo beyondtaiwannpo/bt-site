@@ -6623,6 +6623,72 @@ af2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${AFM}" 2>&1 || true)
 if echo "${af2}" | grep -q "OVERALL.*PASS" && ! echo "${af2}" | grep -q "|FAIL"; then echo "  ok   ★ 裝回去、重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後驗收表沒有全 PASS"; echo "${af2}" | head -14; fail=$((fail+1)); fi
 chkraise "裝回去之後一般的幹部照舊叫不動" "not_senior" "perform set_config('test.uid','${AF6}',true); perform public.account_follow('${AFP7}');"
 chk "重跑之後沒有任何一條 RLS 政策多出來或少掉" "${AFPOL}" "select count(*) from pg_policies where schemaname = 'public'"
+echo "── 幹部也用 /profile/；「我已滿 18 歲」只有學員要勾（2027-02-12-profile-for-members.sql）──"
+# Paul 2026-12-04：「yes only students need that」。沿用上一段的帳號：AF1 BT 的朋友、AF2 校友（沒有 BT 給的連結）、AF3 學員（名單上還在念高中）、
+# AF6 這一屆有職位的幹部、AF7 Senior Adviser。活動用再上一段的 TBEV。
+PMM=supabase/migrations/2027-02-12-profile-for-members.sql
+PMPOL=$(psql -d "${DB}" -X -A -t -q -c "select count(*) from pg_policies where schemaname = 'public'" | tr -d ' \n')
+pmtok() { psql -d "${DB}" -X -A -t -q -c "select set_config('test.uid','$1',false);" -c "select public.rc_my_profile_link()->>'token'" 2>&1 | tail -1 | tr -d ' \n'; }
+PMSAVE() { echo "select 'saved' from (select public.rc_public_profile_save('$1', '$2'::jsonb)) x"; }
+chkraise "（跑之前）幹部開不了自己的檔案（not_for_cadre）" "not_for_cadre" "perform set_config('test.uid','${AF6}',true); perform public.rc_my_profile_link();"
+chkrole authenticated "${AF2}" "（跑之前）BT 沒給過連結的校友沒有這一頁" "null" "select coalesce(public.rc_my_profile_link()::text, 'null')"
+PMT1=$(pmtok "${AF1}")
+chkraise "（跑之前）BT 的朋友不勾滿 18 歲存不了" "adult_only" "set local role anon; perform public.rc_public_profile_save('${PMT1}', '{\"name_en\":\"AF Friend\"}'::jsonb);"
+pm1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${PMM}" 2>&1 || true)
+if echo "${pm1}" | grep -q "OVERALL.*PASS" && ! echo "${pm1}" | grep -q "|FAIL"; then echo "  ok   幹部也用個人檔案那一支驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 幹部也用個人檔案那一支驗收表：${pm1}" | head -20; fail=$((fail+1)); fi
+chk "沒有任何一條 RLS 政策多出來或少掉" "${PMPOL}" "select count(*) from pg_policies where schemaname = 'public'"
+# ── 幹部 ──
+PMT6=$(pmtok "${AF6}")
+if [ "${#PMT6}" -eq 64 ]; then echo "  ok   ★ 幹部拿得到自己的那一條"; pass=$((pass+1)); else echo "  FAIL 幹部拿不到自己的那一條（${PMT6}）"; fail=$((fail+1)); fi
+chkrole anon "" "★ 幹部不用勾滿 18 歲" "false" "select public.rc_public_profile('${PMT6}')->>'need_adult'"
+chkrole anon "" "★ 幹部沒勾也存得進去" "saved" "$(PMSAVE "${PMT6}" '{"name_en":"AF Second"}')"
+chkrole authenticated "${AF6}" "★ 設定頁那一格：幹部有檔案頁" "true" "select public.rc_my_profile()->>'page'"
+psql -d "${DB}" -X -A -t -q -c "update public.people set kind = 'student', grad_year = null where id = '${AFP6}';" >/dev/null
+chkrole authenticated "${AF6}" "★ 名單上還勾著在念高中的幹部也拿得到（幹部不過那一道門）" "64" "select length(public.rc_my_profile_link()->>'token')"
+chkrole anon "" "★ 他也不用勾" "false" "select public.rc_public_profile('${PMT6}')->>'need_adult'"
+psql -d "${DB}" -X -A -t -q -c "update public.people set kind = 'member' where id = '${AFP6}';" >/dev/null
+# ── BT 的朋友與校友 ──
+chkrole anon "" "★ BT 的朋友不用勾" "false" "select public.rc_public_profile('${PMT1}')->>'need_adult'"
+chkrole anon "" "★ BT 的朋友沒勾也存得進去" "saved" "$(PMSAVE "${PMT1}" '{"name_en":"AF Friend"}')"
+psql -d "${DB}" -X -A -t -q -c "insert into public.rc_participation (person_id, event_id, role) values ('${AFP1}', '${TBEV}', 'mentee');" >/dev/null
+chkrole anon "" "★ 紀錄裡當過 Mentee 的人（名單上標成來賓）照舊要勾" "true" "select public.rc_public_profile('${PMT1}')->>'need_adult'"
+chkraise "★ 他沒勾存不了" "adult_only" "set local role anon; perform public.rc_public_profile_save('${PMT1}', '{\"name_en\":\"AF Friend\"}'::jsonb);"
+chkrole anon "" "勾了就存得進去" "saved" "$(PMSAVE "${PMT1}" '{"name_en":"AF Friend","adult":true}')"
+PMT2=$(pmtok "${AF2}")
+if [ "${#PMT2}" -eq 64 ]; then echo "  ok   ★ 校友不用 BT 先給連結也有這一頁"; pass=$((pass+1)); else echo "  FAIL 校友拿不到自己的那一條（${PMT2}）"; fail=$((fail+1)); fi
+chkrole anon "" "校友不用勾" "false" "select public.rc_public_profile('${PMT2}')->>'need_adult'"
+chkrole authenticated "${AF2}" "設定頁那一格：校友有檔案頁" "true" "select public.rc_my_profile()->>'page'"
+chkas "${AF2}" "★ 名單上還在念高中的校友：沒有檔案頁，設定頁照舊問那八格" "false" "begin; update public.people set kind = 'student', grad_year = null where id = '${AFP2}'; select public.rc_my_profile()->>'page'; rollback;"
+# ── 學員 ──
+chkraise "★ 還在念高中的學員照舊開不了（minor_no_link）" "minor_no_link" "perform set_config('test.uid','${AF3}',true); perform public.rc_my_profile_link();"
+psql -d "${DB}" -X -A -t -q -c "update public.people set grad_year = 2020 where id = '${AFP3}';" >/dev/null
+chkrole authenticated "${AF3}" "★ 畢業了的學員：BT 沒給過連結就沒有這一頁" "null" "select coalesce(public.rc_my_profile_link()::text, 'null')"
+PMT3=pm0212$(printf '%058d' 3)
+psql -d "${DB}" -X -A -t -q -c "insert into public.rc_profile_links (person_id, token, expires_at) values ('${AFP3}', '${PMT3}', now() + interval '30 days');" >/dev/null
+chkrole anon "" "★ BT 給過連結的學員：要勾" "true" "select public.rc_public_profile('${PMT3}')->>'need_adult'"
+chkraise "★ 學員沒勾存不了" "adult_only" "set local role anon; perform public.rc_public_profile_save('${PMT3}', '{\"name_en\":\"AF Student\"}'::jsonb);"
+chkrole anon "" "學員勾了存得進去" "saved" "$(PMSAVE "${PMT3}" '{"name_en":"AF Student","adult":true}')"
+chkraise "★ 要不要勾那一支，沒登入叫不到" "permission denied" "set local role anon; perform public.rc_needs_adult('${AFP3}');"
+chkraise "★ 登入的人也叫不到" "permission denied" "set local role authenticated; perform public.rc_needs_adult('${AFP3}');"
+chkraise "★ 自己的那一條，沒登入叫不到" "permission denied" "set local role anon; perform public.rc_my_profile_link();"
+# ── 破壞測試 ──
+BROKEN=$(mktemp)
+sed "s/  if public.rc_needs_adult(v_person) and not coalesce/  if false and not coalesce/" "${PMM}" > "${BROKEN}"
+if cmp -s "${BROKEN}" "${PMM}"; then echo "  FAIL 破壞測試沒有改到檔（那一行的字變了）"; fail=$((fail+1)); fi
+bk=$(psql -d "${DB}" -X -A -t -q -f "${BROKEN}" 2>&1 || true)
+if echo "${bk}" | grep -q "OVERALL.*FAIL" && echo "${bk}" | grep -q "^4|.*|FAIL"; then echo "  ok   ★ 破壞測試：存的時候誰都不擋，驗收表第 4 列變紅"; pass=$((pass+1)); else echo "  FAIL 破壞測試驗收表沒有變紅"; fail=$((fail+1)); fi
+chkrole anon "" "破壞之後學員沒勾真的存得進去（所以那一道門是有用的）" "saved" "$(PMSAVE "${PMT3}" '{"name_en":"AF Student"}')"
+sed "s/  if v_role <> 'cadre' and pe.kind = 'student' and/  if false and pe.kind = 'student' and/" "${PMM}" > "${BROKEN}"
+if cmp -s "${BROKEN}" "${PMM}"; then echo "  FAIL 破壞測試沒有改到檔（那一行的字變了）"; fail=$((fail+1)); fi
+bk=$(psql -d "${DB}" -X -A -t -q -f "${BROKEN}" 2>&1 || true)
+if echo "${bk}" | grep -q "OVERALL.*FAIL" && echo "${bk}" | grep -q "^5|.*|FAIL"; then echo "  ok   ★ 破壞測試：還在念高中那一道門拿掉，驗收表第 5 列變紅"; pass=$((pass+1)); else echo "  FAIL 那一道門拿掉驗收表沒變紅"; fail=$((fail+1)); fi
+chkas "${AF3}" "破壞之後還在念高中的學員真的拿得到那一條（試完還原）" "64" "begin; update public.people set grad_year = null where id = '${AFP3}'; select length(public.rc_my_profile_link()->>'token'); rollback;"
+rm -f "${BROKEN}"
+pm2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${PMM}" 2>&1 || true)
+if echo "${pm2}" | grep -q "OVERALL.*PASS" && ! echo "${pm2}" | grep -q "|FAIL"; then echo "  ok   ★ 裝回去、重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後驗收表沒有全 PASS"; echo "${pm2}" | head -14; fail=$((fail+1)); fi
+chkraise "裝回去之後學員沒勾照舊存不了" "adult_only" "set local role anon; perform public.rc_public_profile_save('${PMT3}', '{\"name_en\":\"AF Student\"}'::jsonb);"
+chkraise "裝回去之後還在念高中的學員照舊開不了" "minor_no_link" "perform set_config('test.uid','${AF3}',true); update public.people set grad_year = null where id = '${AFP3}'; perform public.rc_my_profile_link();"
+chk "重跑之後沒有任何一條 RLS 政策多出來或少掉" "${PMPOL}" "select count(*) from pg_policies where schemaname = 'public'"
 echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi
 exit "$fail"

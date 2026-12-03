@@ -67,7 +67,7 @@ test("草稿不帶「校友頁」那一格（每次照資料庫現在的狀態�
 test("★ /profile/ 只在登入的人身上問校友故事，而且只讀自己那一列", () => {
   const m = read("profile/src/main.js");
   assert.match(m, /from\("alumni_stories"\)\s*\.select\("public_story, story_approved"\)\s*\.eq\("id", /, "只拿兩格、只拿自己的");
-  assert.match(m, /if \(S\.self\) await alumniFor\(/, "拿連結、沒登入的人不問");
+  assert.match(m, /if \(S\.self\) \{ await alumniFor\(/, "拿連結、沒登入的人不問");
   assert.doesNotMatch(m, /from\("alumni_stories"\)[^;]*\.(insert|update|upsert|delete)\(/, "這一頁不寫校友故事");
 });
 
@@ -83,9 +83,8 @@ test("★ 設定頁：有檔案頁的校友不再有那八格，換成一條到�
   // 「我的故事」那一頁：有檔案頁的校友多一條回去的路，別人沒有
   assert.match(ST.storyPageHTML(acct(), "", null, [], null, { ...MINE, page: true }), /href="\.\.\/profile\/"/);
   assert.doesNotMatch(ST.storyPageHTML(acct(), "", null, [], null, MINE), /href="\.\.\/profile\/"/);
-  assert.doesNotMatch(ST.storyPageHTML(acct({ role: "cadre" }), "", null, [], null, { ...MINE, page: true }), /href="\.\.\/profile\/"/);
-  // 幹部的設定頁不動（Paul：cadre Settings stays as it is），就算資料庫回了 page 也一樣
-  const cadre = ST.settingsHTML(acct({ role: "cadre" }), "", false, null, [], null, null, { ...MINE, page: true });
+  // 2027-02-12：幹部也有 /profile/ 那一頁了（test/profile-for-members.test.mjs）。資料庫對幹部回 page: false（那一支還沒跑）的時候照舊。
+  const cadre = ST.settingsHTML(acct({ role: "cadre" }), "", false, null, [], null, null, { ...MINE, page: false });
   assert.match(cadre, /data-autosave="mine"/);
   assert.doesNotMatch(cadre, /href="\.\.\/profile\/"/);
   ST.setLang("zh");
