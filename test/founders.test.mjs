@@ -45,13 +45,14 @@ test("★ 團隊頁：創辦人併進 Leadership，同一個人不會兩張卡",
   assert.deepEqual(withFounders(base, []), base); assert.deepEqual(withFounders(base, null), base);
   assert.equal(withFounders([], [{ id: "9" }]).length, 0, "沒有名字的不畫");
 });
-test("★ 團隊頁：創辦人那一支載不到（遷移檔還沒跑）不擋名單", () => {
+// 2026-12-03：團隊頁的 Leadership 那一張拿掉了（Paul：「take out leadership」），創辦人沒有任何公開的地方會出現。
+test("★ 團隊頁：不再問創辦人那一支，也不畫創辦人", () => {
   const main = readFileSync("team/src/main.js", "utf8");
-  assert.match(main, /supabase\.rpc\("public_founders"\)\)\.then\(r => \(r && !r\.error && Array\.isArray\(r\.data\)\) \? r\.data : \[\], \(\) => \[\]\)/);
-  assert.match(main, /withFounders\(\(data \|\| \[\]\)\.map\(toPerson\)/);
+  assert.doesNotMatch(main, /rpc\("public_founders"\)|withFounders\(/);
+  for (const f of ["team/index.html", "team/src/main.js", "team/src/reel.js"]) assert.doesNotMatch(readFileSync(f, "utf8"), /#leadership|data-team="leadership"/, f);
 });
 
-test("★ 設定頁：沒被標成創辦人的人完全看不到那一段；那個勾只叫本人的那一支", async () => {
+test("★ 設定頁：沒被標成創辦人的人完全看不到那一段；被標的人看到的是「不會出現在公開的頁面上」，背後不記同意", async () => {
   // 2026-11-27：創辦人那一段跟著故事搬到「我的故事」那一頁（storyPageHTML），設定那一頁不再有。
   const { settingsHTML, storyPageHTML, founderHTML } = await import("../settings/src/ui.js");
   assert.equal(founderHTML(null), ""); assert.equal(founderHTML({ founder: false, consent: false }), "");
@@ -59,9 +60,9 @@ test("★ 設定頁：沒被標成創辦人的人完全看不到那一段；那�
   // 2027-02-07（Paul 2026-12-02：「take away all the consent」）：沒有勾了，換成一段話；本人下一次存資料的時候 main.js 替他記。
   const on = storyPageHTML(me, "", null, [], { founder: true, consent: false });
   assert.doesNotMatch(on, /id="fdr"|type="checkbox"/, "創辦人那一段沒有任何勾");
-  assert.match(on, /as a Founder\. Anyone can see that page and search engines index it\./, "講清楚會放在哪裡");
-  assert.match(on, /data-fdr-note>You appear after the next time you change your details or avatar in Settings\./);
-  assert.match(storyPageHTML(me, "", null, [], { founder: true, consent: true }), /data-fdr-note>You are on the public team page as a Founder\./);
+  assert.match(on, /data-fdr-note>A Co-President marked you as a BT founder\. The public team page does not list founders right now, so this mark does not put you on any public page\./);
+  assert.equal(storyPageHTML(me, "", null, [], { founder: true, consent: true }), on, "以前記過同意的人看到的是同一段話");
+  assert.doesNotMatch(on, /#leadership|as a Founder/);
   assert.doesNotMatch(storyPageHTML(me, "", null, [], null), /data-fdr-note/);
   assert.doesNotMatch(storyPageHTML(me, "", null, [], { founder: false }), /data-fdr-note/);
   assert.doesNotMatch(settingsHTML(me, "", false, null, [], null, { founder: true, consent: false }), /data-fdr-note/, "設定那一頁沒有這一段了");
@@ -69,10 +70,8 @@ test("★ 設定頁：沒被標成創辦人的人完全看不到那一段；那�
   assert.doesNotMatch(settingsHTML({ ...me, role: "student" }, "", false, null, [], null, { founder: true, consent: false }), /data-fdr-note/, "學員沒有這一段");
   assert.match(readFileSync("settings/src/main.js", "utf8"), /S\.view === "story" && teller/);
   const main = readFileSync("settings/src/main.js", "utf8");
-  // 只叫本人的那一支，而且只送 true（要下架是 Co-President 取消標記）；已經記過的不再叫；失敗不擋存檔。
-  assert.match(main, /async function founderOn\(\) \{\n  if \(!S\.founder \|\| !S\.founder\.founder \|\| S\.founder\.consent\) return;/);
-  assert.match(main, /supabase\.rpc\("set_founder_consent", \{ p_ok: true \}\)/);
-  assert.equal((main.match(/await founderOn\(\);/g) || []).length, 2, "存我的資料、換大頭照，這兩個地方");
+  // 畫面上講的是「不會出現在公開的頁面上」，所以不准在背後替他記一筆同意公開。
+  assert.doesNotMatch(main, /rpc\("set_founder_consent"|await founderOn\(\)|async function founderOn/);
   assert.doesNotMatch(main, /id !== "fdr"/);
   assert.match(main, /Promise\.resolve\(supabase\.rpc\("my_founder"\)\)\.catch\(\(\) => \(\{ data: null \}\)\)/, "讀不到不擋整頁");
 });

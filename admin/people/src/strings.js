@@ -297,13 +297,13 @@ export const MINE = {
   // 創辦人（2026-11-24）
   "pe.founder":       { zh: "創辦人", en: "Founder" },
   "pe.fdrOff":        { zh: "沒有標成創辦人。", en: "Not marked as a founder." },
-  "pe.fdrWaiting":    { zh: "已經標成創辦人。他下一次登入、在「設定」改資料或換大頭照之後，就會出現在團隊頁。", en: "Marked as a founder. They appear on the team page the next time they sign in and change their details or avatar in Settings." },
-  "pe.fdrPublic":     { zh: "已經標成創辦人，現在在團隊頁的 Leadership 那一張上。", en: "Marked as a founder. They are on the Leadership slide of the team page." },
+  // 2026-12-03：團隊頁的 Leadership 那一張拿掉了，創辦人現在不在任何公開的頁面上。標記留著，只是內部的紀錄。
+  "pe.fdrOn":         { zh: "已經標成創辦人。公開的團隊頁現在沒有列創辦人，這個標記只是內部的紀錄。", en: "Marked as a founder. The public team page does not list founders right now, so this is an internal mark only." },
   "pe.fdrMark":       { zh: "標成創辦人", en: "Mark as founder" },
   "pe.fdrUnmark":     { zh: "取消創辦人", en: "Remove founder mark" },
-  "pe.fdrNote":       { zh: "創辦人跟著人，不跟著屆，換屆不用重設。標了之後，他下一次自己在「設定」改資料或換大頭照就會出現在公開的團隊頁，沒有另外的勾。他不想出現，就在這裡取消標記。未滿 18 歲的人不要標。", en: "The founder mark stays with the person across terms. Once marked, they appear on the public team page the next time they change their own details or avatar in Settings. There is no separate tick. If they would rather not appear, remove the mark here. Do not mark anyone under 18." },
-  "msg.fdrMarked":    { zh: "標成創辦人了。他下一次在「設定」改資料或換大頭照之後，就會出現在團隊頁。", en: "Marked as a founder. They appear on the team page the next time they change their details or avatar in Settings." },
-  "msg.fdrUnmarked":  { zh: "取消創辦人了，團隊頁上不會再出現。", en: "Founder mark removed. They no longer appear on the team page as a founder." },
+  "pe.fdrNote":       { zh: "創辦人跟著人，不跟著屆，換屆不用重設。公開的團隊頁現在沒有列創辦人，所以標了不會讓他出現在任何公開的頁面上。未滿 18 歲的人不要標。", en: "The founder mark stays with the person across terms. The public team page does not list founders right now, so marking someone does not put them on any public page. Do not mark anyone under 18." },
+  "msg.fdrMarked":    { zh: "標成創辦人了。公開的團隊頁現在沒有列創辦人，這只是內部的紀錄。", en: "Marked as a founder. The public team page does not list founders right now, so this is an internal mark only." },
+  "msg.fdrUnmarked":  { zh: "取消創辦人了。", en: "Founder mark removed." },
   "err.founder":      { zh: "創辦人那一項沒存進去：", en: "Could not save the founder mark: " },
   "pe.dupNote":       { zh: "名單上另有一筆英文名一樣的紀錄。真的是同一個人就合併：另一筆的歷屆職位搬到這一筆，另一筆刪掉。不是就不用理。", en: "Another record has the same English name. If it is the same person, merge: the other record's past positions move here and it is deleted. If not, ignore this." },
   "pe.dupHasAccount": { zh: "有帳號", en: "has account" },

@@ -98,16 +98,9 @@ document.addEventListener("change", e => {
 // 創辦人（2026-11-24，2027-01-04-founders.sql）。2027-02-07 起沒有「我同意」的勾了（Paul 2026-12-02：「take away all the consent」）：
 // 被標成創辦人的人，下一次自己存資料或換大頭照的時候，這裡替他叫 set_founder_consent(true)。那一支沒有「替誰」的參數，改的永遠是本人那一列。
 // 失敗不擋那一次存檔，下一次存再試。
-async function founderOn() {
-  if (!S.founder || !S.founder.founder || S.founder.consent) return;
-  try {
-    const { error } = await supabase.rpc("set_founder_consent", { p_ok: true });
-    if (error) throw error;
-    S.founder = { founder: true, consent: true };
-    const note = document.querySelector("[data-fdr-note]");
-    if (note) note.innerHTML = T("fd.on");
-  } catch (err) { console.warn("創辦人那一格沒記進去，下一次存再試：", err); }
-}
+// 2026-12-03：這裡原本有一支 founderOn()，創辦人存資料或換大頭照的時候替他叫 set_founder_consent(true)。
+// 團隊頁的 Leadership 那一張拿掉之後，創辦人沒有任何公開的地方會出現，所以不再替他記同意：
+// 畫面上講的是「不會出現在公開的頁面上」，就不該在背後記一筆「同意公開」。以前記過的那幾筆沒有動。
 
 // 版本提示（2026-11-06，後台速度）：開頁問一次線上的 version.json（cache: no-store，繞過 GitHub Pages 的 10 分鐘快取），
 // 跟這一頁載進來的 <meta name="bt-version"> 不一樣就在左下角掛一條「有新版本，重新整理」，不會自己消失。
@@ -189,6 +182,7 @@ async function boot() {
       const term = termRes && termRes.data;
       // 這一屆自己的每一個職位接起來（UI.myTitle），跟對外團隊頁印的一樣。
       S.me.title = UI.myTitle((posRes && posRes.data) || [], term && term.id);
+      S.me.leadOnly = UI.leadOnly((posRes && posRes.data) || [], term && term.id);
     }
     // 「我的故事」是另一張表。學員沒有這一區，所以查回來的東西直接丟掉。
     if (S.me.role === "cadre" || S.me.role === "alumni") {
@@ -392,7 +386,6 @@ document.addEventListener("click", async e => {
         if (error) throw error;
         if (cadreAv) S.me.public_profile = true;
         AUTH.forgetMe();
-        await founderOn();
         S.busy = false; S.msg = T("m.avatarOk");
       } catch (err) { S.busy = false; S.msg = T("m.avatarFail") + (err.message || err); }
       render();
@@ -503,7 +496,6 @@ async function onAutosave(act, box) {
       dirty.mark(key, fp);
       S.me = { ...S.me, ...patch };
       AUTH.forgetMe(); // 名字、team 改了，別的頁面的側欄要跟著變
-      await founderOn();
       const note = box.querySelector("[data-pub-note]");
       if (note) note.innerHTML = UI.pubNote(S.me);
       UI.autosaveState(box, "saved");

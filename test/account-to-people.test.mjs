@@ -58,7 +58,16 @@ test("★ 頭銜只算自己的職位，這一屆每一個都接起來；Co-Pres
     { term_id: "2026-27", title_en: "Co-President", title_zh: "", team: null },
     { term_id: "2025-26", title_en: "Director", title_zh: "", team: "Mentorship Team" },
   ];
-  assert.equal(ST.myTitle(rows, "2026-27"), "Co-President · Associate · 2026-27", "沒掛 team 的排前面，跟對外團隊頁同一個接法");
+  // 2026-12-03：團隊頁的 Leadership 那一張拿掉了，President 與 Senior Adviser 那一頁不印，這裡也不接進去。
+  assert.equal(ST.myTitle(rows, "2026-27"), "Associate · 2026-27", "President 那一筆團隊頁不印");
+  assert.equal(ST.myTitle([...rows, { term_id: "2026-27", title_en: "Adviser", title_zh: "", team: "Marketing Team" }], "2026-27"), "Associate · Adviser · 2026-27", "這一屆每一個 team 裡的職位都接起來");
+  assert.equal(ST.leadOnly(rows, "2026-27"), false, "另外有 team 裡的職位");
+  const lead = [{ term_id: "2026-27", title_en: "Co-President", title_zh: "", team: null }, { term_id: "2026-27", title_en: "Senior Adviser", title_zh: "", team: null }];
+  assert.equal(ST.myTitle(lead, "2026-27"), ""); assert.equal(ST.leadOnly(lead, "2026-27"), true);
+  assert.equal(ST.leadOnly([], "2026-27"), false); assert.equal(ST.leadOnly(lead, "2025-26"), false); assert.equal(ST.leadOnly(lead, null), false);
+  assert.match(ST.pubNote({ public_profile: true, title: "", leadOnly: true, public_approved: true }), /不列在公開的團隊頁上|not listed on the public team page/, "不講「已經在公開的團隊頁上了」");
+  assert.doesNotMatch(ST.pubNote({ public_profile: true, title: "", leadOnly: true, public_approved: true }), /已經在公開的團隊頁上了|You are on the public team page/);
+  assert.match(ST.pubNote({ public_profile: true, title: "Associate · 2026-27", leadOnly: false, public_approved: true }), /(團隊頁上會印：|The team page will show: )Associate · 2026-27/);
   assert.equal(ST.myTitle(rows, "2025-26"), "Director · 2025-26");
   assert.equal(ST.myTitle(rows, "2024-25"), "", "這一屆沒有職位");
   assert.equal(ST.myTitle([], "2026-27"), ""); assert.equal(ST.myTitle(rows, null), ""); assert.equal(ST.myTitle(null, "2026-27"), "");

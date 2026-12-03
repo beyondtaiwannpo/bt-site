@@ -1177,7 +1177,7 @@ export function personEditHTML(p, terms, meId, isPres, msg, busy, draft, people,
   // 還在載、載不到、或那支遷移檔還沒跑都是空的，這一段就不出現。沒有帳號的人也不出現（同意公開要他自己登入來勾）。
   // **這裡只有「標」與「取消」兩顆，沒有替他同意的東西**：會不會公開只有本人勾得了，資料庫那一支也沒有替誰勾的參數。
   const fdrSec = hasAccount(p) && founder ? sectionHTML(T("pe.founder"),
-    `<div class="note">${!founder.founder ? T("pe.fdrOff") : founder.consent ? T("pe.fdrPublic") : T("pe.fdrWaiting")}</div>
+    `<div class="note">${!founder.founder ? T("pe.fdrOff") : T("pe.fdrOn")}</div>
     ${isPres ? `<div class="row"><button class="btn ghost sm" data-act="founder-set" data-id="${esc(p.person_id)}" data-on="${founder.founder ? "0" : "1"}"${dis}>${founder.founder ? T("pe.fdrUnmark") : T("pe.fdrMark")}</button></div>`
              : `<div class="mini">${T("pe.presOnly")}</div>`}
     <div class="mini" style="margin-top:8px">${T("pe.fdrNote")}</div>`) : "";

@@ -287,8 +287,7 @@ export function internshipStaff(me) {
 export function founderHTML(f) {
   if (!f || !f.founder) return "";
   return `<h3 class="sec-h">${T("fd.title")}</h3>
-    <p class="sec-note">${T("fd.note")}</p>
-    <p class="sec-note" data-fdr-note>${T(f.consent ? "fd.on" : "fd.next")}</p>`;
+    <p class="sec-note" data-fdr-note>${T("fd.note")}</p>`;
 }
 
 // 我在 BT 紀錄裡的那一列（2027-02-07，supabase/migrations/2027-02-07-account-to-people.sql 的 rc_my_profile / rc_save_my_profile）。
@@ -335,9 +334,17 @@ export function mineSame(patch, m) {
 // 團隊頁上印的頭銜（2027-02-07 修）：這一屆**自己的**每一個職位用「 · 」接起來，後面接屆別，跟對外團隊頁同一個接法。
 // rows 是 positions 查回來的列（要已經只剩自己的），沒掛 team 的排前面。以前只拿查回來的第一列，
 // 而 Co-President 讀得到每一個人的職位，所以他看到的是別人的頭銜（Paul 的設定頁印「Associate, Curriculum Team」）。
+// 2026-12-03：團隊頁的 Leadership 那一張拿掉了，President、Senior Adviser、Founder 這幾種職位那一頁不印。
+// 所以這裡也不接進去；這一屆只有這幾種職位的人，pubNote() 另外講一句（leadOnly()）。認法跟 team/src/ui.js 的 leadRank() 同一份字。
+const LEAD_TITLE = /^\s*((co-)?president|senior adviser|(co-)?founder)\s*$/i;
+const isLeadRow = r => LEAD_TITLE.test(String((r && (r.title_en || r.title_zh)) || ""));
+export function leadOnly(rows, termId) {
+  const mine = (rows || []).filter(r => r && termId && r.term_id === termId);
+  return mine.length > 0 && mine.every(isLeadRow);
+}
 export function myTitle(rows, termId, en) {
   if (!termId) return "";
-  const mine = (rows || []).filter(r => r && r.term_id === termId)
+  const mine = (rows || []).filter(r => r && r.term_id === termId && !isLeadRow(r))
     .sort((a, b) => (a.team ? 1 : 0) - (b.team ? 1 : 0) || String(a.team || "").localeCompare(String(b.team || "")));
   const names = mine.map(r => String((en === false ? (r.title_zh || r.title_en) : (r.title_en || r.title_zh)) || "").trim()).filter(Boolean);
   return names.length ? `${names.join(" · ")} · ${termId}` : "";
@@ -381,6 +388,7 @@ function avatarHTML(me, cadre, intern) {
 // public_profile 還不是 true（還沒放大頭照的人）就是空字串。
 export function pubNote(me) {
   if (!me.public_profile) return "";
+  if (!me.title && me.leadOnly) return T("av.leadOnly");
   return `${me.title ? T("av.titleIs", { title: esc(me.title) }) : T("av.noTitle")}<br>${me.public_approved ? T("av.approved") : T("av.pending")}`;
 }
 

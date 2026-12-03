@@ -17,20 +17,21 @@ test("上一個、下一個到頭就停，不繞回去", () => {
   assert.equal(step(0, -1, 6), 0); assert.equal(step(5, 1, 6), 5); assert.equal(step(2, 1, 6), 3);
 });
 
-test("★ 中英兩版各七張（六個 team 加 Leadership）、七格、七塊，順序一樣", () => {
+// 2026-12-03：第七張 Leadership 拿掉了（Paul：「take out leadership」，那些人「Remove them from the page」）。
+test("★ 中英兩版各六張（六個 team，沒有 Leadership）、六格、六塊，順序一樣", () => {
   for (const l of ["zh", "en"]) {
     const h = part(l);
     const slides = order(h, /<figure class="slide[^"]*" data-team="([a-z]+)">/g), panels = order(h, /<article class="tm" data-team="([a-z]+)">/g);
-    assert.equal(slides.length, 7, l); assert.deepEqual(slides, panels, l + " 照片與介紹的順序要一樣，第幾張就是第幾塊");
-    assert.equal((h.match(/<div class="rail"[\s\S]*?<\/div>/)[0].match(/<button /g) || []).length, 7, l);
-    assert.equal((h.match(/<div class="tm-people" hidden><\/div>/g) || []).length, 7, l + " 人那一格預設不出現");
+    assert.equal(slides.length, 6, l); assert.deepEqual(slides, panels, l + " 照片與介紹的順序要一樣，第幾張就是第幾塊");
+    assert.equal((h.match(/<div class="rail"[\s\S]*?<\/div>/)[0].match(/<button /g) || []).length, 6, l);
+    assert.equal((h.match(/<div class="tm-people" hidden><\/div>/g) || []).length, 6, l + " 人那一格預設不出現");
     assert.equal((h.match(/class="arw (prev|next)" aria-label="[^"]+"/g) || []).length, 2, l + " 兩顆箭頭都有名字");
     for (const m of h.matchAll(/<img [^>]*>/g)) assert.match(m[0], /alt="[^"]+"/, "照片要有說明文字");
   }
   const keys = order(part("zh"), /<figure class="slide[^"]*" data-team="([a-z]+)">/g);
-  assert.equal(keys[6], "leadership", "Leadership 排最後一張");
-  assert.deepEqual(keys.slice(0, 6).sort(), TEAM_ORDER.map(teamSlug).sort(), "前六張就是那六個 team");
-  assert.match(page, /grid-template-columns:repeat\(7,minmax\(0,1fr\)\)/, "下面那一排是七格");
+  assert.deepEqual(keys.slice().sort(), TEAM_ORDER.map(teamSlug).sort(), "就是那六個 team，沒有第七張");
+  assert.match(page, /grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/, "下面那一排是六格");
+  assert.doesNotMatch(page, /data-team="leadership"|aria-label="Leadership"|\|leadership\)/, "Leadership 那一張、那一格、那一塊、網址的代號都不准回來");
 });
 
 test("★ 現在是哪一個 team 在 <head> 就定好，六個代號跟照片的一樣；沒有 JavaScript 六塊都在", () => {
@@ -60,12 +61,17 @@ test("★ 人分兩個地方：六個 team 的進那個 team，Co-President 與�
   assert.match(groupsHTML(rest, "en"), /<h3>Leadership<\/h3>/);
 });
 
-test("★ Paul 2026-11-24：Co-President 與 Senior Adviser 不在每個 team 底下，只在 Leadership 那一張", () => {
+test("★ Paul 2026-12-03：President 與 Senior Adviser 不在每個 team 底下，這一頁也沒有 Leadership 那一張", () => {
   for (const x of ["sec-people", "faces-zh", "faces-en"]) assert.ok(!page.includes(x), "每個 team 底下那一排又回來了：" + x);
   const main = readFileSync("team/src/main.js", "utf8");
-  assert.match(main, /fill\("leadership"/, "Leadership 的人要畫進第七塊");
-  assert.match(page, /html:not\(\[data-tm\]\) \.tm\[data-team="leadership"\]\{display:none\}/, "沒有 JavaScript 的時候名單載不到，那一塊不要留一個空標題");
-  // 誰算 Leadership、誰排前面、標題只寫真的有的職位
+  assert.doesNotMatch(main, /fill\("leadership"|public_founders"\)|withFounders\(|groupsHTML\(/, "不屬於六個 team 的人這一頁不畫，創辦人那一支也不問");
+  assert.match(main, /const \{ teams \} = splitGroups\(people\);/, "只拿六個 team 的那幾組");
+  // 一位 President 另外有一筆 team 裡的職位：那一筆照常在那個 team 底下，President 那一筆不在任何一個 team。
+  const both = [toPerson({ name_en: "Paul", team: "Sponsorship", title_en: "Co-President", term: "2026-27" }), toPerson({ name_en: "Paul", team: "Sponsorship", title_en: "Associate, Sponsorship Team", term: "2026-27" })];
+  const sg = splitGroups(both);
+  assert.deepEqual(sg.teams.map(g => [g.key, g.people.map(p => p.title)]), [["Sponsorship", ["Associate, Sponsorship Team · 2026-27"]]]);
+  assert.deepEqual(sg.rest.map(g => g.key), [LEAD_KEY]);
+  // 誰算 Leadership、誰排前面、標題只寫真的有的職位（前幾屆的名單 past.js 與設定頁還在用這個分法）
   assert.equal(isLeadership("Co-President"), true); assert.equal(isLeadership("Founder"), true); assert.equal(isLeadership("Adviser, Curriculum Team"), false);
   assert.ok(leadRank("Founder") < leadRank("Co-President · 2026-27") && leadRank("Co-President") < leadRank("Senior Adviser"));
   const P = title => ({ title });

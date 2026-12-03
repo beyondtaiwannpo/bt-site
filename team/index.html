@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="bt-version" content="2026-12-02-2042">
+<meta name="bt-version" content="2026-12-03-1449">
 <!-- 版本號與 importmap（2026-11-24）：這一段由 scripts/bump-version.sh 整段改寫，不要手改。
      這一頁的 HTML 跟 team/src/ 的程式是成對的。GitHub Pages 把每個檔案快取 10 分鐘，
      沒有版本號的話，剛改版的那十分鐘有人會拿到新的 HTML 配舊的程式，每個 team 的人就全部疊在一起。
      所以這一頁載的每一個自己的檔案、與這張 importmap，都帶同一個版本號，版本一換整組一起換。見 README「後台速度」。 -->
 <!-- bt-importmap -->
-<script type="importmap">{ "imports": { "/team/src/main.js": "/team/src/main.js?v=2026-12-02-2042", "/team/src/past.js": "/team/src/past.js?v=2026-12-02-2042", "/team/src/programmes.js": "/team/src/programmes.js?v=2026-12-02-2042", "/team/src/reel.js": "/team/src/reel.js?v=2026-12-02-2042", "/team/src/ui.js": "/team/src/ui.js?v=2026-12-02-2042", "/events/src/ui.js": "/events/src/ui.js?v=2026-12-02-2042", "/year/src/logic.js": "/year/src/logic.js?v=2026-12-02-2042", "/shared/auth.js": "/shared/auth.js?v=2026-12-02-2042", "/shared/supabase.js": "/shared/supabase.js?v=2026-12-02-2042", "/shared/supabase-config.js": "/shared/supabase-config.js?v=2026-12-02-2042", "/shared/nav.js": "/shared/nav.js?v=2026-12-02-2042", "/shared/rail.js": "/shared/rail.js?v=2026-12-02-2042", "/vendor/supabase-js.js": "/vendor/supabase-js.js?v=2026-12-02-2042" } }</script>
+<script type="importmap">{ "imports": { "/team/src/main.js": "/team/src/main.js?v=2026-12-03-1449", "/team/src/past.js": "/team/src/past.js?v=2026-12-03-1449", "/team/src/programmes.js": "/team/src/programmes.js?v=2026-12-03-1449", "/team/src/reel.js": "/team/src/reel.js?v=2026-12-03-1449", "/team/src/ui.js": "/team/src/ui.js?v=2026-12-03-1449", "/events/src/ui.js": "/events/src/ui.js?v=2026-12-03-1449", "/year/src/logic.js": "/year/src/logic.js?v=2026-12-03-1449", "/shared/auth.js": "/shared/auth.js?v=2026-12-03-1449", "/shared/supabase.js": "/shared/supabase.js?v=2026-12-03-1449", "/shared/supabase-config.js": "/shared/supabase-config.js?v=2026-12-03-1449", "/shared/nav.js": "/shared/nav.js?v=2026-12-03-1449", "/shared/rail.js": "/shared/rail.js?v=2026-12-03-1449", "/vendor/supabase-js.js": "/vendor/supabase-js.js?v=2026-12-03-1449" } }</script>
 <!-- /bt-importmap -->
 <title>團隊 / Beyond Taiwan</title>
 
@@ -55,7 +55,7 @@
       href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Inter:wght@400;500;600&family=Noto+Sans+TC:wght@900&family=Iansui&display=swap">
 <noscript><link rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Inter:wght@400;500;600&family=Noto+Sans+TC:wght@900&family=Iansui&display=swap"></noscript>
-<link rel="stylesheet" href="../shared/brand.css?v=2026-12-02-2042">
+<link rel="stylesheet" href="../shared/brand.css?v=2026-12-03-1449">
 
 <!-- 語言的判斷要在這裡，不能等到頁尾。中英兩版都在 HTML 裡，
      在瀏覽器套上 data-lang 之前畫面上是兩版接在一起；
@@ -79,7 +79,7 @@
        沒有 JavaScript 的話這個屬性不存在，六塊全部排在下面。 */
     var h = location.hash.slice(1);
     document.documentElement.setAttribute("data-tm",
-      /^(curriculum|mentorship|internship|cr|sponsorship|marketing|leadership)$/.test(h) ? h : "curriculum");
+      /^(curriculum|mentorship|internship|cr|sponsorship|marketing)$/.test(h) ? h : "curriculum");
     /* 網址帶 ?term=2025-26 就是「前幾屆的團隊」那一頁（2026-11-25，頂欄「團隊」底下那兩屆）：
        照片那一排與六塊介紹都收起來，只留 #past 那一塊，名單由 src/past.js 畫。也要在畫面畫出來之前定好，不然會先閃一下這一屆的照片。 */
     var pt = new URLSearchParams(location.search).get("term");
@@ -224,7 +224,7 @@ main,footer,.topbar{position:relative;z-index:1}
 .ctl{display:contents}
 html:not([data-tm]) .ctl{display:none}
 .rail{position:absolute;z-index:3;left:var(--gut);right:var(--gut);bottom:clamp(14px,3vh,30px);
-  display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
 .rail button{background:none;border:0;padding:14px 0 6px;min-height:44px;text-align:left;color:rgba(237,229,216,.74);
   font-family:var(--display);font-weight:700;font-size:13px;line-height:1.2;letter-spacing:.1em;text-transform:uppercase}
 .rail i{display:block;height:3px;border-radius:2px;background:rgba(237,229,216,.38);margin-bottom:9px;transition:background var(--dur-2) var(--ease)}
@@ -504,8 +504,7 @@ html[data-lang="zh"] .tm-live small{font-family:var(--body);font-weight:600;lett
 html[data-tm] .tm{display:none;border-top:0;padding-top:0;margin-top:0}
 html[data-tm="curriculum"] .tm[data-team="curriculum"],html[data-tm="mentorship"] .tm[data-team="mentorship"],
 html[data-tm="internship"] .tm[data-team="internship"],html[data-tm="cr"] .tm[data-team="cr"],
-html[data-tm="sponsorship"] .tm[data-team="sponsorship"],html[data-tm="marketing"] .tm[data-team="marketing"],
-html[data-tm="leadership"] .tm[data-team="leadership"]{
+html[data-tm="sponsorship"] .tm[data-team="sponsorship"],html[data-tm="marketing"] .tm[data-team="marketing"]{
   display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);column-gap:clamp(24px,4.5vw,76px);align-items:start;
   animation:tm-in var(--dur-3) var(--ease) both}
 @keyframes tm-in{from{opacity:0;translate:0 14px}}
@@ -514,10 +513,8 @@ html[data-tm] .tm>h3{position:absolute;width:1px;height:1px;margin:-1px;overflow
 html[data-tm] .tm-about{grid-column:1}
 html[data-tm] .tm-live{grid-column:2;margin-top:0}
 html[data-tm] .tm-people{grid-column:1/-1}
-/* 第七張 Leadership（Paul 2026-11-24：Co-President 與 Senior Adviser 不要每個 team 底下都出現，另外給一張）。
-   它那一塊只有人，上面沒有介紹，所以不用那條分隔線。沒有 JavaScript 的時候名單載不到，那一塊整個不畫。 */
-.tm[data-team="leadership"] .tm-people{margin-top:0;border-top:0;padding-top:0}
-html:not([data-tm]) .tm[data-team="leadership"]{display:none}
+/* 2026-12-03：第七張 Leadership 拿掉了（Paul 貼著那一張：「take out leadership」，問他那些人放哪裡，回「Remove them from the page」）。
+   這一頁只有六個 team。Founder、President 與 Senior Adviser 不在這一頁出現，除非他另外有一筆 team 裡的職位。 */
 @media (max-width:820px){
   html[data-tm] .tm[data-team]{grid-template-columns:minmax(0,1fr)}
   html[data-tm] .tm-live{grid-column:1;margin-top:18px}
@@ -630,10 +627,6 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
       <picture><source srcset="../photos/group-photo.webp" type="image/webp"><img src="../photos/group-photo.jpg" alt="近三十位 BT 幹部在舞台上的大合照，每個人用手比出同一個手勢" width="1200" height="800" loading="lazy"></picture>
       <figcaption><h2>Marketing</h2><span>對外的內容與視覺。</span></figcaption>
     </figure>
-    <figure class="slide plain" data-team="leadership">
-      <svg class="orbit" viewBox="0 0 800 500" aria-hidden="true" focusable="false"><ellipse class="o1" cx="400" cy="250" rx="380" ry="200"/><ellipse class="o2" cx="400" cy="250" rx="260" ry="118"/><circle cx="651" cy="219" r="7"/></svg>
-      <figcaption><h2>Leadership</h2><span>創辦人、Co-President 與 Senior Adviser。</span></figcaption>
-    </figure>
   </div>
   <div class="ctl">
     <div class="rail" role="group" aria-label="選一個 team">
@@ -643,7 +636,6 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
       <button type="button" aria-label="Community Relations"><i></i><span>Community Relations</span></button>
       <button type="button" aria-label="Sponsorship"><i></i><span>Sponsorship</span></button>
       <button type="button" aria-label="Marketing"><i></i><span>Marketing</span></button>
-      <button type="button" aria-label="Leadership"><i></i><span>Leadership</span></button>
     </div>
     <button type="button" class="arw prev" aria-label="上一個 team"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg></button>
     <button type="button" class="arw next" aria-label="下一個 team"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7"/></svg></button>
@@ -709,10 +701,6 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
       <p>Instagram、大學介紹系列、官網的照片與影片。活動公告以 Instagram 為第一管道。</p>
     </div>
     <div class="tm-live" hidden></div>
-    <div class="tm-people" hidden></div>
-  </article>
-  <article class="tm" data-team="leadership">
-    <h3>Leadership</h3>
     <div class="tm-people" hidden></div>
   </article>
 </section>
@@ -783,10 +771,6 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
       <picture><source srcset="../photos/group-photo.webp" type="image/webp"><img src="../photos/group-photo.jpg" alt="Close to thirty Beyond Taiwan organisers on a stage, everyone making the same hand sign" width="1200" height="800" loading="lazy"></picture>
       <figcaption><h2>Marketing</h2><span>Everything we say and show publicly.</span></figcaption>
     </figure>
-    <figure class="slide plain" data-team="leadership">
-      <svg class="orbit" viewBox="0 0 800 500" aria-hidden="true" focusable="false"><ellipse class="o1" cx="400" cy="250" rx="380" ry="200"/><ellipse class="o2" cx="400" cy="250" rx="260" ry="118"/><circle cx="651" cy="219" r="7"/></svg>
-      <figcaption><h2>Leadership</h2><span>Founders, Co-Presidents and Senior Advisers.</span></figcaption>
-    </figure>
   </div>
   <div class="ctl">
     <div class="rail" role="group" aria-label="Choose a team">
@@ -796,7 +780,6 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
       <button type="button" aria-label="Community Relations"><i></i><span>Community Relations</span></button>
       <button type="button" aria-label="Sponsorship"><i></i><span>Sponsorship</span></button>
       <button type="button" aria-label="Marketing"><i></i><span>Marketing</span></button>
-      <button type="button" aria-label="Leadership"><i></i><span>Leadership</span></button>
     </div>
     <button type="button" class="arw prev" aria-label="Previous team"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg></button>
     <button type="button" class="arw next" aria-label="Next team"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7"/></svg></button>
@@ -862,10 +845,6 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
       <p>Instagram, the college introduction series, the photos and video on this site. Instagram is the first channel for every announcement.</p>
     </div>
     <div class="tm-live" hidden></div>
-    <div class="tm-people" hidden></div>
-  </article>
-  <article class="tm" data-team="leadership">
-    <h3>Leadership</h3>
     <div class="tm-people" hidden></div>
   </article>
 </section>
@@ -993,11 +972,11 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
 })();
 </script>
 
-<script type="module" src="./src/reel.js?v=2026-12-02-2042"></script>
-<script type="module" src="./src/main.js?v=2026-12-02-2042"></script>
-<script type="module" src="./src/programmes.js?v=2026-12-02-2042"></script>
-<script type="module" src="./src/past.js?v=2026-12-02-2042"></script>
+<script type="module" src="./src/reel.js?v=2026-12-03-1449"></script>
+<script type="module" src="./src/main.js?v=2026-12-03-1449"></script>
+<script type="module" src="./src/programmes.js?v=2026-12-03-1449"></script>
+<script type="module" src="./src/past.js?v=2026-12-03-1449"></script>
 <!-- 捲動效果與募資橫條：每一個對外頁都載同一支，說明在那個檔的檔頭。沒載到也不影響這一頁的任何內容。 -->
-<script src="../shared/public.js?v=2026-12-02-2042" defer></script>
+<script src="../shared/public.js?v=2026-12-03-1449" defer></script>
 </body>
 </html>

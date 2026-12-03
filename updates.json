@@ -11,6 +11,36 @@
   ],
   "updates": [
     {
+      "id": "2026-12-03-team-no-leadership",
+      "date": "2026-12-03",
+      "kind": "better",
+      "area": {
+        "zh": "官網",
+        "en": "Public site"
+      },
+      "title": {
+        "zh": "官網團隊頁拿掉 Leadership 那一張",
+        "en": "The Leadership slide is gone from the public Team page"
+      },
+      "body": {
+        "zh": "官網團隊頁現在只有六個 team。創辦人、President 與 Senior Adviser 不再列在那一頁；他們另外有一個 team 裡的職位，才會出現在那個 team 底下。設定頁那一行「團隊頁上會印」跟著只印 team 裡的職位。創辦人的標記留著，只是內部的紀錄。",
+        "en": "The public Team page now shows only the six teams. Founders, the President and Senior Advisers are no longer listed there, unless they also hold a role on a team. Settings now shows only your team roles on the line about the team page. The founder mark stays as an internal note."
+      },
+      "steps": {
+        "zh": [
+          "打開官網的「團隊」，上面那一排只有六個 team，沒有第七張。",
+          "到「設定」看大頭照底下那一行，印的是你在 team 裡的職位。",
+          "只有 President 或 Senior Adviser 這一種職位的人，那一行會寫不列在公開的團隊頁上。"
+        ],
+        "en": [
+          "Open Teams on the public site. The row at the top has six teams and no seventh slide.",
+          "In Settings, the line under your avatar shows the team roles the public page prints for you.",
+          "If President or Senior Adviser is your only role, that line says you are not listed on the public team page."
+        ]
+      },
+      "link": "team/"
+    },
+    {
       "id": "2026-12-02-no-consent-ticks",
       "date": "2026-12-02",
       "kind": "better",

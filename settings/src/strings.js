@@ -112,14 +112,14 @@ export const MINE = {
   "av.titleCadre":    { zh: "大頭照與公開", en: "Avatar and public page" },
   "av.cadre":        { zh: "這張照片會出現在<b>全體幹部看得到的進度牆</b>上，也會跟你的名字、team 一起放上<b>任何人都看得到的<a href=\"../team/\">公開團隊頁</a></b>，那一頁會被搜尋引擎收錄。<br>不想出現在公開的頁面上，跟 Co-President 說一聲就好。", en: "This photo appears on the <b>progress wall all cadres can see</b>, and with your name and team on the <b><a href=\"../team/\">public team page</a>, which anyone can see</b> and search engines index.<br>If you would rather not be on the public page, tell a Co-President." },
   "av.titleIs":       { zh: "團隊頁上會印：{title}。要改請找 Co-President。", en: "The team page will show: {title}. Ask a Co-President to change it." },
+  "av.leadOnly":     { zh: "President 與 Senior Adviser 不列在公開的團隊頁上。你另外有一個 team 裡的職位，才會出現在那個 team 底下。", en: "President and Senior Adviser roles are not listed on the public team page. You appear there only if you also hold a role on one of the teams." },
   "av.noTitle":       { zh: "這一屆還沒有你的職位，團隊頁上不會出現。請 Co-President 到後台的幹部名單填。", en: "You have no position this term yet, so you will not appear on the team page. Ask a Co-President to set it under Roster in the admin." },
   "av.approved":     { zh: "已經在公開的團隊頁上了。", en: "You are on the public team page." },
   "av.pending":       { zh: "還要等 Co-President 核可才會真的出現在公開頁面上。", en: "A Co-President has to approve it before it actually appears on the public page." },
   // 創辦人（2026-11-24，supabase/migrations/2027-01-04-founders.sql）：Co-President 標了的人才看得到這一段。
   "fd.title":         { zh: "創辦人", en: "Founder" },
-  "fd.note":         { zh: "Co-President 把你標成 BT 的創辦人。你的名字與大頭照會以創辦人的身分放上<a href=\"../team/#leadership\">公開的團隊頁</a>，那一頁任何人都看得到，也會被搜尋引擎收錄。不想出現，跟 Co-President 說一聲就好。", en: "A Co-President marked you as a BT founder. Your name and avatar go on the <a href=\"../team/#leadership\">public team page</a> as a Founder. Anyone can see that page and search engines index it. If you would rather not appear, tell a Co-President." },
-  "fd.on":           { zh: "已經在公開的團隊頁上了。", en: "You are on the public team page as a Founder." },
-  "fd.next":         { zh: "下一次你在設定頁改資料或換大頭照之後就會出現。", en: "You appear after the next time you change your details or avatar in Settings." },
+  // 2026-12-03：團隊頁的 Leadership 那一張拿掉了，創辦人現在不在任何公開的頁面上；fd.on 與 fd.next 跟著拿掉。
+  "fd.note":         { zh: "Co-President 把你標成 BT 的創辦人。公開的團隊頁現在沒有列創辦人，所以這個標記不會讓你出現在任何公開的頁面上。", en: "A Co-President marked you as a BT founder. The public team page does not list founders right now, so this mark does not put you on any public page." },
   "fd.failed":        { zh: "沒存進去，再試一次。", en: "Not saved. Please try again." },
   // 我的故事
   "st.title":         { zh: "我的故事", en: "My story" },

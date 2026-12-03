@@ -3314,8 +3314,20 @@ Paul 2026-11-24 要的：`/team/` 拿掉「三十個人，全部是學生。」�
 
 ### `/team/`
 
-- 最上面是一排大照片，一張一個 team，第七張是 Leadership（`.stage` 裡的 `.reel`，用 CSS 的 scroll-snap，就是瀏覽器自己會停在整張的那種捲動）。
-  手機用手指滑，電腦按照片左右兩邊的箭頭、下面七格或鍵盤左右鍵。
+> **2026-12-03：第七張 Leadership 拿掉了。** Paul 貼著那一張：「take out leadership」。問他原本列在那一張的人放哪裡，回「Remove them from the page」。
+> 這一頁現在只有六個 team（六張照片、下面六格、六塊內容）；網址帶 `#leadership` 會開在第一個 team。
+> - **不屬於六個 team 的人這一頁不畫**：創辦人、President 與 Senior Adviser、填了別的 team 的、沒填 team 的（`team/src/main.js` 只拿 `splitGroups()` 的 `teams`）。
+>   一位 President 另外有一筆 team 裡的職位，那一筆照常出現在那個 team 底下，印的是那一筆的職位。
+> - **創辦人現在不在任何公開的頁面上。** 這一頁不再問 `public_founders()`。資料庫那張表、後台的「標成創辦人」都留著，只是內部的紀錄；
+>   設定頁不再替被標的人記同意（原本的 `founderOn()` 拿掉了），畫面上寫的是「不會出現在公開的頁面上」。以前記過的同意沒有動。
+> - **設定頁「團隊頁上會印」那一行**只接 team 裡的職位（`myTitle()`）；這一屆只有 President 或 Senior Adviser 的人看到的是「不列在公開的團隊頁上」（`leadOnly()`）。
+> - **沒有動的**：前幾屆的名單（`?term=`，`team/src/past.js`）照舊有 Leadership 那一組；BT 島照舊讀 `public_team()`，島上還是有 President；
+>   `public_team()` 與 `public_founders()` 兩支資料庫函式沒有改；隱私政策講創辦人「可以出現在公開的團隊頁」那一段沒有改。
+> - `team/src/ui.js` 的 `isLeadership()`、`leadRank()`、`leadHeading()`、`withFounders()` 留著：前幾屆的名單與測試還在用同一個分法。
+> - 要放回來：`git revert` 這一筆。下面講第七張與創辦人怎麼出現的段落是當時的做法，留著當紀錄。
+
+- 最上面是一排大照片，一張一個 team（2026-12-03 以前第七張是 Leadership）（`.stage` 裡的 `.reel`，用 CSS 的 scroll-snap，就是瀏覽器自己會停在整張的那種捲動）。
+  手機用手指滑，電腦按照片左右兩邊的箭頭、下面六格或鍵盤左右鍵。
 - 照片下面那一塊是現在這個 team 的介紹、固定在做的活動、這一屆的人。
   現在是哪一個 team 記在 `<html data-tm="…">`，`<head>` 裡那一小段先定（所以不會閃），`team/src/reel.js` 接手。
   網址後面可以帶 `#mentorship` 這種代號直接開在那一個 team。沒有 JavaScript 的時候六個 team 全部攤開。
@@ -3335,7 +3347,7 @@ Paul 2026-11-24 要的：`/team/` 拿掉「三十個人，全部是學生。」�
   起因是 Paul 2026-11-24 改版當天看到每個 team 的人全部疊在一起：瀏覽器拿到新的 HTML，卻還在用十分鐘快取裡的舊程式。
   `scripts/bump-version.sh` 的清單加了 `team`；它 import 的另外兩支（`events/src/ui.js`、`year/src/logic.js`）寫在那支腳本的 `extra()`。
   之後 `team/src/` 多 import 一支別的資料夾的檔，要加進 `extra()`，測試會擋。
-- 守門：`test/team-reel.test.mjs`（七張、七格、七塊內容中英順序一致，拿掉的東西不會回來，Leadership 不回到每個 team 底下，檔案都帶版本號）。
+- 守門：`test/team-reel.test.mjs`（六張、六格、六塊內容中英順序一致，拿掉的東西不會回來，包含 Leadership 那一張；President 不回到每個 team 底下，檔案都帶版本號）。
   `check.sh` 檢查這一頁還在的那個字串從舊大標改成「校友去了哪」。
 
 ### 創辦人（`supabase/migrations/2027-01-04-founders.sql`，2026-11-24）
