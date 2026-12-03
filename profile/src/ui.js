@@ -96,7 +96,17 @@ export const CONSENT = {
 // 畫面上其他的字：[中文, 英文]。{x} 是要代入的值。
 export const TX = {
   title: ["你在 Beyond Taiwan 的資料", "Your details with Beyond Taiwan"],
-  s_about: ["關於我", "About me"], s_background: ["學經歷", "Background"], s_story: ["你的故事", "Your story"],
+  s_about: ["關於我", "About me"], s_background: ["學經歷", "Background"], s_story: ["你的故事", "Your story"], s_alumni: ["校友頁", "Alumni page"],
+  // 2027-02-10：校友才有的最後一個分頁。故事本身照舊在 /settings/#story 寫（另一張表、要 Co-President 核可），這一頁講它會出現在哪裡、現在的狀態。
+  showsAlumni: ["BT 官網的校友頁。你寫的故事要 Co-President 看過、核可之後才會放上去。",
+                "The alumni page on the BT website. Your story goes up only after a Co-President has read and approved it."],
+  al_none: ["你還沒寫校友頁的故事。", "You have not written your alumni page story yet."],
+  al_draft: ["你的故事還有幾格沒填，現在不在校友頁上。", "Your story still has empty boxes, so it is not on the alumni page yet."],
+  al_pending: ["你的故事填好了，在等 Co-President 核可。核可之後才會出現在校友頁上。", "Your story is complete and waiting for a Co-President to approve it. It shows on the alumni page after that."],
+  al_live: ["你的故事現在在校友頁上。改了那一句話或介紹，要再等一次核可。", "Your story is on the alumni page now. If you change the quote or the note, it waits for approval again."],
+  alumniNote: ["校友頁的故事是另外一份：你念的學校、現在在哪裡、想對學弟妹說的一句話。跟前面幾個分頁分開存。",
+               "The alumni page story is a separate piece: your school, where you are now, and one line for the students after you. It saves separately from the other tabs."],
+  alumniGo: ["寫或修改校友頁的故事", "Write or edit my alumni page story"],
   stepsNav: ["檔案的每一頁", "Profile sections"],
   showsH: ["會出現在哪裡：", "Where this shows:"],
   showsAbout: ["你在 BT 的活動分享的話，名字、照片與職稱會出現在那一場的活動頁上。這一頁其他的內容（所在地、自我介紹、聯絡方式）只有 BT 內部看得到。",
@@ -289,7 +299,14 @@ export function blank() {
 // 這個人的檔案有哪幾個分頁：關於我、學經歷，再來一套題目一個；一套都沒有就是內建的六題。
 export function tabsOf(state) {
   const sets = (state && state.sets) || [];
-  return [{ k: "about" }, { k: "background" }].concat(sets.length ? sets.map(x => ({ k: "set", set: x })) : [{ k: "story" }]);
+  return [{ k: "about" }, { k: "background" }].concat(sets.length ? sets.map(x => ({ k: "set", set: x })) : [{ k: "story" }])
+    .concat(state && state.alumni ? [{ k: "alumni" }] : []);   // 2027-02-10：校友多一頁，排最後（main.js 在登入的校友身上才放 state.alumni）
+}
+// 校友故事那一列（alumni_stories 的 public_story、story_approved）→ 四種狀態。跟設定頁的 storyStatus 同一個判斷。
+export function alumniState(row) {
+  if (!row) return "none";
+  if (!row.public_story) return "draft";
+  return row.story_approved ? "live" : "pending";
 }
 export function tabLabel(tab, en) {
   if (!tab) return "";
@@ -514,7 +531,7 @@ export const draftKey = token => "bt.pf.draft." + hashToken(token);
 const ss = store => store || (typeof sessionStorage !== "undefined" ? sessionStorage : null);
 export function draftSave(token, state, step, base, store) {
   try {
-    const s = clone(state || blank()); delete s.adult; delete s.sets;   // 題目不進草稿，每次都照資料庫那一份
+    const s = clone(state || blank()); delete s.adult; delete s.sets; delete s.alumni;   // 題目與校友頁的狀態不進草稿，每次都照資料庫那一份
     if (ss(store)) ss(store).setItem(draftKey(token), JSON.stringify({ state: s, step: Number(step) || 1, base: str(base) }));
   } catch (e) { /* 存不了就算了 */ }
 }
@@ -679,7 +696,16 @@ function storyHTML(s, v) {
     <p class="pf-lead">${esc(t("storyLead", v.en))}</p>
     ${STORY_KEYS.map(k => field("story." + k, s.story[k], v.errors, v.en, { label: STORY[k][v.en ? 1 : 0], max: LIMITS.story, area: true, rows: 5 })).join("")}`;
 }
-const tabHTML = (tab, s, v) => (tab.k === "about" ? aboutHTML(s, v) : tab.k === "background" ? backgroundHTML(s, v) : tab.k === "set" ? setHTML(tab.set, s, v) : storyHTML(s, v));
+// 校友頁那一頁（2027-02-10）：這一頁不存東西。講會出現在哪裡、現在的狀態，一顆鈕到寫故事的地方（設定頁的 #story）。
+function alumniHTML(s, v) {
+  const en = v.en, st = ["none", "draft", "pending", "live"].includes((s.alumni || {}).state) ? s.alumni.state : "none";
+  return `${showsHTML("showsAlumni", en)}
+    <p class="pf-h">${esc(t("alumniNote", en))}</p>
+    <p class="pf-alumni" data-alumni="${st}">${esc(t("al_" + st, en))}</p>
+    <div class="pf-nav"><a class="btn" href="../settings/#story">${esc(t("alumniGo", en))}</a></div>`;
+}
+const tabHTML = (tab, s, v) => (tab.k === "about" ? aboutHTML(s, v) : tab.k === "background" ? backgroundHTML(s, v) : tab.k === "set" ? setHTML(tab.set, s, v)
+  : tab.k === "alumni" ? alumniHTML(s, v) : storyHTML(s, v));
 // 每一個分頁最下面：滿 18 歲那個勾、之後怎麼改、隱私政策、儲存。
 // 拿連結的人一頁一頁往下存（那顆鈕寫著接著是哪一頁，最後一頁才是單純的「儲存」）；登入的人改哪一頁存哪一頁，留在原地。
 function saveBarHTML(s, v, nextLabel) {
@@ -702,7 +728,7 @@ export function stepsHTML(step, en, state) {
 export function formHTML(state, view) {
   const v = Object.assign({ step: 1, en: false, errors: {}, msg: "", ok: "", busy: false, meta: {} }, view || {});
   const s = state || blank(), tabs = tabsOf(s), step = Math.min(Math.max(Number(v.step) || 1, 1), tabs.length), en = v.en;
-  const tab = tabs[step - 1], next = !(v.meta && v.meta.self) && tabs[step] ? tabLabel(tabs[step], en) : "";
+  const tab = tabs[step - 1], next = !(v.meta && v.meta.self) && tabs[step] && tabs[step].k !== "alumni" ? tabLabel(tabs[step], en) : "";
   return `<h1>${esc(t("title", en))}</h1>
     ${selfBarHTML(v.meta, en)}
     ${stepsHTML(step, en, s)}
@@ -710,9 +736,9 @@ export function formHTML(state, view) {
     <form id="pf-form" class="pf-card" novalidate>
       <h2 id="pf-h" tabindex="-1">${esc(tabLabel(tab, en))}</h2>
       ${tabHTML(tab, s, v)}
-      ${saveBarHTML(s, v, next)}
+      ${tab.k === "alumni" ? "" : saveBarHTML(s, v, next)}
     </form>
-    <p class="mini pf-keep">${esc(t("keep", en))}</p>`;
+    ${tab.k === "alumni" ? "" : `<p class="mini pf-keep">${esc(t("keep", en))}</p>`}`;
 }
 
 // 登入的人改自己的那一份（2027-01-25）：最上面一行說他登入了，兩條路回設定與活動。這一頁不載站內頂欄，所以路放在這裡。

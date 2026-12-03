@@ -101,6 +101,7 @@ export const MINE = {
   "mp.offerNote":    { zh: "勾了只代表你有意願。BT 會先問過你，才會安排。", en: "Ticking only says you are open to it. BT will ask you before arranging anything." },
   "mp.tooLong":      { zh: "有一格寫太長了，刪短一點再試。", en: "One of the boxes is too long. Shorten it and try again." },
   "s.goProfile":      { zh: "去我的檔案", en: "Go to my profile" },
+  "st.backProfile":   { zh: "← 回我的檔案", en: "← Back to my profile" },
   "s.leave":          { zh: "要離開 BT 的話，帳號的處理是換屆交接的一部分，\n             寄信到 <a href=\"mailto:main@beyondtaiwannpo.com\">main@beyondtaiwannpo.com</a>。", en: "If you are leaving BT, your account is handled as part of the handover. Email <a href=\"mailto:main@beyondtaiwannpo.com\">main@beyondtaiwannpo.com</a>." },
   "s.delete":         { zh: "刪除我的帳號與所有資料", en: "Delete my account and all my data" },
   // 大頭照

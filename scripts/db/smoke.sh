@@ -6487,6 +6487,50 @@ tb2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${TBM}" 2>&1 || true)
 if echo "${tb2}" | grep -q "OVERALL.*PASS" && ! echo "${tb2}" | grep -q "|FAIL"; then echo "  ok   ★ 裝回去、重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後驗收表沒有全 PASS"; echo "${tb2}" | head -16; fail=$((fail+1)); fi
 chkrole anon "" "裝回去之後教授那一題不在對外頁" "talk_topic=TB-TOPIC,first_step=TB-FIRST" "${TBANS}"
 chk "重跑不多一份題目、也不多題" "2|11" "select count(*)||'|'||(select count(*) from public.rc_questions where form_id in ('${TBS4}','${TBS5}')) from public.rc_forms where id in ('${TBS4}','${TBS5}')"
+echo "── 活動編輯頁看得到誰答了題目；設定頁知道校友有沒有檔案頁（2027-02-10-speaker-answered.sql）──"
+# Paul 2026-12-03 看過做法回「Yes, build it」的第 3、4 項。沿用上一段的活動（TBEV）、那位講者（TBP，帳號 TBU 是 BT 的朋友）、那位校友（TBD，帳號 TBV）。
+SAM=supabase/migrations/2027-02-10-speaker-answered.sql
+SAPOL=$(psql -d "${DB}" -X -A -t -q -c "select count(*) from pg_policies where schemaname = 'public'" | tr -d ' \n')
+SALIST="select (x->>'answered')||'|'||(x->>'shared') from jsonb_array_elements(public.event_speakers_list('${TBEV}')) x"
+chkas "${PAUL}" "（跑之前）講者那一份沒有 answered" "false" "select (public.event_speakers_list('${TBEV}')->0 ? 'answered')::text"
+sa1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${SAM}" 2>&1 || true)
+if echo "${sa1}" | grep -q "OVERALL.*PASS" && ! echo "${sa1}" | grep -q "|FAIL"; then echo "  ok   答了幾題那一支驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 答了幾題那一支驗收表：${sa1}" | head -20; fail=$((fail+1)); fi
+chk "沒有任何一條 RLS 政策多出來或少掉" "${SAPOL}" "select count(*) from pg_policies where schemaname = 'public'"
+chkas "${PAUL}" "★ 講者那一套答了兩題、他願意被引用；教授那一題不算" "2|true" "${SALIST}"
+chkas "${PAUL}" "★ 只有題數：答案本身不在裡面" "false" "select (x ? 'answers' or x ? 'story' or x::text like '%TB-TOPIC%')::text from jsonb_array_elements(public.event_speakers_list('${TBEV}')) x"
+chkas "${PAUL}" "原本那幾格都還在" "consent,display_name,id,people_photo,person_id,photo_url,school,sort,subject" \
+  "select string_agg(k, ',' order by k) from jsonb_object_keys(public.event_speakers_list('${TBEV}')->0) k where k not in ('answered','shared','cadre','alumni')"
+psql -d "${DB}" -X -A -t -q -c "update public.rc_profiles set share_story = false where person_id = '${TBP}';" >/dev/null
+chkas "${PAUL}" "★ 他不願意被引用：題數照算，shared 是 false" "2|false" "${SALIST}"
+psql -d "${DB}" -X -A -t -q -c "update public.rc_profiles set share_story = true where person_id = '${TBP}';" >/dev/null
+# 已經被移除的人：他的講者卡在移除的那一刻就被 event_speakers_forget 那個 trigger 拿掉了，所以這裡不會有他那一列（包在交易裡試，試完還原）。
+chkas "${PAUL}" "★ 已經被移除的人整位不在講者名單裡，沒有題數可以看" "0" "begin; update public.people set forgotten_at = now() where id = '${TBP}'; select jsonb_array_length(public.event_speakers_list('${TBEV}')); rollback;"
+chkraise "★ 不是那一場的編輯者讀不到（not_event_editor）" "not_event_editor" "perform set_config('test.uid','${TBU}',true); perform public.event_speakers_list('${TBEV}');"
+chkraise "★ 沒登入叫不到" "permission denied" "set local role anon; perform public.event_speakers_list('${TBEV}');"
+# ── 設定頁：校友有沒有檔案頁 ──
+SALINKS="select count(*) from public.rc_profile_links where person_id='${TBD}'"
+SAN=$(psql -d "${DB}" -X -A -t -q -c "${SALINKS}" | tr -d ' \n')
+chkrole authenticated "${TBV}" "★ BT 給過連結的校友：page 是 true" "true" "select public.rc_my_profile()->>'page'"
+chk "★ 那一支只讀：問完沒有多一條連結" "${SAN}" "${SALINKS}"
+chkas "${TBV}" "★ 沒拿過連結的校友：page 是 false（照舊在設定頁填那八格）" "false" "begin; delete from public.rc_profile_links where person_id='${TBD}'; select public.rc_my_profile()->>'page'; rollback;"
+chkas "${TBV}" "幹部永遠是 false（幹部的設定頁不動）" "false" "begin; update public.profiles set role = 'cadre' where id = '${TBV}'; select public.rc_my_profile()->>'page'; rollback;"
+chkrole authenticated "${TBU}" "BT 的朋友照舊拿不到這一包（他本來就在 /profile/）" "null" "select coalesce(public.rc_my_profile()::text, 'null')"
+chkrole authenticated "${TBV}" "原本那八格都還在" "bio,city,country,field,job_org,job_title,offer_mentor,offer_speak" "select string_agg(k, ',' order by k) from jsonb_object_keys(public.rc_my_profile()) k where k <> 'page'"
+chkraise "★ 沒登入叫不到" "permission denied" "set local role anon; perform public.rc_my_profile();"
+# ── 破壞測試 ──
+BROKEN=$(mktemp)
+sed "s/ and 'speaker' = any (f.for_labels)//" "${SAM}" > "${BROKEN}"
+if cmp -s "${BROKEN}" "${SAM}"; then echo "  FAIL 破壞測試沒有改到檔（那一行的字變了）"; fail=$((fail+1)); fi
+bk=$(psql -d "${DB}" -X -A -t -q -f "${BROKEN}" 2>&1 || true)
+if echo "${bk}" | grep -q "OVERALL.*FAIL" && echo "${bk}" | grep -q "^4|.*|FAIL"; then echo "  ok   ★ 破壞測試：不分哪一套都算，驗收表第 4 列變紅"; pass=$((pass+1)); else echo "  FAIL 破壞測試驗收表沒有變紅"; fail=$((fail+1)); fi
+chkas "${PAUL}" "破壞之後教授那一題真的被算進去（所以那一道門是有用的）" "3|true" "${SALIST}"
+sed "s/pr.role = 'alumni'/pr.role <> 'student'/" "${SAM}" > "${BROKEN}"
+bk=$(psql -d "${DB}" -X -A -t -q -f "${BROKEN}" 2>&1 || true)
+if echo "${bk}" | grep -q "OVERALL.*FAIL" && echo "${bk}" | grep -q "^1|.*|FAIL"; then echo "  ok   ★ 破壞測試：幹部也算有檔案頁，驗收表第 1 列變紅"; pass=$((pass+1)); else echo "  FAIL 幹部那一格驗收表沒變紅"; fail=$((fail+1)); fi
+rm -f "${BROKEN}"
+sa2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${SAM}" 2>&1 || true)
+if echo "${sa2}" | grep -q "OVERALL.*PASS" && ! echo "${sa2}" | grep -q "|FAIL"; then echo "  ok   ★ 裝回去、重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後驗收表沒有全 PASS"; echo "${sa2}" | head -12; fail=$((fail+1)); fi
+chkas "${PAUL}" "裝回去之後照舊是兩題" "2|true" "${SALIST}"
 psql -d "${DB}" -X -A -t -q -c "update public.events set status = 'archived' where id = '${TBEV}';" >/dev/null
 echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi

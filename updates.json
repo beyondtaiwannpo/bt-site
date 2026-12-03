@@ -11,6 +11,39 @@
   ],
   "updates": [
     {
+      "id": "2026-12-04-profile-one-place",
+      "date": "2026-12-04",
+      "kind": "better",
+      "area": {
+        "zh": "活動",
+        "en": "Events"
+      },
+      "title": {
+        "zh": "講者答了沒，活動編輯頁看得到；校友多一個「校友頁」分頁",
+        "en": "See which speakers answered; alumni get an Alumni page tab"
+      },
+      "body": {
+        "zh": "活動編輯頁的講者那一欄，每一位旁邊多一個小標：答了幾題，或還沒答題。打開那一位會講活動頁上看不看得到、為什麼。另外，拿過個人連結的校友，檔案多一個「校友頁」分頁，設定頁不再重複問那八格。要先在正式資料庫跑 2027-02-10 那一支才會生效。",
+        "en": "In the event editor, each speaker now carries a small tag: how many Speaker questions they answered, or none yet. Open the speaker to see whether the answers show on the event page. Alumni who were sent a personal link get an Alumni page tab in their profile, and Settings stops asking the same eight boxes."
+      },
+      "steps": {
+        "zh": [
+          "到後台打開一場活動，點「講者」。",
+          "每一位講者那一行有小標：答了幾題，或還沒答題。",
+          "還沒答的，打開那一位，把個人連結再傳給他一次。",
+          "校友登入後到設定，點「去我的檔案」，最後一個分頁是校友頁。"
+        ],
+        "en": [
+          "In Admin, open an event and go to Speakers.",
+          "Each speaker row shows a tag: the number answered, or No answers yet.",
+          "For a speaker with no answers, open the row and send them the personal link again.",
+          "Alumni: sign in, open Settings, press Go to my profile. The last tab is Alumni page."
+        ]
+      },
+      "link": "admin/#events",
+      "shot": "2026-12-04-profile-one-place.jpg"
+    },
+    {
       "id": "2026-12-04-profile-tabs",
       "date": "2026-12-04",
       "kind": "better",

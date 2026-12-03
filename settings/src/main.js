@@ -36,7 +36,7 @@ function render() {
   // 「我的故事」（#story，2026-11-27）只給有故事的人（幹部與校友）；學員打開這個網址看到的是設定。
   const teller = S.me.role === "cadre" || S.me.role === "alumni";
   el.innerHTML = nav + (S.view === "story" && teller
-    ? UI.storyPageHTML(S.me, S.msg, S.story, S.outcomes, S.founder)
+    ? UI.storyPageHTML(S.me, S.msg, S.story, S.outcomes, S.founder, S.mine)
     : UI.settingsHTML(S.me, S.msg, S.busy, S.story, S.outcomes, S.tz, S.founder, S.mine));
   mountHelp("settings", S.view === "story" && teller ? "story" : "settings", S.me, lang());
 

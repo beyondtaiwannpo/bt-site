@@ -222,7 +222,9 @@ export function settingsHTML(me, msg, busy, story, outcomes, tz, founder, mine) 
     ${named && !friend ? avatarHTML(me, cadre, intern) : ""}
     <div class="autorow">${autosaveHint("profile")}<span class="savenote">${T("s.autoNote")}</span></div>
     </div>
-    ${teller ? myProfileHTML(mine) : ""}
+    ${alumni && mine && mine.page === true ? `<h3 class="sec-h">${T("s.myProfile")}</h3>
+    <p class="sec-note">${T("s.myProfileNote")}</p>
+    <div class="row"><a class="btn ghost sm" href="../profile/">${T("s.goProfile")}</a></div>` : teller ? myProfileHTML(mine) : ""}
     ${cadre ? tzHTML(me, tz) : ""}
     ${/* 2026-11-27 Paul：設定只留我的資料、語言、大頭照與公開頁、時區。
          創辦人、我的故事、我現在在哪搬到「我的故事」（同一個資料夾的 #story，storyPageHTML，頂欄有一項）。
@@ -249,11 +251,14 @@ export function settingsHTML(me, msg, busy, story, outcomes, tz, founder, mine) 
 // 「我的故事」那一頁（2026-11-27，/settings/#story，頂欄的「我的故事」）：創辦人、我的故事、我現在在哪。
 // 從設定那一頁原封不動搬過來：三塊的 HTML、自動儲存的容器（data-autosave="story"）、存檔的程式都沒變，只是換一頁畫。
 // 只有幹部與校友（學員沒有故事，main.js 不讓他進這一頁）。
-export function storyPageHTML(me, msg, story, outcomes, founder) {
+export function storyPageHTML(me, msg, story, outcomes, founder, mine) {
   const fd = founderHTML(founder);
+  // 2027-02-10：有 /profile/ 那一頁的校友是從那一頁的「校友頁」分頁過來的，給他一條回去的路。
+  const back = me && me.role === "alumni" && mine && mine.page === true ? `<p class="sec-note"><a href="../profile/">${T("st.backProfile")}</a></p>` : "";
   return `<div class="card">
     <h2>${T("st.title")}</h2>
     <div class="sub">${T("st.pageSub")}</div>
+    ${back}
     ${msg ? `<div class="wnote big">${esc(msg)}</div>` : ""}
     ${fd}
     <div data-autosave="story" data-id="${esc(me.id || "")}">${storyHTML(me, story, !!fd)}
@@ -293,6 +298,8 @@ export function founderHTML(f) {
 // 我在 BT 紀錄裡的那一列（2027-02-07，supabase/migrations/2027-02-07-account-to-people.sql 的 rc_my_profile / rc_save_my_profile）。
 // Paul 2026-12-02：「my detail, which is my setting, should be linked to my databases as well.」幹部與校友在這裡填，
 // 存進去的就是紀錄裡他那一頁的同一份（rc_profiles），管紀錄的人不用再替他抄一次。
+// 2027-02-10：有 /profile/ 那一頁的校友（m.page 是 true）不畫這八格，settingsHTML 改畫一條到那一頁的路：同一份資料不問兩次。
+// 幹部照舊（Paul：cadre Settings stays as it is）；遷移檔還沒跑（沒有 page 那一格）也照舊。
 // m 是 rc_my_profile() 回的八格；null（遷移檔還沒跑、名單上沒有他、不是幹部或校友）就整塊不畫。
 // 沒有公開的勾：自己填的就是願意公開（那一段話講了）。最後兩格是意願，不是同意。
 export const MINE_TEXT = ["job_title", "job_org", "field", "city", "country", "bio"];

@@ -1592,6 +1592,39 @@ Paul 2026-11-14 說「do the new menu and merged home next」，這是後台重�
 
 **同一天順手改的**：人與權限 → 幹部名單，同一屆兼好幾個職位的人，職位照職級排（Co-President、Senior Adviser、Director、Adviser、Associate）。以前照輸入的順序，兩位 Co-President 一位的「Co-President」在第一行、另一位在第二行。`admin/people/src/ui.js` 的 `positionsFor()`；改一個人那一頁的職位列也是這個順序。
 
+## 活動編輯頁看得到誰答了題目；校友的檔案多一個「校友頁」分頁（`supabase/migrations/2027-02-10-speaker-answered.sql`，2026-12-04）
+
+Paul 2026-12-03 看過做法回「Yes, build it」的第 3、4 項：「Alumni story becomes a tab; Settings loses its duplicate sections for outside people.」「Event editor shows which speakers have answered.」這是個人檔案重做四批的最後兩批。
+
+**活動編輯頁（後台 → 活動 → 講者）**
+
+- 每一位講者收著的那一行多一個小標：「答了 N 題」或「還沒答題」。不用一位一位打開紀錄。
+- 打開那一位，多一句話講活動頁上看不看得到（`admin/src/ui.js` 的 `evSpeakerAnsState`，四種）：還沒答；答了而且看得到；答了但他沒有同意 BT 引用；答了但這一位沒勾「放在對外頁」。
+- 算的是他在個人檔案「講者的題目」那一頁寫的短答與長答，跟對外活動頁印出來的是同一個算法。**只有題數，沒有答案**，答案照舊在紀錄那一頁。
+- 沒連到名單的講者不印；遷移檔還沒跑也不印（不會印成 0 題）。
+
+**校友**
+
+- 登入的校友打開 `/profile/`，最後多一個分頁「校友頁」（`profile/src/ui.js` 的 `alumniHTML`）。上面寫明會出現在哪裡（官網校友頁，要 Co-President 核可），現在的狀態（還沒寫、還有幾格沒填、等核可、已經在頁面上），一顆鈕到寫故事的地方。
+- **故事本身還是在設定頁的「我的故事」（`/settings/#story`）寫**，沒有搬。那是另一張表（`alumni_stories`），有自動儲存、有核可、連著對外的校友頁，搬過去等於重寫那一整套。這一頁是入口與狀態，不是那張表單。
+- 有 `/profile/` 那一頁的校友，設定頁不再有「我的檔案」那八格（職稱、單位、專長、城市、國家、自我介紹、兩個意願），換成一條「去我的檔案」。那八格跟 `/profile/` 的「關於我」是同一份資料，以前問兩次。「我的故事」那一頁多一條「回我的檔案」。
+- **誰有 `/profile/` 那一頁沒有改**：BT 給過個人連結的校友才有（`rc_my_profile_link()` 的門，2027-01-25）。沒拿過連結的校友照舊在設定頁填那八格。幹部的設定頁完全沒動。
+
+**資料庫那一支做了什麼**（沒有新的表、沒有新的欄位、沒有動任何一條 RLS 政策、不改任何一列資料；可以重跑；最後一張 PASS / FAIL 表）：
+
+1. `rc_my_profile()` 多回一格 `page`：這個校友有沒有 `/profile/` 那一頁。只讀，不開新的連結。照舊只回登入的人自己那一列。
+2. `event_speakers_list()` 每一位多回 `answered`（題數）與 `shared`（他願不願意被引用）。照舊只給那一場活動的編輯者。
+
+**要 Paul 做的**：在正式 Supabase 跑 `2027-02-10-speaker-answered.sql`（接在 2027-02-09 後面）。沒跑之前畫面照樣能用：設定頁照舊有那八格，活動編輯頁不印答了幾題。校友頁那個分頁不用等這一支。
+
+**還沒做、要 Paul 決定的**：
+
+- 要不要讓**每一位**校友都有 `/profile/`（現在只有拿過連結的）。開了之後設定頁那八格就可以整個拿掉。卡在校友裡可能有未滿 18 歲的人，而那一頁每次儲存都要勾「我已滿 18 歲」。
+- 以前名單上標成「成員」、但從來沒有職位的人，用連結開帳號會變成校友（2027-02-09 那一支修掉了，之後不會）。已經開好的那幾個帳號沒有動，要不要改回「BT 的朋友」。
+- 校友故事那張表單要不要真的搬進 `/profile/`。
+
+驗證：測試 1451 條（新的 `test/profile-one-place.test.mjs` 八條）；`check.sh` 全過；`smoke.sh` 2943 項全過（多 22 項）（這一段含兩個破壞測試：不分哪一套都算的話教授那一題真的被算進去、驗收表變紅；幹部也算有檔案頁、驗收表變紅）。本機瀏覽器：活動編輯頁那位示範講者的那一行印出題數與那一句話；示範校友的設定頁沒有那八格、有「去我的檔案」；他的 `/profile/` 最後一個分頁是校友頁，按鈕到得了「我的故事」，那一頁有回去的路；不是校友的示範帳號沒有那個分頁。
+
 ## 個人檔案改成一頁、一個標籤一個分頁（`supabase/migrations/2027-02-09-profile-tabs.sql`，2026-12-04）
 
 Paul 2026-12-03：「I wanted to make… a set of personal profile pages with labels… he's going to be labeled as speaker, and… his profile is going to have a tab that says, speaker questions. Whereas that questions can be shown up on our events page. And the same apply for, mentor, professor, admission officer. Each have their own questions in their profile tab… I want it to be as simple as possible… Even I don't know where to fill out what and what's going to show up where.」看過做法回「Yes, build it」。
@@ -1625,7 +1658,7 @@ Paul 2026-12-03：「I wanted to make… a set of personal profile pages with la
 
 **要 Paul 做的**：在正式 Supabase 跑 `2027-02-09-profile-tabs.sql`（接在 2027-02-08 後面）。沒跑之前新畫面照樣能用，只是每個人只看得到連結上的那一套，活動頁也沒有講者那一套的答案。
 
-**還沒做的**（這一批是四批裡的第二批）：校友在設定頁的「我的故事」還在設定頁；活動編輯頁還看不出哪幾位講者填了。
+**還沒做的**（這一批是四批裡的第二批）：校友在設定頁的「我的故事」還在設定頁；活動編輯頁還看不出哪幾位講者填了。（**2026-12-04 同一天做了**，見上面「活動編輯頁看得到誰答了題目；校友的檔案多一個「校友頁」分頁」。）
 
 驗證：測試 1443 條（新的 `test/profile-tabs.test.mjs` 九條；`profile-page`、`profile-sets`、`profile-account` 三檔裡釘著五步的那幾條改成釘分頁）；`check.sh` 全過；`smoke.sh` 2921 項全過（多 33 項，含兩個破壞測試：活動頁不分哪一套的話教授那一題真的跑出去、驗收表變紅）。本機瀏覽器用一位同時是講者與教授的示範帳號走過：四個分頁、沒勾滿 18 存不了、存完往下一頁、最後一頁到「存好了」，活動頁那一張卡點得開、看得到講者那一題。
 

@@ -17,7 +17,7 @@ import * as UI from "./ui.js";
 // view：loading（HTML 裡那一句）、form、done、wrong（連結不對）、fail（載不進來）
 // self：登入的人改自己的那一份（沒有網址上的 token）。tok：那時候跟資料庫要來的那一條。account：存完之後開帳號那一步的結果。
 // 2027-02-09：step 是現在在第幾個分頁（UI.tabsOf，從 1 算）。ok 是存好之後那一句（留在表單上的時候才有）。
-const S = { view: "loading", data: null, form: UI.blank(), step: 1, errors: {}, msg: "", ok: "", busy: false, offline: false, base: "", self: false, tok: "", account: null, mine: "" };
+const S = { view: "loading", data: null, form: UI.blank(), step: 1, errors: {}, msg: "", ok: "", busy: false, offline: false, base: "", self: false, tok: "", account: null, mine: "", uid: "", alumni: null };
 const tabCount = () => UI.tabsOf(S.form).length;
 const root = () => document.getElementById("pf-root");
 const isEn = () => document.documentElement.getAttribute("data-lang") === "en";
@@ -94,7 +94,7 @@ async function save() {
     // 讀不回來不算失敗（已經存進去了），留著畫面上那一份，照樣說存好了。
     try {
       const d = await load();
-      if (d) { S.data = d; S.base = (d.profile && d.profile.updated_at) || ""; S.form = Object.assign(UI.fromServer(d), { adult: S.form.adult }); }
+      if (d) { S.data = d; S.base = (d.profile && d.profile.updated_at) || ""; S.form = withAlumni(Object.assign(UI.fromServer(d), { adult: S.form.adult })); }
     } catch (e) { /* 留著原本那一份 */ }
     // 開帳號：登入的人本來就有帳號，不用問。這一步失敗不算沒存（檔案已經存進去了），那一塊講一句就好。
     // 2027-02-09：拿連結的人第一次存（不用等到最後一頁）就開；問過、有結果了就不再問（不然每存一頁寄一次）。
@@ -131,6 +131,19 @@ async function accountFor() {
     return { state: "error", code };
   }
 }
+// 2027-02-10：登入的校友多一個分頁「校友頁」。只讀自己那一列的兩格（RLS 本來就只給自己的），這一頁不寫校友故事。
+// 不是校友、讀不到，都當成沒有這一頁（S.alumni 留 null）。
+async function alumniFor(uid) {
+  try {
+    const { data: me } = await supabase.from("profiles").select("role").eq("id", uid).maybeSingle();
+    if (!me || me.role !== "alumni") return;
+    const { data: row, error } = await supabase.from("alumni_stories").select("public_story, story_approved").eq("id", uid).maybeSingle();
+    if (error) return;
+    S.alumni = { state: UI.alumniState(row) };
+  } catch (e) { /* 沒有這一頁就是了 */ }
+}
+// 把校友頁那一格放回表單的狀態（從資料庫或草稿重建之後都要放一次）。
+const withAlumni = f => (S.alumni ? Object.assign(f, { alumni: S.alumni }) : f);
 // 登入的人：跟資料庫要他自己的那一條。沒登入、名單上沒有他、他是幹部，都回空字串（S.mine 記為什麼）。
 async function mine() {
   let session = null;
@@ -139,6 +152,7 @@ async function mine() {
   const { data, error } = await supabase.rpc("rc_my_profile_link");
   if (error) { S.mine = UI.parseError(error).code; return ""; }
   if (!data || !data.token) { S.mine = "no_record"; return ""; }
+  S.uid = (session.user || {}).id || "";
   return data.token;
 }
 
@@ -154,10 +168,11 @@ async function boot() {
     if (!supabase) throw new Error("no_client");
     const d = await load();
     if (!d) { S.view = "wrong"; render(); return; }
-    S.data = d; S.base = (d.profile && d.profile.updated_at) || ""; S.form = UI.fromServer(d);
+    if (S.self) await alumniFor(S.uid);
+    S.data = d; S.base = (d.profile && d.profile.updated_at) || ""; S.form = withAlumni(UI.fromServer(d));
     const draft = UI.draftLoad(token(), S.base);
     // 草稿裡沒有題目（每次照資料庫那一份）；答案疊在資料庫那一份上面，草稿比較舊的那幾題不會把存過的蓋成空的。
-    if (draft) { S.form = Object.assign(draft.state, { sets: S.form.sets, answers: Object.assign({}, S.form.answers, draft.state.answers) }); S.step = Math.min(draft.step, tabCount()); }
+    if (draft) { S.form = withAlumni(Object.assign(draft.state, { sets: S.form.sets, answers: Object.assign({}, S.form.answers, draft.state.answers) })); S.step = Math.min(draft.step, tabCount()); }
     S.view = "form"; render();
   } catch (e) {
     console.error("/profile/ 載入失敗：", UI.parseError(e).code);

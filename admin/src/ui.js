@@ -1953,6 +1953,24 @@ export function evSpeakerLinkHTML(sp, st, canLink, busy) {
   return `<div class="ev-sp-ppl">${head}${body}${fresh}<p class="ev-line mini"><a href="${evPersonHref(sp.person_id)}">${T("ev.spLinkRecords")}</a></p></div>`;
 }
 
+// 這一位講者在個人檔案的「講者的題目」答了幾題、活動頁上看不看得到（2027-02-10，event_speakers_list() 的 answered 與 shared）。
+// 四種：none 還沒答、shown 答了而且看得到、unshared 答了但他沒有同意被引用、hidden 答了但這一位沒勾「放在對外頁」。
+// 沒連到名單的不講；遷移檔還沒跑（沒有 answered 那一格）也不講，不能印成 0 題。
+export function evSpeakerAnsState(sp) {
+  const s = sp || {};
+  if (!s.person_id || s.answered == null) return "";
+  if (!(Number(s.answered) > 0)) return "none";
+  return !s.shared ? "unshared" : s.consent ? "shown" : "hidden";
+}
+export function evSpeakerAnswers(sp) {
+  const st = evSpeakerAnsState(sp);
+  return st ? `<p class="ev-line mini" data-sp-ans="${st}">${T("ev.spAns." + st, { n: Number((sp || {}).answered) || 0 })}</p>` : "";
+}
+// 收著的那一行上的小標：不用一位一位打開就看得到誰還沒答。
+export function evSpeakerAnsTag(sp) {
+  const st = evSpeakerAnsState(sp);
+  return st ? `<span class="tag${st === "none" ? " draft" : ""}" data-sp-anstag="${st}">${T(st === "none" ? "ev.spAnsTag0" : "ev.spAnsTag", { n: Number((sp || {}).answered) || 0 })}</span>` : "";
+}
 // 一位講者打開之後，照片那一格下面的一句話（2026-11-26）。sp.people_photo 是 event_speakers_list() 回的：他在名單裡的照片，沒有就是 null。
 // 卡上沒有自己的照片、名單裡有：講現在用的是名單那一張。卡上有自己的、名單裡也有：講拿掉這一張就會改用名單的。其他情形不印。
 export function evPeoplePhotoNote(sp) {
@@ -2000,11 +2018,12 @@ export function eventSpeakersHTML(e, speakers, canEdit, busy, x) {
     const open = mine || !!(o.spOpenIds && o.spOpenIds[sp.id]);
     const sub = [sp.school, sp.subject].map(t => String(t || "").trim()).filter(Boolean).join("・");
     return `<li class="ev-sp" data-sp-row data-id="${esc(sp.id)}"><details class="ev-sp-fold" data-sp-fold="${esc(sp.id)}"${open ? " open" : ""}>
-      <summary><span class="chev" aria-hidden="true"></span>${face(sp.display_name, sp.photo_url || sp.people_photo, " sm")}<span class="ev-sp-who"><b>${esc(sp.display_name || "")}</b>${sub ? `<span class="mini">${esc(sub)}</span>` : ""}</span>${sp.consent ? "" : `<span class="tag draft">${T("ev.spHidden")}</span>`}<span class="sp"></span><span class="ev-mv">${evArrow("ev-sp-move", sp.id, -1, T("ev.mvUp"), i === 0 || busy, "↑")}${evArrow("ev-sp-move", sp.id, 1, T("ev.mvDown"), i === speakers.length - 1 || busy, "↓")}</span></summary>
+      <summary><span class="chev" aria-hidden="true"></span>${face(sp.display_name, sp.photo_url || sp.people_photo, " sm")}<span class="ev-sp-who"><b>${esc(sp.display_name || "")}</b>${sub ? `<span class="mini">${esc(sub)}</span>` : ""}</span>${sp.consent ? "" : `<span class="tag draft">${T("ev.spHidden")}</span>`}${evSpeakerAnsTag(sp)}<span class="sp"></span><span class="ev-mv">${evArrow("ev-sp-move", sp.id, -1, T("ev.mvUp"), i === 0 || busy, "↑")}${evArrow("ev-sp-move", sp.id, 1, T("ev.mvDown"), i === speakers.length - 1 || busy, "↓")}</span></summary>
       <div class="ev-sp-f">
         <div class="ev-ph-state">${showBox(`data-act="ev-sp-show" data-id="${esc(sp.id)}"`, !!sp.consent)}${sp.person_id ? ` <a class="mini ev-sp-open" href="${evPersonHref(sp.person_id)}">${T("ev.spFromRecords")}</a>` : ""}</div>
         ${fields(v)}
         ${pick}${evPeoplePhotoNote(sp)}
+        ${evSpeakerAnswers(sp)}
         ${evSpeakerLinkHTML(sp, (o.spLink || {})[sp.id], !!o.canLink, busy)}
         <div class="ev-acts"><button class="btn sm" data-act="ev-sp-save" data-id="${esc(sp.id)}"${dis}>${T("ev.spSave")}</button>${sp.photo_url ? `<button class="btn ghost sm" data-act="ev-sp-photo-clear" data-id="${esc(sp.id)}"${dis}>${T("ev.spPhotoClear")}</button>` : ""}<span class="sp"></span><button class="btn quiet danger sm" data-act="ev-sp-del" data-id="${esc(sp.id)}"${dis}>${T("ev.spDel")}</button></div>
       </div></details></li>`;
