@@ -81,6 +81,8 @@ export const loadPersonTerms = id => rpc("person_terms", { p_person: id }).catch
 export const setPosition = (person, term, zh, en, team) => rpc("set_position", { p_person: person, p_term: term, p_title_zh: zh || null, p_title_en: en || null, p_team: team || null });
 export const setPositionSeason = (person, term, team, season) => rpc("set_position_season", { p_person: person, p_term: term, p_team: team || null, p_season: season || null });
 export const deletePosition = (person, term, team) => rpc("delete_position", { p_person: person, p_term: term, p_team: team || null });
+// 把一個人的帳號對回他的職位（2027-02-11）。回 { changed, was, role, why }。門在資料庫（Co-President 與 Senior Adviser）。
+export const accountFollow = person => rpc("account_follow", { p_person: person });
 export const anonymiseOld  = doIt => rpc("rc_anonymise_old", { p_do: !!doIt });
 
 // ── 關係網（2027-01-03，supabase/migrations/2027-01-03-people-network.sql）──
@@ -169,6 +171,7 @@ export async function loadSchoolDirectory() {
 
 // 資料庫回的代碼翻成人話。先命中先贏。
 const SAYS = [
+  ["cannot_end_self", "acct.saysSelf"], ["president_only_promotion", "acct.saysPres"], ["public.account_follow", "acct.noSql"],
   // 學校：函式還不在（2027-01-29-schools.sql 沒跑）要排最前面，PostgREST 回的句子裡有函式的名字。
   ["sc_skip", "sc.noSkipSql"], ["sc_unskip", "sc.noSkipSql"],
   ["sc_split", "sc.noSplitSql"], ["need_two_schools", "says.needTwoSchools"],

@@ -165,6 +165,8 @@ export const createWorkspace = (slug, zh, en, owner) => rpc("create_workspace", 
 export const createProject = (team, slug, zh, en) => rpc("create_project", { p_team: team || null, p_slug: slug, p_title_zh: zh, p_title_en: en });
 export const setPosition     = (person, term, zh, en, team) => rpc("set_position", { p_person: person, p_term: term, p_title_zh: zh, p_title_en: en, p_team: team || null });
 export const deletePosition  = (person, term, team) => rpc("delete_position", { p_person: person, p_term: term, p_team: team || null });
+// 把一個人的帳號對回他的職位（2027-02-11，2027-02-11-account-follows-roles.sql）。回 { changed, was, role, why }。門在資料庫（Co-President 與 Senior Adviser）。
+export const accountFollow = person => rpc("account_follow", { p_person: person });
 // 一筆職位是那一屆的哪一季（2026-11-26，2027-01-17-term-seasons.sql）。門跟 set_position 一樣。
 export const setPositionSeason = (person, term, team, season) => rpc("set_position_season", { p_person: person, p_term: term, p_team: team || null, p_season: season || null });
 // 註冊用的 email，只有 Co-President 與 Senior Adviser 拿得到（門在函式裡）；沒有帳號回 null。
@@ -267,6 +269,9 @@ const SAYS = [
   ["public.workspaces", "工作區那張表還不在資料庫裡，要先跑 2026-10-24-ranks-and-workspaces.sql。", "The workspaces table is not in the database yet. Run 2026-10-24-ranks-and-workspaces.sql first."],
   // 人與權限（2026-10-21）。排在泛用的那一條前面。
   ["bad_role", "職級只有 Associate、Director、Senior Adviser、Co-President 四種。", "A rank is one of Associate, Director, Senior Adviser or Co-President."],
+  ["cannot_end_self", "不能對自己做。要離開的話，請另一位 Co-President 來按。", "You cannot do this to yourself. Ask another Co-President to do it."],
+  ["president_only_promotion", "這個人的帳號還不是幹部，President 或 Senior Adviser 的職位要管得了人與權限的人來加。", "This account is not a member yet, so a President or Senior Adviser position has to be added by someone who manages People and permissions."],
+  ["public.account_follow", "帳號跟著職位走的函式還不在資料庫裡，要先跑 2027-02-11-account-follows-roles.sql。", "The function that keeps accounts in step with positions is not in the database yet. Run 2027-02-11-account-follows-roles.sql first."],
   ["cannot_demote_self", "不能把自己降級。要交棒的話，先把對方升成 Co-President，再請對方把你降下來。", "You cannot demote yourself. To hand over, promote the other person to Co-President first and have them demote you."],
   ["team_locked", "這個人的 team 鎖住了，只能從這裡改。重新整理再試一次。", "This person's team is locked and can only be changed here. Refresh and try again."],
   ["team_needs_president", "勾進那個 team 會多出後台的權限，要從這裡改。重新整理再試一次。", "Joining that team grants admin access, so it has to be changed here. Refresh and try again."],

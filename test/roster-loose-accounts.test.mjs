@@ -72,25 +72,35 @@ test("只在看「這一屆」的時候印：看全部、看別屆、篩 team、
   assert.doesNotMatch(roster({}, [pres, inTerm, alum, noAccount]), /id="ro-loose"/, "沒有這種帳號就沒有這一組");
 });
 
-test("★ 那個人的頁面最上面講還剩什麼，Co-President 多一顆「收回存取」", () => {
+// 2027-02-11：幹部帳號、這一屆沒有職位的人，那一顆從「收回存取」換成「不再是幹部」（account_follow，帳號也跟著變），
+// Co-President 與 Senior Adviser 都看得到。「收回存取」只留給不是幹部、但還掛著工作區的帳號。
+test("★ 那個人的頁面最上面講還剩什麼，多一顆「不再是幹部」；不是幹部但還有工作區的照舊是「收回存取」", () => {
   const h = personEditHTML(testing, TERMS, ME, true, "", false, null, PEOPLE, null, "t@example.com", [], null);
   assert.match(h, /id="pe-loose"/);
   const part = h.slice(h.indexOf('id="pe-loose"'), h.indexOf('id="pe-loose"') + 1500);
   assert.match(part, /Curriculum Team/, "帳號上的 team 講出來");
   assert.match(part, /2 個工作區/);
-  assert.match(part, /data-act="access-clear" data-id="p3"/);
-  // 不是 Co-President：看得到那一段，沒有那顆鈕。
+  assert.match(part, /data-act="account-follow" data-id="p3"/);
+  assert.doesNotMatch(h, /data-act="access-clear"/, "幹部帳號走「不再是幹部」，不是只收回存取");
+  // 不是 Co-President（Senior Adviser）：一樣有那一段與那一顆，門在資料庫。
   const sa = personEditHTML(testing, TERMS, ME, false, "", false, null, PEOPLE, null, "t@example.com", [], null);
   assert.match(sa, /id="pe-loose"/);
-  assert.doesNotMatch(sa, /data-act="access-clear"/);
+  assert.match(sa, /data-act="account-follow" data-id="p3"/);
+  // 自己的頁面沒有那一顆（不能把自己降下來）。
+  assert.doesNotMatch(personEditHTML(Object.assign({}, testing, { profile_id: ME }), TERMS, ME, true, "", false, null, PEOPLE, null, null, [], null), /data-act="account-follow"/);
+  // 不是幹部、但還掛著工作區的帳號：照舊是「收回存取」，只有 Co-President。
+  const held = Object.assign({}, alum, { workspaces: [{ id: "apps", level: "view" }] });
+  assert.match(personEditHTML(held, TERMS, ME, true, "", false, null, PEOPLE, null, null, [], null), /data-act="access-clear" data-id="p5"/);
+  assert.doesNotMatch(personEditHTML(held, TERMS, ME, false, "", false, null, PEOPLE, null, null, [], null), /data-act="access-clear"/);
   // 這一屆有職位的人、校友、沒有帳號的人都沒有這一段。
   for (const p of [inTerm, alum, noAccount]) assert.doesNotMatch(personEditHTML(p, TERMS, ME, true, "", false, null, PEOPLE, null, null, [], null), /id="pe-loose"/);
 });
 
-test("team 與工作區都清掉之後，那一段還在（帳號還登得進來），但沒有東西可以收回了", () => {
+test("team 與工作區都清掉之後，那一段還在（帳號還是幹部的帳號），那一顆也還在", () => {
   const bare = Object.assign({}, testing, { team: "", workspaces: [] });
   const h = personEditHTML(bare, TERMS, ME, true, "", false, null, PEOPLE, null, null, [], null);
   assert.match(h, /id="pe-loose"/);
+  assert.match(h, /data-act="account-follow"/);
   assert.doesNotMatch(h, /data-act="access-clear"/);
 });
 

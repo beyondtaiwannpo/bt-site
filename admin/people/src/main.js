@@ -238,6 +238,16 @@ async function openTerms(keepMsg) {
   catch (e) { S.busy = false; S.msg = T("err.termsLoad") + D.says(e); S.view = "terms"; }
   render();
 }
+// ── 帳號跟著職位走（2027-02-11）──
+const curId = () => (UI.currentTerm(S.terms) || {}).id || "";
+// 要刪的這一筆是不是他這一屆最後一筆職位。自己的不算（不能把自己降下來）。
+const isLast = (p, term) => UI.lastPosition(p, term, curId()) && p.profile_id !== (S.user || {}).id;
+// 刪掉最後一筆之後把帳號對回去，回一句接在訊息後面的話。那一支還不在資料庫裡（遷移檔還沒跑）或沒成功：不擋，回空字串，
+// 那個人的頁面最上面還有那一段與那一顆鈕。
+async function followNote(p) {
+  try { const r = await D.accountFollow(p.person_id); return r && r.changed ? (lang() === "en" ? " " : "") + T("msg.acctNow", { name: pname(p), role: T("role." + r.role) }) : ""; }
+  catch (e) { return ""; }
+}
 // 做完一件事之後回到同一個人的頁面（名單重讀，人用 person_id 再找一次）。
 async function reopenPerson(id, msg) {
   S.msg = msg || "";
@@ -432,9 +442,21 @@ document.addEventListener("click", async e => {
   // person-save 那顆鈕 2026-11-06 拿掉了，改一個人那張表單改了就存（onAutosave → savePerson）。
   if (act === "position-delete") {
     const p = findPerson(b.dataset.id); if (!p) return;
-    if (UI.needAsk(S, b, T("confirm.deletePosition", { term: b.dataset.term, team: b.dataset.team || T("value.none") }))) return;
+    // 2027-02-11：這一屆最後一筆職位。刪之前講清楚他會不再是幹部；刪完叫 account_follow() 把帳號對回去。對自己不做（資料庫也擋）。
+    const last = isLast(p, b.dataset.term);
+    if (UI.needAsk(S, b, last ? T("confirm.deleteLast", { name: pname(p), term: b.dataset.term }) : T("confirm.deletePosition", { term: b.dataset.term, team: b.dataset.team || T("value.none") }))) return;
     const ok = await run("err.save", () => D.deletePosition(p.person_id, b.dataset.term, b.dataset.team || ""));
-    if (ok !== undefined) await reopenPerson(p.person_id, T("msg.personSaved", { name: pname(p), done: T("msg.positionGone", { term: b.dataset.term }) }));
+    if (ok !== undefined) await reopenPerson(p.person_id, T("msg.personSaved", { name: pname(p), done: T("msg.positionGone", { term: b.dataset.term }) }) + (last ? await followNote(p) : ""));
+    return;
+  }
+  // 2027-02-11：那個人頁面最上面那一顆（「不再是幹部」或「照職位更新帳號」）。門在資料庫（Co-President 與 Senior Adviser），不能對自己。
+  if (act === "account-follow") {
+    const p = findPerson(b.dataset.id); if (!p || !p.profile_id) return;
+    const plan = UI.accountPlan(p, curId()); if (!plan) return;
+    const ws = Array.isArray(p.workspaces) ? p.workspaces : [];
+    if (UI.needAsk(S, b, T(plan === "leave" ? "confirm.leave" : "confirm.join", { name: pname(p), n: ws.length }))) return;
+    const r = await run("err.save", () => D.accountFollow(p.person_id));
+    if (r !== undefined) await reopenPerson(p.person_id, r && r.changed ? T("msg.acctNow", { name: pname(p), role: T("role." + r.role) }) : T("msg.acctSame", { name: pname(p) }));
     return;
   }
   // 2026-12-04：這一屆沒有職位、帳號還在的人，Co-President 一顆收回存取：清掉帳號上的 team、拿掉每一個工作區。
@@ -697,10 +719,12 @@ document.addEventListener("click", async e => {
   }
   if (act === "term-drop-person") {
     const term = b.dataset.term, who = b.dataset.person, p = findPerson(who), name = p ? pname(p) : "";
-    if (UI.needAsk(S, b, T("tm.dropAsk", { name, term }))) return;
+    const last = !!p && isLast(p, term);
+    if (UI.needAsk(S, b, last ? T("confirm.deleteLast", { name, term }) : T("tm.dropAsk", { name, term }))) return;
     const ok = await run("err.dropPerson", () => D.deletePosition(who, term, b.dataset.team || ""));
     if (ok === undefined) return;
-    UI.setFoldOpen("tm-ppl-" + term, true); S.msg = T("msg.termDropped", { name, term }); await openTerms(true); return;
+    const note = last ? await followNote(p) : "";
+    UI.setFoldOpen("tm-ppl-" + term, true); S.msg = T("msg.termDropped", { name, term }) + note; await openTerms(true); return;
   }
   if (act === "paste-preview" || act === "paste-cancel") {
     const ps = { term: val("tp-term"), text: val("tp-text") };

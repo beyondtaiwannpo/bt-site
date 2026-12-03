@@ -102,7 +102,7 @@ test("★ 主程式：加、改季、拿掉都走原本那幾支；存完名錄�
   assert.match(d, /export const deletePosition = \(person, term, team\) => rpc\("delete_position",/);
   assert.match(d, /export const loadPersonTerms = id => rpc\("person_terms", \{ p_person: id \}\)\.catch\(e => \{ if \(\/person_terms\/\.test\(/, "那一支還沒跑就回 null，不讓整頁打不開");
   assert.match(m, /if \(act === "pterm-add"\) \{[\s\S]*?await D\.setPosition\(S\.id, v\.term, t\.zh, t\.en, v\.team\);[\s\S]*?if \(v\.season\) await D\.setPositionSeason\(S\.id, v\.term, v\.team, v\.season\);/);
-  assert.match(m, /if \(act === "pterm-del"\) \{\s*if \(UI\.needAsk\(S, b, T\("pt\.removeAsk"\)\)\) return;/, "拿掉要再按一次");
+  assert.match(m, /if \(act === "pterm-del"\) \{[\s\S]{0,700}?if \(UI\.needAsk\(S, b, T\(last \? "pt\.removeLastAsk" : "pt\.removeAsk"\)\)\) return;/, "拿掉要再按一次（2027-02-11：最後一筆換一句話）");
   assert.match(m, /S\.dirStale = true; await loadPerson\(\); S\.msg = T\("msg\.ptAdded"/);
   assert.match(m, /e\.target\.closest\("select\[data-ptseason\]"\)/);
 });
@@ -124,5 +124,5 @@ test("★ 屆別那一頁：每一屆看得到有誰、可以挑名單上的人�
   const m = read("admin/people/src/main.js");
   assert.match(m, /if \(act === "term-add-person"\) \{[\s\S]*?D\.setPosition\(who, term, t\.zh, t\.en, team\)/);
   assert.match(m, /if \(season\) \{ try \{ await D\.setPositionSeason\(who, term, team, season\); \} catch \(e\) \{ msg = T\("msg\.seasonLater"\); \} \}/, "那一支還沒跑的話人還是加得進去，講一聲那一季沒存到");
-  assert.match(m, /if \(act === "term-drop-person"\) \{[\s\S]*?if \(UI\.needAsk\(S, b, T\("tm\.dropAsk"/);
+  assert.match(m, /if \(act === "term-drop-person"\) \{[\s\S]*?if \(UI\.needAsk\(S, b, last \? T\("confirm\.deleteLast", \{ name, term \}\) : T\("tm\.dropAsk"/);
 });

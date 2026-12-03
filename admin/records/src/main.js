@@ -964,10 +964,23 @@ document.addEventListener("click", async e => {
     S.dirStale = true; await loadPerson(); S.msg = T("msg.ptAdded", { term: v.term }); render(); return;
   }
   if (act === "pterm-del") {
-    if (UI.needAsk(S, b, T("pt.removeAsk"))) return;
+    // 2027-02-11：這一屆最後一筆職位、而他的帳號是幹部（不是自己）：先講清楚他會不再是幹部，拿掉之後叫 account_follow() 把帳號對回去。
+    const pt = S.personTerms || {}, cur = (pt.terms || []).find(t => t.status === "current"), pp = (S.person && S.person.person) || {};
+    const last = !!cur && b.dataset.term === cur.id && pp.has_account && pp.role === "cadre" && (pt.positions || []).filter(x => x.term === cur.id).length === 1;
+    if (UI.needAsk(S, b, T(last ? "pt.removeLastAsk" : "pt.removeAsk"))) return;
     const ok = await run("err.delete", () => D.deletePosition(S.id, b.dataset.term, b.dataset.team || ""));
     if (ok === undefined) return;
-    S.dirStale = true; await loadPerson(); S.msg = T("msg.ptRemoved"); render(); return;
+    let note = "";
+    // 那一支還不在資料庫裡、或是對自己做被擋：不擋這一步，標籤那一塊最上面還有那一句與那一顆鈕。
+    if (last) { try { const r = await D.accountFollow(S.id); if (r && r.changed) note = T("acct.now", { role: T("acct.role." + r.role) }); } catch (e) { /* 見上 */ } }
+    S.dirStale = true; await loadPerson(); S.msg = T("msg.ptRemoved") + (note ? (lang() === "en" ? " " : "") + note : ""); render(); return;
+  }
+  // 2027-02-11：標籤那一塊最上面那一顆（帳號跟職位對不上的時候才有）。
+  if (act === "acct-follow") {
+    if (UI.needAsk(S, b, T(b.dataset.plan === "join" ? "acct.joinAsk" : "acct.leaveAsk"))) return;
+    const r = await run("err.save", () => D.accountFollow(S.id));
+    if (r === undefined) return;
+    S.dirStale = true; await loadPerson(); S.msg = r && r.changed ? T("acct.now", { role: T("acct.role." + r.role) }) : T("acct.same"); render(); return;
   }
   if (act === "out-add") {
     const v = vals("[data-oadd]");

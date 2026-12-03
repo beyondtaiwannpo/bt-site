@@ -11,6 +11,37 @@
   ],
   "updates": [
     {
+      "id": "2026-12-04-account-follows-roles",
+      "date": "2026-12-04",
+      "kind": "better",
+      "area": {
+        "zh": "人與權限",
+        "en": "People"
+      },
+      "title": {
+        "zh": "帳號是哪一種，現在跟著職位走",
+        "en": "The account type now follows the person's positions"
+      },
+      "body": {
+        "zh": "給任何一個人這一屆的職位，他的帳號就變成幹部，講者、學員、校友都一樣，不用另外設。拿掉這一屆最後一筆職位會先問一次，確定後帳號變回校友或 BT 的朋友，team 與工作區一起清掉，帳號與紀錄留著。要先在正式資料庫跑 2027-02-11 那一支才會生效。",
+        "en": "Give anyone a position this term and their account becomes a member account. That covers speakers, students and alumni, with nothing else to set. Removing their last position this term asks first, then turns the account back into alumni or a BT friend and clears its team and workspaces. The login and history stay."
+      },
+      "steps": {
+        "zh": [
+          "到紀錄打開一個人，在「在哪幾屆做過事」加這一屆，他的帳號就變成幹部。",
+          "有人離開：到人與權限打開他，刪掉這一屆的職位，照畫面確認。",
+          "名單最底下「這一屆沒有職位、帳號還在」的人，打開後按「不再是幹部」。"
+        ],
+        "en": [
+          "In Records, open a person and add this term under Terms on the team. The account becomes a member account.",
+          "When someone leaves: open them in People, delete this term's position and confirm.",
+          "For people listed under Has a login, no position this term: open them and press No longer a member."
+        ]
+      },
+      "link": "admin/people/#roster",
+      "shot": "2026-12-04-account-follows-roles.jpg"
+    },
+    {
       "id": "2026-12-04-profile-one-place",
       "date": "2026-12-04",
       "kind": "better",

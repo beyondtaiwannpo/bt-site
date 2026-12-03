@@ -1709,6 +1709,25 @@ function labelRecsHTML(k, recs, S, canEdit) {
   const more = recs.length - LABREC_MAX;
   return `<ul class="rc-labrecs">${recs.slice(0, LABREC_MAX).map(one).join("")}${more > 0 ? `<li class="mini">${esc(T("lab.recMore", { n: more }))}</li>` : ""}</ul>`;
 }
+// ── 帳號是哪一種，跟著職位走（2027-02-11，2027-02-11-account-follows-roles.sql）──
+// 標籤那一塊最上面一行：他有沒有帳號、帳號是哪一種、為什麼。帳號是哪一種不是另外設的：這一屆有職位就是幹部，以前的屆有就是校友，
+// 都沒有就是 BT 的朋友。對不上的時候（acctPlan）多一句話與一顆鈕，叫 account_follow()；加得了職位的人（person_terms 的 can_edit）才有那顆鈕。
+// 屆別讀不到（S.personTerms 是 null）就不判斷，只印那一行。
+export function acctPlan(d, S) {
+  const p = (d && d.person) || {}, pt = S && S.personTerms;
+  const cur = pt && (pt.terms || []).find(t => t.status === "current");
+  if (!p.has_account || !cur) return "";
+  const has = (pt.positions || []).some(x => x.term === cur.id);
+  if (has && ["alumni", "connection", "student"].includes(p.role)) return "join";
+  if (!has && p.role === "cadre") return "leave";
+  return "";
+}
+export function acctLineHTML(d, S, id = "rc-acct") {
+  const p = (d && d.person) || {}, k = p.has_account && ["cadre", "alumni", "connection", "student", "intern"].includes(p.role) ? p.role : "none";
+  const plan = acctPlan(d, S), can = !!(S && S.personTerms && S.personTerms.can_edit) && !p.forgotten_at;
+  const btn = plan && can ? ` <button class="btn quiet sm" data-act="acct-follow" data-plan="${plan}"${S && S.busy ? " disabled" : ""}>${esc(T(plan === "join" ? "acct.joinBtn" : "acct.leaveBtn"))}</button>` : "";
+  return `<div class="mini" id="${id}">${esc(T("acct." + k))} ${esc(T("acct.why"))}</div>${plan ? `<div class="note" data-acct-plan="${plan}">${esc(T("acct." + plan + "Note"))}${btn}</div>` : ""}`;
+}
 export function personLabelsHTML(d, S, canEdit) {
   const labs = (d.labels || []).filter(l => LABELS.includes(l.label));
   const src = l => T(isEarned(l) ? (isGiven(l) ? "lab.srcBoth" : "lab.srcEarned") : "lab.srcGiven");
@@ -1765,7 +1784,7 @@ export function personLabelsHTML(d, S, canEdit) {
         <label><i>${esc(T("lab.which"))}</i><select name="label" data-labnew${dis}>${GIVEN_LABELS.map(k => `<option value="${k}"${k === kind ? " selected" : ""}>${esc(T("lab." + k))}</option>`).join("")}</select></label>
         ${inner}</div>`;
   const editor = canEdit ? `${foldStart("glabels", "data-glabels", T("lab.given"), S)}<div class="mini">${esc(T("lab.givenHint"))}</div>${GIVEN_LABELS.filter(k => given[k]).map(one).join("")}${add}</div></details>` : "";
-  return sectionHTML(T("lab.title"), `${list}${editor}`, { id: "rc-labels" });
+  return sectionHTML(T("lab.title"), `${acctLineHTML(d, S)}${list}${editor}`, { id: "rc-labels" });
 }
 // ── 在哪幾屆做過事（2026-11-26）──
 // Paul：「if Andrea works in 2025 6, spring, I should be able to in her page add them into that term… they should appear on that term,
@@ -1800,7 +1819,8 @@ export function personTermsHTML(d, S) {
   // 還勾著「現在還在念高中」的人：屆別的名單與對外的名單只列成員，他不會出現，講一聲（那一格不會自己取消）。
   const hs = pt && pos.length && p.kind === "student" ? `<div class="note">${esc(T("pt.stillHs"))}</div>` : "";
   const help = pt ? hs + (can ? "" : `<div class="mini rc-labhelp">${esc(T("pt.onlySenior"))}</div>`) : "";
-  return sectionHTML(T("person.positions"), list + help + add, { id: "rc-terms" });
+  // 2027-02-11：帳號那一行在這一塊最上面也印一次（職位是在這裡加的，加完馬上看得到帳號變成什麼）。
+  return sectionHTML(T("person.positions"), (pt ? acctLineHTML(d, S, "rc-acct-terms") : "") + list + help + add, { id: "rc-terms" });
 }
 // ── 現在在哪：學校與去向排成一條，最新的在最上面（2026-11-25）──
 // Paul：「she used to be a student, but now she is in University of Washington… AIA… is her current school, which is not right… always put university or job

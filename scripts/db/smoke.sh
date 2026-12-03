@@ -6532,6 +6532,97 @@ sa2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${SAM}" 2>&1 || true)
 if echo "${sa2}" | grep -q "OVERALL.*PASS" && ! echo "${sa2}" | grep -q "|FAIL"; then echo "  ok   ★ 裝回去、重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後驗收表沒有全 PASS"; echo "${sa2}" | head -12; fail=$((fail+1)); fi
 chkas "${PAUL}" "裝回去之後照舊是兩題" "2|true" "${SALIST}"
 psql -d "${DB}" -X -A -t -q -c "update public.events set status = 'archived' where id = '${TBEV}';" >/dev/null
+echo "── 帳號是哪一種，跟著職位走（2027-02-11-account-follows-roles.sql）──"
+# Paul 2026-12-04：「there's account type, there's position, and there's labels, which is really complicated… They're not really connected」。
+# 這一段自己建七個帳號：BT 的朋友、校友（以前的屆有職位）、學員（名單上還在念高中）、實習生、沒有帳號的人、另一位朋友、一位 Senior Adviser。
+AFM=supabase/migrations/2027-02-11-account-follows-roles.sql
+AFCUR=$(psql -d "${DB}" -X -A -t -q -c "select id from public.terms where status = 'current' limit 1" | tr -d ' \n')
+AFOLD=$(psql -d "${DB}" -X -A -t -q -c "select id from public.terms where status <> 'current' order by id limit 1" | tr -d ' \n')
+if [ -n "${AFCUR}" ] && [ -n "${AFOLD}" ]; then echo "  ok   有這一屆（${AFCUR}）與一屆以前的（${AFOLD}）可以用"; pass=$((pass+1)); else echo "  FAIL 找不到這一屆或以前的屆（${AFCUR}／${AFOLD}）"; fail=$((fail+1)); fi
+AF1=aaaa0211-0000-0000-0000-000000000001; AF2=aaaa0211-0000-0000-0000-000000000002; AF3=aaaa0211-0000-0000-0000-000000000003
+AF4=aaaa0211-0000-0000-0000-000000000004; AF6=aaaa0211-0000-0000-0000-000000000006; AF7=aaaa0211-0000-0000-0000-000000000007
+afq() { psql -d "${DB}" -X -A -t -q -c "select set_config('test.uid','${PAUL}',false);" -c "$1" 2>&1 | tail -1 | tr -d ' \n'; }
+# 有的帳號一建好名單上就有他那一列（people.profile_id 不能重複），所以先改、沒有才加。
+afp() { psql -d "${DB}" -X -A -t -q -c "with u as (update public.people set name_en = '$1', kind = '$2' where profile_id = $3 returning id), i as (insert into public.people (name_en, kind, profile_id) select '$1', '$2', $3 where not exists (select 1 from u) returning id) select id from u union all select id from i" | head -1 | tr -d ' \n'; }
+psql -d "${DB}" -q -v ON_ERROR_STOP=1 <<SQL >/dev/null
+insert into auth.users (id,email) values ('${AF1}','af1@example.com'),('${AF2}','af2@example.com'),('${AF3}','af3@example.com'),('${AF4}','af4@example.com'),('${AF6}','af6@example.com'),('${AF7}','af7@example.com');
+insert into public.profiles (id) values ('${AF1}'),('${AF2}'),('${AF3}'),('${AF4}'),('${AF6}'),('${AF7}');
+update public.profiles set role = 'connection' where id in ('${AF1}','${AF6}');
+update public.profiles set role = 'alumni' where id = '${AF2}';
+update public.profiles set role = 'student' where id = '${AF3}';
+update public.profiles set role = 'intern' where id = '${AF4}';
+SQL
+AFP1=$(afp "AF Friend" guest "'${AF1}'"); AFP2=$(afp "AF Former" member "'${AF2}'"); AFP3=$(afp "AF Student" student "'${AF3}'")
+AFP4=$(afp "AF Intern" member "'${AF4}'"); AFP5=$(afp "AF Nologin" guest null); AFP6=$(afp "AF Second" guest "'${AF6}'"); AFP7=$(afp "AF Senior" member "'${AF7}'")
+# Senior Adviser：職級在連上名單之後才設（people_link_rank 會照職位重算一次），再派進「人與權限」那個工作區（資料庫的門看的是這個）。
+# 他這一屆沒有職位，後面拿來試「不能對自己做」。
+psql -d "${DB}" -q -v ON_ERROR_STOP=1 -c "update public.profiles set role = 'cadre', board_role = 'senior_adviser' where id = '${AF7}'; insert into public.assignments (user_id, workspace_id, level) values ('${AF7}', 'custom:internal', 'manage') on conflict do nothing; insert into public.positions (person_id, term_id, title_en, team) values ('${AFP2}', '${AFOLD}', 'Associate', 'Curriculum Team');" >/dev/null
+AFPOL=$(psql -d "${DB}" -X -A -t -q -c "select count(*) from pg_policies where schemaname = 'public'" | tr -d ' \n')
+AFROLE() { echo "select role from public.profiles where id = '$1'"; }
+AFSET() { echo "select public.set_position('$1', '${AFCUR}', '組員', '$2', '$3')"; }
+AFFOLLOW() { echo "select coalesce(r->>'changed','')||'|'||coalesce(r->>'was', r->>'why','')||'|'||coalesce(r->>'role','') from public.account_follow('$1') r"; }
+afq "$(AFSET "${AFP1}" Associate "Curriculum Team")" >/dev/null
+chk "（跑之前）給 BT 的朋友一個這一屆的職位，帳號還是 BT 的朋友" "connection" "$(AFROLE "${AF1}")"
+af1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${AFM}" 2>&1 || true)
+if echo "${af1}" | grep -q "OVERALL.*PASS" && ! echo "${af1}" | grep -q "|FAIL"; then echo "  ok   帳號跟著職位走那一支驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 帳號跟著職位走那一支驗收表：${af1}" | head -20; fail=$((fail+1)); fi
+chk "沒有任何一條 RLS 政策多出來或少掉" "${AFPOL}" "select count(*) from pg_policies where schemaname = 'public'"
+chk "★ 這一支跑的時候一列都不改：剛剛那一位還是 BT 的朋友" "connection" "$(AFROLE "${AF1}")"
+# ── 對回去（升）──
+chkas "${PAUL}" "★ 按「照職位更新帳號」：BT 的朋友變成幹部" "true|connection|cadre" "$(AFFOLLOW "${AFP1}")"
+chk "★ 帳號是幹部、護照那一列開了、變動紀錄一筆、預設工作區跟加職位的時候一樣" "cadre|1|1|true" \
+  "select p.role||'|'||(select count(*) from public.passports where id = p.id)||'|'||(select count(*) from public.role_changes where target = p.id and field = 'role' and old_value = 'connection' and new_value = 'cadre')||'|'||((select count(*) from public.assignments where user_id = p.id) = (select count(*) from public.workspaces where active and id in ('res:Curriculum Team','apps:Curriculum Team')))::text from public.profiles p where p.id = '${AF1}'"
+chkas "${PAUL}" "再按一次：沒有東西要改" "false|same|cadre" "$(AFFOLLOW "${AFP1}")"
+# ── 加職位那一刻自己升 ──
+afq "$(AFSET "${AFP2}" Associate "Curriculum Team")" >/dev/null
+chk "★ 校友加了這一屆的職位：帳號馬上是幹部，護照那一列開了" "cadre|1" "select p.role||'|'||(select count(*) from public.passports where id = p.id) from public.profiles p where p.id = '${AF2}'"
+afq "$(AFSET "${AFP3}" Associate "Curriculum Team")" >/dev/null
+chk "★ 學員加了這一屆的職位：帳號馬上是幹部；名單上那個「還在念高中」的勾沒有被動" "cadre|student" "select p.role||'|'||(select kind from public.people where id = '${AFP3}') from public.profiles p where p.id = '${AF3}'"
+chkas "${PAUL}" "★ 名單列得到他（以前還勾著在念高中的人給了職位也不出現）" "1" "select count(*) from public.roster() where person_id = '${AFP3}'"
+afq "$(AFSET "${AFP4}" Associate "Curriculum Team")" >/dev/null
+chk "★ 實習生的帳號不動" "intern" "$(AFROLE "${AF4}")"
+chkas "${PAUL}" "對實習生按也不動" "false|intern|intern" "$(AFFOLLOW "${AFP4}")"
+afq "$(AFSET "${AFP5}" Associate "Curriculum Team")" >/dev/null
+chkas "${PAUL}" "沒有帳號的人：職位加得上去，沒有帳號可以改" "1|false|no_account|" "select (select count(*) from public.positions where person_id = '${AFP5}')||'|'||(r->>'changed')||'|'||(r->>'why')||'|' from public.account_follow('${AFP5}') r"
+# ── 最高兩級：管不了「人與權限」的人，不管從哪一條路寫進 positions，都升不了一個還不是幹部的帳號 ──
+# （資料庫裡 is_president() 與 is_senior() 現在是同一道門，所以這裡不走 set_position，直接以那個人的身分寫一筆。）
+chkraise "★ 管不了人與權限的人加進一筆 Senior Adviser 的職位，升不了一位 BT 的朋友（president_only_promotion）" "president_only_promotion" "perform set_config('test.uid','${AF6}',true); insert into public.positions (person_id, term_id, title_en) values ('${AFP6}', '${AFCUR}', 'Senior Adviser');"
+chk "被擋下來之後：職位沒有留下、帳號沒有變" "0|connection" "select (select count(*) from public.positions where person_id = '${AFP6}')||'|'||role from public.profiles where id = '${AF6}'"
+chkas "${PAUL}" "管得了人與權限的人可以（試完還原）" "cadre|senior_adviser" "begin; select public.set_position('${AFP6}', '${AFCUR}', '', 'Senior Adviser', '') is not null; select role||'|'||board_role from public.profiles where id = '${AF6}'; rollback;"
+chkas "${AF7}" "★ Senior Adviser 也可以把他加成一般的幹部" "cadre|member" "select public.set_position('${AFP6}', '${AFCUR}', '組員', 'Associate', 'Curriculum Team') is not null; select role||'|'||board_role from public.profiles where id = '${AF6}';"
+# ── 對回去（降）──
+psql -d "${DB}" -X -A -t -q -c "update public.profiles set team = 'Curriculum Team', public_profile = true, public_approved = true where id = '${AF1}';" >/dev/null
+afq "select public.delete_position('${AFP1}', '${AFCUR}', 'Curriculum Team')" >/dev/null
+chk "★ 只刪職位，資料庫不會自己降（改 team 是先刪再加）" "cadre" "$(AFROLE "${AF1}")"
+chkas "${PAUL}" "★ 按「不再是幹部」：哪一屆都沒有職位的人變成 BT 的朋友" "true|cadre|connection" "$(AFFOLLOW "${AFP1}")"
+chk "★ 職級回到 member、team 清掉、工作區一個不剩、對外團隊頁那兩個勾關掉、記一筆" "connection|member||0|false|false|1" \
+  "select p.role||'|'||p.board_role||'|'||coalesce(p.team,'')||'|'||(select count(*) from public.assignments where user_id = p.id)||'|'||p.public_profile||'|'||p.public_approved||'|'||(select count(*) from public.role_changes where target = p.id and field = 'role' and old_value = 'cadre' and new_value = 'connection') from public.profiles p where p.id = '${AF1}'"
+chk "帳號與護照那一列都還在（只是不再是幹部）" "1|1" "select (select count(*) from auth.users where id = '${AF1}')||'|'||(select count(*) from public.passports where id = '${AF1}')"
+afq "select public.delete_position('${AFP2}', '${AFCUR}', 'Curriculum Team')" >/dev/null
+chkas "${PAUL}" "★ 以前的屆有職位的人變回校友" "true|cadre|alumni" "$(AFFOLLOW "${AFP2}")"
+afq "select public.delete_position('${AFP3}', '${AFCUR}', 'Curriculum Team')" >/dev/null
+chkas "${PAUL}" "★ 名單上還在念高中的人變回學員" "true|cadre|student" "$(AFFOLLOW "${AFP3}")"
+chkas "${PAUL}" "★ 校友、BT 的朋友、學員之間不互相改" "false|not_cadre|alumni" "$(AFFOLLOW "${AFP2}")"
+chkas "${PAUL}" "這一屆有職位的幹部：不動" "false|same|cadre" "$(AFFOLLOW "${AFP6}")"
+chkraise "★ 不能對自己做（cannot_end_self）" "cannot_end_self" "perform set_config('test.uid','${AF7}',true); perform public.account_follow('${AFP7}');"
+chkraise "★ 一般的幹部叫不動（not_senior）" "not_senior" "perform set_config('test.uid','${AF6}',true); perform public.account_follow('${AFP7}');"
+chkraise "★ 沒登入叫不到" "permission denied" "set local role anon; perform public.account_follow('${AFP7}');"
+chkraise "★ 算的那一支前端叫不到" "permission denied" "set local role authenticated; perform public.account_type_for('${AFP7}');"
+chkraise "★ 升的那一支前端叫不到" "permission denied" "set local role authenticated; perform public.account_join('${AFP7}');"
+# ── 破壞測試 ──
+BROKEN=$(mktemp)
+sed 's/^  perform public.require_senior();$//' "${AFM}" > "${BROKEN}"
+if cmp -s "${BROKEN}" "${AFM}"; then echo "  FAIL 破壞測試沒有改到檔（那一行的字變了）"; fail=$((fail+1)); fi
+bk=$(psql -d "${DB}" -X -A -t -q -f "${BROKEN}" 2>&1 || true)
+if echo "${bk}" | grep -q "OVERALL.*FAIL" && echo "${bk}" | grep -q "^4|.*|FAIL"; then echo "  ok   ★ 破壞測試：對回去那一支沒有門，驗收表第 4 列變紅"; pass=$((pass+1)); else echo "  FAIL 破壞測試驗收表沒有變紅"; fail=$((fail+1)); fi
+chkas "${AF6}" "破壞之後一般的幹部真的降得了別人（所以那一道門是有用的；試完還原）" "true" "begin; select public.account_follow('${AFP7}')->>'changed'; rollback;"
+sed 's/^revoke all on function public.account_join(uuid) from public, anon, authenticated;/grant execute on function public.account_join(uuid) to authenticated;/' "${AFM}" > "${BROKEN}"
+bk=$(psql -d "${DB}" -X -A -t -q -f "${BROKEN}" 2>&1 || true)
+if echo "${bk}" | grep -q "OVERALL.*FAIL" && echo "${bk}" | grep -q "^1|.*|FAIL"; then echo "  ok   ★ 破壞測試：升的那一支開給登入的人，驗收表第 1 列變紅"; pass=$((pass+1)); else echo "  FAIL 開給登入的人驗收表沒變紅"; fail=$((fail+1)); fi
+rm -f "${BROKEN}"
+af2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${AFM}" 2>&1 || true)
+if echo "${af2}" | grep -q "OVERALL.*PASS" && ! echo "${af2}" | grep -q "|FAIL"; then echo "  ok   ★ 裝回去、重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後驗收表沒有全 PASS"; echo "${af2}" | head -14; fail=$((fail+1)); fi
+chkraise "裝回去之後一般的幹部照舊叫不動" "not_senior" "perform set_config('test.uid','${AF6}',true); perform public.account_follow('${AFP7}');"
+chk "重跑之後沒有任何一條 RLS 政策多出來或少掉" "${AFPOL}" "select count(*) from pg_policies where schemaname = 'public'"
 echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi
 exit "$fail"

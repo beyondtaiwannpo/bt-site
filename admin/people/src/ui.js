@@ -828,6 +828,30 @@ export function looseAccount(p, termId) {
   return !positionFor(p, termId);
 }
 
+// ── 帳號是哪一種，跟著職位走（2027-02-11，2027-02-11-account-follows-roles.sql）──
+// Paul 2026-12-04：「there's account type, there's position, and there's labels, which is really complicated… They're not really connected」。
+// 帳號是哪一種不再是另外設的：這一屆有職位就是幹部，以前的屆有就是校友，都沒有就是 BT 的朋友（還在念高中的是學員）。
+// 加職位的時候資料庫自己把帳號變成幹部；拿掉這一屆最後一筆職位之後，畫面叫 account_follow() 把帳號對回去。
+// accountPlan：這個人的帳號跟職位對不對得上。"join" 這一屆有職位、帳號還不是幹部；"leave" 帳號是幹部、這一屆沒有職位；"" 對得上或沒有帳號。
+// 實習生不算（另一個計畫）。校友、BT 的朋友、學員三種之間不互相改（有的校友用校友碼進來，資料庫裡沒有他以前的職位）。
+const JOINABLE = ["alumni", "connection", "student"];
+export function accountPlan(p, termId) {
+  if (!p || !termId || !hasAccount(p)) return "";
+  const has = !!positionFor(p, termId);
+  if (has && JOINABLE.includes(p.role)) return "join";
+  if (!has && p.role === "cadre") return "leave";
+  return "";
+}
+// 要刪的這一筆，是不是他這一屆最後一筆職位（刪掉之後他就不再是幹部）。term 是那一筆的屆，termId 是現在這一屆。
+export function lastPosition(p, term, termId) {
+  return !!p && hasAccount(p) && p.role === "cadre" && !!termId && term === termId && positionsFor(p, termId).length === 1;
+}
+// 那個人的頁面最上面一行：帳號是哪一種、為什麼。
+export function accountLineHTML(p, termId) {
+  const k = p && hasAccount(p) && ["cadre", "alumni", "connection", "student", "intern"].includes(p.role) ? p.role : "none";
+  return `<p class="mini" id="pe-acct">${T("pe.acct." + k)} ${T("pe.acctWhy")}</p>`;
+}
+
 // 幹部名單。people 是 roster()；filter = { term: 屆別代號或 "all", team: "" 全部 / "__none" / team 名 }。
 // 預設只列現在這一屆有職位的人，切到「全部」才看得到歷屆與沒有帳號的人。
 
@@ -1222,15 +1246,26 @@ export function personEditHTML(p, terms, meId, isPres, msg, busy, draft, people,
   // 2026-12-04：這一屆沒有職位、帳號還在（looseAccount）。最上面講清楚還剩什麼：帳號、帳號上的 team、幾個工作區。
   // Co-President 多一顆「收回存取」：清掉 team 與工作區（既有的 set_team 與 unassign，每一筆都進變動紀錄），帳號留著。
   // 什麼都清掉了那一段還在：幹部帳號還登得進來。要他完全進不來是「帳號」分頁的「從平台移除」。
-  const loose = cur && looseAccount(p, cur.id);
-  const looseSec = loose ? `<div class="note" id="pe-loose"><b>${T("pe.looseHead", { term: esc(cur.id) })}</b>
+  // 2027-02-11：帳號跟著職位走（accountPlan）。三種情況：
+  //   leave  帳號是幹部、這一屆沒有職位：一顆「不再是幹部」，叫 account_follow()，帳號變成校友或 BT 的朋友，team 與工作區清掉。不能對自己按。
+  //   join   這一屆有職位、帳號還不是幹部（這一支跑之前就加的職位）：一顆「照職位更新帳號」。之後加的職位資料庫自己會升。
+  //   不是幹部、但還掛著工作區的帳號：照舊是「收回存取」（access-clear，只有 Co-President）。
+  const loose = cur && looseAccount(p, cur.id), plan = cur ? accountPlan(p, cur.id) : "";
+  const followBtn = k => `<div class="row" style="margin-top:10px"><button class="btn ghost sm" data-act="account-follow" data-id="${esc(p.person_id)}"${dis}>${T(k)}</button></div>`;
+  const looseSec = plan === "leave" ? `<div class="note" id="pe-loose"><b>${T("pe.looseHead", { term: esc(cur.id) })}</b>
       <div>${T("pe.looseHas", { team: esc(parseTeams(p.team).join(T("punct.list")) || T("value.none")), n: ws.length })}</div>
-      <div class="mini" style="margin-top:6px">${T("pe.looseNext")}</div>${
+      <div class="mini" style="margin-top:6px">${T("pe.looseNext")}</div>${self ? "" : followBtn("pe.leaveBtn")}</div>`
+    : plan === "join" ? `<div class="note" id="pe-join"><b>${T("pe.joinHead", { term: esc(cur.id), role: T("role." + p.role) })}</b>
+      <div class="mini" style="margin-top:6px">${T("pe.joinNext")}</div>${followBtn("pe.joinBtn")}</div>`
+    : loose ? `<div class="note" id="pe-loose"><b>${T("pe.looseHead", { term: esc(cur.id) })}</b>
+      <div>${T("pe.looseHas", { team: esc(parseTeams(p.team).join(T("punct.list")) || T("value.none")), n: ws.length })}</div>
+      <div class="mini" style="margin-top:6px">${T("pe.wsNext")}</div>${
       isPres && !self && (parseTeams(p.team).length || ws.length)
         ? `<div class="row" style="margin-top:10px"><button class="btn ghost sm" data-act="access-clear" data-id="${esc(p.person_id)}"${dis}>${T("pe.looseClear")}</button></div>` : ""}</div>` : "";
   return pageHead(`${esc(name)}${alt ? `<span class="alt">${esc(alt)}</span>` : ""}`, lede, [], { act: "roster-back", label: T("pe.back") })
     + msgHTML(msg)
     + looseSec
+    + accountLineHTML(p, cur ? cur.id : "")
     // 2026-11-24：一長條收成三個分頁（Paul：「do the same thing… for the whole BT」）。
     //   profile 基本資料  姓名、職級、這一屆的職位、team 標籤（同一個 person-save 的框，整個框在同一個分頁裡，不能拆開）
     //   ws      工作區    進得去哪些工作區（幹部才有）
