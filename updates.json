@@ -11,6 +11,38 @@
   ],
   "updates": [
     {
+      "id": "2026-12-04-roster-loose-accounts",
+      "date": "2026-12-04",
+      "kind": "fixed",
+      "area": {
+        "zh": "人與權限",
+        "en": "People"
+      },
+      "title": {
+        "zh": "刪掉職位的帳號不會再從名單上消失",
+        "en": "Deleting a position no longer hides the account from the roster"
+      },
+      "body": {
+        "zh": "刪掉一個人這一屆的職位，他的帳號、帳號上的 team、派過的工作區都還在，只是名單預設只列這一屆有職位的人，所以看起來像刪掉了。現在名單底下多一組「這一屆沒有職位、帳號還在」，點進去最上面會講還剩什麼，Co-President 多一顆「收回存取」。",
+        "en": "Deleting someone's position for this term leaves their login, the team on the account and their workspaces in place. The roster only lists people with a position this term, so it looked deleted. The roster now has a group for these accounts, their page says what is left, and Co-Presidents get a Take away access button."
+      },
+      "steps": {
+        "zh": [
+          "打開「人與權限」的名單，捲到最底下那一組。",
+          "點「編輯」，最上面那一段寫他還剩什麼。",
+          "按「收回存取」清掉 team 與工作區，帳號留著。",
+          "要他完全登不進來，到「帳號」分頁按「從平台移除」。"
+        ],
+        "en": [
+          "Open the roster under People and scroll to the group at the bottom.",
+          "Press Edit. The box at the top says what the account still has.",
+          "Press Take away access to clear the team and workspaces. The login stays.",
+          "To stop them signing in at all, use Remove from platform on the Account tab."
+        ]
+      },
+      "link": "admin/people/#roster"
+    },
+    {
       "id": "2026-12-03-speaker-account-avatar",
       "date": "2026-12-03",
       "kind": "fixed",

@@ -437,6 +437,21 @@ document.addEventListener("click", async e => {
     if (ok !== undefined) await reopenPerson(p.person_id, T("msg.personSaved", { name: pname(p), done: T("msg.positionGone", { term: b.dataset.term }) }));
     return;
   }
+  // 2026-12-04：這一屆沒有職位、帳號還在的人，Co-President 一顆收回存取：清掉帳號上的 team、拿掉每一個工作區。
+  // 只叫既有的兩支（set_team、unassign），門在資料庫，每一筆照舊寫進變動紀錄。帳號與身分不動。
+  if (act === "access-clear") {
+    if (!isPres()) return;
+    const p = findPerson(b.dataset.id); if (!p || !p.profile_id) return;
+    const ws = Array.isArray(p.workspaces) ? p.workspaces : [];
+    if (UI.needAsk(S, b, T("confirm.accessClear", { name: pname(p), n: ws.length }))) return;
+    const ok = await run("err.save", async () => {
+      if (UI.parseTeams(p.team).length) await D.setTeam(p.profile_id, "");
+      for (const w of ws) await D.unassign(p.profile_id, w.id);
+      return true;
+    });
+    if (ok !== undefined) await reopenPerson(p.person_id, T("msg.accessCleared", { name: pname(p) }));
+    return;
+  }
   // 職位清單加一列、拿掉還沒存的那一列：只動 S.personDraft.rows，重畫。
   if (act === "position-row-add" || act === "position-row-drop") {
     if (!S.person) return;

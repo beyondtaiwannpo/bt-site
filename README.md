@@ -1592,6 +1592,30 @@ Paul 2026-11-14 說「do the new menu and merged home next」，這是後台重�
 
 **同一天順手改的**：人與權限 → 幹部名單，同一屆兼好幾個職位的人，職位照職級排（Co-President、Senior Adviser、Director、Adviser、Associate）。以前照輸入的順序，兩位 Co-President 一位的「Co-President」在第一行、另一位在第二行。`admin/people/src/ui.js` 的 `positionsFor()`；改一個人那一頁的職位列也是這個順序。
 
+## 刪掉職位的帳號不會再從名單上消失（2026-12-04）
+
+Paul 2026-12-03：「I have an account called testing, and I added that account into our roster not too long ago, but I think I deleted it because right now in roster I don't see that account. But at the same time, if I log into testing… it still shows it's associate for curriculum. Why is that?」
+
+**那個帳號沒有被刪掉。** 在正式站上查到的（只讀）：他刪的是「這一屆的職位」，不是帳號。
+
+- 「刪掉這一筆職位」只拿掉職位那一筆。帳號、帳號上的 team（`profiles.team`，側欄名字底下那一行讀的就是它）、派過的十三個工作區都還在。
+  職位只會幫人**加**存取（`position_defaults`，只往上加），拿掉職位不會收回，這是 2027-01-28 那一批的設計，沒有改。
+- 名單預設只列這一屆有職位的人，所以那個帳號從畫面上消失了，存取卻一樣都沒少。切到「全部」才看得到。
+- 要帳號真的不見是另一顆：那個人的頁面「帳號」分頁的「從平台移除」。
+
+**改了什麼**（只改 `admin/people/src/` 的畫面，沒有動資料庫，沒有新的函式）：
+
+- 名單預設那一頁最底下多一組「這一屆沒有職位、帳號還在（N）」（`looseAccount()`）：幹部帳號，或不是幹部但還掛著工作區的帳號，而且這一屆沒有職位。
+  校友與沒有帳號的紀錄不算。只在看「這一屆」、沒有篩 team、沒有篩「沒有帳號」的時候印；找名字照樣找得到。
+- 那個人的頁面最上面多一段：這一屆沒有職位但還登得進來、帳號上的 team 是什麼、還派在幾個工作區。
+- Co-President 多一顆「收回存取」：清掉帳號上的 team、拿掉每一個工作區。叫的是既有的 `set_team` 與 `unassign`，門在資料庫，每一筆照舊寫進變動紀錄。
+  帳號與身分不動，他還登得進來，看得到每一位幹部都看得到的頁面。不能對自己按。
+
+**還沒做、要 Paul 決定的**：刪掉一個人這一屆最後一筆職位的時候，要不要自動收回存取，或自動把他改成校友。現在是把後果講清楚、一顆按鈕收回，不自動做。
+
+驗證：`test/roster-loose-accounts.test.mjs` 八條（先寫、先看它不過）。本機瀏覽器：名單底下列出示範資料裡這一屆沒有職位的帳號；點一個進去按「收回存取」，
+帳號上的 team 變空、六個工作區變零個、變動紀錄各記一筆（試完已經把那個示範帳號放回原樣）。
+
 ## 報名表開著，幹部點進去卻看到「現在還不能填」（2026-12-03）
 
 Paul 貼著兩張截圖（後台那張表的狀態是 Open，對外那一頁寫「這張表會問的問題（現在還不能填）」）：「the form is open at this point, but as I click into the front page, the form says 現在還不能填, which is like not open… Why is that? And fix that. Or there's something I missed.」

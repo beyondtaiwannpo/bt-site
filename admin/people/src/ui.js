@@ -818,6 +818,15 @@ export function pasteParse(text) {
 }
 const personName = p => namesOf({ name_zh: p.name_zh, name_en: p.name_en });
 const hasAccount = p => !!p.profile_id;
+// 這一屆沒有職位、帳號還在的人（2026-12-04）。Paul 把一個測試帳號這一屆的職位刪掉，以為帳號沒了：名單預設只列這一屆有職位的人，
+// 所以那個帳號從畫面上消失，但它還登得進來、帳號上的 team 還在、十三個工作區也都還在（職位只會幫人加存取，拿掉職位不會收回）。
+// 算進來的：幹部帳號，或不是幹部但還掛著工作區的帳號。校友與沒有帳號的紀錄不算。名單把這些人另外列一組，那個人的頁面最上面講還剩什麼。
+export function looseAccount(p, termId) {
+  if (!p || !termId || !hasAccount(p)) return false;
+  const ws = Array.isArray(p.workspaces) ? p.workspaces : [];
+  if (p.role !== "cadre" && !ws.length) return false;
+  return !positionFor(p, termId);
+}
 
 // 幹部名單。people 是 roster()；filter = { term: 屆別代號或 "all", team: "" 全部 / "__none" / team 名 }。
 // 預設只列現在這一屆有職位的人，切到「全部」才看得到歷屆與沒有帳號的人。
@@ -1037,14 +1046,21 @@ export function rosterHTML(people, terms, meId, isPres, msg, busy, filter, works
       <td class="t-act"><button class="btn quiet sm" data-act="person-edit" data-id="${esc(p.person_id)}"${dis}>${T("ro.edit")}</button></td>
     </tr>`;
   };
+  // 2026-12-04：這一屆沒有職位、帳號還在的人另外列一組（looseAccount）。只在看「這一屆」、沒有篩 team、沒有篩「沒有帳號」的時候印；
+  // 「全部」那一頁本來就列得到他。找名字照樣找得到，所以打名字只找到這一組的人的時候，上面不印「這個篩選裡沒有人」。
+  const looseList = cur && f.term === cur.id && !f.team && !f.noacc ? list.filter(p => looseAccount(p, cur.id)).filter(hit) : [];
+  const head = `<thead><tr><th>${T("ro.name")}</th><th>${T("ro.rank")}</th><th>${T("ro.position")}</th><th>${T("ro.ws")}</th><th></th></tr></thead>`;
+  const looseSec = looseList.length ? sectionHTML(esc(T("ro.looseTitle", { n: looseList.length })),
+    `<div class="note">${T("ro.looseNote")}</div><table class="table">${head}<tbody>${looseList.map(tr).join("")}</tbody></table>`, { id: "ro-loose" }) : "";
   return pageHead(T("ro.title"), T("ro.lede", { n: base.length, term: f.term === "all" ? T("ro.allTerms") : f.term }),
       [{ act: "person-new", label: T("ro.addPast"), disabled: busy }])
     + msgHTML(msg)
     + afterEndHTML(after, list, busy)
     + bulkPanelHTML(bulk, list, busy)
     + sectionHTML("", fbx + teamSum + (sorted.length
-      ? `<table class="table"><thead><tr><th>${T("ro.name")}</th><th>${T("ro.rank")}</th><th>${T("ro.position")}</th><th>${T("ro.ws")}</th><th></th></tr></thead><tbody>${sorted.map(tr).join("")}</tbody></table>`
-      : list.length ? emptyHTML(T("ro.emptyFilter"), T("ro.emptyFilterHint")) : emptyHTML(T("ro.empty"), "")), { id: "roster" });
+      ? `<table class="table">${head}<tbody>${sorted.map(tr).join("")}</tbody></table>`
+      : looseList.length ? "" : list.length ? emptyHTML(T("ro.emptyFilter"), T("ro.emptyFilterHint")) : emptyHTML(T("ro.empty"), "")), { id: "roster" })
+    + looseSec;
 }
 
 // 變動紀錄（帳本不是通知）。people 用來把 uuid 翻成名字。
@@ -1203,8 +1219,18 @@ export function personEditHTML(p, terms, meId, isPres, msg, busy, draft, people,
   // 改了就存（main.js 的 onAutosave 走跟原本那顆鈕一樣的幾步：職級、名字、職位、標籤，照樣記進變動紀錄）。
   // 存取格（wsSec）本來就是一格一格改了就送（grid-level），不放進容器。「存起來」鈕拿掉了，換成那個小字。
   // 2026-11-23：姓名排在職級前面（先知道這是誰，再看他是什麼）；頁面中間那顆「回名單」拿掉，頁首已經有一顆。
+  // 2026-12-04：這一屆沒有職位、帳號還在（looseAccount）。最上面講清楚還剩什麼：帳號、帳號上的 team、幾個工作區。
+  // Co-President 多一顆「收回存取」：清掉 team 與工作區（既有的 set_team 與 unassign，每一筆都進變動紀錄），帳號留著。
+  // 什麼都清掉了那一段還在：幹部帳號還登得進來。要他完全進不來是「帳號」分頁的「從平台移除」。
+  const loose = cur && looseAccount(p, cur.id);
+  const looseSec = loose ? `<div class="note" id="pe-loose"><b>${T("pe.looseHead", { term: esc(cur.id) })}</b>
+      <div>${T("pe.looseHas", { team: esc(parseTeams(p.team).join(T("punct.list")) || T("value.none")), n: ws.length })}</div>
+      <div class="mini" style="margin-top:6px">${T("pe.looseNext")}</div>${
+      isPres && !self && (parseTeams(p.team).length || ws.length)
+        ? `<div class="row" style="margin-top:10px"><button class="btn ghost sm" data-act="access-clear" data-id="${esc(p.person_id)}"${dis}>${T("pe.looseClear")}</button></div>` : ""}</div>` : "";
   return pageHead(`${esc(name)}${alt ? `<span class="alt">${esc(alt)}</span>` : ""}`, lede, [], { act: "roster-back", label: T("pe.back") })
     + msgHTML(msg)
+    + looseSec
     // 2026-11-24：一長條收成三個分頁（Paul：「do the same thing… for the whole BT」）。
     //   profile 基本資料  姓名、職級、這一屆的職位、team 標籤（同一個 person-save 的框，整個框在同一個分頁裡，不能拆開）
     //   ws      工作區    進得去哪些工作區（幹部才有）
