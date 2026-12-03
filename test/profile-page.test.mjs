@@ -24,8 +24,9 @@ const NOW = "2026-12-20T00:00:00Z";
 const metaOf = d => ({ events: d.events, photo_url: d.profile.photo_url, expires_at: d.expires_at, done_at: d.profile.done_at, now: NOW });
 const allSteps = (state, en, extra) => [1, 2, 3, 4, 5].map(step => P.formHTML(state, Object.assign({ step, en, meta: metaOf(SERVER) }, extra || {}))).join("\n");
 
-test("★ 送出去的那一份：每一段都在，載進來的每一列都帶著 id 送回去，五個勾都在", () => {
-  const p = P.toPayload(Object.assign(P.fromServer(SERVER), { adult: true }));
+test("★ 送出去的那一份：每一段都在，載進來的每一列都帶著 id 送回去，五個旗標都在", () => {
+  // 2027-02-07：公開、引用、再聯絡那三個不看畫面，照資料庫現在那一份算（P.shareOut）：存過的人照舊。SERVER 是存過的。
+  const p = P.toPayload(Object.assign(P.fromServer(SERVER), { adult: true }), SERVER.profile);
   assert.deepEqual(Object.keys(p).sort(), ["adult", "career", "contact_ok", "contacts", "education", "name_en", "name_zh", "offer_mentor", "offer_speak", "profile", "school", "share_profile", "share_story", "story"]);
   assert.deepEqual(p.education, [
     { id: ID1, kind: "graduated", institution: "Example University", major: "Physics", title: "BSc", year: 2019 },
@@ -40,7 +41,8 @@ test("★ 送出去的那一份：每一段都在，載進來的每一列都帶�
   // 完全空白的狀態也是整份：空的段落照送，資料庫才知道「這一段現在是空的」。
   const empty = P.toPayload(P.blank());
   assert.deepEqual(empty.education, []); assert.deepEqual(empty.career, []);
-  assert.deepEqual(P.FLAGS.map(k => empty[k]), [false, false, false, false, false]);
+  // 2027-02-07：沒有資料庫那一份（第一次填）：公開、引用、再聯絡三個都是 true，兩個意願照畫面（沒勾）。
+  assert.deepEqual(P.FLAGS.map(k => empty[k]), [true, true, true, false, false]);
 });
 
 test("★ 改別的格子、在別的步驟打字，都不會讓載進來的列少送", () => {
@@ -89,29 +91,43 @@ test("★ 聯絡方式六種都送；清空的那一格送空字串（資料庫�
   assert.equal(P.toPayload(P.setField(s, "contacts.email", "")).contacts.email, "", "email 清空也照送空字串（資料庫不會因此刪掉它）");
 });
 
-test("★ 五個勾預設都沒勾；只有之前存過的才勾著；取消勾選就送 false", () => {
+// 2027-02-07（Paul 2026-12-02：「Take away the consent thing… Once they fill out their avatar, their information, they're willing to be public with it.」）
+test("★ 沒有同意的勾了：畫面上只剩兩個意願加滿 18 歲；第一次存三個都送 true，存過的照資料庫現在的值", () => {
   const fresh = P.fromServer({ person: { name_en: "Test Guest" }, profile: {}, contacts: {}, education: [], career: [], events: [] });
-  for (const k of P.FLAGS) assert.equal(fresh[k], false, k);
   const html = P.formHTML(fresh, { step: 5, en: true });
-  assert.equal((html.match(/type="checkbox"/g) || []).length, 6, "五個勾加一個滿 18 歲");
+  assert.equal((html.match(/type="checkbox"/g) || []).length, 3, "兩個意願加一個滿 18 歲");
   assert.doesNotMatch(html, / checked/, "沒有任何一個預先勾好");
-  // 資料庫回的不是 true 就不算（字串 "true"、1、null 都不勾）
-  const odd = P.fromServer({ person: {}, profile: { share_profile: "true", share_story: 1, contact_ok: null } });
-  assert.deepEqual([odd.share_profile, odd.share_story, odd.contact_ok], [false, false, false]);
-  // 之前存過的照樣勾著
+  assert.doesNotMatch(html, /name="(share_profile|share_story|contact_ok)"/, "那三格不在畫面上");
+  for (const k of P.SHARE) assert.doesNotMatch(html, new RegExp(P.esc(P.CONSENT[k][1][0])), k + " 的那一句不印");
+  // 換成一段話：會放在哪裡、會被引用、可能再聯絡、不想公開就不要填、怎麼收回。兩種語言都有。
+  assert.match(html, /data-share-note>What you fill in on this page \(name, photo, title, story\) may be shown by BT on event pages and speaker lists/);
+  assert.match(html, /Leave out anything you would rather keep private\. To take something back later, write to <a href="mailto:main@beyondtaiwannpo\.com">/);
+  const zh = P.formHTML(fresh, { step: 5, en: false });
+  assert.match(zh, /data-share-note>你在這一頁填的名字、照片、職稱跟故事，BT 可以放在活動頁與講者名單上/);
+  assert.match(zh, /不想公開的就不要填。之後想收回，寫信到/);
+  assert.doesNotMatch(zh + html, /沒勾就是不同意|取消勾選再按儲存|Leaving a box unticked/);
+  // 第一次存（資料庫那一份沒有 done_at）：三個都是 true，不管畫面的狀態裡寫什麼
+  assert.deepEqual(P.shareOut({}), { share_profile: true, share_story: true, contact_ok: true });
+  assert.deepEqual(P.shareOut(null), { share_profile: true, share_story: true, contact_ok: true });
+  const first = P.toPayload(Object.assign(fresh, { adult: true }), {});
+  assert.deepEqual(P.SHARE.map(k => first[k]), [true, true, true]);
+  // 存過的：照資料庫現在的值。以前沒勾的不會因為再存一次變成 true；BT 替他關掉的也不會自己開回來。
+  assert.deepEqual(P.shareOut(SERVER.profile), { share_profile: false, share_story: true, contact_ok: false });
+  assert.deepEqual(P.shareOut({ done_at: "2026-12-01T00:00:00Z", share_profile: "true", share_story: 1, contact_ok: null }), { share_profile: false, share_story: false, contact_ok: false }, "不是 true 就不算");
+  const tampered = P.toPayload(Object.assign(P.fromServer(SERVER), { share_profile: true, contact_ok: true }), SERVER.profile);
+  assert.deepEqual(P.SHARE.map(k => tampered[k]), [false, true, false], "畫面的狀態改不動那三個");
+  // 兩個意願照舊：之前勾過的還勾著，取消就送 false
   const again = P.fromServer(SERVER), h2 = P.formHTML(again, { step: 5, en: false, meta: metaOf(SERVER) });
-  assert.match(h2, /name="share_story" checked/); assert.match(h2, /name="offer_speak" checked/);
-  assert.doesNotMatch(h2, /name="share_profile" checked/); assert.doesNotMatch(h2, /name="contact_ok" checked/); assert.doesNotMatch(h2, /name="offer_mentor" checked/);
-  assert.match(h2, /取消勾選再按儲存，就是收回/);
-  // 取消勾選：送出去的是 false，不是少一個鍵
-  const off = P.toPayload(P.readForm([{ name: "share_story", type: "checkbox", checked: false }], again));
-  assert.equal(off.share_story, false); assert.equal(off.offer_speak, true);
-  // 每一個勾各有一句說明，兩種語言都有；信箱與隱私政策在
+  assert.match(h2, /name="offer_speak" checked/); assert.doesNotMatch(h2, /name="offer_mentor" checked/);
+  const off = P.toPayload(P.readForm([{ name: "offer_speak", type: "checkbox", checked: false }], again), SERVER.profile);
+  assert.equal(off.offer_speak, false); assert.equal(off.share_story, true);
   for (const en of [false, true]) {
     const h = P.formHTML(again, { step: 5, en });
-    for (const k of P.FLAGS) { const [title, help] = P.CONSENT[k][en ? 1 : 0]; assert.ok(h.includes(P.esc(title)) && h.includes(P.esc(help)), k); }
+    for (const k of P.OFFERS) { const [title, help] = P.CONSENT[k][en ? 1 : 0]; assert.ok(h.includes(P.esc(title)) && h.includes(P.esc(help)), k); }
     assert.match(h, /mailto:main@beyondtaiwannpo\.com/); assert.match(h, /href="\.\.\/privacy\/"/);
   }
+  // main.js 把資料庫那一份交給 toPayload
+  assert.match(readFileSync("profile/src/main.js", "utf8"), /p: UI\.toPayload\(S\.form, S\.data && S\.data\.profile\) \}\)/);
 });
 
 test("★「我已滿 18 歲」永遠不預先勾，沒勾就存不了", () => {
@@ -242,7 +258,7 @@ test("★ 六題故事的字跟定稿一字不差，兩種語言都是；每一�
     assert.equal((h.match(/<textarea/g) || []).length, 7, "六題各一格，最上面多一格自我介紹（2026-12-01 從工作那一步搬來）");
     assert.ok(h.indexOf('name="bio"') < h.indexOf('name="story.highschool"'), "自我介紹排在故事題前面");
     assert.match(h, en ? /Short, honest answers are better than polished ones/ : /短短幾句老實話就很好/);
-    assert.match(h, en ? /only reuses what you write here if you agree in the next step/ : /一定要你在下一步同意才行/);
+    assert.match(h, en ? /BT may quote what you write here in introductions, posts and materials for students/ : /你寫的 BT 可以引用在介紹你的文字、貼文與給學生看的材料裡，不想公開的就不要寫/);
   }
   assert.match(P.formHTML(P.fromServer(SERVER), { step: 4, en: false }), /name="story\.turning"[^>]*>A fake turning point\.<\/textarea>/, "之前寫過的答案帶回來");
 });
@@ -338,8 +354,8 @@ test("第一步：用名字打招呼、說 BT 是誰、為什麼問、大概多�
   for (const [name, val] of [["contacts.email", "speaker@example.com"], ["contacts.phone", "+1 608 555 0100"], ["contacts.linkedin", ""], ["contacts.ig", ""], ["contacts.line", ""], ["contacts.website", ""]]) has(last, name, val);
   assert.doesNotMatch(zh, /name="contacts\./, "第一步沒有聯絡方式");
   assert.equal((zh.match(/<input /g) || []).length, 4, "第一步四格");
-  assert.ok(last.indexOf('name="contacts.email"') < last.indexOf('name="share_profile"'), "最後一步：先聯絡方式，再同意");
-  assert.match(last, /<h2 id="pf-h" tabindex="-1">聯絡方式與同意<\/h2>/); assert.match(P.formHTML(s, { step: 5, en: true, meta: {} }), /<h2 id="pf-h" tabindex="-1">Contact and permissions<\/h2>/);
+  assert.ok(last.indexOf('name="contacts.email"') < last.indexOf("data-share-note") && last.indexOf("data-share-note") < last.indexOf('name="offer_speak"'), "最後一步：先聯絡方式，再那一段話，再意願");
+  assert.match(last, /<h2 id="pf-h" tabindex="-1">聯絡方式與意願<\/h2>/); assert.match(P.formHTML(s, { step: 5, en: true, meta: {} }), /<h2 id="pf-h" tabindex="-1">Contact and offers<\/h2>/);
   assert.doesNotMatch(allSteps(s, false) + allSteps(s, true), /type="file"/, "這一頁不收檔案");
   // 照片：有就小小一張加一句，沒有就一句
   assert.match(zh, /這一頁沒辦法上傳照片。需要照片的時候，BT 會另外跟你要。/); assert.doesNotMatch(zh, /<img/);
@@ -402,12 +418,12 @@ test("存好之後：說存了什麼、連結到哪一天、一顆回去改的�
   assert.match(zh, /存好了，謝謝你。/); assert.match(en, /Saved\. Thank you\./);
   assert.match(zh, /名字：測試講者 \/ Test Speaker/); assert.match(zh, /學歷：2 筆/); assert.match(zh, /以前的工作：1 筆/); assert.match(zh, /故事：6 題裡寫了 1 題/);
   assert.match(en, /Education entries: 2/); assert.match(en, /Story questions answered: 1 of 6/);
-  assert.match(zh, /BT 可以引用我寫的故事/); assert.match(zh, /我願意在 BT 的活動分享/); assert.doesNotMatch(zh, /BT 可以公開我的名字/);
+  assert.match(zh, /我願意在 BT 的活動分享/); assert.doesNotMatch(zh, /BT 可以公開我的名字|BT 可以引用我寫的故事|BT 之後可以再聯絡我/);
   assert.match(zh, /這條連結到台灣時間 2027 年 4 月 3 日（六）之前都打得開/); assert.match(en, /keeps working until Saturday, 3 April 2027 \(Taiwan time\)/);
   assert.match(zh, /data-nav="edit">回去修改/); assert.match(en, /data-nav="edit">Go back and edit/);
   assert.doesNotMatch(zh + en, /<input|<textarea|[—–]|undefined/);
   const none = P.doneHTML(Object.assign(P.blank(), { name_en: "Test Guest" }), {}, true);
-  assert.match(none, /You did not tick any of the five boxes\./); assert.match(none, /just open this same link again/);
+  assert.doesNotMatch(none, /You ticked|five boxes/); assert.match(none, /just open this same link again/);
 });
 
 test("每一句都有中英兩版，沒有破折號與 emoji；用「你」不用「您」", () => {
@@ -452,5 +468,5 @@ test("HTML 外殼：noindex、no-referrer、預設中文、不載 nav.js、沒�
   assert.deepEqual([...ui.matchAll(/^\s*import .* from "([^"]+)";$/gm)].map(m => m[1]), ["../../shared/forms.js"]);
   assert.deepEqual([...main.matchAll(/^import .* from "([^"]+)";$/gm)].map(m => m[1]), ["../../shared/supabase.js", "./ui.js"]);
   assert.match(main, /supabase\.rpc\("rc_public_profile", \{ p_token: token\(\) \}\)/);
-  assert.match(main, /supabase\.rpc\("rc_public_profile_save", \{ p_token: token\(\), p: UI\.toPayload\(S\.form\) \}\)/);
+  assert.match(main, /supabase\.rpc\("rc_public_profile_save", \{ p_token: token\(\), p: UI\.toPayload\(S\.form, S\.data && S\.data\.profile\) \}\)/);
 });

@@ -190,8 +190,8 @@ export const MINE = {
   "team.noTeam":      { zh: "沒有填 team", en: "No team set" },
   "team.avatar":      { zh: "・有大頭照", en: "・has avatar" },
   "team.noAvatar":    { zh: "・沒有大頭照", en: "・no avatar" },
-  "team.empty":       { zh: "還沒有人自己打勾", en: "Nobody has opted in yet" },
-  "team.emptyHint":   { zh: "幹部要先到「設定」打勾同意出現在團隊頁，才會出現在這裡。", en: "Cadres have to opt in under Settings before they show up here." },
+  "team.empty":       { zh: "還沒有人放大頭照", en: "Nobody has added an avatar yet" },
+  "team.emptyHint":   { zh: "幹部在「設定」放了大頭照，就會出現在這裡等核可。", en: "Cadres show up here for approval once they add an avatar under Settings." },
   // 前幾屆的名單（2026-11-25，團隊頁下面那一塊；畫面在 past.js）
   "past.title":         { zh: "前幾屆的名單", en: "Past years" },
   "past.onlyPresident": { zh: "開關與勾選只有 Co-President 動得了。", en: "Only a Co-President can change the switch and the ticks." },
@@ -230,7 +230,7 @@ export const MINE = {
   "stories.approvedAt": { zh: "核可於：{d}", en: "Approved: {d}" },
   "stories.updatedAt":  { zh: "內容最後改過：{d}", en: "Last edited: {d}" },
   "stories.empty":    { zh: "還沒有人勾同意", en: "Nobody has given consent yet" },
-  "stories.emptyHint":{ zh: "幹部與校友要先到頂欄的「我的故事」把故事填完並勾同意，才會出現在這裡。", en: "Cadres and alumni have to finish their story and give consent under My story in the top bar before they show up here." },
+  "stories.emptyHint":{ zh: "幹部與校友到頂欄的「我的故事」把故事填齊，就會出現在這裡等核可。", en: "Cadres and alumni show up here for approval once they complete their story under My story in the top bar." },
   // 資源
   "res.published":    { zh: "已發布", en: "Published" },
   "res.draft":        { zh: "還在寫", en: "Draft" },

@@ -56,21 +56,24 @@ test("★ 設定頁：沒被標成創辦人的人完全看不到那一段；那�
   const { settingsHTML, storyPageHTML, founderHTML } = await import("../settings/src/ui.js");
   assert.equal(founderHTML(null), ""); assert.equal(founderHTML({ founder: false, consent: false }), "");
   const me = { id: "u1", role: "alumni", email: "a@b.c" };
-  assert.doesNotMatch(storyPageHTML(me, "", null, [], null), /id="fdr"/);
-  assert.doesNotMatch(storyPageHTML(me, "", null, [], { founder: false }), /id="fdr"/);
+  // 2027-02-07（Paul 2026-12-02：「take away all the consent」）：沒有勾了，換成一段話；本人下一次存資料的時候 main.js 替他記。
   const on = storyPageHTML(me, "", null, [], { founder: true, consent: false });
-  assert.match(on, /<input id="fdr" type="checkbox">/, "預設沒勾");
-  assert.match(storyPageHTML(me, "", null, [], { founder: true, consent: true }), /<input id="fdr" type="checkbox" checked>/);
-  assert.doesNotMatch(settingsHTML(me, "", false, null, [], null, { founder: true, consent: false }), /id="fdr"/, "設定那一頁沒有這一段了");
+  assert.doesNotMatch(on, /id="fdr"|type="checkbox"/, "創辦人那一段沒有任何勾");
+  assert.match(on, /as a Founder\. Anyone can see that page and search engines index it\./, "講清楚會放在哪裡");
+  assert.match(on, /data-fdr-note>You appear after the next time you change your details or avatar in Settings\./);
+  assert.match(storyPageHTML(me, "", null, [], { founder: true, consent: true }), /data-fdr-note>You are on the public team page as a Founder\./);
+  assert.doesNotMatch(storyPageHTML(me, "", null, [], null), /data-fdr-note/);
+  assert.doesNotMatch(storyPageHTML(me, "", null, [], { founder: false }), /data-fdr-note/);
+  assert.doesNotMatch(settingsHTML(me, "", false, null, [], null, { founder: true, consent: false }), /data-fdr-note/, "設定那一頁沒有這一段了");
   // 學員進不了「我的故事」那一頁（settings/src/main.js 的 teller），設定頁也沒有這一段。
-  assert.doesNotMatch(settingsHTML({ ...me, role: "student" }, "", false, null, [], null, { founder: true, consent: false }), /id="fdr"/, "學員沒有這一段");
+  assert.doesNotMatch(settingsHTML({ ...me, role: "student" }, "", false, null, [], null, { founder: true, consent: false }), /data-fdr-note/, "學員沒有這一段");
   assert.match(readFileSync("settings/src/main.js", "utf8"), /S\.view === "story" && teller/);
-  // 那個勾在自動儲存的容器外面：它不是 alumni_stories 的欄位
-  const before = on.slice(0, on.indexOf('id="fdr"')), opens = (before.match(/<div data-autosave=/g) || []).length;
-  assert.equal(opens, 0, "那個勾前面沒有開過任何自動儲存的容器");
   const main = readFileSync("settings/src/main.js", "utf8");
-  assert.match(main, /supabase\.rpc\("set_founder_consent", \{ p_ok: ok \}\)/);
-  assert.match(main, /box\.checked = !ok;/, "沒存進去要把勾撥回原樣");
+  // 只叫本人的那一支，而且只送 true（要下架是 Co-President 取消標記）；已經記過的不再叫；失敗不擋存檔。
+  assert.match(main, /async function founderOn\(\) \{\n  if \(!S\.founder \|\| !S\.founder\.founder \|\| S\.founder\.consent\) return;/);
+  assert.match(main, /supabase\.rpc\("set_founder_consent", \{ p_ok: true \}\)/);
+  assert.equal((main.match(/await founderOn\(\);/g) || []).length, 2, "存我的資料、換大頭照，這兩個地方");
+  assert.doesNotMatch(main, /id !== "fdr"/);
   assert.match(main, /Promise\.resolve\(supabase\.rpc\("my_founder"\)\)\.catch\(\(\) => \(\{ data: null \}\)\)/, "讀不到不擋整頁");
 });
 

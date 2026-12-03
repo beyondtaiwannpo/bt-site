@@ -37,7 +37,7 @@ function render() {
   const teller = S.me.role === "cadre" || S.me.role === "alumni";
   el.innerHTML = nav + (S.view === "story" && teller
     ? UI.storyPageHTML(S.me, S.msg, S.story, S.outcomes, S.founder)
-    : UI.settingsHTML(S.me, S.msg, S.busy, S.story, S.outcomes, S.tz, S.founder));
+    : UI.settingsHTML(S.me, S.msg, S.busy, S.story, S.outcomes, S.tz, S.founder, S.mine));
   mountHelp("settings", S.view === "story" && teller ? "story" : "settings", S.me, lang());
 
   // 學校清單學員的 #school 跟幹部/校友「我的故事」那格的 #sschool 共用同一份
@@ -95,25 +95,19 @@ document.addEventListener("change", e => {
   sel.dispatchEvent(new Event("change", { bubbles: true }));
 });
 
-// 創辦人的同意（2026-11-24，2027-01-04-founders.sql）。勾了就存、拿掉也是；只有本人叫得動那一支（它沒有「替誰勾」的參數）。
-// 沒存進去就把勾撥回原樣：畫面上打著勾、資料庫裡沒有，是最糟的一種狀態（他以為同意了，或以為收回了）。
-document.addEventListener("change", async e => {
-  if (!e.target || e.target.id !== "fdr") return;
-  const box = e.target, ok = box.checked;
-  box.disabled = true;
+// 創辦人（2026-11-24，2027-01-04-founders.sql）。2027-02-07 起沒有「我同意」的勾了（Paul 2026-12-02：「take away all the consent」）：
+// 被標成創辦人的人，下一次自己存資料或換大頭照的時候，這裡替他叫 set_founder_consent(true)。那一支沒有「替誰」的參數，改的永遠是本人那一列。
+// 失敗不擋那一次存檔，下一次存再試。
+async function founderOn() {
+  if (!S.founder || !S.founder.founder || S.founder.consent) return;
   try {
-    const { error } = await supabase.rpc("set_founder_consent", { p_ok: ok });
+    const { error } = await supabase.rpc("set_founder_consent", { p_ok: true });
     if (error) throw error;
-    S.founder = { founder: true, consent: ok };
+    S.founder = { founder: true, consent: true };
     const note = document.querySelector("[data-fdr-note]");
-    if (note) note.innerHTML = ok ? T("fd.on") : "";
-    UI.toast(T("m.saved", { notes: "" }).trim());
-  } catch (err) {
-    box.checked = !ok;
-    console.error("創辦人的同意沒存進去：", err);
-    UI.toast(T("fd.failed"));
-  } finally { box.disabled = false; }
-});
+    if (note) note.innerHTML = T("fd.on");
+  } catch (err) { console.warn("創辦人那一格沒記進去，下一次存再試：", err); }
+}
 
 // 版本提示（2026-11-06，後台速度）：開頁問一次線上的 version.json（cache: no-store，繞過 GitHub Pages 的 10 分鐘快取），
 // 跟這一頁載進來的 <meta name="bt-version"> 不一樣就在左下角掛一條「有新版本，重新整理」，不會自己消失。
@@ -170,17 +164,21 @@ async function boot() {
     //     要看到的是資料庫現在的值；查完它會把新值寫回快取，別的頁面接著用。
     //   - terms 與 positions 不用等 profiles：positions 的 RLS 只給自己那幾列，先全拿回來再挑這一屆的。
     //     學員會多發這兩個查詢（RLS 擋掉，回來是空的），換到的是幹部每次少兩趟往返。
-    const [whoRes, storyRes, termRes, posRes, welRes, outRes, fdrRes] = await Promise.all([
+    const [whoRes, storyRes, termRes, posRes, welRes, outRes, fdrRes, mineRes] = await Promise.all([
       AUTH.whoAmI(S.user.id, true),
       Promise.resolve(storyQ).catch(err => ({ data: null, error: err })),
       Promise.resolve(supabase.from("terms").select("id").eq("status", "current").maybeSingle()).catch(() => ({ data: null })),
-      Promise.resolve(supabase.from("positions").select("title_zh, title_en, term_id")).catch(() => ({ data: null })),
+      // 2027-02-07：只拿**自己的**職位（people!inner 那一段把別人的濾掉）。positions 的 RLS 讓 Co-President 與 Senior Adviser 讀得到每一個人的，
+      // 以前沒有濾，他們在這一頁看到的是查回來第一列，也就是別人的頭銜。
+      Promise.resolve(supabase.from("positions").select("title_zh, title_en, term_id, team, people!inner(profile_id)").eq("people.profile_id", S.user.id)).catch(() => ({ data: null })),
       // 2026-11-07 校友的歡迎卡按掉了沒。欄位不在 whoAmI 那一份裡（那一份是六個頁面共用的分頁快取），這裡自己多問一欄；讀不到就當沒按過。
       Promise.resolve(supabase.from("profiles").select("alumni_welcome_dismissed_at").eq("id", S.user.id).maybeSingle()).catch(() => ({ data: null })),
       // 2026-11-08 我的去向（rc_my_outcomes()，只回本人那幾筆）。紀錄那支遷移檔還沒跑、或讀不到，就當作空的，不擋整頁。
       Promise.resolve(supabase.rpc("rc_my_outcomes")).catch(() => ({ data: null })),
       // 2026-11-24 我是不是創辦人、同意公開了沒（my_founder()，只回本人的）。那支遷移檔還沒跑、或讀不到，就當作不是，不擋整頁。
       Promise.resolve(supabase.rpc("my_founder")).catch(() => ({ data: null })),
+      // 2027-02-07 我在紀錄裡那一列的八格（rc_my_profile()，只回本人的；學員、實習生、名單上沒有的人回 null）。那支遷移檔還沒跑就當沒有，那一塊不畫。
+      Promise.resolve(supabase.rpc("rc_my_profile")).catch(() => ({ data: null })),
     ]);
     S.me = { ...(whoRes.row || {}), email: S.user.email, alumni_welcome_dismissed_at: (welRes && welRes.data && welRes.data.alumni_welcome_dismissed_at) || null };
     // 2026-10-24：幹部多讀兩樣，都是「有就有、沒有也不擋整頁」：
@@ -189,13 +187,14 @@ async function boot() {
     if (S.me.role === "cadre") {
       S.me.ws = whoRes.ws || {};
       const term = termRes && termRes.data;
-      const pos = term ? ((posRes && posRes.data) || []).find(p => p.term_id === term.id) : null;
-      S.me.title = term && pos ? `${pos.title_en || pos.title_zh || ""} · ${term.id}` : "";
+      // 這一屆自己的每一個職位接起來（UI.myTitle），跟對外團隊頁印的一樣。
+      S.me.title = UI.myTitle((posRes && posRes.data) || [], term && term.id);
     }
     // 「我的故事」是另一張表。學員沒有這一區，所以查回來的東西直接丟掉。
     if (S.me.role === "cadre" || S.me.role === "alumni") {
       S.outcomes = Array.isArray(outRes && outRes.data) ? outRes.data : [];
       S.founder = (fdrRes && !fdrRes.error && fdrRes.data && fdrRes.data.founder) ? fdrRes.data : null;
+      S.mine = (mineRes && !mineRes.error && mineRes.data && typeof mineRes.data === "object") ? mineRes.data : null;
       const { data: st, error: e2 } = storyRes;
       // 讀不到故事**不擋整頁**：姓名與大頭照照樣要改得動。
       if (e2) console.warn("故事讀不到，先當作還沒填：", e2);
@@ -373,7 +372,9 @@ document.addEventListener("click", async e => {
   if (act === "avatar") {
     // ⚠ **在開檔案選擇器之前問**（規格 §6.2）。挑完照片才問等於
     // 「都選好了，不上傳很可惜」—— 那不是同意，是沉沒成本。
-    const extra = S.me.public_profile ? T("m.avatarExtra") : "";
+    // 2027-02-07：幹部的大頭照一律會放上公開的團隊頁（沒有另外的勾了），所以開檔案選擇器之前那一句一定講。
+    const cadreAv = S.me.role === "cadre";
+    const extra = cadreAv ? T("m.avatarExtra") : "";
     if (!confirm(T("m.avatarConfirm", { extra }))) return;
     const i = document.createElement("input");
     i.type = "file"; i.accept = "image/*";
@@ -385,9 +386,13 @@ document.addEventListener("click", async e => {
       catch (err) { S.msg = T("m.imgFail"); render(); return; }
       S.busy = true; S.msg = ""; S.me.avatar = url; render();
       try {
-        const { error } = await supabase.from("profiles").update({ avatar: url }).eq("id", S.user.id);
+        const { error } = cadreAv
+          ? await supabase.from("profiles").update({ avatar: url, public_profile: true }).eq("id", S.user.id)
+          : await supabase.from("profiles").update({ avatar: url }).eq("id", S.user.id);
         if (error) throw error;
+        if (cadreAv) S.me.public_profile = true;
         AUTH.forgetMe();
+        await founderOn();
         S.busy = false; S.msg = T("m.avatarOk");
       } catch (err) { S.busy = false; S.msg = T("m.avatarFail") + (err.message || err); }
       render();
@@ -456,7 +461,8 @@ async function onAutosave(act, box) {
         name_en: val("nen") || null,
         // 2026-10-24 起 team 只是標籤，每個人自己勾。頭銜從後台的職位算，這裡不再送 public_title。
         team: pickedTeams() || null,
-        public_profile: !!(document.getElementById("pub") || {}).checked,
+        // 2027-02-07：沒有勾了。有大頭照就是願意放上團隊頁；已經是 true 的不會被這裡改回 false（要下架是 Co-President 取消核可）。
+        public_profile: !!(S.me.public_profile || S.me.avatar),
       };
     } else if (alumni || intern || friend) {
       // 校友的「我的資料」只有中文姓名與英文姓名兩格（ui.js 同一份改動）。
@@ -496,7 +502,8 @@ async function onAutosave(act, box) {
       if (error) throw error;
       dirty.mark(key, fp);
       S.me = { ...S.me, ...patch };
-      AUTH.forgetMe(); // 名字、team、公開勾選改了，別的頁面的側欄要跟著變
+      AUTH.forgetMe(); // 名字、team 改了，別的頁面的側欄要跟著變
+      await founderOn();
       const note = box.querySelector("[data-pub-note]");
       if (note) note.innerHTML = UI.pubNote(S.me);
       UI.autosaveState(box, "saved");
@@ -508,6 +515,26 @@ async function onAutosave(act, box) {
       console.error("設定頁自動存檔失敗（我的資料）：", err);
       UI.autosaveState(box, "failed");
       UI.toast(UI.saveFailMessage(false, err));
+    }
+    return;
+  }
+
+  // 我在 BT 紀錄裡那一列（2027-02-07）：八格整份送 rc_save_my_profile()，存的是紀錄裡他那一頁的同一份。
+  if (act === "mine" && (cadre || alumni)) {
+    const patch = UI.mineValues(box);
+    // 跟資料庫現在那一份一樣就不送：第一次存會把「願意公開」記起來，所以只是點進去又離開不可以算一次存。
+    if (UI.mineSame(patch, S.mine)) return;
+    UI.autosaveState(box, "saving");
+    try {
+      const { error } = await supabase.rpc("rc_save_my_profile", { p: patch });
+      if (error) throw error;
+      S.mine = { ...(S.mine || {}), ...patch };
+      UI.autosaveState(box, "saved");
+      UI.toast(T("m.saved", { notes: "" }).trim());
+    } catch (err) {
+      console.error("設定頁自動存檔失敗（我的檔案）：", err);
+      UI.autosaveState(box, "failed");
+      UI.toast(/too_long/.test(String(err && err.message || err)) ? T("mp.tooLong") : UI.saveFailMessage(false, err));
     }
     return;
   }
@@ -554,15 +581,11 @@ async function onAutosave(act, box) {
       note_en: val("snoteen") || null,
       bt_role: (document.getElementById("sbtrole") || {}).value || null,
       bt_team: (document.getElementById("sbtteam") || {}).value || null,
-      public_story: !!(document.getElementById("spub") || {}).checked,
+      public_story: false,
     };
-    // 勾了同意才要求填齊。還沒勾的人是在慢慢填，不要擋他存檔。
-    const missing = UI.storyMissing(fields);
-    if (fields.public_story && missing.length) {
-      UI.autosaveState(box, "failed");
-      UI.toast(T("m.storyMissing") + missing.join(T("punct.list")));
-      return;
-    }
+    // 2027-02-07：沒有「我同意」的勾了（Paul：「take away all the consent」）。填齊就是願意公開，送去等 Co-President 核可；
+    // 還沒填齊的人是在慢慢填，照樣存，只是不公開。把那一句話清空，就等於拿下來。
+    fields.public_story = UI.storyMissing(fields).length === 0;
     const ff = JSON.stringify(fields);
     if (!dirty.changed(key, ff)) return;
     UI.autosaveState(box, "saving");

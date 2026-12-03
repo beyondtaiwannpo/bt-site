@@ -6268,6 +6268,80 @@ chkraise "一場已經 40 位：加不了（too_many_speakers）" "too_many_spea
 chk "★ 整段跑完，出席紀錄照舊一列都沒動" "${SON0}" "select count(*) from public.rc_participation"
 so2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${SOM}" 2>&1 || true)
 if echo "${so2}" | grep -q "OVERALL.*PASS"; then echo "  ok   重跑一次照樣 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑："; echo "${so2}"; fail=$((fail+1)); fi
+echo "── 帳號上的東西跟「人」那一列接起來；填了就是願意公開（2027-02-07-account-to-people.sql）──"
+# Paul 2026-12-02：「Why does my avatar not show in people databases?… my detail, which is my setting, should be linked to my databases as well.」
+# 接著：「Take away the consent thing… Once they fill out their avatar, their information, they're willing to be public with it.」
+# 這一段守：大頭照只給看得到紀錄的人、學員的不回；設定頁存的是自己那一列、碰不到照片與關係備註；
+# 願意公開只在第一次存的時候記、BT 關掉的不會自己開回來、還在念高中的不記；改資料的那一句只動有大頭照的幹部，核可沒有碰。
+APM=supabase/migrations/2027-02-07-account-to-people.sql
+# 這一段自己的兩個帳號（前面幾段會把共用的那幾個刪掉、改角色）：APC 是有大頭照、公開那一格是 false 的幹部；APST 是有大頭照的學員；兩個人在名單上都有一列。
+APC=77770207-0000-0000-0000-0000000000c1; APST=77770207-0000-0000-0000-0000000000c2
+psql -d "${DB}" -X -A -t -q -c "
+  insert into auth.users (id, email) values ('${APC}', 'apc@example.com'), ('${APST}', 'apst@example.com') on conflict do nothing;
+  insert into public.profiles (id, name_zh, name_en, team, role, board_role) values ('${APC}', '接帳號員', 'Acc Member', 'Mentorship Team', 'cadre', 'member') on conflict (id) do nothing;
+  insert into public.profiles (id, name_zh, name_en, role) values ('${APST}', '接帳號學員', 'Acc Student', 'student') on conflict (id) do nothing;
+  update public.profiles set role = 'cadre', avatar = 'data:image/jpeg;base64,MEMBERAV', public_profile = false, public_approved = false where id = '${APC}';
+  update public.profiles set role = 'student', avatar = 'data:image/jpeg;base64,STUAV', public_profile = false where id = '${APST}';
+  insert into public.people (name_en, kind, profile_id) select 'Acc Member', 'member', '${APC}' where not exists (select 1 from public.people where profile_id = '${APC}');
+  insert into public.people (name_en, kind, profile_id) select 'Acc Student', 'student', '${APST}' where not exists (select 1 from public.people where profile_id = '${APST}');
+  update public.people set kind = 'member', grad_year = null, forgotten_at = null where profile_id = '${APC}';
+  update public.people set forgotten_at = null where profile_id = '${APST}';
+  delete from public.rc_profiles where person_id in (select id from public.people where profile_id in ('${APC}', '${APST}'));" >/dev/null
+APP=$(psql -d "${DB}" -X -A -t -q -c "select id from public.people where profile_id = '${APC}'" | tr -d ' \n')
+APS=$(psql -d "${DB}" -X -A -t -q -c "select id from public.people where profile_id = '${APST}'" | tr -d ' \n')
+APN0=$(psql -d "${DB}" -X -A -t -q -c "select count(*) from public.profiles where public_approved" | tr -d ' \n')
+ap1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${APM}" 2>&1 || true)
+if echo "${ap1}" | grep -q "OVERALL.*PASS" && ! echo "${ap1}" | grep -q "|FAIL"; then echo "  ok   帳號接到人那支驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 帳號接到人那支驗收表："; echo "${ap1}"; fail=$((fail+1)); fi
+chk "★ 有大頭照的幹部：公開那一格勾起來了，核可沒有碰" "true|false" "select public_profile::text||'|'||public_approved::text from public.profiles where id = '${APC}'"
+chk "★ 有大頭照的學員：那一格沒有動" "false" "select public_profile::text from public.profiles where id = '${APST}'"
+chk "★ 整張表核可的人數跟跑之前一樣" "${APN0}" "select count(*) from public.profiles where public_approved"
+# 1. 大頭照
+chkas "${PAUL}" "★ 看得到紀錄的人拿得到幹部帳號的大頭照" "data:image/jpeg;base64,MEMBERAV" "select public.rc_person_avatar('${APP}')"
+chkas "${PAUL}" "★ 學員帳號的大頭照不回（null）" "true" "select (public.rc_person_avatar('${APS}') is null)::text"
+chkas "${PAUL}" "沒有這個人：null，不報錯" "true" "select (public.rc_person_avatar('00000000-0000-0000-0000-000000000000') is null)::text"
+for apu in "${AMX}" "${APST}" "${APC}"; do
+  chkraise "★ ${apu:0:8}：看不到紀錄的人拿不到大頭照（not_records_viewer）" "not_records_viewer" "perform set_config('test.uid','${apu}',true); perform public.rc_person_avatar('${APP}');"
+done
+psql -d "${DB}" -X -A -t -q -c "update public.people set forgotten_at = now() where id = '${APP}';" >/dev/null
+chkas "${PAUL}" "已經移除的人：不回" "true" "select (public.rc_person_avatar('${APP}') is null)::text"
+chkas "${APC}" "已經移除的人：自己那一份也讀不到" "true" "select (public.rc_my_profile() is null)::text"
+chkraise "已經移除的人存不了（no_people_row）" "no_people_row" "perform set_config('test.uid','${APC}',true); perform public.rc_save_my_profile('{\"city\":\"x\"}'::jsonb);"
+psql -d "${DB}" -X -A -t -q -c "update public.people set forgotten_at = null where id = '${APP}';" >/dev/null
+chk "★ 這一支沒有把大頭照抄進紀錄的照片" "0" "select count(*) from public.rc_profiles where photo_url like 'data:%'"
+for apf in "rc_person_avatar('${APP}')" "rc_my_profile()" "rc_save_my_profile('{}'::jsonb)"; do
+  chkrole anon "" "★ 沒登入的人叫不動 ${apf%%(*}()" "ERROR:permissiondeniedforfunction${apf%%(*}" "select public.${apf}"
+done
+# 2. 設定頁讀自己那一列
+chkas "${APC}" "幹部讀自己那一列：八格，還沒填都是空的" "city,country,job_title,job_org,field,bio,offer_speak,offer_mentor|" "select (select string_agg(k, ',') from unnest(array['city','country','job_title','job_org','field','bio','offer_speak','offer_mentor']) k where public.rc_my_profile() ? k)||'|'||(public.rc_my_profile()->>'city')"
+chkas "${APC}" "只有那八格（沒有照片、關係備註、同意）" "8" "select count(*) from jsonb_object_keys(public.rc_my_profile())"
+chkas "${APST}" "★ 學員讀不到（null）" "true" "select (public.rc_my_profile() is null)::text"
+chkraise "★ 學員存不了（no_people_row）" "no_people_row" "perform set_config('test.uid','${APST}',true); perform public.rc_save_my_profile('{\"city\":\"x\"}'::jsonb);"
+# 3. 存：改的是自己那一列；多送的鍵沒有用；第一次存記成願意公開
+psql -d "${DB}" -X -A -t -q -c "insert into public.rc_profiles (person_id, photo_url, rel_note, share_story) values ('${APP}', 'https://x.supabase.co/storage/v1/object/public/people/a/1.jpg', 'private note', false) on conflict (person_id) do update set photo_url = excluded.photo_url, rel_note = excluded.rel_note, share_story = false, share_profile = false, consent_at = null;" >/dev/null
+chkas "${APC}" "★ 存八格：去頭尾空白、兩個意願照送的值；多送的照片、關係備註、故事同意、聯絡同意都沒有用" "Taipei|Student|ExampleUniversity|true|false|https://x.supabase.co/storage/v1/object/public/people/a/1.jpg|privatenote|false|false" "select public.rc_save_my_profile('{\"city\":\"  Taipei \",\"job_title\":\"Student\",\"job_org\":\"Example University\",\"offer_speak\":true,\"offer_mentor\":false,\"photo_url\":\"https://evil.example/x.jpg\",\"rel_note\":\"hacked\",\"share_story\":true,\"contact_ok\":true}'::jsonb); select city||'|'||job_title||'|'||job_org||'|'||offer_speak::text||'|'||offer_mentor::text||'|'||photo_url||'|'||rel_note||'|'||share_story::text||'|'||contact_ok::text from public.rc_profiles where person_id = '${APP}'"
+chk "★ 第一次存：願意公開記成 true，記了時間" "true|true" "select share_profile::text||'|'||(consent_at is not null)::text from public.rc_profiles where person_id = '${APP}'"
+chkas "${PAUL}" "★ 紀錄裡他那一頁看到的是同一份" "Taipei|Student" "select (public.rc_person('${APP}')->'profile'->>'city')||'|'||(public.rc_person('${APP}')->'profile'->>'job_title')"
+chkas "${APC}" "只送一格：別的格不動" "Taipei|Robotics" "select public.rc_save_my_profile('{\"field\":\"Robotics\"}'::jsonb); select city||'|'||field from public.rc_profiles where person_id = '${APP}'"
+chk "別人那一列沒有被動到" "0" "select count(*) from public.rc_profiles where person_id <> '${APP}' and (city = 'Taipei' or field = 'Robotics')"
+# BT 替他關掉之後，他再存一次不會開回來
+chkas "${PAUL}" "管的人替他關掉" "false" "select public.rc_save_profile('${APP}', '{\"share_profile\":false}'::jsonb); select share_profile::text from public.rc_profiles where person_id = '${APP}'"
+chkas "${APC}" "★ 關掉之後他再存一次：不會自己開回來" "false|Kaohsiung" "select public.rc_save_my_profile('{\"city\":\"Kaohsiung\"}'::jsonb); select share_profile::text||'|'||city from public.rc_profiles where person_id = '${APP}'"
+# 還在念高中的（名單上是學員、畢業年空的）：填了也不記成願意公開
+psql -d "${DB}" -X -A -t -q -c "delete from public.rc_profiles where person_id = '${APP}'; update public.people set kind = 'student', grad_year = null where id = '${APP}';" >/dev/null
+chkas "${APC}" "★ 還在念高中的幹部：存得進去，但不記成願意公開" "Hsinchu|false|true" "select public.rc_save_my_profile('{\"city\":\"Hsinchu\"}'::jsonb); select city||'|'||share_profile::text||'|'||(consent_at is null)::text from public.rc_profiles where person_id = '${APP}'"
+psql -d "${DB}" -X -A -t -q -c "update public.people set kind = 'member' where id = '${APP}';" >/dev/null
+chkraise "太長的擋（too_long:bio）" "too_long:bio" "perform set_config('test.uid','${APC}',true); perform public.rc_save_my_profile(jsonb_build_object('bio', repeat('x', 601)));"
+chkraise "太長的擋（too_long:city）" "too_long:city" "perform set_config('test.uid','${APC}',true); perform public.rc_save_my_profile(jsonb_build_object('city', repeat('x', 81)));"
+chk "★ 存的時候留了一筆紀錄，只記改了哪幾格" "true" "select (count(*) > 0)::text from public.rc_log where what = 'profile_self' and ref = '${APP}' and after->>'from' = 'settings' and after::text not like '%Taipei%'"
+# 校友也可以；BT 的朋友走個人連結，不走這一支
+psql -d "${DB}" -X -A -t -q -c "update public.profiles set role = 'alumni' where id = '${APC}';" >/dev/null
+chkas "${APC}" "校友也讀得到、存得了" "Tainan" "select public.rc_save_my_profile('{\"city\":\"Tainan\"}'::jsonb); select public.rc_my_profile()->>'city'"
+psql -d "${DB}" -X -A -t -q -c "update public.profiles set role = 'connection' where id = '${APC}';" >/dev/null
+chkas "${APC}" "BT 的朋友讀不到（他的在個人連結）" "true" "select (public.rc_my_profile() is null)::text"
+chkas "${PAUL}" "BT 的朋友的大頭照照樣回給看紀錄的人" "data:image/jpeg;base64,MEMBERAV" "select public.rc_person_avatar('${APP}')"
+psql -d "${DB}" -X -A -t -q -c "update public.profiles set role = 'cadre' where id = '${APC}';" >/dev/null
+ap2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${APM}" 2>&1 || true)
+if echo "${ap2}" | grep -q "OVERALL.*PASS"; then echo "  ok   重跑一次照樣 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑："; echo "${ap2}"; fail=$((fail+1)); fi
 echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi
 exit "$fail"

@@ -19,7 +19,7 @@ test("提醒在期限內看得到，連到隱私政策的「最近的更新」",
 });
 
 test("過了 until 那一天提醒自己消失", () => {
-  assert.equal(policyNoticeHTML("2027-02-01"), "");
+  assert.equal(policyNoticeHTML("2027-03-01"), "");
   assert.equal(policyNoticeHTML("2099-01-01"), "");
   assert.ok(POLICY_NOTICE.until > POLICY_NOTICE.date, "until 要在 date 之後");
 });

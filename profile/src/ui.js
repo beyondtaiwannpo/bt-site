@@ -25,6 +25,18 @@ export const STORY_KEYS = ["highschool", "turning", "hardest", "decision", "wish
 export const CONTACT_KEYS = ["email", "phone", "linkedin", "ig", "line", "website"];
 // 五個勾：前兩個是同意（BT 可以公開、可以引用），第三個是可以再聯絡，後兩個是他自己舉的手。
 export const FLAGS = ["share_profile", "share_story", "contact_ok", "offer_speak", "offer_mentor"];
+// 2027-02-07（Paul 2026-12-02：「Take away the consent thing… Once they fill out their avatar, their information, they're willing to be public with it.」）：
+// 前三個以前是畫面上的三個勾（BT 可以公開、可以引用、可以再聯絡），現在不問了：填了就是願意。
+// 欄位還在，送的值照 shareOut() 算；畫面上只剩 OFFERS 那兩個勾（願意分享、願意當 mentor，那是意願不是同意）。
+export const SHARE = ["share_profile", "share_story", "contact_ok"];
+export const OFFERS = ["offer_speak", "offer_mentor"];
+// 這一次要送的那三個值。pf 是資料庫現在那一份（rc_public_profile 的 profile）。
+//   第一次存（done_at 是空的）：三個都是 true。
+//   存過了：照資料庫現在的值，不會變。以前沒勾的人不會因為再存一次變成願意；BT 替他關掉的也不會自己開回來。
+export function shareOut(pf) {
+  const f = pf || {};
+  return Object.fromEntries(SHARE.map(k => [k, f.done_at ? f[k] === true : true]));
+}
 const TEXT_KEYS = ["name_en", "name_zh", "school", "city", "country", "job_title", "job_org", "field", "bio"];
 const PROFILE_KEYS = ["city", "country", "job_title", "job_org", "field", "bio"];
 const ROW_KEYS = { education: ["institution", "title", "major", "year"], career: ["institution", "title", "year"] };
@@ -56,7 +68,7 @@ export const LABEL = {
   "career.institution": ["公司或單位", "Organisation"], "career.title": ["職稱", "Title"], "career.year": ["開始的年份", "Start year"],
 };
 
-// 五個勾各自的一句話：[名字, 這代表什麼]。
+// 勾各自的一句話：[名字, 這代表什麼]。畫面上只畫 offer_speak 與 offer_mentor（2027-02-07 起）；前三句留給存好之後那一頁以外沒有人用，別的檔也沒有讀。
 export const CONSENT = {
   share_profile: [["BT 可以公開我的名字、照片跟職稱", "例如放在活動頁，或是歷屆講者的名單上。"],
                   ["BT may show my name, photo and title publicly", "For example on event pages and the list of past speakers."]],
@@ -73,7 +85,7 @@ export const CONSENT = {
 // 畫面上其他的字：[中文, 英文]。{x} 是要代入的值。
 export const TX = {
   title: ["你在 Beyond Taiwan 的資料", "Your details with Beyond Taiwan"],
-  s_about: ["關於你", "About you"], s_education: ["學歷", "Education"], s_work: ["工作", "Work"], s_story: ["你的故事", "Your story"], s_consent: ["聯絡方式與同意", "Contact and permissions"],
+  s_about: ["關於你", "About you"], s_education: ["學歷", "Education"], s_work: ["工作", "Work"], s_story: ["你的故事", "Your story"], s_consent: ["聯絡方式與意願", "Contact and offers"],
   stepOf: ["第 {i} 步，共 {n} 步", "Step {i} of {n}"], stepsNav: ["填寫步驟", "Steps"],
   hello: ["{name}，你好。", "Hello {name},"], helloPlain: ["你好。", "Hello,"],
   who: ["Beyond Taiwan（BT）是學生自己在經營的非營利組織，幫台灣的公立高中生申請國外的大學。",
@@ -112,11 +124,12 @@ export const TX = {
   careerYearHint: ["西元年，4 位數。", "Four digits."],
   careerAdd: ["加一份工作", "Add a role"], careerDel: ["拿掉第 {i} 份工作", "Remove role {i}"],
   del: ["拿掉這一筆", "Remove"], rowsMax: ["最多列 10 筆。", "You can list up to 10."],
-  storyLead: ["這 6 題都可以不寫。不用寫得漂亮，短短幾句老實話就很好。BT 要用這些內容之前，一定要你在下一步同意才行。",
-              "All six questions are optional. Short, honest answers are better than polished ones. BT only reuses what you write here if you agree in the next step."],
-  consentLead: ["下面每一項都是分開的。沒勾就是不同意，完全沒關係。", "Each item below is separate. Leaving a box unticked means no, and that is completely fine."],
-  consentAgain: ["你之前勾過的還在。取消勾選再按儲存，就是收回。", "The boxes you ticked before are still ticked. Untick one and press Save to withdraw it."],
-  mayH: ["BT 可以做的事", "What BT may do"], offerH: ["你願意的事", "What you are open to"],
+  storyLead: ["這 6 題都可以不寫。不用寫得漂亮，短短幾句老實話就很好。你寫的 BT 可以引用在介紹你的文字、貼文與給學生看的材料裡，不想公開的就不要寫。",
+              "All six questions are optional. Short, honest answers are better than polished ones. BT may quote what you write here in introductions, posts and materials for students, so leave out anything you would rather keep private."],
+  // 2027-02-07：三個同意的勾拿掉之後，換成這一段話。填了就是願意公開；要收回寫信。
+  shareNote: ["你在這一頁填的名字、照片、職稱跟故事，BT 可以放在活動頁與講者名單上，也可以引用在貼文與給學生看的材料裡。之後有活動想邀請你，或有學生的問題想請教你，BT 也可能再聯絡你。不想公開的就不要填。之後想收回，寫信到 main@beyondtaiwannpo.com。",
+              "What you fill in on this page (name, photo, title, story) may be shown by BT on event pages and speaker lists, and quoted in posts and materials for students. BT may also contact you again to invite you to a later event or pass on a student's question. Leave out anything you would rather keep private. To take something back later, write to main@beyondtaiwannpo.com."],
+  offerH: ["你願意的事", "What you are open to"],
   adult: ["我已滿 18 歲", "I am 18 or older"], adultHelp: ["必填。這一頁只給成年人填。", "Required. This page is for adults only."],
   later: ["這些之後都可以改，也可以收回：再打開同一條連結改掉，或寫信到 main@beyondtaiwannpo.com。",
           "You can change or withdraw any of this later: open this same link again, or write to main@beyondtaiwannpo.com."],
@@ -128,9 +141,9 @@ export const TX = {
   doneH: ["存好了，謝謝你。", "Saved. Thank you."], doneLead: ["BT 現在有的是這些：", "Here is what BT now has:"],
   doneName: ["名字：{v}", "Name: {v}"], doneEdu: ["學歷：{n} 筆", "Education entries: {n}"], doneCareer: ["以前的工作：{n} 筆", "Past roles: {n}"],
   doneStory: ["故事：{of} 題裡寫了 {n} 題", "Story questions answered: {n} of {of}"],
-  storyLeadSet: ["每一題都可以不寫。不用寫得漂亮，短短幾句老實話就很好。BT 要用這些內容之前，一定要你在下一步同意才行。",
-                 "Every question is optional. Short, honest answers are better than polished ones. BT only reuses what you write here if you agree in the next step."],
-  doneYes: ["你勾了這幾項：", "You ticked:"], doneNone: ["5 個選項你都沒有勾。", "You did not tick any of the five boxes."],
+  storyLeadSet: ["每一題都可以不寫。不用寫得漂亮，短短幾句老實話就很好。你寫的 BT 可以引用在介紹你的文字、貼文與給學生看的材料裡，不想公開的就不要寫。",
+                 "Every question is optional. Short, honest answers are better than polished ones. BT may quote what you write here in introductions, posts and materials for students, so leave out anything you would rather keep private."],
+  doneYes: ["你勾了這幾項：", "You ticked:"],
   doneUntil: ["這條連結到台灣時間 {date}之前都打得開，想改隨時回來。", "This link keeps working until {date} (Taiwan time), so you can come back and edit."],
   doneLater: ["想改的時候，再打開同一條連結就好。", "To change anything, just open this same link again."],
   doneEdit: ["回去修改", "Go back and edit"], home: ["回 Beyond Taiwan 首頁", "Back to Beyond Taiwan"],
@@ -338,8 +351,9 @@ const yearOut = v => (/^\d{4}$/.test(str(v).trim()) ? Number(str(v).trim()) : nu
 const rowHasText = (r, list) => ROW_KEYS[list].some(k => str(r[k]).trim() !== "");
 // 載進來的列（有 id）一律留著送回去；新加的列整列空白才不送。
 const rowsOut = (state, list) => (state[list] || []).filter(r => r.id || rowHasText(r, list));
-// rc_public_profile_save 的 p。**每一次都是整份**：每一段都在、六種聯絡方式都在（空的送空字串）、五個勾都在。
-export function toPayload(state) {
+// rc_public_profile_save 的 p。**每一次都是整份**：每一段都在、六種聯絡方式都在（空的送空字串）、五個旗標都在。
+// pf 是資料庫現在那一份 profile：公開、引用、再聯絡那三個不看畫面（畫面上沒有那三格了），照 shareOut(pf) 算。
+export function toPayload(state, pf) {
   const s = state || blank(), tr = v => str(v).trim();
   return Object.assign({
     adult: s.adult === true,
@@ -350,7 +364,7 @@ export function toPayload(state) {
     education: rowsOut(s, "education").map(r => Object.assign(r.id ? { id: r.id } : {}, {
       kind: r.enrolled ? "enrolled" : "graduated", institution: tr(r.institution), major: tr(r.major), title: tr(r.title), year: yearOut(r.year) })),
     career: rowsOut(s, "career").map(r => Object.assign(r.id ? { id: r.id } : {}, { institution: tr(r.institution), title: tr(r.title), year: yearOut(r.year) })),
-  }, obj(FLAGS, k => s[k] === true));
+  }, obj(OFFERS, k => s[k] === true), shareOut(pf));
 }
 
 // 一套故事題送出去的那一份：每一題都在（藏起來的送空字串，就是拿掉），多選用換行接起來。
@@ -603,11 +617,9 @@ function storyHTML(s, v) {
 }
 function consentHTML(s, v) {
   const en = v.en, m = v.meta || {}, one = k => tick(k, s[k] === true, v.errors, en, { title: CONSENT[k][en ? 1 : 0][0], help: CONSENT[k][en ? 1 : 0][1] });
+  // 2027-02-07：「BT 可以做的事」那三個勾拿掉了（Paul：「People don't know what that's for」），換成一段話講清楚填了會被怎麼用。
   return `${contactsHTML(s, v)}
-    <p class="pf-lead">${esc(t("consentLead", en))}</p>
-    ${m.done_at ? `<p class="pf-h">${esc(t("consentAgain", en))}</p>` : ""}
-    <h3 class="pf-sub">${esc(t("mayH", en))}</h3>
-    ${one("share_profile")}${one("share_story")}${one("contact_ok")}
+    <p class="pf-lead" data-share-note>${mail(t("shareNote", en))}</p>
     <h3 class="pf-sub">${esc(t("offerH", en))}</h3>
     ${one("offer_speak")}${one("offer_mentor")}
     <div class="pf-adult">
@@ -675,7 +687,7 @@ export function noMineHTML(en, code) {
 // 存好之後：存了什麼、連結到哪一天、一顆回去改的按鈕。2027-01-25 起多「你的帳號」那一塊。
 export function doneHTML(state, meta, en) {
   const s = state || blank(), m = meta || {}, name = [s.name_zh, s.name_en].map(x => str(x).trim()).filter(Boolean).join(" / ");
-  const yes = FLAGS.filter(k => s[k] === true).map(k => CONSENT[k][en ? 1 : 0][0]);
+  const yes = OFFERS.filter(k => s[k] === true).map(k => CONSENT[k][en ? 1 : 0][0]);
   const until = dateText(m.expires_at, en);
   return `<div class="pf-card pf-done">
       <h1 id="pf-h" tabindex="-1">${esc(t("doneH", en))}</h1>
@@ -687,7 +699,7 @@ export function doneHTML(state, meta, en) {
         <li>${esc(t("doneCareer", en, { n: rowsOut(s, "career").length }))}</li>
         <li>${esc(t("doneStory", en, storyCount(s)))}</li>
       </ul>
-      ${yes.length ? `<p>${esc(t("doneYes", en))}</p><ul class="pf-sum">${yes.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : `<p>${esc(t("doneNone", en))}</p>`}
+      ${yes.length ? `<p>${esc(t("doneYes", en))}</p><ul class="pf-sum">${yes.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
       ${m.self ? "" : `<p>${esc(until ? t("doneUntil", en, { date: until }) : t("doneLater", en))}</p>`}
       <p class="pf-h">${mail(t(m.self ? "laterSelf" : "later", en))}</p>
       <div class="pf-nav"><button type="button" class="btn" data-nav="edit">${esc(t("doneEdit", en))}</button><a class="btn ghost" href="../">${esc(t("home", en))}</a></div>

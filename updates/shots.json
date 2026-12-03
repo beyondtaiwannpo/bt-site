@@ -6,6 +6,18 @@
  ],
  "shots": [
   {
+   "id": "2026-12-02-settings-to-records",
+   "path": "admin/records/#people/2897b72c-8805-49cd-bc47-4fe3b1743605",
+   "before": true,
+   "prep": "await until(()=>$('#rc-profile')); await sleep(800); const s=$('#rc-profile'); around(s,10,0); window.__shotClip.height=Math.min(window.__shotClip.height,420); return s.innerText.replace(/\\s+/g,' ').slice(0,200)+' / img '+(s.querySelector('img')?'yes':'no')"
+  },
+  {
+   "id": "2026-12-02-no-consent-ticks",
+   "path": "settings/",
+   "before": true,
+   "prep": "await until(()=>$('.avrow')); await sleep(700); const h=$('.avrow').previousElementSibling; around(h,14,0); const c=window.__shotClip, k=$('.card').getBoundingClientRect(), a=$('[data-autosave=profile] .autorow').getBoundingClientRect(); c.x=Math.max(0,k.left); c.width=k.width; c.height=Math.min(Math.max(a.bottom+scrollY-c.y+10,160),560); return h.textContent+' / '+($('#pub')?'tick':'no tick')"
+  },
+  {
    "id": "2026-12-02-person-records-in-sync",
    "path": "admin/records/#people/aaaa0206-0000-0000-0000-000000000001",
    "before": true,

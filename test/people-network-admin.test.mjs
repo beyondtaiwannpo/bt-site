@@ -304,7 +304,7 @@ test("★ 個人連結的四種狀態：沒有、有效（管的人）、有效�
   assert.match(dead, /<button class="btn sm" data-act="link-create">開一條新的<\/button>/); assert.doesNotMatch(dead, /rc-plink|link-copy|link-revoke|tok0123/);
   // 還在念高中的學員（畢業年空的或還沒到）：沒有按鈕，講為什麼。跟資料庫的 minor_no_link 同一條
   const hs = { ...PERSON, link: null, person: { ...PERSON.person, kind: "student", grad_year: null } };
-  assert.match(sec(hs, MGR, true), /還在念高中的學員不開個人連結，這條連結是給成年人用的：它會問同不同意對外，而未成年一律不對外。如果他已經畢業了，先在基本資料補上畢業年。/);
+  assert.match(sec(hs, MGR, true), /還在念高中的學員不開個人連結，這條連結是給成年人用的：填了就是願意讓 BT 公開，而未成年一律不對外。如果他已經畢業了，先在基本資料補上畢業年。/);
   assert.doesNotMatch(sec(hs, MGR, true), /data-act="link-create"/);
   assert.equal(UI.linkBlocked({ kind: "student", grad_year: null }, 2026), true); assert.equal(UI.linkBlocked({ kind: "student", grad_year: 2026 }, 2026), true);
   assert.equal(UI.linkBlocked({ kind: "student", grad_year: 2025 }, 2026), false); assert.equal(UI.linkBlocked({ kind: "guest", grad_year: null }, 2026), false);
@@ -328,7 +328,8 @@ test("★ 同意只能取消：五格都只讀，勾著的兩個同意才有「�
   assert.match(h, /<li><span class="tag draft">沒有<\/span> 故事可以引用<\/li>/, "沒勾的那一個沒有按鈕：這裡不能替他勾");
   assert.equal(count(h, /data-act="pf-withdraw"/g), 1);
   assert.match(h, /同意那兩格最後一次是 2026-12-01 改的。/);
-  assert.match(h, /這幾格都是他自己在個人連結上勾的，這裡不能替他勾。BT 這邊只能替他取消同意，取消之後要放回來，也得他自己再勾一次。/);
+  // 2027-02-07：個人連結與設定頁沒有同意的勾了（填了就算），這一句跟著改；BT 這邊照舊只能關、不能開。
+  assert.match(h, /他自己填了個人連結或設定頁，就算願意，沒有另外的勾。這裡不能替他開。BT 只能替他關掉，關掉之後他再存一次也不會開回來。/);
   assert.equal(count(UI.personConsentHTML({ ...PERSON, profile: { ...PROFILE, share_story: true } }, MGR, true), /data-act="pf-withdraw"/g), 2);
   assert.doesNotMatch(UI.personConsentHTML({ ...PERSON, profile: { ...PROFILE, share_story: true } }, VIEWER, false), /data-act=/, "看的人沒有取消鈕");
   // 整頁：沒有任何一格叫 share_*、offer_*、contact_ok
@@ -342,7 +343,7 @@ test("★ 同意只能取消：五格都只讀，勾著的兩個同意才有「�
   assert.doesNotMatch(d.replace(/\/\/[^\n]*/g, ""), /share_(profile|story)[^\n]*true/);
   assert.doesNotMatch(m.replace(/\/\/[^\n]*/g, ""), /share_profile|share_story/, "main.js 不自己組同意的鍵，只叫 withdrawConsent");
   assert.match(m, /if \(UI\.needAsk\(S, b, T\("cons\.withdrawAsk"\)\)\) return;\n    const ok = await run\("err\.save", \(\) => D\.withdrawConsent\(S\.id, b\.dataset\.k\)\);/);
-  assert.equal(says(new Error("consent_needs_self")), "同意只有本人能勾，要請他在個人連結上勾。");
+  assert.equal(says(new Error("consent_needs_self")), "這幾格只有本人自己填資料的時候會開，這裡開不了。");
 });
 
 test("★ 名錄：標籤篩選（幹部與校友、學員與以前的學員分開，其他不分現在以前）、兩個快速篩選；原本的篩選照舊", () => {

@@ -107,7 +107,8 @@ export function storyMissing(story) {
 // 看不出來的話，那個人會以為自己已經在網站上了。
 export function storyStatus(story) {
   const s = story || {};
-  if (!s.public_story) return T("story.st.private");
+  // 2027-02-07：沒有勾了，沒公開就是還沒填齊。把還缺哪幾格講出來，不然他不知道差什麼。
+  if (!s.public_story) { const miss = storyMissing(s); return T("story.st.private") + (miss.length ? T("m.storyMissing") + miss.join(T("punct.list")) : ""); }
   if (!s.story_approved) return T("story.st.pending");
   return T("story.st.live");
 }
@@ -172,7 +173,7 @@ export function tzListHTML(results, q) {
 }
 export { searchTz, labelOf };
 
-export function settingsHTML(me, msg, busy, story, outcomes, tz, founder) {
+export function settingsHTML(me, msg, busy, story, outcomes, tz, founder, mine) {
   const cadre = me.role === "cadre";
   const alumni = me.role === "alumni";
   // 2026-10-17：第四種人，實習生。名字兩格、大頭照（進度牆要用）、沒有故事、可以刪帳號。
@@ -221,6 +222,7 @@ export function settingsHTML(me, msg, busy, story, outcomes, tz, founder) {
     ${named && !friend ? avatarHTML(me, cadre, intern) : ""}
     <div class="autorow">${autosaveHint("profile")}<span class="savenote">${T("s.autoNote")}</span></div>
     </div>
+    ${teller ? myProfileHTML(mine) : ""}
     ${cadre ? tzHTML(me, tz) : ""}
     ${/* 2026-11-27 Paul：設定只留我的資料、語言、大頭照與公開頁、時區。
          創辦人、我的故事、我現在在哪搬到「我的故事」（同一個資料夾的 #story，storyPageHTML，頂欄有一項）。
@@ -279,21 +281,71 @@ export function internshipStaff(me) {
 
 // 創辦人（2026-11-24，supabase/migrations/2027-01-04-founders.sql）。f 是 my_founder() 回的 { founder, consent }。
 // **沒被標成創辦人的人完全看不到這一段**（回空字串），遷移檔還沒跑的時候 f 是 null，也一樣不出現。
-// 這個勾刻意放在兩個自動儲存的容器外面：它不是 profiles 的欄位，是另一支函式（set_founder_consent），
-// 而且只有本人叫得動。main.js 聽 #fdr 的 change，存好只換下面那一行字，不重畫整頁。
+// 2027-02-07（Paul 2026-12-02：「Take away the consent thing… take away all the consent. People don't know what that's for.」）：
+// 那個「我同意」的勾拿掉了，換成一段話講清楚會放在哪裡。資料庫的 founders.consent 還在：main.js 在本人下一次存資料或換大頭照的時候
+// 替他叫 set_founder_consent(true)（那一支只有本人叫得動），所以底下那一行分「已經在了」與「下一次存了就會出現」。
 export function founderHTML(f) {
   if (!f || !f.founder) return "";
   return `<h3 class="sec-h">${T("fd.title")}</h3>
     <p class="sec-note">${T("fd.note")}</p>
-    <label class="check">
-      <input id="fdr" type="checkbox"${f.consent ? " checked" : ""}>
-      <span>${T("fd.consent")}</span>
-    </label>
-    <p class="sec-note" data-fdr-note>${f.consent ? T("fd.on") : ""}</p>`;
+    <p class="sec-note" data-fdr-note>${T(f.consent ? "fd.on" : "fd.next")}</p>`;
 }
 
+// 我在 BT 紀錄裡的那一列（2027-02-07，supabase/migrations/2027-02-07-account-to-people.sql 的 rc_my_profile / rc_save_my_profile）。
+// Paul 2026-12-02：「my detail, which is my setting, should be linked to my databases as well.」幹部與校友在這裡填，
+// 存進去的就是紀錄裡他那一頁的同一份（rc_profiles），管紀錄的人不用再替他抄一次。
+// m 是 rc_my_profile() 回的八格；null（遷移檔還沒跑、名單上沒有他、不是幹部或校友）就整塊不畫。
+// 沒有公開的勾：自己填的就是願意公開（那一段話講了）。最後兩格是意願，不是同意。
+export const MINE_TEXT = ["job_title", "job_org", "field", "city", "country", "bio"];
+export const MINE_MAX = { job_title: 120, job_org: 120, field: 120, city: 80, country: 80, bio: 600 };
+export function myProfileHTML(m) {
+  if (!m) return "";
+  const v = k => esc(m[k] || "");
+  const inp = (id, k, label) => `<label><i>${T(label)}</i><input id="${id}" name="${k}" maxlength="${MINE_MAX[k]}" value="${v(k)}"></label>`;
+  return `<div data-autosave="mine">
+    <h3 class="sec-h">${T("s.myProfile")}</h3>
+    <p class="sec-note">${T("mp.note")}</p>
+    <div class="two">${inp("mjt", "job_title", "mp.jobTitle")}${inp("mjo", "job_org", "mp.jobOrg")}</div>
+    ${inp("mfd", "field", "mp.field")}
+    <div class="two">${inp("mct", "city", "mp.city")}${inp("mcn", "country", "mp.country")}</div>
+    <label><i>${T("mp.bio")}</i><textarea id="mbio" name="bio" rows="4" maxlength="${MINE_MAX.bio}">${v("bio")}</textarea></label>
+    <label class="check"><input id="mspk" name="offer_speak" type="checkbox"${m.offer_speak ? " checked" : ""}><span>${T("mp.speak")}</span></label>
+    <label class="check"><input id="mmen" name="offer_mentor" type="checkbox"${m.offer_mentor ? " checked" : ""}><span>${T("mp.mentor")}</span></label>
+    <p class="sec-note">${T("mp.offerNote")}</p>
+    <div class="autorow">${autosaveHint("mine")}</div>
+  </div>`;
+}
+// 那一塊畫面上現在的值 → rc_save_my_profile 的 p（八格都送，字去頭尾空白）。
+export function mineValues(box) {
+  const q = n => box && box.querySelector ? box.querySelector(`[name="${n}"]`) : null;
+  const out = {};
+  for (const k of MINE_TEXT) out[k] = String((q(k) || {}).value || "").trim();
+  out.offer_speak = !!(q("offer_speak") || {}).checked;
+  out.offer_mentor = !!(q("offer_mentor") || {}).checked;
+  return out;
+}
+
+// 畫面上那八格跟 m（資料庫現在那一份）是不是一樣。m 是 null 就是不一樣。
+export function mineSame(patch, m) {
+  if (!patch || !m) return false;
+  return MINE_TEXT.every(k => String(patch[k] || "") === String(m[k] || "").trim())
+    && !!patch.offer_speak === !!m.offer_speak && !!patch.offer_mentor === !!m.offer_mentor;
+}
+
+// 團隊頁上印的頭銜（2027-02-07 修）：這一屆**自己的**每一個職位用「 · 」接起來，後面接屆別，跟對外團隊頁同一個接法。
+// rows 是 positions 查回來的列（要已經只剩自己的），沒掛 team 的排前面。以前只拿查回來的第一列，
+// 而 Co-President 讀得到每一個人的職位，所以他看到的是別人的頭銜（Paul 的設定頁印「Associate, Curriculum Team」）。
+export function myTitle(rows, termId, en) {
+  if (!termId) return "";
+  const mine = (rows || []).filter(r => r && r.term_id === termId)
+    .sort((a, b) => (a.team ? 1 : 0) - (b.team ? 1 : 0) || String(a.team || "").localeCompare(String(b.team || "")));
+  const names = mine.map(r => String((en === false ? (r.title_zh || r.title_en) : (r.title_en || r.title_zh)) || "").trim()).filter(Boolean);
+  return names.length ? `${names.join(" · ")} · ${termId}` : "";
+}
+
+// 2027-02-07：幹部那一格「我同意放上公開的團隊頁」的勾拿掉了（Paul：「If they fill out their avatar, they're fine showing them」）。
+// 上面那一段話（av.cadre）直接講這張照片會放在哪裡；profiles.public_profile 由 main.js 在有大頭照的時候記成 true。
 function avatarHTML(me, cadre, intern) {
-  const on = !!me.public_profile;
   const btn = `<button class="avbtn" data-act="avatar" title="${esc(T("av.change"))}">${
         me.avatar ? `<img src="${esc(me.avatar)}" alt="">`
                   : `<span>${T("av.upload")}</span>`}</button>`;
@@ -322,15 +374,11 @@ function avatarHTML(me, cadre, intern) {
         ${T("av.cadre")}
       </div>
     </div>
-    <label class="check">
-      <input id="pub" name="public_profile" type="checkbox"${on ? " checked" : ""}>
-      <span>${T("av.consent")}</span>
-    </label>
     <p class="sec-note" data-pub-note>${pubNote(me)}</p>`;
 }
 
-// 公開勾選底下那兩句（頭銜、核可了沒）。2026-11-06 起勾了就自動存、不重畫整頁，
-// 所以這一段獨立出來，存好之後 main.js 只換這一段的字（data-pub-note）。沒勾就是空字串。
+// 大頭照底下那兩句（頭銜、核可了沒）。存好之後 main.js 只換這一段的字（data-pub-note）。
+// public_profile 還不是 true（還沒放大頭照的人）就是空字串。
 export function pubNote(me) {
   if (!me.public_profile) return "";
   return `${me.title ? T("av.titleIs", { title: esc(me.title) }) : T("av.noTitle")}<br>${me.public_approved ? T("av.approved") : T("av.pending")}`;
@@ -348,7 +396,6 @@ export const BT_ROLES = ["cadre", "speaker", "mentor", "intern", "ambassador", "
 export function storyHTML(me, story, head = true) {
   const s = story || {};
   const v = k => esc(s[k] || "");
-  const on = !!s.public_story;
   return `${head ? `<h3 class="sec-h">${T("st.title")}</h3>` : ""}
     <p class="sec-note">${T("st.lede")}</p>
     <label><i>${T("st.name")}</i><input id="sname" name="display_name" value="${v("display_name")}"
@@ -395,10 +442,8 @@ export function storyHTML(me, story, head = true) {
       <label><i>${T("st.quoteEn")}</i><input id="squoteen" name="quote_en" value="${v("quote_en")}"></label>
       <label><i>${T("st.noteEn")}</i><input id="snoteen" name="note_en" value="${v("note_en")}"></label>
     </details>
-    <label class="check">
-      <input id="spub" name="public_story" type="checkbox"${on ? " checked" : ""}>
-      <span>${T("st.consent")}</span>
-    </label>
+    ${/* 2027-02-07：「我同意」的勾拿掉了。填齊就是願意公開（main.js 填齊了才送 public_story = true），這一段話講會放在哪裡、怎麼拿下來。 */ ""}
+    <p class="sec-note" data-story-public>${T("st.publicNote")}</p>
     <p class="sec-note" data-story-status>${esc(storyStatus(s))}</p>`;
 }
 

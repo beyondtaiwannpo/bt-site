@@ -40,7 +40,9 @@ test("英文欄位不填也算填齊了", () => {
 });
 
 test("四種狀態各有一句話", () => {
-  assert.match(storyStatus({ ...FULL, public_story: false }), /還沒有勾/);
+  // 2027-02-07：沒有「我同意」的勾了，沒公開就是還沒填齊，而且講出缺哪幾格。
+  assert.match(storyStatus({ ...FULL, public_story: false }), /還沒填齊/);
+  assert.match(storyStatus({ ...FULL, quote: "", public_story: false }), /還沒填的：.*那一句話|還沒填的：/);
   assert.match(storyStatus({ ...FULL, public_story: true, story_approved: false }), /等 Co-President/);
   assert.match(storyStatus({ ...FULL, public_story: true, story_approved: true }), /已經在公開的校友頁上/);
 });
@@ -155,7 +157,9 @@ test("★ 幹部與學員各自的畫面沒有變", () => {
   const c = settingsHTML(CADRE, "", false, FULL);
   assert.match(c, /id="nzh"/); assert.match(c, /id="nen"/);
   assert.match(c, /所屬 team/);
-  assert.match(c, /data-act="avatar"/); assert.match(c, /id="pub"/);
+  // 2027-02-07：公開的勾拿掉了（Paul：「Take away the consent thing」），大頭照那一段直接講會放上公開的團隊頁。
+  assert.match(c, /data-act="avatar"/); assert.doesNotMatch(c, /id="pub"|type="checkbox"[^>]*name="public_profile"/);
+  assert.match(c, /公開團隊頁/);
   // 2026-11-27：護照那一段（含實習生進度牆那一顆）拿掉了，進度牆在側欄的「護照」底下；故事搬到 #story。
   assert.doesNotMatch(c, /href="\.\.\/intern-passport\/"/, "實習生進度牆那一顆不在設定了");
   assert.doesNotMatch(c, /href="\.\.\/passport\/"/);
@@ -175,8 +179,8 @@ test("★ 存檔有三條路，校友那一句只寫姓名，不碰 school / gra
   const src = readFileSync(new URL("../settings/src/main.js", import.meta.url), "utf8")
     .split("\n").filter(l => !/^\s*\/\//.test(l)).join("\n");
   const sites = src.match(/\.from\("profiles"\)[\s\S]{0,80}?\.update\(\{[\s\S]*?\}\)/g) || [];
-  assert.equal(sites.length, 5,
-    "profiles 的寫入點應該是五個：大頭照、幹部、校友、學員、時區（2026-11-08 從看板搬來）");
+  assert.equal(sites.length, 6,
+    "profiles 的寫入點應該是六個：大頭照兩句（幹部的多記 public_profile，2027-02-07）、幹部、校友、學員、時區（2026-11-08 從看板搬來）");
   const alum = sites.find(s => /name_en/.test(s) && !/public_profile/.test(s));
   assert.ok(alum, "找不到校友那條存檔路徑（只寫中文姓名與英文姓名的那一句）");
   assert.equal(/school|grade|newsletter/.test(alum), false,

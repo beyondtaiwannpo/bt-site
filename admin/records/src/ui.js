@@ -1831,14 +1831,20 @@ export function placesOf(d) {
 // details 是 personHTML 給的那一段，有自己的「儲存」），接著才是現在的工作、城市、領域、介紹（改了就存）。
 export function personProfileHTML(d, S, canEdit, details) {
   const p = d.person || {}, pf = d.profile || {};
+  // 2027-02-07（Paul：「Why does my avatar not show in people databases?」）：紀錄裡沒有另外放照片的人，畫他帳號上的大頭照
+  //（設定頁放的那一張，data.js 的 loadPerson 掛在 d.account_avatar）。BT 在這裡放了照片就照舊用 BT 放的那一張。
+  // 大頭照只是拿來畫，沒有存進紀錄，所以「拿掉照片」那一顆只在 BT 放的那一張旁邊。
+  const own = !pf.photo_url && d.account_avatar ? d.account_avatar : "";
+  const photo = pf.photo_url || own;
   // 看的人：只有照片（名字與標籤在頁首）。沒有照片就不畫這一塊；連現在在做什麼、介紹都沒有的人，照舊印一句「還沒有資料」。
   if (!canEdit) {
-    if (pf.photo_url) return sectionHTML(T("pf.title"), `<div class="rc-pf">${photoHTML(pf.photo_url, p.name)}</div>`, { id: "rc-profile" });
+    if (photo) return sectionHTML(T("pf.title"), `<div class="rc-pf">${photoHTML(photo, p.name)}</div>`, { id: "rc-profile" });
     const any = pf.job_title || pf.job_org || pf.field || pf.city || pf.country || pf.bio;
     return any ? "" : sectionHTML(T("pf.title"), `<div class="mini">${esc(T("pf.empty"))}</div>`, { id: "rc-profile" });
   }
   return sectionHTML(T("pf.title"), `<div class="rc-pf rc-who">
-      <div class="rc-pf-photo">${photoHTML(pf.photo_url, p.name)}
+      <div class="rc-pf-photo">${photoHTML(photo, p.name)}
+        ${own ? `<div class="mini" data-pf-own>${esc(T("pf.photoOwn"))}</div>` : ""}
         <label class="hi-upload"><i>${esc(T(pf.photo_url ? "pf.photoChange" : "pf.photoPick"))}</i><input type="file" accept="image/jpeg,image/png,image/webp" data-act="pf-photo" data-noauto="1"${S.busy ? " disabled" : ""}></label>
         <div class="mini" data-pf-up>${esc(T("pf.photoHint"))}</div>
         ${pf.photo_url ? `<button class="btn quiet sm" data-act="pf-photo-clear"${S.busy ? " disabled" : ""}>${esc(T("pf.photoClear"))}</button>` : ""}

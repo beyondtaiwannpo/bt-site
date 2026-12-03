@@ -29,7 +29,13 @@ export async function loadMe(userId) {
 export const loadBootstrap = () => rpc("rc_bootstrap");
 export const loadEvent     = id => rpc("rc_event", { p_event: id });
 export const loadResults   = id => rpc("rc_results", { p_form: id });
-export const loadPerson    = id => rpc("rc_person", { p_person: id });
+// 2027-02-07：他帳號上的大頭照（設定頁放的那一張）跟這個人一起問，掛在 account_avatar。
+// 只拿來畫（他在紀錄裡沒有另外放照片的時候），不存進紀錄。那一支遷移檔還沒跑、或這一趟失敗，就是沒有，頁面照舊。
+export const loadPerson    = async id => {
+  const [d, av] = await Promise.all([rpc("rc_person", { p_person: id }), rpc("rc_person_avatar", { p_person: id }).catch(() => null)]);
+  if (d && typeof av === "string" && /^data:image\/(?:jpeg|png|webp);base64,/.test(av)) d.account_avatar = av;
+  return d;
+};
 export const findPeople    = q => rpc("rc_find_people", { p_q: q || "" });
 export const loadDirectory = () => rpc("rc_directory");
 export const markNotSame   = (a, b) => rpc("rc_mark_not_same", { p_a: a, p_b: b });

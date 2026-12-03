@@ -11,6 +11,74 @@
   ],
   "updates": [
     {
+      "id": "2026-12-02-no-consent-ticks",
+      "date": "2026-12-02",
+      "kind": "better",
+      "area": {
+        "zh": "設定",
+        "en": "Settings"
+      },
+      "title": {
+        "zh": "不用再勾同意了：你填的就是你願意公開的",
+        "en": "No more consent boxes: what you fill in is what can be shown"
+      },
+      "body": {
+        "zh": "設定頁的大頭照、創辦成員、我的故事，還有個人連結最後那三格，同意的勾選都拿掉了。放了大頭照，就會排進公開團隊頁，Co-President 核可之後才會出現。故事填齊了就送去核可。不想公開的就不要填；已經在上面想拿下來，跟 Co-President 說。隱私政策跟著改了。",
+        "en": "The consent boxes are gone from the avatar, founding member and My story sections in Settings, and from the last step of the personal link. Adding an avatar puts you in line for the public team page, and a Co-President still approves it first. Leave out anything you do not want public."
+      },
+      "steps": {
+        "zh": [
+          "到「設定」放大頭照，不用再勾任何東西。",
+          "Co-President 到「網站」的團隊頁核可之後，你才會出現在公開的團隊頁。",
+          "不想出現在公開的頁面上，跟 Co-President 說，他們可以把你拿下來。",
+          "校友的故事：三格都填齊就會送去核可，把那一句話清掉就會拿下來。"
+        ],
+        "en": [
+          "Add your avatar in Settings. There is nothing to tick any more.",
+          "You appear on the public team page after a Co-President approves you under Website, Team page.",
+          "If you would rather not be on a public page, tell a Co-President and they can take you off.",
+          "Alumni stories: fill in all three boxes and it goes for approval. Clear the one line to take it down."
+        ]
+      },
+      "shot": "2026-12-02-no-consent-ticks.jpg",
+      "before": "2026-12-02-no-consent-ticks-before.jpg",
+      "link": "settings/"
+    },
+    {
+      "id": "2026-12-02-settings-to-records",
+      "date": "2026-12-02",
+      "kind": "better",
+      "area": {
+        "zh": "設定",
+        "en": "Settings"
+      },
+      "title": {
+        "zh": "設定頁填的資料與大頭照，紀錄裡看得到了",
+        "en": "What you fill in Settings now shows on your Records page"
+      },
+      "body": {
+        "zh": "設定頁多一段「我的檔案」：職稱、單位、專長、城市、自我介紹、願不願意分享或當 mentor。這幾格跟紀錄裡你那一頁是同一份，改了就存。紀錄裡沒有照片的人，會用他自己在設定頁放的大頭照。設定頁上面的職稱以前可能印成別人的，現在只印你自己的。",
+        "en": "Settings has a new My profile section: title, organisation, field, city, bio, and whether you are open to speaking or mentoring. It is the same record as your page in Records. A person with no photo in Records now shows the avatar they set in Settings. The title at the top of Settings now only shows your own."
+      },
+      "steps": {
+        "zh": [
+          "按右上角你的名字，到「設定」，往下找到「我的檔案」。",
+          "填職稱、單位、城市這幾格，離開那一格就存了，沒有存檔鈕。",
+          "到紀錄的「人」打開自己，基本資料那一個分頁就是剛剛填的。",
+          "大頭照照舊在設定頁上面換；BT 在紀錄裡放了照片的話，用 BT 放的那一張。"
+        ],
+        "en": [
+          "Open Settings from your name at the top right and scroll to My profile.",
+          "Fill in your title, organisation and city. Each box saves when you leave it. There is no Save button.",
+          "Open yourself under Records, People. The Details tab shows what you just filled in.",
+          "Change your avatar in Settings as before. If BT added a photo in Records, that one is used instead."
+        ]
+      },
+      "shot": "2026-12-02-settings-to-records.jpg",
+      "before": "2026-12-02-settings-to-records-before.jpg",
+      "link": "settings/"
+    },
+    {
       "id": "2026-12-02-person-records-in-sync",
       "date": "2026-12-02",
       "kind": "better",

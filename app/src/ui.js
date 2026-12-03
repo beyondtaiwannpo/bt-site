@@ -26,7 +26,7 @@ const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&a
 // **過了 until 那一天它自己消失**，不用有人記得回來刪：一條掛了一年的「最近更新」比沒有更糟。
 // 下次改政策要做三件事：改 date 與 until（大約兩個月後）、改 strings.js 的 policy.notice、
 // 在 privacy/index.html 的「最近的更新」最上面加一條。日期是 YYYY-MM-DD，照字串比大小。
-export const POLICY_NOTICE = { date: "2026-11-24", until: "2027-01-31" };
+export const POLICY_NOTICE = { date: "2026-12-02", until: "2027-02-28" };
 export function policyNoticeHTML(today) {
   const d = today || new Date().toISOString().slice(0, 10);
   if (d > POLICY_NOTICE.until) return "";

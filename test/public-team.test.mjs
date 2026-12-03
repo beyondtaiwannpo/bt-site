@@ -145,20 +145,27 @@ test("跳脫：名字與大頭照的網址都掙不出標籤", () => {
 const cadre = (extra = {}) => ({ role: "cadre", name_zh: "王平", email: "a@b.c", ...extra });
 
 // ⚠ 文案要把後果講在前面。一個高中生幹部按下去之前需要知道的是這個。
-test("★ 打勾之前就講清楚後果：公開網頁、任何人看得到、會被搜尋引擎收錄", () => {
+// 2027-02-07（Paul 2026-12-02：「If they fill out their avatar, they're fine showing them. So take away all the consent.」）：
+// 勾拿掉了，後果照舊講在大頭照旁邊，而且講怎麼不出現。
+test("★ 放大頭照之前就講清楚後果：公開網頁、任何人看得到、會被搜尋引擎收錄", () => {
   const h = settingsHTML(cadre(), "", false);
   assert.match(h, /任何人都看得到/);
   assert.match(h, /搜尋引擎/);
-  assert.match(h, /不打勾完全沒有關係/);
+  assert.match(h, /不想出現在公開的頁面上，跟 Co-President 說一聲就好/);
+  assert.doesNotMatch(h, /我同意|不打勾/);
 });
 
 // ⚠ 這是搬到設定頁的**理由本身**：設定的地方要跟後果的地方在同一個畫面上。
-test("★ 大頭照與「要不要公開」在同一個畫面上", () => {
+test("★ 大頭照與「會放在哪裡」在同一個畫面上，沒有另外的勾", () => {
   const h = settingsHTML(cadre({ avatar: "data:image/jpeg;base64,x" }), "", false);
   assert.match(h, /data-act="avatar"/, "設定頁要能換大頭照");
-  assert.match(h, /id="pub"/, "公開開關要在同一頁");
-  assert.ok(h.indexOf('data-act="avatar"') < h.indexOf('id="pub"'),
-    "照片要在勾選框上面，他才看得到自己正在公開什麼");
+  assert.doesNotMatch(h, /id="pub"|name="public_profile"/, "公開的勾拿掉了");
+  assert.ok(h.indexOf('data-act="avatar"') < h.indexOf("公開團隊頁"), "照片旁邊就講它會放上公開的團隊頁");
+  // main.js：有大頭照就記 public_profile，而且不會把已經是 true 的改回 false；幹部傳大頭照那一句一起記。
+  const m = readFileSync(new URL("../settings/src/main.js", import.meta.url), "utf8");
+  assert.match(m, /public_profile: !!\(S\.me\.public_profile \|\| S\.me\.avatar\),/);
+  assert.match(m, /\.update\(\{ avatar: url, public_profile: true \}\)\.eq\("id", S\.user\.id\)/);
+  assert.doesNotMatch(m, /getElementById\("pub"\)/);
 });
 
 test("打勾之後才印頭銜（從後台的職位算，這裡不給改），而且說出還要等核可", () => {
@@ -199,10 +206,11 @@ test("核可那一頁不再印那兩句提醒框", () => {
   assert.doesNotMatch(h, /滿 18 歲|隱私政策改了嗎/);
 });
 
-test("只列已經自己打過勾的人；一個都沒有的時候說明為什麼", () => {
+// 2027-02-07：沒有勾了，放了大頭照的幹部才會出現在這一張（public_profile 由設定頁在有大頭照的時候記）。
+test("只列已經放了大頭照的人；一個都沒有的時候說明為什麼", () => {
   const h = publicTeamHTML([], "", false);
-  assert.match(h, /還沒有人自己打勾/);
-  assert.match(h, /要先到「設定」打勾/);
+  assert.match(h, /還沒有人放大頭照/);
+  assert.match(h, /在「設定」放了大頭照，就會出現在這裡等核可/);
 });
 
 test("核可清單顯示狀態", () => {

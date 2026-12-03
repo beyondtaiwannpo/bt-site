@@ -91,7 +91,7 @@ async function save() {
   S.errors = {}; S.msg = ""; S.busy = true; keep(); render();
   try {
     if (!supabase) throw new Error("no_client");
-    const { error } = await supabase.rpc("rc_public_profile_save", { p_token: token(), p: UI.toPayload(S.form) });
+    const { error } = await supabase.rpc("rc_public_profile_save", { p_token: token(), p: UI.toPayload(S.form, S.data && S.data.profile) });
     if (error) throw error;
     UI.draftClear(token());
     // 存完重讀一次：新加的學歷與經歷這時候才有 id，下一次存才是「改那一列」而不是再加一列。

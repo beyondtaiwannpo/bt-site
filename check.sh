@@ -1103,7 +1103,8 @@ done
 # 那一條路（只寫 name_zh / name_en，不碰 school / grade）。刻意的摩擦，
 # 改動寫入路徑的人要回來改這一行，理由見上面。
 # 2026-11-08：settings 從 4 變 5，時區選擇從看板搬過來（只寫 tz 那一句）。
-PROFILE_WRITE_FILES="passport/src/data.js:4 app/src/main.js:1 settings/src/main.js:5"
+# 2027-02-07：settings/src/main.js 從 5 個變 6 個 —— 幹部傳大頭照那一句多記 public_profile（公開的勾拿掉了，放了大頭照就是願意）。
+PROFILE_WRITE_FILES="passport/src/data.js:4 app/src/main.js:1 settings/src/main.js:6"
 
 profileCols=$(node -e '
   const fs = require("fs");

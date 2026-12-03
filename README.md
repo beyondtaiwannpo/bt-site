@@ -9085,6 +9085,42 @@ Paul 2026-11-26 看著名錄問了三件事：沒當過幹部的人為什麼掛�
 - 要還原：`rc_log` 裡 `what = 'left_high_school'`、`after->>'because' = 'first_event'` 的每一列，`ref` 是那個人，把他的 `people.kind` 改回 student。這一支加的標籤是 `detail = 'Left high school (by first event year)'` 的那幾列。
 - 守門：`test/untick-aged-out.test.mjs`、`scripts/db/smoke.sh` 那一段（五個假的學員加一個有帳號的）。
 
+## 帳號跟「人」那一列接起來，同意的勾選全部拿掉（`supabase/migrations/2027-02-07-account-to-people.sql`，2026-12-02）
+
+Paul 貼著兩張截圖（紀錄裡自己那一頁沒有照片、設定頁有大頭照）問為什麼兩邊沒有接起來，看過做法回「Yes, build all」。做到一半又加一句：「Take away the consent thing. If they fill out their avatar, they're fine showing them. So take away all the consent. People don't know what that's for. Once they fill out their avatar, their information, they're willing to be public with it.」問他拿掉哪幾個，回「All, including personal link」；已經放了大頭照但沒勾公開的幹部怎麼辦，回「Show everyone now」。
+
+### 一、帳號上的東西，紀錄裡看得到
+
+一個人在這個網站有兩個地方：**帳號**（`profiles`，他自己登入、自己在設定頁改）與**紀錄裡的人**（`people` 加 `rc_profiles`，管紀錄的幹部改）。以前這兩邊互相不知道。
+
+1. **紀錄裡沒有照片的人，用他帳號上的大頭照。** 新函式 `rc_person_avatar()`，看得到紀錄的人才叫得動，只回幹部、校友、外部朋友的。那一張只畫在紀錄裡那一頁，**不會抄進 `rc_profiles.photo_url`**，所以不會跟著跑到對外的活動頁。管的人看得到一句「這一張是他自己在設定頁放的」，在這裡放一張就改用 BT 放的。
+2. **設定頁多一段「我的檔案」**（幹部與校友）：職稱、單位、專長、城市、國家、自我介紹、願不願意分享、願不願意當 mentor。存的是紀錄裡同一份（`rc_my_profile()` 讀、`rc_save_my_profile()` 寫，只收這八格，別的欄位送進來不理）。每一次存都記一筆在紀錄的更動紀錄裡。沒有改任何東西的時候不送（`mineSame()`），所以點進去又離開不算存過。
+3. **設定頁上面的職稱以前可能是別人的。** 原因：Co-President 讀得到所有人的職位，舊的寫法拿第一筆就印。現在只問自己那幾筆（`people!inner(profile_id)`），同一屆有兩個職位就都印（`myTitle()`）。
+
+### 二、同意的勾選拿掉了，規則變成「填了就是願意公開」
+
+**資料庫的欄位一個都沒有拿掉**，對外那幾頁照舊看同一個欄位，只是那個欄位不再由一顆勾選決定：
+
+| 哪裡 | 以前 | 現在 |
+|---|---|---|
+| 幹部的公開團隊頁（`profiles.public_profile`） | 設定頁勾一格 | 有大頭照就是 true。**Co-President 的核可照舊**，沒核可不會出現 |
+| 創辦成員（`set_founder_consent`） | 設定頁勾一格 | 被標成創辦成員的人，下一次在設定頁存資料或換大頭照就算同意 |
+| 校友的故事（`alumni_stories.public_story`） | 設定頁勾一格 | 三格都填齊就是 true，照舊要核可；把那一句話清掉就拿下來 |
+| 個人連結（`/profile/` 最後一步三格） | 勾三格 | 第一次送出三格都是 true。以前送過的人照他當時選的，不會被這一次改掉 |
+| 設定頁「我的檔案」 | 沒有這一段 | 從來沒表示過的人第一次存就算可以公開；**現在還是高中生的人只存不標** |
+
+**只有幹部那一項回頭改了舊資料**（Paul 的「Show everyone now」）：遷移檔把有大頭照的幹部全部設成 `public_profile = true`，他們會出現在「網站」的團隊頁那一張待核可的清單裡，要 Co-President 按核可才上公開頁。創辦成員、校友故事、個人連結那三項，以前選了不公開的人**沒有動**。
+
+**不想公開怎麼辦**：不要填。已經在上面的，跟 Co-President 說（團隊頁取消核可、紀錄裡那一頁收回同意）。管的人照舊只能幫人把同意關掉，不能幫人打開。
+
+**沒有動的勾選**（它們問的是別的事）：活動頁上講者「放在對外頁」那一格（辦活動的人勾的）、活動照片的拍攝同意、去向的「誰看得到」、電子報、「我已滿 18 歲」。
+
+**隱私政策跟著改了**（`privacy/index.html` 中英兩版、更動清單多一筆 2026-12-02、後台那一條「政策改了」的提醒換成這一次）。`BT-隱私政策.md` 那一份原稿沒有改。
+
+⚠ 以後要再加一個「放上對外頁」的東西，先想清楚它算不算「自己填的」。別人幫他填的（辦活動的人加講者、管紀錄的人加照片）不算，那種照舊要他本人表示過。
+
+驗證：`test/account-to-people.test.mjs`（五條），另外六個測試檔跟著改；`scripts/db/smoke.sh` 多一段 36 項（看不到紀錄的人拿不到大頭照、學員與高中生不會被標成可以公開、只收八格、太長被擋、沒登入叫不動）。程式在 `settings/src/ui.js`（`myProfileHTML`、`mineSame`、`myTitle`、`founderHTML`）、`settings/src/main.js`（`founderOn`、`act === "mine"`）、`profile/src/ui.js`（`shareOut`）、`admin/records/src/data.js`（`loadPerson`）。
+
 ## 一個人的頁面：標籤、出席、當講者、配對排成同一份（`supabase/migrations/2027-02-06-speaker-one-record.sql`，2026-12-02）
 
 Paul 看著一個人的頁面（出席、當講者的活動、配對各一塊）：「I want to make the participation, speaking pairs, and labels more synchronized… If we edit them as speaker, there's supposed to be one participation event tied to that speaker label. But right now, they seem pretty separated to me… I'm not trying to change what we had before, but from now on…」
