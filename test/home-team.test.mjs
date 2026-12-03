@@ -243,7 +243,7 @@ test("這一批只動版面：team 的頁只讀不寫、沒有新的資料庫函
   assert.doesNotMatch(fn, /\.(insert|update|delete|upsert)\(/, "loadTeam 只讀");
   assert.deepEqual([...fn.matchAll(/rpc\("(\w+)"/g)].map(m => m[1]).sort(), ["projects_list", "public_team"], "只叫本來就有的兩支函式");
   // whoAmI() 把每個工作區的 team 與名字留下來（info），十一個畫側欄的地方都傳成 me.wsInfo。
-  assert.match(readFileSync("shared/auth.js", "utf8"), /return \{ row: row \|\| null, ws, info, cached: false \}/);
+  assert.match(readFileSync("shared/auth.js", "utf8"), /return \{ row: row \|\| null, ws: a\.ws, info: a\.info, cached: false \}/);   // 2026-12-03 起從 accessFrom() 拿
   for (const dir of ["admin", "admin/site", "admin/people", "admin/passports", "admin/finance", "admin/marketing", "admin/team-forms", "admin/records"])
     assert.match(readFileSync(`${dir}/src/data.js`, "utf8"), /wsInfo: info \|\| \{\}/, `${dir}/src/data.js 的 loadMe 要帶 wsInfo`);
   for (const dir of ["home", "passport", "availability"]) assert.match(readFileSync(`${dir}/src/main.js`, "utf8"), /wsInfo:/, `${dir}/src/main.js`);

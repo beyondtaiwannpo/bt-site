@@ -11,6 +11,36 @@
   ],
   "updates": [
     {
+      "id": "2026-12-03-side-rail-shrinks-fixed",
+      "date": "2026-12-03",
+      "kind": "fixed",
+      "area": {
+        "zh": "側欄",
+        "en": "Side rail"
+      },
+      "title": {
+        "zh": "側欄有時候會突然只剩兩三行，修好了",
+        "en": "The side rail sometimes shrank to two or three rows. Fixed."
+      },
+      "body": {
+        "zh": "換頁的時候網站會問一次「你進得去哪些地方」。這一趟偶爾沒問到，舊的做法把它當成你什麼都沒被派，而且記住這個答案十分鐘，所以側欄只剩首頁與需求。現在沒問到會再問一次，還是沒問到就沿用上一次的，不會記住錯的答案。權限本身沒有變過。",
+        "en": "On each page the site asks what you can open. Now and then that lookup failed, and the old code treated it as no access and kept that answer for ten minutes, so the rail showed only Home and Request. It now asks again, falls back to your last good answer, and never stores a failed one. Your access itself never changed."
+      },
+      "steps": {
+        "zh": [
+          "照平常用就好，不用做任何事。",
+          "萬一側欄又縮起來，重新整理那一頁，它會再問一次。",
+          "還是不對就按右下角那一顆回報，寫你當時在哪一頁。"
+        ],
+        "en": [
+          "Use the back office as usual. There is nothing to do.",
+          "If the rail ever shrinks again, reload the page and it asks again.",
+          "If it is still wrong, report it with the button at the bottom right and say which page you were on."
+        ]
+      },
+      "link": "admin/"
+    },
+    {
       "id": "2026-12-03-team-no-leadership",
       "date": "2026-12-03",
       "kind": "better",

@@ -347,27 +347,48 @@ export function recallMe(userId) {
   const st = meStore(); if (!st) return null;
   try { const item = JSON.parse(st.getItem(ME_KEY) || "null"); return meCacheValid(item, userId, Date.now()) ? item : null; } catch (e) { return null; }
 }
-// 回 { row, ws, info }：row 是 profiles 自己那一列（沒有就是 null），ws 是 { "apps:Curriculum Team": "manage", … }。
-// info（2026-11-23）是同一批工作區的 { 種類、哪個 team、中英文名字 }，側欄的「我的工作區」要靠它知道一個專案是哪個 team 的
-//（專案的代號是 project:winter-2027，看不出 team）。my_access() 本來就回這幾欄，這裡只是不丟掉。
-// fresh = true 跳過快取（/settings/ 這種要改自己資料的頁面用）。查完一定寫回快取。
-export async function whoAmI(userId, fresh) {
-  if (!supabase) throw new Error(MSG.offline);
-  if (!fresh) { const c = recallMe(userId); if (c) return { row: c.row, ws: c.ws || {}, info: c.info || {}, cached: true }; }
-  const [pr, ac] = await Promise.all([
-    supabase.from("profiles").select(ME_COLS).eq("id", userId).maybeSingle(),
-    // my_access() 叫不到（遷移檔還沒跑）就當成沒有指派，不擋整頁。
-    Promise.resolve(supabase.rpc("my_access")).catch(() => ({ data: null })),
-  ]);
-  if (pr.error) throw pr.error;
+// 上一次問到的那一份，**過期了也回**（換了一個人就不回）。只給「這一趟 my_access() 沒問到」的時候墊著用，見 accessFrom()。
+export function lastMe(userId) {
+  const st = meStore(); if (!st) return null;
+  try { const item = JSON.parse(st.getItem(ME_KEY) || "null"); return item && item.id === userId && item.row ? item : null; } catch (e) { return null; }
+}
+// ── my_access() 沒問到，跟「他什麼都沒被派」是兩回事（2026-12-03）──
+// Paul 貼著紀錄的「人」那一頁問「why?」：側欄只剩首頁、需求、Sponsorship（看），頭銜印「President · Sponsorship Team」。
+// 原因在這裡：那一趟 my_access() 沒問到（出錯或逾時，supabase 不會丟例外，是回 { data: null, error }），
+// 舊的寫法把它當成空的清單，internalRow() 看不到 custom:internal 就把在 Senior 裡的 President 當成一般成員，
+// 而且這個答案被存進分頁快取，十分鐘內每一頁的側欄都是縮起來的。門在資料庫，資料沒有多給也沒有少給，壞的是畫面。
+// 現在：沒問到就再問一次；還是沒問到，沿用上一次問到的那一份（沒有就是空的），**而且不存**，下一頁會再問。
+// accessOk、accessFrom 是純函式，測試在 test/access-cache.test.mjs。
+export const accessOk = ac => !!ac && !ac.error && !!ac.data && Array.isArray(ac.data.workspaces);
+export function accessFrom(ac, old) {
+  if (!accessOk(ac)) return { ok: false, ws: (old && old.ws) || {}, info: (old && old.info) || {} };
   const ws = {}, info = {};
-  if (ac && ac.data && Array.isArray(ac.data.workspaces)) for (const w of ac.data.workspaces) {
+  for (const w of ac.data.workspaces) {
     ws[w.id] = w.level;
     info[w.id] = { kind: w.kind || "", team: w.team || "", title_zh: w.title_zh || "", title_en: w.title_en || "" };
   }
-  const row = internalRow(pr.data, ws);
-  if (row) rememberMe(userId, row, ws, info);
-  return { row: row || null, ws, info, cached: false };
+  return { ok: true, ws, info };
+}
+// 回 { row, ws, info }：row 是 profiles 自己那一列（沒有就是 null），ws 是 { "apps:Curriculum Team": "manage", … }。
+// info（2026-11-23）是同一批工作區的 { 種類、哪個 team、中英文名字 }，側欄的「我的工作區」要靠它知道一個專案是哪個 team 的
+//（專案的代號是 project:winter-2027，看不出 team）。my_access() 本來就回這幾欄，這裡只是不丟掉。
+// fresh = true 跳過快取（/settings/ 這種要改自己資料的頁面用）。my_access() 問到了才寫回快取。
+export async function whoAmI(userId, fresh) {
+  if (!supabase) throw new Error(MSG.offline);
+  if (!fresh) { const c = recallMe(userId); if (c) return { row: c.row, ws: c.ws || {}, info: c.info || {}, cached: true }; }
+  // my_access() 叫不到不擋整頁（不丟例外）；沒問到的時候怎麼辦見上面 accessFrom()。
+  const askAccess = () => Promise.resolve(supabase.rpc("my_access")).catch(e => ({ data: null, error: e || true }));
+  // 兩個查詢照舊同時發（supabase 的查詢要有人等它才會送出去，所以包一層讓它現在就送）。
+  const prP = Promise.resolve(supabase.from("profiles").select(ME_COLS).eq("id", userId).maybeSingle());
+  let ac = await askAccess();
+  if (!accessOk(ac)) ac = await askAccess();
+  const pr = await prP;
+  if (pr.error) throw pr.error;
+  const a = accessFrom(ac, lastMe(userId));
+  if (!a.ok) console.warn("my_access() 兩次都沒問到，這一頁沿用上一次的指派，不存進快取。", ac && ac.error);
+  const row = internalRow(pr.data, a.ws);
+  if (row && a.ok) rememberMe(userId, row, a.ws, a.info);
+  return { row: row || null, ws: a.ws, info: a.info, cached: false };
 }
 // Senior（custom:internal）是唯一的鑰匙。
 // 2027-01-24（Paul：「Exactly what I have」）：被放進 Senior 的幹部跟 Co-President 一樣。

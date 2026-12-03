@@ -1592,6 +1592,31 @@ Paul 2026-11-14 說「do the new menu and merged home next」，這是後台重�
 
 **同一天順手改的**：人與權限 → 幹部名單，同一屆兼好幾個職位的人，職位照職級排（Co-President、Senior Adviser、Director、Adviser、Associate）。以前照輸入的順序，兩位 Co-President 一位的「Co-President」在第一行、另一位在第二行。`admin/people/src/ui.js` 的 `positionsFor()`；改一個人那一頁的職位列也是這個順序。
 
+## 側欄突然只剩兩三行：「我能進哪裡」那一趟沒問到，被當成什麼都沒被派（2026-12-03）
+
+Paul 貼著紀錄的「人」那一頁：側欄只剩首頁、需求、Sponsorship（看），頭銜印「President · Sponsorship Team」，頂欄只剩「我的故事」。問「why?」，又說「when I press into people my side bar just disappear」。
+
+**原因**（在 `shared/auth.js` 的 `whoAmI()`，每一頁畫側欄之前都會叫它）：
+
+1. 它問兩件事：`profiles` 自己那一列，與 `my_access()`（就是資料庫回「這個人被派進哪幾個工作區」的那一支）。
+2. `my_access()` 那一趟偶爾會沒問到（出錯或逾時）。supabase 這種時候不丟例外，是回一個空的答案加一個錯誤。
+3. 舊的寫法沒有分「沒問到」與「問到了、他什麼都沒被派」，兩種都當成空的清單。
+4. 權限上的職級是照清單裡有沒有 Senior 那一格算的（`internalRow()`，2027-01-27 起職級只是頭銜）。清單是空的，在 Senior 裡的 President 就被當成一般成員。
+5. 這個錯的答案被存進分頁快取十分鐘（`sessionStorage` 的 `bt-me`），所以之後每一頁的側欄都是縮起來的，重新整理也一樣。
+
+本機重現：把快取那一格改成空的清單、職級改成 member，畫面跟 Paul 的截圖一模一樣。**門在資料庫，資料沒有多給也沒有少給**（他那一頁的名錄照樣載得出來），壞的只有畫面。
+
+**現在的做法**：
+
+- 沒問到就再問一次。
+- 還是沒問到：沿用上一次問到的那一份（過期的也算，`lastMe()`），沒有上一次才當成空的；**而且不存進快取**，所以下一頁會再問，不會卡十分鐘。console 會印一行。
+- 問到了才存。真的什麼都沒被派（回了一個空的清單）照舊算問到了。
+- 兩個純函式 `accessOk()`、`accessFrom()`，測試在 `test/access-cache.test.mjs`（四條）。沒有新的檔案進 `shared/`，沒有動資料庫。
+
+**還不知道的**：那一趟為什麼沒問到。發生在 Paul 自己的分頁，事後看不到那一個請求。同一個帳號之後連問七次都成功，每次約 1.3 秒，跟 `rc_bootstrap`（紀錄那一頁的整包資料，約 2.1 秒）同時發也成功。1.3 秒本身偏慢，之後有空可以看 `my_access()` 能不能快一點。
+
+**使用者遇到的時候**：重新整理那一頁就會再問一次。舊版卡住的那十分鐘，開「設定」那一頁也會強迫重問。
+
 ## 側欄的「我的工作區」與 team 的頁（2026-11-23）
 
 Paul 2026-11-23：「I don't want my members to be confused if they're in two workspaces」。盤點發現一般幹部的側欄照功能分（專案、表單、行銷…），沒有任何一行寫著自己的 team；在一個 team 跟在兩個 team 的人，側欄幾乎一樣。盤點、三個方案、為什麼選這一個：`docs/2026-11-23-工作區怎麼分.md`。Paul 選方案乙，加一句「for people who have multiple access, maybe we can fold them」。
