@@ -6343,5 +6343,68 @@ psql -d "${DB}" -X -A -t -q -c "update public.profiles set role = 'cadre' where 
 ap2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${APM}" 2>&1 || true)
 if echo "${ap2}" | grep -q "OVERALL.*PASS"; then echo "  ok   重跑一次照樣 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑："; echo "${ap2}"; fail=$((fail+1)); fi
 echo
+echo "── 講者卡與名單都沒有照片，就用帳號上的大頭照（2027-02-08-speaker-account-avatar.sql）──"
+# Paul 2026-12-03：「Why is my avatar still not showing at the events page?」
+# 這一段自己建一場上架的活動與四個帳號；帳號一建，觸發器就在名單裡開一列（rc_profile_to_people），講者卡連到那一列。
+AVF=supabase/migrations/2027-02-08-speaker-account-avatar.sql
+AVC=aaaa0208-0000-0000-0000-000000000001
+AVW=aaaa0208-0000-0000-0000-000000000002
+AVS=aaaa0208-0000-0000-0000-000000000003
+AVX=aaaa0208-0000-0000-0000-000000000004
+AVURL=https://x.supabase.co/storage/v1/object/public
+AVEV=$(psql -d "${DB}" -X -A -t -q -c "select set_config('test.uid','${PAUL}',false);" -c "select public.create_event('${AMTEAM}','av-smoke','大頭照測試','Avatar smoke',false)" 2>&1 | tail -1 | tr -d ' \n')
+psql -d "${DB}" -q -v ON_ERROR_STOP=1 <<SQL
+update public.events set status = 'published', published_at = now() where id = '${AVEV}';
+insert into auth.users (id,email) values ('${AVC}','av-c@example.com'), ('${AVW}','av-w@example.com'), ('${AVS}','av-s@example.com'), ('${AVX}','av-x@example.com');
+insert into public.profiles (id,name_zh,name_en,team,role,board_role,avatar) values
+  ('${AVC}','大頭甲','Avatar Cadre','${AMTEAM}','cadre','member','data:image/jpeg;base64,AVCADRE'),
+  ('${AVW}','大頭乙','Avatar Wins','${AMTEAM}','cadre','member','data:image/png;base64,AVWINS'),
+  ('${AVS}','大頭丙','Avatar Student',null,'student','member','data:image/jpeg;base64,AVSTUDENT'),
+  ('${AVX}','大頭丁','Avatar Svg','${AMTEAM}','cadre','member','data:image/svg+xml;base64,AVSVG');
+insert into public.people (name_zh, name_en, kind, profile_id)
+  select p.name_zh, p.name_en, 'member', p.id from public.profiles p where p.id in ('${AVC}','${AVW}','${AVS}','${AVX}')
+     and not exists (select 1 from public.people x where x.profile_id = p.id);
+insert into public.rc_profiles (person_id, photo_url) select id, '${AVURL}/people/w/1.jpg' from public.people where profile_id = '${AVW}'
+  on conflict (person_id) do update set photo_url = excluded.photo_url;
+insert into public.event_speakers (event_id, person_id, display_name, school, photo_url, consent, sort)
+  select '${AVEV}', (select id from public.people where profile_id = v.pid), v.nm, 'S', v.card, v.ok, v.n
+    from (values ('${AVC}'::uuid,'Account',null::text,true,10), ('${AVW}','PeopleWins',null,true,20), ('${AVC}','OwnWins','${AVURL}/events/e/own.jpg',true,30),
+                 ('${AVS}','Student',null,true,40), ('${AVX}','Svg',null,true,50), (null,'Typed',null,true,60), ('${AVC}','Hidden',null,false,70)) v(pid, nm, card, ok, n);
+SQL
+AVPUB="select string_agg(coalesce(replace(replace(x->>'photo_url','${AVURL}/',''),'data:image/',''),'none'), ',' order by n) from jsonb_array_elements(public.public_event_extras('av-smoke')->'speakers') with ordinality y(x, n)"
+AVLIST="select string_agg((x->>'display_name')||'='||coalesce(replace(replace(x->>'people_photo','${AVURL}/',''),'data:image/',''),'none'), ',' order by n) from jsonb_array_elements(public.event_speakers_list('${AVEV}')) with ordinality y(x, n)"
+chkrole anon "" "（跑之前）帳號有大頭照的講者，對外沒有照片" "none,people/w/1.jpg,events/e/own.jpg,none,none,none" "${AVPUB}"
+av1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${AVF}" 2>&1 || true)
+if echo "${av1}" | grep -q "OVERALL.*PASS" && ! echo "${av1}" | grep -q "|FAIL"; then echo "  ok   大頭照那一支驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 大頭照那一支驗收表：${av1}" | head -30; fail=$((fail+1)); fi
+av2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${AVF}" 2>&1 || true)
+if echo "${av2}" | grep -q "OVERALL.*PASS" && ! echo "${av2}" | grep -q "|FAIL"; then echo "  ok   重跑一次也全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑：${av2}" | head -30; fail=$((fail+1)); fi
+if echo "${av1}" | grep -q "^10|.*|[1-9][0-9]*|INFO"; then echo "  ok   驗收表數得到「照片從帳號來的」"; pass=$((pass+1)); else echo "  FAIL 驗收表第 10 列沒有數到"; fail=$((fail+1)); fi
+if echo "${av1}" | grep -q "還是沒有照片：大頭照測試：Student|.*學員或實習生" && echo "${av1}" | grep -q "還是沒有照片：大頭照測試：Typed|.*沒有連到名單" && echo "${av1}" | grep -q "還是沒有照片：大頭照測試：Svg|.*格式不收"; then
+  echo "  ok   ★ 還是沒有照片的每一位，驗收表寫得出原因（學員、沒連到人、格式不收）"; pass=$((pass+1)); else echo "  FAIL 驗收表沒寫出沒有照片的原因：${av1}" | head -30; fail=$((fail+1)); fi
+chkrole anon "" "★ 對外：卡上贏、名單第二、帳號的大頭照第三；學員的不對外、svg 不收、沒連到人的沒有、沒放上對外頁的那一位不在" \
+  "jpeg;base64,AVCADRE,people/w/1.jpg,events/e/own.jpg,none,none,none" "${AVPUB}"
+chkrole anon "" "★ 對外回的鍵沒有多" "0" \
+  "select count(*) from jsonb_array_elements(public.public_event_extras('av-smoke')->'speakers') x, jsonb_object_keys(x) k where k not in ('name','subject','school','photo_url','job','story')"
+chkas "${PAUL}" "★ 後台：people_photo 也是名單第一、帳號第二（含還沒對外的那一位）" \
+  "Account=jpeg;base64,AVCADRE,PeopleWins=people/w/1.jpg,OwnWins=jpeg;base64,AVCADRE,Student=none,Svg=none,Typed=none,Hidden=jpeg;base64,AVCADRE" "${AVLIST}"
+psql -d "${DB}" -X -A -t -q -c "update public.profiles set avatar = 'data:image/webp;base64,AVNEW' where id = '${AVC}';" >/dev/null
+chkrole anon "" "★ 在設定頁換大頭照，活動頁跟著換" "webp;base64,AVNEW,people/w/1.jpg,events/e/own.jpg,none,none,none" "${AVPUB}"
+psql -d "${DB}" -X -A -t -q -c "update public.people set forgotten_at = now() where profile_id = '${AVC}';" >/dev/null
+chkrole anon "" "★ 從名單移除的人：連到他的講者那幾列跟著拿掉，大頭照不會出去" "people/w/1.jpg,none,none,none" "${AVPUB}"
+psql -d "${DB}" -X -A -t -q -c "update public.people set forgotten_at = null where profile_id = '${AVC}'; update public.events set status = 'archived' where id = '${AVEV}';" >/dev/null
+chkrole anon "" "★ 活動撤下來，整個不回" "true" "select (public.public_event_extras('av-smoke') is null)::text"
+# 破壞測試：帳號那一層不看身分，驗收表要變紅，學員的大頭照也真的跑出去
+psql -d "${DB}" -X -A -t -q -c "update public.events set status = 'published' where id = '${AVEV}';" >/dev/null
+BROKEN=$(mktemp)
+sed "s/where pa.id = s.person_id and pa.forgotten_at is null and pr.role in ('cadre', 'alumni', 'connection')/where pa.id = s.person_id and pa.forgotten_at is null/" "${AVF}" > "${BROKEN}"
+if cmp -s "${BROKEN}" "${AVF}"; then echo "  FAIL 破壞測試沒有改到檔（那一行的字變了）"; fail=$((fail+1)); fi
+bk=$(psql -d "${DB}" -X -A -t -q -f "${BROKEN}" 2>&1 || true)
+if echo "${bk}" | grep -q "OVERALL.*FAIL" && echo "${bk}" | grep -q "^2|.*|FAIL"; then echo "  ok   ★ 破壞測試：不看身分，驗收表變紅"; pass=$((pass+1)); else echo "  FAIL 破壞測試驗收表沒有變紅"; fail=$((fail+1)); fi
+chkrole anon "" "破壞之後學員的大頭照真的跑到對外頁（所以那一道門是有用的）" "jpeg;base64,AVSTUDENT" \
+  "select replace(x->>'photo_url','data:image/','') from jsonb_array_elements(public.public_event_extras('av-smoke')->'speakers') x where x->>'name' = 'Student'"
+rm -f "${BROKEN}"
+av3=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${AVF}" 2>&1 || true)
+if echo "${av3}" | grep -q "OVERALL.*PASS"; then echo "  ok   原本那一支跑回去，照樣 PASS"; pass=$((pass+1)); else echo "  FAIL 跑回去：${av3}" | head -20; fail=$((fail+1)); fi
+echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi
 exit "$fail"

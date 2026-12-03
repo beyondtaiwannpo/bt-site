@@ -1957,7 +1957,7 @@ export function evSpeakerLinkHTML(sp, st, canLink, busy) {
 // 卡上沒有自己的照片、名單裡有：講現在用的是名單那一張。卡上有自己的、名單裡也有：講拿掉這一張就會改用名單的。其他情形不印。
 export function evPeoplePhotoNote(sp) {
   const s = sp || {};
-  if (!s.person_id || !/^https:\/\//.test(String(s.people_photo || ""))) return "";
+  if (!s.person_id || !/^(https:\/\/|data:image\/(jpeg|png|webp);base64,)/.test(String(s.people_photo || ""))) return "";
   return `<p class="ev-line mini ev-sp-pnote">${T(s.photo_url ? "ev.spPhotoPeopleAlso" : "ev.spPhotoPeople")}</p>`;
 }
 
@@ -2021,7 +2021,7 @@ export function eventSpeakersHTML(e, speakers, canEdit, busy, x) {
         ${Array.isArray(found) && o.canLink && String(o.spQ || "").trim() && !d.person_id ? `<p class="ev-line ev-sp-newp"><button type="button" class="btn ghost sm" data-act="ev-sp-newperson" data-id="${esc(e.id)}"${dis}>${esc(T("ev.spNewPerson", { name: String(o.spQ).trim() }))}</button> <span class="mini">${T("ev.spNewPersonHelp")}</span></p>` : ""}
       </div>`;
   const picked = (d.person_id ? `<p class="ev-line">${T("ev.spPicked", { name: esc(d.from || "") })} <a class="ev-sp-open" href="${evPersonHref(d.person_id)}">${T("ev.spOpenPerson")}</a> <button class="btn quiet sm" data-act="ev-sp-unpick"${dis}>${T("ev.spUnpick")}</button></p>` : "")
-    + (d.person_id && /^https:\/\//.test(String(d.people_photo || "")) ? `<p class="ev-line ev-sp-from"><img class="ev-sp-pic sm" src="${esc(d.people_photo)}" alt=""> <span>${T("ev.spPhotoFrom")}</span></p>` : "");
+    + (d.person_id && /^(https:\/\/|data:image\/(jpeg|png|webp);base64,)/.test(String(d.people_photo || "")) ? `<p class="ev-line ev-sp-from"><img class="ev-sp-pic sm" src="${esc(d.people_photo)}" alt=""> <span>${T("ev.spPhotoFrom")}</span></p>` : "");
   const add = foldHTML("ev-sp-new", T("ev.spNew"), `<div id="ev-sp-new-box" data-ev="${esc(e.id)}">${finder}${picked}${fields(evRowVals({ typed: d }, SP_KEYS), "ev-sp-new")}
       <div class="ev-ph-state">${showBox('id="ev-sp-new-show"', d.show == null ? !d.minor : !!d.show)}</div>
       <div class="mini">${T("ev.spAddHint")}</div>

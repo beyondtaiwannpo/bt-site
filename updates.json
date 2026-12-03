@@ -11,6 +11,35 @@
   ],
   "updates": [
     {
+      "id": "2026-12-03-speaker-account-avatar",
+      "date": "2026-12-03",
+      "kind": "fixed",
+      "area": {
+        "zh": "活動",
+        "en": "Events"
+      },
+      "title": {
+        "zh": "活動頁的講者用得到帳號上的大頭照",
+        "en": "Event speakers can now show their account avatar"
+      },
+      "body": {
+        "zh": "以前對外的活動頁只認講者卡上傳的照片與紀錄裡的照片，在設定頁放的大頭照不會出現。現在順序是講者卡、紀錄、帳號的大頭照，第一個有的就用。學員與實習生的大頭照照舊不對外。",
+        "en": "The public event page used to show only a photo uploaded on the speaker card or in Records, so an avatar set in Settings never appeared. Now it uses the first one it finds: speaker card, Records, then account avatar. Student and intern avatars still stay private."
+      },
+      "steps": {
+        "zh": [
+          "到後台打開那場活動的講者，確認那一位有連到紀錄裡的他。",
+          "那一位沒有照片的話，請他在設定頁放一張大頭照，或在講者卡上傳一張。",
+          "打開對外的活動頁，講者那一格出現那張照片。"
+        ],
+        "en": [
+          "In admin, open the event's speakers and check the speaker is linked to their Records entry.",
+          "If they have no photo, ask them to set an avatar in Settings, or upload one on the speaker card.",
+          "Open the public event page. The photo shows on their speaker card."
+        ]
+      }
+    },
+    {
       "id": "2026-12-03-apply-staff-can-fill",
       "date": "2026-12-03",
       "kind": "fixed",

@@ -286,12 +286,14 @@ export function speakerMore(x) {
   const st = x && x.story && typeof x.story === "object" && !Array.isArray(x.story) ? x.story : {};
   return { job, story: STORY_KEYS.filter(k => typeof st[k] === "string" && st[k].trim()).map(k => [k, st[k].trim()]) };
 }
+// 講者的照片收兩種：https 的網址（講者卡、名單），或帳號上的大頭照（設定頁存成 data:image 的 jpeg、png、webp，2026-12-03 起資料庫會回）。
+export const SPEAKER_PHOTO_RE = /^(https:\/\/|data:image\/(jpeg|png|webp);base64,)/;
 export function speakersHTML(extras, l) {
   const sp = ((extras && Array.isArray(extras.speakers) && extras.speakers) || []).filter(x => x && String(x.name || "").trim());
   if (!sp.length) return "";
   const s = T[l === "en" ? "en" : "zh"], li = l === "en" ? 1 : 0;
   const ini = n => (Array.from(String(n).trim())[0] || "").toUpperCase();
-  const face = x => `<span class="ev-sp-face"><span aria-hidden="true">${esc(ini(x.name))}</span>${/^https:\/\//.test(String(x.photo_url || "")) ? `<img src="${esc(x.photo_url)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}</span>`;
+  const face = x => `<span class="ev-sp-face"><span aria-hidden="true">${esc(ini(x.name))}</span>${SPEAKER_PHOTO_RE.test(String(x.photo_url || "")) ? `<img src="${esc(x.photo_url)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}</span>`;
   const lines = (x, m) => `<b>${esc(String(x.name).trim())}</b>${m.job ? `<span class="ev-sp-job">${esc(m.job)}</span>` : ""}${x.subject ? `<span>${esc(x.subject)}</span>` : ""}${x.school ? `<span class="ev-sp-school">${esc(x.school)}</span>` : ""}`;
   const dlgs = [];
   const card = (x, i) => {

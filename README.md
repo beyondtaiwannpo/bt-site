@@ -7177,6 +7177,40 @@ Paul 看對外的活動頁，Vicky 與 Eva 沒有照片，可是他已經在名�
 3. 網站 push 之後：後台開那場活動 → 講者 → 打開 Vicky，照片那一格下面寫「現在用的是他在名單裡的照片」。
 4. 測試：`node --test test/*.test.mjs`（新的一支 `test/speaker-people-photo.test.mjs`）；`./scripts/db/smoke.sh` 最後一段 25 項，含兩個破壞測試。
 
+## 講者沒有照片的時候，用他帳號上的大頭照（2026-12-03）
+
+Paul 貼著 Overseas Unpacked 的講者那一塊（Vicky、Eva、Paul 只有第一個字）：「Why is my avatar still not showing at the events page? Also, Vicky and Eva, I uploaded their picture and I saw I fixed this, but it's not fixed.」
+
+**先查的事**：用沒登入的身分叫正式站的 `public_event_extras('overseas-unpacked')`，那三位回的照片都是空的。對外頁只畫資料庫回的那一張，所以要改的是資料庫。
+
+**原因**：
+- Paul 的照片是設定頁放的帳號大頭照（`profiles.avatar`，存成一段 `data:image` 網址）。活動頁以前只認講者卡自己的照片與名單（`rc_profiles.photo_url`）的照片。2026-12-02 那一支讓紀錄那一頁畫得出帳號的大頭照，但刻意沒有接到對外頁。Paul 同一天定了「放了大頭照就是願意公開」，所以這次接上。
+- Vicky 與 Eva 從外面看不出是哪一種原因（可能是 2027-01-14 那一支沒在正式站跑過、講者卡沒有連到名單裡的人、或照片放在帳號上）。新的遷移檔最後那張表會一位一位寫出來。
+
+**現在的順序**：講者卡自己的照片 → 名單的照片 → 帳號的大頭照，第一個有的贏。後台講者卡上「現在用的是他的照片」那一句照同樣的順序。
+
+**誰看得到什麼，改了的只有一件**：帳號的大頭照會跟著「放在對外頁」的講者出現在對外的活動頁上。要同時符合：上架活動的講者、勾了放在對外頁、講者卡連到名單裡的他、名單那一列連到他的帳號、卡上與名單都沒有照片、帳號是幹部、校友或 BT 的朋友。**學員與實習生的大頭照照舊不對外。** 只收 https 或 jpeg、png、webp 的 `data:image`。職稱與故事照舊要本人同意。從名單移除一個人，連到他的講者那幾列本來就會跟著拿掉。
+
+### 資料庫（要 Paul 在正式的 Supabase 跑）
+
+`supabase/migrations/2027-02-08-speaker-account-avatar.sql`。只重寫 `public_event_extras()` 與 `event_speakers_list()` 兩支函式的照片那一格，其他一個字都跟 2027-01-14 那一版一樣（測試逐字比過）。沒有新的表、欄位、RLS，不改任何一列資料，可以重跑。
+
+- 跑完看最後那張表：前八列要是 PASS。第 9、10 列是照片從名單、從帳號來的講者有幾位。
+- **「還是沒有照片：」開頭的每一列就是還缺照片的講者**，後面寫原因跟去哪裡補。常見的是「講者卡沒有連到名單裡的人」：到後台那場活動的講者，打開那一位，連到名單裡的他，或直接在講者卡上傳一張。
+- 先跑這一支再 push 網站，順序反過來也不會壞：資料庫還沒回大頭照之前，網站照舊只畫 https 的照片。
+- 之後重跑 2027-01-14、2027-01-07、2027-01-05 或 2027-01-02 那幾支，要再跑一次這一支。
+
+### 改了哪些檔
+
+- `events/src/ui.js`：`SPEAKER_PHOTO_RE`，講者照片多收 `data:image` 的 jpeg、png、webp（svg 不收）。
+- `admin/src/ui.js`：講者卡那一句話與加講者時的預覽，也認帳號的大頭照。
+- `test/speaker-account-avatar.test.mjs` 四條；`scripts/db/smoke.sh` 最後一段 15 項，含一個破壞測試（帳號那一層不看身分，學員的大頭照真的跑出去，驗收表變紅）。
+
+### 怎麼驗證
+
+1. 在正式 Supabase 跑那一支，最後那張表前八列全 PASS，看「還是沒有照片：」有沒有 Vicky、Eva，照它寫的去補。
+2. 開 beyondtaiwannpo.com/events/#overseas-unpacked，你的大頭照出現在 Paul 那一格（網站 push 之後）。
+
 ## 最近更新：右下角那一顆的第二個分頁（`updates.json`，2026-12-02）
 
 Paul：「I want to build an archive base that lives in a tab of reporting bug. when i click report a bug i can still do that but also theres a tab i can click to see all the version that has been publish sort of like an updates notice so people can see new features and how to use them」。
