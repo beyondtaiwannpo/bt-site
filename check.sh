@@ -2047,7 +2047,7 @@ navOut=$(node -e '
     if (sub[0] !== "team" || sub.length < 2 || sub.length > 4 || !sub.slice(1).every(x => /^team\?term=\d{4}-\d{2}$/.test(x)))
       bad.push("「團隊」的下拉要是：現在的團隊（/team/），接著一到三屆（/team/?term=年份）。現在是：" + sub.join("、"));
     const top = [...base.replace(drop[0], "<a href=\"/team/\"><span class=\"zh\">團隊</span><span class=\"en\">Teams</span></a>").matchAll(link)].map(m => m[1] + "|" + m[3] + "|" + m[4]);
-    const want = ["apply|現在開放|Open now", "team|團隊|Teams", "resources|免費資源|Resources", "about|關於我們|About", "partner|合作|Partner"];
+    const want = ["apply|現正開放|Open now", "team|團隊|Teams", "resources|免費資源|Resources", "about|關於我們|About", "partner|合作|Partner"];
     if (top.join(" ") !== want.join(" ")) bad.push("頂欄要照這個順序：現在開放、團隊（下拉）、免費資源（英文 Resources）、關於我們、合作。現在是：" + top.join("、"));
   }
   if (/<svg|flame/.test(base)) bad.push("頂欄裡又出現圖示了（小火 Paul 2026-11-22 說醜，拿掉了）");

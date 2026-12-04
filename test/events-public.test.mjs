@@ -65,7 +65,7 @@ test("一場活動：主辦、時間、地點、說明保留換行、報名按�
 test("★ 首頁「現在開放」：第一屏下面第一段、問不到也有字、程式 import 設定檔不抄金鑰、三秒逾時；/events/ 同樣；check.sh 守著", () => {
   const idx = readFileSync("index.html", "utf8"), ev = readFileSync("events/index.html", "utf8"), main = readFileSync("events/src/main.js", "utf8"), chk = readFileSync("check.sh", "utf8");
   // 2026-11-21：原本是「近期活動」（沒有活動就整段 hidden），現在是「現在開放」，一直都在：有東西畫卡片與報名表，沒有就是 HTML 裡那幾句。
-  assert.match(idx, /<section class="now" id="now" aria-labelledby="now-h">[\s\S]*?<h2 id="now-h"><span class="zh">現在開放<\/span><span class="en">Open now<\/span><\/h2>/);
+  assert.match(idx, /<section class="now" id="now" aria-labelledby="now-h">[\s\S]*?<h2 id="now-h"><span class="zh">現正開放<\/span><span class="en">Open now<\/span><\/h2>/);
   assert.match(idx, /<div class="zh" id="now-zh"><\/div>\s*<div class="en" id="now-en"><\/div>\s*<p class="now-note">/, "兩個空的容器後面接著問不到時也對的那一句");
   // 2026-11-24 首頁第三次重整：第一屏、我們做什麼、現在開放、數字、從哪裡開始（test/whats-on.test.mjs 有整頁的那一條）。
   assert.ok(idx.indexOf("</header>") < idx.indexOf('id="what"') && idx.indexOf('id="what"') < idx.indexOf('id="now"') && idx.indexOf('id="now"') < idx.indexOf('id="numbers"'), "第一屏、我們做什麼、現在開放、數字");

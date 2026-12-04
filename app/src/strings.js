@@ -138,7 +138,7 @@ export const MINE = {
   "sd.nextSee":       { zh: "看開放的計畫", en: "See open programs" },
   "sd.book":          { zh: "約面試時間", en: "Book an interview time" },
   "sd.notBooked":     { zh: "你還沒約時間", en: "You have not booked a time" },
-  "sd.open":          { zh: "現在開放", en: "Open now" },
+  "sd.open":          { zh: "現正開放", en: "Open now" },
   // 我的 mentor（2026-12-07）：配對只在紀錄後台，mentee 自己看不到配給誰。從 rc_my_pairs() 來。
   "sd.mentor":        { zh: "我的 mentor", en: "My mentor" },
   // 我該填的活動回饋（2026-12-07）：參加過的活動還開著的回饋表，直接放連結。
