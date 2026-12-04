@@ -201,6 +201,16 @@ p{margin:0 0 17px;max-width:34em}
   letter-spacing:.02em;margin-bottom:4px}
 .rows span{font-size:15.5px;line-height:1.6;color:rgba(16,42,134,.78)}
 .rows + p{margin-top:22px}
+/* 報名流程：三步一條線，中間是箭頭（Paul 2026-12-03：「它就是一個流程就好，要一個流程圖」）。窄的時候直的排，箭頭朝下。 */
+.flow{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;align-items:center;gap:12px 14px}
+.flow li{display:flex;align-items:center;gap:14px}
+.flow li:not(:last-child)::after{content:"\2192";font-size:22px;line-height:1;color:var(--bt-orange)}
+.flow-s{display:inline-block;padding:13px 24px;border:1.5px solid rgba(16,42,134,.28);border-radius:999px;
+  font-family:var(--han);font-weight:700;font-size:clamp(16px,1.4vw,19px);color:var(--ink);white-space:nowrap}
+.body a.flow-s{background:var(--bt-navy);border-color:var(--bt-navy);color:var(--bt-cream);text-decoration:none}
+.body a.flow-s:hover{background:var(--bt-orange);border-color:var(--bt-orange);color:var(--bt-navy)}
+@media (max-width:620px){.flow,.flow li{flex-direction:column;align-items:flex-start}
+  .flow li:not(:last-child)::after{content:"\2193";margin-left:26px}}
 .rows b a{font-weight:700}
 
 .cta{display:inline-block;background:var(--bt-navy);color:var(--bt-cream);text-decoration:none;
@@ -481,11 +491,11 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
   <div class="sec-in">
     <h2><span class="zh">報名流程</span><span class="en">How to apply</span></h2>
     <div class="body">
-      <ul class="rows">
-        <li><b><span class="zh">註冊 BT 帳號</span><span class="en">Create a BT account</span></b><span><span class="zh">免費，約兩分鐘。可以用 email 或 Google 帳號註冊。<a href="../app/">立即註冊</a></span><span class="en">Free and takes about two minutes. Sign up with email or Google. <a href="../app/?lang=en">Sign up</a></span></span></li>
-        <li><b><span class="zh">填寫報名表</span><span class="en">Fill in the form</span></b><span><span class="zh">選擇上方的活動或計畫，填寫報名表並送出。未滿 18 歲的同學，需要在最後一頁填寫家長或監護人的 email。</span><span class="en">Choose an event or programme above, complete the form and submit it. If you are under 18, the last page asks for a parent or guardian's email.</span></span></li>
-        <li><b><span class="zh">等候通知</span><span class="en">Hear back from us</span></b><span><span class="zh">結果會寄到你註冊的信箱，也可以登入帳號查看每一份申請的進度。</span><span class="en">We email the result to the address you signed up with. You can also log in to check the status of each application.</span></span></li>
-      </ul>
+      <ol class="flow">
+        <li><a class="flow-s" href="../app/"><span class="zh">註冊 BT 帳號</span><span class="en">Create a BT account</span></a></li>
+        <li><span class="flow-s"><span class="zh">填寫報名表</span><span class="en">Fill in the form</span></span></li>
+        <li><span class="flow-s"><span class="zh">等候通知</span><span class="en">Hear back from us</span></span></li>
+      </ol>
     </div>
   </div>
 </section>
