@@ -1504,7 +1504,7 @@ leakOut=$(node -e '
     // 所以錨點只能取靜態的那幾句（標題、頁首、頁尾）——
     // 那也正好夠：註解吞掉任何一段，這三句一定會少一句。
     "apply/index.html": {
-      mustShow: ["跳到主要內容", "現在開放什麼", "回 Beyond Taiwan 首頁",
+      mustShow: ["跳到主要內容", "現正開放", "回 Beyond Taiwan 首頁",
                  "本網站不使用任何追蹤或廣告工具。"],
       mustHide: ["維護者要講的話寫在 README"]
     },

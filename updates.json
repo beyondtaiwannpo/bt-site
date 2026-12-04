@@ -11,6 +11,34 @@
   ],
   "updates": [
     {
+      "id": "2026-12-04-open-now-page",
+      "date": "2026-12-04",
+      "kind": "better",
+      "area": {
+        "zh": "官網",
+        "en": "Website"
+      },
+      "title": {
+        "zh": "「現正開放」那一頁不再空空的",
+        "en": "The Open right now page no longer looks empty"
+      },
+      "body": {
+        "zh": "官網報名那一頁的標題改成「現正開放」，下面多了四段：報名怎麼走、每個計畫什麼時候開、隨時都可以做的事、常見問題。只有一場活動在收報名的時候，頁面也有東西可以看。團隊頁 Sponsorship 的介紹也換了新的。",
+        "en": "The sign-up page is now titled Open right now and has four more sections below the list: how signing up works, when each programme opens, things you can do any time, and common questions. The page has something to read even when only one event is open. The Sponsorship blurb on the Team page is new too."
+      },
+      "steps": {
+        "zh": [
+          "在官網頂欄按「現在開放」。",
+          "往下捲，活動與申請的下面就是新的四段。"
+        ],
+        "en": [
+          "Press Open now in the site's top bar.",
+          "Scroll down. The four new sections sit below the events and applications."
+        ]
+      },
+      "link": "apply/"
+    },
+    {
       "id": "2026-12-04-profile-for-members",
       "date": "2026-12-04",
       "kind": "better",
