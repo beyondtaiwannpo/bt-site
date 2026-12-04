@@ -419,7 +419,7 @@ test("★ /apply/：活動卡片上已經有的表單不再列一次；沒掛在
   assert.match(main, /S\.upcoming = split\(evs \|\| \[\]\)\.upcoming;/, "跟上面那一段用同一條規則挑近期活動");
   assert.match(page, /<section class="sec" id="ap-sec">/);
   assert.match(page, /<a href="\.\.\/year\/"><span class="zh">看我們有哪些活動與計畫<\/span><span class="en">See our programmes<\/span><\/a>/);
-  assert.match(page, /<h2><span class="zh">想參加的還沒開放<\/span><span class="en">Not open yet<\/span><\/h2>/);
+  assert.match(page, /<h2><span class="zh">開放時程<\/span><span class="en">When things open<\/span><\/h2>/);
 });
 
 // 2026-12-03：Paul 開了一張表、用自己的帳號（幹部）點進去，看到「現在還不能填」加一顆「填我的資料」，按了又回到同一頁。

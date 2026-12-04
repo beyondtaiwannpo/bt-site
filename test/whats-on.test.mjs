@@ -114,7 +114,7 @@ test("★ 頂欄：十一個檔同一份，現在開放、團隊（下拉）、�
 test("★ 每一頁只做一件事：現在開放、這一年、團隊、關於我們、數字；/programs/ 只剩轉址", () => {
   const ap = readFileSync("apply/index.html", "utf8"), yr = readFileSync("year/index.html", "utf8"), tm = readFileSync("team/index.html", "utf8");
   const ab = readFileSync("about/index.html", "utf8"), im = readFileSync("impact/index.html", "utf8"), pr = readFileSync("programs/index.html", "utf8"), home = readFileSync("index.html", "utf8");
-  assert.match(ap, /<title>現正開放 \/ Beyond Taiwan<\/title>/); assert.match(ap, /<h2><span class="zh">想參加的還沒開放<\/span>/, "什麼都沒開的時候還是有下一步");
+  assert.match(ap, /<title>現正開放 \/ Beyond Taiwan<\/title>/); assert.match(ap, /<h2><span class="zh">開放時程<\/span>/, "什麼都沒開的時候還是有下一步");
   assert.match(yr, /<div id="yr-zh">\s*<p>這一屆的行程還在排。/, "沒有資料的時候是幾句話，不是一張空表"); assert.match(yr, /<script type="module" src="\.\/src\/main\.js"><\/script>/);
   for (const k of L.TEAMS) assert.equal((tm.match(new RegExp(`<article class="tm" data-team="${k}">`, "g")) || []).length, 2, k + " 中英各一塊");
   assert.equal((tm.match(/<div class="tm-live" hidden><\/div>/g) || []).length, 12, "後台畫的那一格預設不出現");
