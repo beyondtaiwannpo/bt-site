@@ -133,7 +133,9 @@ test("★ 每一頁只做一件事：現在開放、這一年、團隊、關於�
 });
 
 test("★ 信念、使命、願景、價值：Paul 2026-11-21 的定稿，首頁與 /about/ 一字不差", () => {
-  const home = readFileSync("index.html", "utf8"), about = readFileSync("about/index.html", "utf8");
+  // 大標題裡的 <span class="nb"> 只管換行（test/headline-breaks.test.mjs），比對文案之前先拿掉。
+  const noNb = s => s.replace(/<span class="nb">([^<]*)<\/span>/g, "$1");
+  const home = noNb(readFileSync("index.html", "utf8")), about = noNb(readFileSync("about/index.html", "utf8"));
   const BELIEF = ["我們相信，人人都有選擇自己教育的權利。", "We believe that everyone has the right to choose their own education."];
   for (const s of BELIEF) { assert.ok(home.includes(`<h1>${s}</h1>`), "首頁大標題：" + s); assert.ok(about.includes(`<h1>${s}</h1>`), "/about/ 大標題：" + s); }
   const VALUES = ["你無法選擇你從未看見的東西。", "選擇的權利，不該取決於出身或家庭的資源。", "沒有人該獨自摸索。走過的人，拉下一個人一把。",

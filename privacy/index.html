@@ -52,7 +52,7 @@ html{overflow-x:clip}
 body{margin:0;background:var(--paper);color:var(--ink);
   font:400 17px/1.75 var(--body);-webkit-font-smoothing:antialiased;overflow-x:clip}
 /* 右上角的一道暖光，跟首頁同一個做法。 */
-body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+body::before{content:"";position:absolute;top:0;left:0;right:0;height:100vh;pointer-events:none;z-index:0;
   background:radial-gradient(118% 88% at 80% 4%, var(--bt-sand) 0%, rgba(255,232,197,0) 60%)}
 
 .wrap{position:relative;z-index:1;max-width:38em;margin:0;padding:0 var(--gut) clamp(56px,9vh,110px)}

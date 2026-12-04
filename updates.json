@@ -11,6 +11,35 @@
   ],
   "updates": [
     {
+      "id": "2026-12-04-headline-breaks",
+      "date": "2026-12-04",
+      "kind": "fixed",
+      "area": {
+        "zh": "官網",
+        "en": "Website"
+      },
+      "title": {
+        "zh": "中文大標題不再斷在奇怪的地方，右上角的光會跟著捲走",
+        "en": "Chinese headlines break by phrase; the corner glow scrolls away"
+      },
+      "body": {
+        "zh": "合作頁的「一起做這件事。」以前會把「事。」單獨掉到下一行，首頁與關於我們那一句會斷成「教育的／權利。」。現在只會斷在一個意思講完的地方，手機上也是。另外，每一頁右上角那道暖色的光以前釘在螢幕上不會動，現在只在最上面那一屏，往下捲就跟著頁面走。",
+        "en": "Chinese headlines on Home, About and Partner used to break in the middle of a phrase, leaving one or two characters on a line of their own. They now break only between phrases, on phones too. The warm glow at the top right of every page used to stay pinned to the screen. It now scrolls away with the page."
+      },
+      "steps": {
+        "zh": [
+          "打開官網首頁或「關於我們」（中文），大標題是三行，每一行是一個意思。",
+          "往下捲，右上角那道光會跟著頁面一起捲走。"
+        ],
+        "en": [
+          "Open Home or About in Chinese. The headline is three lines, one phrase per line.",
+          "Scroll down. The glow at the top right leaves with the page."
+        ]
+      },
+      "link": "about/",
+      "shot": "2026-12-04-headline-breaks.jpg"
+    },
+    {
       "id": "2026-12-04-meeting-draft",
       "date": "2026-12-04",
       "kind": "better",

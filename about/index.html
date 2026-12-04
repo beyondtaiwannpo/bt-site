@@ -83,7 +83,7 @@
 html{scroll-behavior:smooth;overflow-x:clip}
 body{margin:0;background:var(--paper);color:var(--ink);
   font:400 17px/1.75 var(--body);-webkit-font-smoothing:antialiased;overflow-x:clip}
-body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+body::before{content:"";position:absolute;top:0;left:0;right:0;height:100vh;pointer-events:none;z-index:0;
   background:radial-gradient(118% 88% at 80% 4%, var(--bt-sand) 0%, rgba(255,232,197,0) 60%)}
 main,footer,.topbar{position:relative;z-index:1}
 .skip{position:absolute;left:-9999px;top:0;z-index:80;
@@ -180,8 +180,14 @@ h1,h2,p{margin:0}
 .beat[data-tone="warm"]{background:var(--bt-orange)}
 .beat[data-tone="navy"] h2{color:var(--bt-orange)}
 
+/* 中文大標題照意思斷行（2026-12-04，Marketing 看到「一起做這件 / 事。」「…教育的 / 權利。」）：.nb 包住的那幾個字放得下就留在同一行，
+   放不下才整組換行，所以只會斷在兩組中間。字一個都沒改；check.sh 與測試比對文案的時候會先把這個 span 拿掉。 */
+.nb{display:inline-block}
 h1{font-family:var(--han);font-weight:900;font-size:clamp(40px,8.2vw,132px);line-height:1;letter-spacing:-.02em;max-width:9.5em}
 .en h1{font-family:var(--display);font-weight:700;font-size:clamp(42px,7.6vw,124px);line-height:.92;letter-spacing:-.01em;max-width:17ch}
+/* 窄的手機（400px 以下）40px 的八個字（自己教育的權利。）比螢幕寬，會斷成「…教育的 / 權利。」，字級跟著螢幕縮：
+   80px 是左右留白，除以 8 是八個字。 */
+@media (max-width:400px){.zh h1{font-size:min(40px,calc((100vw - 80px) / 8))}}
 h2{font-family:var(--han);font-weight:900;font-size:clamp(22px,2.4vw,34px);line-height:1.1;letter-spacing:-.01em;margin-bottom:clamp(12px,2vh,22px)}
 .en h2{font-family:var(--display);font-weight:700;letter-spacing:0;font-size:clamp(24px,2.6vw,38px);line-height:1}
 /* 一格只有一句話的時候，那一句放到很大（.cap）。資訊落差那一段的標題也是一整句，用同一種大小（h2.big）。 */
@@ -448,7 +454,7 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
     <picture class="shot zh"><source srcset="../photos/hero-listening.webp" type="image/webp"><img src="../photos/hero-listening.jpg" alt="一排高中生坐著聽台上的人講話，前景是兩個模糊的後腦勺" width="1200" height="800" fetchpriority="high"></picture>
     <picture class="shot en"><source srcset="../photos/hero-listening.webp" type="image/webp"><img src="../photos/hero-listening.jpg" alt="A row of high school students listening to a speaker, two heads out of focus in the foreground" width="1200" height="800" loading="lazy"></picture>
     <div class="zh" lang="zh-Hant">
-      <h1>我們相信，人人都有選擇自己教育的權利。</h1>
+      <h1><span class="nb">我們相信，</span><span class="nb">人人都有選擇</span><span class="nb">自己教育的權利。</span></h1>
     </div>
     <div class="en" lang="en">
       <h1>We believe that everyone has the right to choose their own education.</h1>
@@ -943,25 +949,29 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
       };
     }
 
-    /* ── 第一屏的大標題：拆成一個詞一個詞，依序浮上來。拆不了（舊瀏覽器沒有 Intl.Segmenter）就整句照舊。 ── */
+    /* ── 第一屏的大標題：拆成一個詞一個詞，依序浮上來。拆不了（舊瀏覽器沒有 Intl.Segmenter）就整句照舊。
+          標題裡有 .nb（照意思分好的幾組字）就在每一組裡面拆，那一組的外殼留著，換行才會只斷在兩組中間。 ── */
     Array.prototype.forEach.call(beats[0].el.querySelectorAll("h1"), function (h) {
-      var text = h.textContent, parts;
-      if (/[一-鿿]/.test(text)) {
-        if (!window.Intl || !Intl.Segmenter) return;
-        parts = [];
-        Array.from(new Intl.Segmenter("zh-Hant", { granularity: "word" }).segment(text)).forEach(function (s) {
-          /* 標點跟著前一個詞，不然逗號會被排到下一行的開頭。 */
-          if (parts.length && /^[\uff0c\u3002\u3001\uff01\uff1f\uff1a\uff1b\u300d\u300f\uff09]+$/.test(s.segment)) parts[parts.length - 1] += s.segment;
-          else parts.push(s.segment);
+      var zh = /[一-鿿]/.test(h.textContent);
+      if (zh && (!window.Intl || !Intl.Segmenter)) return;
+      var groups = h.querySelectorAll(".nb"), n = 0;
+      Array.prototype.forEach.call(groups.length ? groups : [h], function (g) {
+        var text = g.textContent, parts;
+        if (zh) {
+          parts = [];
+          Array.from(new Intl.Segmenter("zh-Hant", { granularity: "word" }).segment(text)).forEach(function (s) {
+            /* 標點跟著前一個詞，不然逗號會被排到下一行的開頭。 */
+            if (parts.length && /^[\uff0c\u3002\u3001\uff01\uff1f\uff1a\uff1b\u300d\u300f\uff09]+$/.test(s.segment)) parts[parts.length - 1] += s.segment;
+            else parts.push(s.segment);
+          });
+        } else parts = text.split(/(\s+)/);
+        g.textContent = "";
+        parts.forEach(function (part) {
+          if (!part.trim()) return g.appendChild(document.createTextNode(part));
+          var s = document.createElement("span");
+          s.className = "a-w"; s.textContent = part; s.style.animationDelay = (120 + n++ * 90) + "ms";
+          g.appendChild(s);
         });
-      } else parts = text.split(/(\s+)/);
-      h.textContent = "";
-      var n = 0;
-      parts.forEach(function (part) {
-        if (!part.trim()) return h.appendChild(document.createTextNode(part));
-        var s = document.createElement("span");
-        s.className = "a-w"; s.textContent = part; s.style.animationDelay = (120 + n++ * 90) + "ms";
-        h.appendChild(s);
       });
     });
 

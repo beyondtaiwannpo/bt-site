@@ -1599,6 +1599,9 @@ leakOut=$(node -e '
 
     let t = raw.replace(/<!--[\s\S]*?-->/g, "");
     t = t.replace(/<(script|style)[\s\S]*?<\/\1>/g, "");
+    // 大標題裡照意思分組的 <span class="nb">（2026-12-04）只管換行，不是字與字之間的空白：
+    // 先原地拿掉，不然下面那一行會在一句話中間塞進空白，mustShow 的整句就比不到了。
+    t = t.replace(/<span class="nb">([^<]*)<\/span>/g, "$1");
     t = t.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
     for (const w of WORDS) if (t.includes(w)) bad.push("  " + f + " 的可見文字裡出現「" + w + "」");
     const a = ANCHORS[f];

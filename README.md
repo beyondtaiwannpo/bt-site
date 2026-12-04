@@ -1592,6 +1592,32 @@ Paul 2026-11-14 說「do the new menu and merged home next」，這是後台重�
 
 **同一天順手改的**：人與權限 → 幹部名單，同一屆兼好幾個職位的人，職位照職級排（Co-President、Senior Adviser、Director、Adviser、Associate）。以前照輸入的順序，兩位 Co-President 一位的「Co-President」在第一行、另一位在第二行。`admin/people/src/ui.js` 的 `positionsFor()`；改一個人那一頁的職位列也是這個順序。
 
+## 中文大標題照意思斷行；右上角那道光跟著頁面捲走（2026-12-04）
+
+Paul 2026-12-04 轉來 Marketing 看官網的三點回饋（LINE 截圖）：合作頁的大標題斷成「一起做這件／事。」，「可能要都在同一排，或是變成 一起做 這件事」；關於我們的大標題斷成「我們相信，人人都有／選擇自己教育的／權利。」，「換行有點怪」；「右上角有放一個黃色漸層…網站是動態，但是他不會動，害我以為我電腦螢幕顯色有問題」。
+
+**大標題：字一個都沒改，只改斷在哪裡**
+
+- 三個中文大標題照意思分組，每一組用 `<span class="nb">` 包起來（`.nb{display:inline-block}`）。一組裡面的字放得下就留在同一行，放不下才整組換到下一行，所以只會斷在兩組中間。
+  - `/partner/`：「一起做」「這件事。」。放得下就一行，放不下是「一起做／這件事。」。
+  - 首頁與 `/about/`：「我們相信，」「人人都有選擇」「自己教育的權利。」，固定三行。
+- 最長的一組是八個字（自己教育的權利。），所以每一種寬度都要放得下八個字：
+  - 首頁中文標題的字級從 6.4vw 收到 5.8vw，行寬從 15ch 放到 8.2em。左邊那一欄大約是螢幕的 47%，八個字在 6.4vw 是 50%，放不下。**以後要把字放大，得先把這一欄放寬**（`.hero` 的 `grid-template-columns`），不然又會斷在「的」後面。
+  - 400px 以下的手機，首頁與 `/about/` 的字級跟著螢幕縮（`min(36px, …)`、`min(40px, …)`）。
+- 兩頁的開場動畫原本會把 `<h1>` 整個重排，分好的組會不見，所以一起改了：`/about/` 的逐詞浮現改成在每一組裡面拆詞，那一組的外殼留著；首頁的 `splitLines()` 看到 `.nb` 就一組當一行，不用量。
+- 英文標題沒有動。
+- **以後改這三句的文案，要自己決定新的斷點**，把 `<span class="nb">` 包在新的那幾組上。不包也不會壞，只是瀏覽器會自己找地方斷。
+
+**右上角那道暖光**
+
+- 二十個檔案（十九頁加 `admin/admin.css`）的 `body::before` 從 `position:fixed;inset:0` 改成 `position:absolute;top:0;left:0;right:0;height:100vh`。光還在，顏色與形狀都沒變，只是不再釘在螢幕上：它在每一頁最上面那一屏，往下捲就跟著頁面走。
+- 這條規則在二十個檔案裡各寫一次（這個站沒有共用的版面樣式檔），要改一起改；`test/headline-breaks.test.mjs` 會數是不是二十個、每一個是不是同一條。
+- 如果 Marketing 還是覺得礙眼，下一步是整個拿掉（把那二十條 `body::before` 刪掉），要 Paul 決定。
+
+**檢查怎麼跟著改**：`check.sh` 抽可見文字、`test/whats-on.test.mjs` 比對信念那一句之前，都先把 `<span class="nb">` 原地拿掉（不補空白），所以比的還是定稿那一句完整的字。
+
+驗證：測試 1472 條（新的 `test/headline-breaks.test.mjs` 四條）；`check.sh` 全過。本機瀏覽器：首頁在 320、360、375、430、768、920、1100、1280、1440、1920 寬都是三行、最後一組沒有被拆開、沒有橫向捲動；`/about/` 在 320、375、430、768、1100、1440、1920 都是三行；`/partner/` 在 375 以上一行、320 是「一起做／這件事。」；首頁往下捲 1500px 右上角是平的米白；`/admin/` 與 `/passport/` 版面沒有變。
+
 ## 「記一場會議」打到一半自動存成草稿（2026-12-04）
 
 Paul 2026-12-04：「I was trying to log a meeting and I accidentally click onto the other pages and it's just gone. Can you automatically save it as a draft? … log a meeting serves as like kind of like a meeting notes or meeting recorder in a way.」開會的時候幹部是開著「記一場會議」那一頁邊開邊打紀錄的，按到側欄別的地方，整份就不見。

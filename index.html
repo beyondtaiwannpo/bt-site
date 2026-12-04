@@ -129,8 +129,10 @@ body{
   overflow-x:clip;
 }
 /* 右上角的一道暖光。這是淺橘唯一的用法：打在紙上的日照，不是漸層裝飾。 */
+/* 2026-12-04：這道光只在每一頁最上面那一屏，會跟著頁面捲走（position:absolute、高度一個螢幕）。
+   原本是 position:fixed，頁面在動它不動，Marketing 以為是螢幕顯色有問題。二十個檔案都是同一條，要改一起改。 */
 body::before{
-  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  content:"";position:absolute;top:0;left:0;right:0;height:100vh;pointer-events:none;z-index:0;
   background:radial-gradient(118% 88% at 80% 4%, var(--bt-sand) 0%, rgba(255,232,197,0) 60%);
 }
 main,footer,.topbar{position:relative;z-index:1}
@@ -310,6 +312,9 @@ h1 .ln{display:block}
    不能照字數推算，改了要實際看一次。要精確控制中文字數的地方請改用 em
    （alumni 的標題就是這樣，那裡有寫原因）。
    排成幾行都不會壞 —— 開場的拆行是量實際渲染結果的，不是寫死三行。 */
+/* 中文大標題照意思斷行（2026-12-04，Marketing 看到「一起做這件 / 事。」「…教育的 / 權利。」）：.nb 包住的那幾個字放得下就留在同一行，
+   放不下才整組換行，所以只會斷在兩組中間。字一個都沒改；check.sh 與測試比對文案的時候會先把這個 span 拿掉。 */
+.nb{display:inline-block}
 h1{
   font-family:var(--han);font-weight:900;
   font-size:clamp(36px,6.4vw,100px);line-height:1.02;letter-spacing:-.02em;
@@ -323,6 +328,13 @@ h1{
 /* 2026-11-21 標題換成信念那一句（十二個字），字級收到 6vw、行寬放到 15ch，排成四到五行。 */
 .en h1{font-family:var(--display);font-size:clamp(38px,6vw,96px);line-height:.96;
   letter-spacing:-.01em;max-width:15ch}
+/* 中文那一句最長的一組是八個字（自己教育的權利。），15ch 只放得下七個半，會斷成「…教育的 / 權利。」。
+   8.2em 放得下八個字、放不下前兩組接在一起（十一個字），所以固定是三行。
+   字級從 6.4vw 收到 5.8vw：左邊那一欄大約是螢幕的 47%，八個字在 6.4vw 是 50%，放不下；5.8vw 是 45.5%。
+   要把字放大，得先把這一欄放寬（.hero 的 grid-template-columns），不然又會斷在「的」後面。
+   窄的手機（400px 以下）36px 的八個字比螢幕寬，字級跟著螢幕縮：44px 是左右留白，除以 8 是八個字。 */
+.zh h1{max-width:8.2em;font-size:clamp(36px,5.8vw,100px)}
+@media (max-width:400px){.zh h1{font-size:min(36px,calc((100vw - 44px) / 8))}}
 .lead{
   font-size:clamp(16px,1.35vw,20px);line-height:1.62;
   max-width:34ch;margin:clamp(20px,3.2vh,34px) 0 0;
@@ -779,7 +791,7 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
 <header class="hero" id="top">
   <div class="hero-copy">
     <div class="zh" lang="zh-Hant">
-      <h1>我們相信，人人都有選擇自己教育的權利。</h1>
+      <h1><span class="nb">我們相信，</span><span class="nb">人人都有選擇</span><span class="nb">自己教育的權利。</span></h1>
       <p class="lead">Beyond Taiwan 是一群從台灣公立高中走出去的大學生。我們回來，把自己走過的路講給你聽。</p>
       <p class="hero-act"><a class="cta warm" href="./apply/">現正開放</a></p>
     </div>
@@ -1145,6 +1157,9 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
      這裡量的是**真的渲染出來的行**，所以永遠正確。
      量不出來（只有一行、或瀏覽器不給）就回傳 null，開場改成整塊一起動。 */
   function splitLines(el) {
+    /* 標題已經照意思分好組（.nb）就一組當一行，不用量。 */
+    var nb = el.querySelectorAll(".nb");
+    if (nb.length > 1) return Array.prototype.slice.call(nb);
     var node = el.firstChild;
     if (!node || node.nodeType !== 3) return null;
     var text = node.nodeValue, r = document.createRange();
