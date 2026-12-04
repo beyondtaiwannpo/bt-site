@@ -598,6 +598,25 @@ function keepMtDraft() {
   if (document.getElementById(idp + "-min")) { d.minutes = readMinutes(idp); d.tpl = ((document.getElementById(idp + "-tpl") || {}).value) || null; }
   S.mtDraft = d;
 }
+// 記一場會議的草稿（2026-12-03，Paul：按到別頁整份不見）：存在這台電腦的 localStorage，一人一格。讀寫都包 try：私密瀏覽或被擋的時候照樣能填，只是不留。
+// 只有 #meetings/new 那一頁；既有的會改了就進資料庫，不走這條。沒有東西（打了又全部刪掉）就把那一格清掉。
+function mtDraftLoad() {
+  try { return UI.mtDraftUnpack(localStorage.getItem(UI.mtDraftKey(S.me))); } catch (x) { return null; }
+}
+function mtDraftStore() {
+  if (S.view !== "meetings" || !S.mtNew) return;
+  const packed = UI.mtDraftPack(S.mtDraft);
+  try {
+    if (packed) localStorage.setItem(UI.mtDraftKey(S.me), JSON.stringify(packed));
+    else localStorage.removeItem(UI.mtDraftKey(S.me));
+  } catch (x) { return; /* 存不了就算了，也不講「存好了」 */ }
+  if (packed) S.mtDraft.savedAt = packed.at; else if (S.mtDraft) delete S.mtDraft.savedAt;
+  // 那一行不重畫（游標不會跳）：打開、換時間；沒有東西了就藏回去。
+  const note = document.getElementById("mt-draft"), at = document.getElementById("mt-draft-at");
+  if (note) note.hidden = !packed;
+  if (at && packed) at.textContent = UI.mtWhen(packed.at);
+}
+function mtDraftClear() { try { localStorage.removeItem(UI.mtDraftKey(S.me)); } catch (x) { /* 同上 */ } }
 // 會議頁的紀錄現在存一次（換範本、加一段、拿掉一段是按的不是打的，不會觸發改了就存）。
 function saveMinutesNow() {
   if (S.view !== "meeting") return;
@@ -636,6 +655,7 @@ async function openTab(t) {
     S.mtNew = mt[1] === "new"; if (S.mtNew) mt[1] = undefined;
     S.view = mt[1] ? "meeting" : "meetings"; S.mtSel = mt[1] || null; S.mtDraft = null; S.msg = "";
     await reloadMeetings();
+    if (S.mtNew) S.mtDraft = mtDraftLoad();   // 2026-12-03：上次打到一半的那一份
     if (mt[1]) { const m = (S.meetings || []).find(x => x.id === mt[1]); if (m) S.mtDraft = { pk: { ticked: (m.attendees || []).map(a => a.user_id), q: "", mq: "", teams: [], level: "view" } }; }
     render(); return;
   }
@@ -967,7 +987,12 @@ document.addEventListener("click", async e => {
   if (act === "mt-open") { e.preventDefault(); history.pushState(null, "", "#meetings/" + id); await openTab("meetings/" + id); return; }
   if (act === "mt-back") { history.pushState(null, "", "#meetings"); await openTab("meetings"); return; }
   if (["pk-team", "pk-all", "pk-none", "pk-untick"].includes(act) && (S.view === "meetings" || S.view === "meeting")) {
-    keepMtDraft(); S.mtDraft = Object.assign({}, S.mtDraft, { pk: UI.pkReduce((S.mtDraft || {}).pk, S.cadres, [], b, true) }); render(); autosaveMeeting(); return;
+    keepMtDraft(); S.mtDraft = Object.assign({}, S.mtDraft, { pk: UI.pkReduce((S.mtDraft || {}).pk, S.cadres, [], b, true) }); render(); autosaveMeeting(); mtDraftStore(); return;
+  }
+  // 記一場會議的草稿：重新開始（2026-12-03）。先問一次，清掉這台電腦上那一份，表單回到空白。
+  if (act === "mt-draft-clear") {
+    if (UI.needAsk(S, b, T("confirm.mtDraftClear"))) return;
+    mtDraftClear(); S.mtDraft = null; S.msg = T("msg.mtDraftCleared"); render(); return;
   }
   // 「記下來」只剩新開一場（2026-11-06 起既有那一場改了就存，見 onAutosave）。
   if (act === "mt-save") {
@@ -984,6 +1009,7 @@ document.addEventListener("click", async e => {
         if (tpl || mins.some(x => x.text.trim())) { try { await D.saveMeetingMinutes(newId, tpl, mins); } catch (x) { minMsg = " " + T("err.mtmSave") + D.says(x); } }
       }
       S.busy = false; S.msg = T("msg.mtCreated", { title: d.title }) + minMsg;
+      mtDraftClear();   // 會建好了，草稿才清；沒建成（下面的 catch）就留著
       S.mtDraft = null; S.vnOpen["mt-new"] = false; history.pushState(null, "", "#meetings/" + newId); await openTab("meetings/" + newId);
     } catch (e) { S.busy = false; S.msg = T("err.mtSave") + D.says(e); render(); }
     return;
@@ -999,7 +1025,7 @@ document.addEventListener("click", async e => {
       if (x && String(x.text || "").trim() && UI.needAsk(S, b, T("confirm.mtmDel", { h: x.h || T("mtm.hPh") }))) return;
       mins.splice(i, 1); if (!mins.length) mins.push({ h: "", text: "" });
     }
-    S.mtDraft.minutes = mins; render();
+    S.mtDraft.minutes = mins; render(); mtDraftStore();
     if (act === "mtm-add") { const hs = document.querySelectorAll(`#${idp}-min .mtm-h`); if (hs.length) hs[hs.length - 1].focus(); }
     if (idp === "mtm") saveMinutesNow();
     return;
@@ -2036,7 +2062,7 @@ document.addEventListener("change", async e => {
     const typed = readMinutes(idp);
     keepMtDraft();
     S.mtDraft.minutes = UI.mtMinutesFrom(UI.mtTplById(S.mtpl, tpl), typed); S.mtDraft.tpl = tpl;
-    render();
+    render(); mtDraftStore();
     if (idp === "mtm") saveMinutesNow();
     return;
   }
@@ -2064,7 +2090,7 @@ document.addEventListener("change", async e => {
   if (S.view === "request" && e.target && e.target.id === "rq-owner-team") { S.rqDraft = readRequest(); rqDraftSave(); return; }
   // 多選加人（2026-10-24）：勾一個人、換等級，改 pk 再重畫。
   const pkEl = e.target.closest('[data-act="pk-tick"],[data-act="pk-level"],[data-act="pk-sel"],[data-act="pk-blevel"]');
-  if (pkEl && (S.view === "meetings" || S.view === "meeting")) { keepMtDraft(); S.mtDraft = Object.assign({}, S.mtDraft, { pk: UI.pkReduce((S.mtDraft || {}).pk, S.cadres, [], pkEl, true) }); render(); autosaveMeeting(); return; }
+  if (pkEl && (S.view === "meetings" || S.view === "meeting")) { keepMtDraft(); S.mtDraft = Object.assign({}, S.mtDraft, { pk: UI.pkReduce((S.mtDraft || {}).pk, S.cadres, [], pkEl, true) }); render(); autosaveMeeting(); mtDraftStore(); return; }
   if (pkEl && S.mp && S.view === "members") { S.mp.pk = UI.pkReduce(S.mp.pk, S.mp.cadres, S.mp.rows.map(r => r.user_id), pkEl); render(); return; }
   // 一張名單（2026-11-28）：每一行的下拉是沒有・看・改・管。不在裡面的人選看、改、管就是加進來；選「沒有」就是移出。
   const el = e.target.closest('[data-act="members-level"]');
@@ -2111,8 +2137,10 @@ document.addEventListener("input", e => {
   }
   // 會議的勾人那一塊（2026-11-02）：找名字。
   if (e.target && (e.target.dataset.act === "pk-q" || e.target.dataset.act === "pk-mq") && (S.view === "meetings" || S.view === "meeting")) {
-    keepMtDraft(); S.mtDraft = Object.assign({}, S.mtDraft, { pk: UI.pkReduce((S.mtDraft || {}).pk, S.cadres, [], e.target, true) }); render(); UI.pkRefocus("mt", e.target.dataset.act === "pk-mq" ? "mq" : "q"); return;
+    keepMtDraft(); S.mtDraft = Object.assign({}, S.mtDraft, { pk: UI.pkReduce((S.mtDraft || {}).pk, S.cadres, [], e.target, true) }); render(); UI.pkRefocus("mt", e.target.dataset.act === "pk-mq" ? "mq" : "q"); mtDraftStore(); return;
   }
+  // 記一場會議（2026-12-03）：打一個字就存草稿。不重畫，游標不會跳。
+  if (S.view === "meetings" && S.mtNew && e.target && e.target.closest && e.target.closest("#mt-form")) { keepMtDraft(); mtDraftStore(); return; }
   // 行銷需求單的送單頁：打一個字就存草稿（不重畫，游標不會跳）；發布日改了，7 天警告跟著出現或藏起來。
   if (S.view === "request" && e.target && e.target.closest && e.target.closest("#rq-form, #rq-shots")) {
     S.rqDraft = readRequest(); rqDraftSave();

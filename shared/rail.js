@@ -1220,7 +1220,7 @@ export const TOURS = [
   // ── 會議（/admin/#meetings）：記一場、一場的頁、清單 ──
   { id: "meeting-new", page: "forms:meetings", when: "[data-act='mt-back']", unless: ".rq-dl", steps: [
     { t: { zh: "記一場會議", en: "Log a meeting" },
-      b: { zh: "開完的會，或在別的地方約好的會，在這裡記下來。這裡記的不寄信，也不放上 Google 日曆；要寄邀請，到行事曆點日期排。", en: "Log a meeting that already happened or was arranged elsewhere. Logging sends no email and adds nothing to Google Calendar; to send invites, schedule from the Calendar." } },
+      b: { zh: "開完的會，或在別的地方約好的會，在這裡記下來。這裡記的不寄信，也不放上 Google 日曆；要寄邀請，到行事曆點日期排。打到一半會自動存成草稿（存在這台電腦），按到別頁再回來都還在。", en: "Log a meeting that already happened or was arranged elsewhere. No email is sent and nothing goes on Google Calendar; to send invites, schedule from the Calendar. What you type is saved as a draft on this computer." } },
     { at: "#mt-scope", t: { zh: "誰的會、要不要到", en: "Whose meeting, and is it required" },
       b: { zh: "範圍選 team 或整個 BT，再選必到或選擇參加。", en: "Pick the team, or all of BT, then Required or Optional." } },
     { at: "#mt-title", t: { zh: "標題、時間、議程", en: "Title, time, agenda" },

@@ -2464,13 +2464,63 @@ export function meetingsListHTML(meetings, me, scopes, draft, people, msg, busy,
     + sectionHTML(`${T("mt.upcoming")}<span class="hint">${up.length}</span>`, up.length ? `<ul class="flist">${up.map(row).join("")}</ul>` : emptyHTML(T("mt.noneUp"), T("mt.noneUpHint")))
     + (past.length ? sectionHTML(`${T("mt.past")}<span class="hint">${past.length}</span>`, `<ul class="flist">${past.map(row).join("")}</ul>`) : "");
 }
+// ── 記一場會議的草稿（2026-12-03）──
+// Paul：「I was trying to log a meeting and I accidentally click onto the other pages and it's just gone. Can you automatically save it as a draft?」
+// 開會的時候這一頁就是在打會議紀錄，按到別頁整份不見。草稿存在這台電腦的 localStorage，一人一格（同一台電腦換人登入看不到別人的），
+// 按「記下來」成功或按「重新開始」才清。不在資料庫：換一台電腦看不到。既有的會（有 id）本來就改了就存進資料庫，不走這條。
+export function mtDraftKey(me) { return "bt.admin.mtDraft.v1." + ((me && me.id) || "anon"); }
+const MT_DRAFT_TEXT = ["title", "agenda", "doc_url", "starts_at", "ends_at"];
+// 有沒有值得留的東西：打過字、選過時間、勾過人。只換了下拉選單、只有範本帶出來的小標題、找名字打到一半的字，都不算。
+export function mtDraftHas(d) {
+  if (!d) return false;
+  if (MT_DRAFT_TEXT.some(k => String(d[k] == null ? "" : d[k]).trim())) return true;
+  if (Array.isArray(d.minutes) && d.minutes.some(x => x && String(x.text == null ? "" : x.text).trim())) return true;
+  return !!(d.pk && Array.isArray(d.pk.ticked) && d.pk.ticked.length);
+}
+// S.mtDraft 變成存進 localStorage 的那一包；沒有東西回 null（main.js 就把那一格清掉）。
+// attendees 不存：送出的時候照勾的人（pk.ticked）重算。找名字打的字（q、mq）不存。
+export function mtDraftPack(d, now) {
+  if (!mtDraftHas(d)) return null;
+  const out = { v: 1, at: (now || new Date()).toISOString() };
+  for (const k of ["scope", "required", ...MT_DRAFT_TEXT]) if (d[k] != null) out[k] = d[k];
+  if (Array.isArray(d.minutes)) out.minutes = d.minutes.map(x => ({ h: String((x && x.h) || ""), text: String((x && x.text) || "") }));
+  if ("tpl" in d) out.tpl = d.tpl || null;
+  const pk = d.pk || {};
+  out.pk = { ticked: Array.isArray(pk.ticked) ? pk.ticked.map(String) : [], teams: Array.isArray(pk.teams) ? pk.teams.map(String) : [], level: pk.level || "view" };
+  return out;
+}
+// localStorage 讀出來的字串變回 S.mtDraft。壞掉的、別的版本的、沒有東西的都回 null（當成沒有草稿，表單照樣打得開）。
+export function mtDraftUnpack(raw) {
+  let o; try { o = JSON.parse(raw); } catch (x) { return null; }
+  if (!o || typeof o !== "object" || Array.isArray(o) || o.v !== 1) return null;
+  const d = {};
+  if (typeof o.scope === "string" && o.scope) d.scope = o.scope;
+  if (o.required != null) d.required = !(o.required === false || o.required === "0");
+  for (const k of MT_DRAFT_TEXT) if (typeof o[k] === "string") d[k] = o[k];
+  if (Array.isArray(o.minutes)) {
+    const mins = o.minutes.filter(x => x && typeof x === "object").map(x => ({ h: x.h == null ? "" : String(x.h), text: x.text == null ? "" : String(x.text) }));
+    if (mins.length) d.minutes = mins;
+  }
+  if ("tpl" in o) d.tpl = typeof o.tpl === "string" && o.tpl ? o.tpl : null;
+  const pk = o.pk && typeof o.pk === "object" ? o.pk : {};
+  d.pk = { ticked: Array.isArray(pk.ticked) ? pk.ticked.map(String) : [], q: "", mq: "", teams: Array.isArray(pk.teams) ? pk.teams.map(String) : [], level: typeof pk.level === "string" && pk.level ? pk.level : "view" };
+  if (!mtDraftHas(d)) return null;
+  d.savedAt = typeof o.at === "string" && !isNaN(new Date(o.at)) ? o.at : "";
+  return d;
+}
+// 表單上面那一行：草稿存在這台電腦、什麼時候存的、「重新開始」。沒有草稿先藏著（hidden），main.js 存了第一次就打開、時間跟著換。
+export function mtDraftNoteHTML(draft) {
+  const at = draft && draft.savedAt ? draft.savedAt : "";
+  const note = esc(T("mt.draftNote", { t: "\u0001" })).replace("\u0001", `<span id="mt-draft-at">${esc(mtWhen(at))}</span>`);
+  return `<p class="mini mt-draft" id="mt-draft"${draft && "savedAt" in draft ? "" : " hidden"}><span>${note}</span> <button class="btn ghost sm" data-act="mt-draft-clear">${T("mt.draftClear")}</button></p>`;
+}
 // 記一場會議自己一頁（#meetings/new，2026-11-26）：首頁那一顆「記一場會議」連到這裡。表單、存法、誰記得了都跟以前收在會議清單最上面那一格一樣。
 // scopes 是空的（排不了任何一種會）就印一句找誰，不畫表單。
 export function meetingNewHTML(scopes, draft, people, msg, busy, templates) {
   const head = pageHead(T("mt.new"), T("mt.newLede"), [], { act: "mt-back", label: T("mt.back") }) + msgHTML(msg);
   if (!scopes.length) return head + emptyHTML(T("mt.newNo"), T("mt.newNoHint"));
   const tplId = draft && "tpl" in draft ? draft.tpl : mtDefaultTpl(templates, (draft && draft.scope) || scopes[0]);
-  return head + sectionHTML("", meetingFormHTML(null, draft, scopes, people, busy, true,
+  return head + mtDraftNoteHTML(draft) + sectionHTML("", meetingFormHTML(null, draft, scopes, people, busy, true,
     templates ? `<h3 class="sec-h">${T("mtm.title")}</h3>` + minutesEditorHTML("mtn", templates, tplId,
       draft && draft.minutes ? draft.minutes : mtMinutesFrom(mtTplById(templates, tplId), []), busy) : ""));
 }
@@ -2498,7 +2548,7 @@ export function meetingFormHTML(m, d, scopes, people, busy, bare, mins) {
     ${membersAreaHTML("mt", { people: people || [], pk, busy, draft: true, all: true, titleLeft: n => T("mt.ticked", { n }) })}
     <div class="form-foot">${m ? autosaveHint("mt-save", `data-id="${esc(m.id)}"`) : `<button class="btn" data-act="mt-save" data-id=""${dis}>${busy ? T("common.saving") : T("mt.createGo")}</button>`}
       ${m ? `<button class="btn ghost" data-act="mt-delete" data-id="${esc(m.id)}"${dis}>${T("mt.delete")}</button>` : ""}
-      <span class="mini">${m ? T("mt.editNote") : T("mt.newNote")}</span></div>`;
+      <span class="mini">${m ? T("mt.editNote") : T("mt.newNote") + " " + T("mt.draftHint")}</span></div>`;
   return bare ? `<div id="mt-form">${body}</div>` : sectionHTML(m ? T("mt.edit") : T("mt.new"), body, { id: "mt-form" });
 }
 // Google 日曆那一列（2026-11-23）：在不在 Google 日曆上、Meet 連結、上次拉回覆的時間、送不上的原因與「再送一次」。

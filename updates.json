@@ -11,6 +11,39 @@
   ],
   "updates": [
     {
+      "id": "2026-12-04-meeting-draft",
+      "date": "2026-12-04",
+      "kind": "better",
+      "area": {
+        "zh": "會議",
+        "en": "Meetings"
+      },
+      "title": {
+        "zh": "記一場會議會自動存草稿，按到別頁不會不見",
+        "en": "Log a meeting now saves a draft as you type"
+      },
+      "body": {
+        "zh": "開會的時候在「記一場會議」打紀錄，以前按到別頁整份就不見。現在打一個字就存一次草稿，換頁、重新整理或關掉分頁再回來都還在。草稿存在你這台電腦的瀏覽器，換一台電腦看不到；按「記下來」才會存進 BT。",
+        "en": "If you take notes in Log a meeting during a meeting, clicking to another page used to lose everything. Now the form saves a draft every time you type. Leave the page, reload or close the tab and it is still there when you come back. The draft lives in this browser on this computer only, until you press Log it."
+      },
+      "steps": {
+        "zh": [
+          "到會議那一頁，按右上角的「記一場會議」，開始打。",
+          "表單上面會出現一行，寫草稿什麼時候存的。",
+          "不小心離開了，再回「記一場會議」，打過的都在。",
+          "不要這份草稿了，按「重新開始」。"
+        ],
+        "en": [
+          "Open Meetings, press Log a meeting at the top right and start typing.",
+          "A line above the form shows when the draft was last saved.",
+          "If you leave by accident, open Log a meeting again. Everything you typed is there.",
+          "To throw the draft away, press Start over."
+        ]
+      },
+      "link": "admin/#meetings/new",
+      "shot": "2026-12-04-meeting-draft.jpg"
+    },
+    {
       "id": "2026-12-04-open-now-page",
       "date": "2026-12-04",
       "kind": "better",

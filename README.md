@@ -1592,7 +1592,37 @@ Paul 2026-11-14 說「do the new menu and merged home next」，這是後台重�
 
 **同一天順手改的**：人與權限 → 幹部名單，同一屆兼好幾個職位的人，職位照職級排（Co-President、Senior Adviser、Director、Adviser、Associate）。以前照輸入的順序，兩位 Co-President 一位的「Co-President」在第一行、另一位在第二行。`admin/people/src/ui.js` 的 `positionsFor()`；改一個人那一頁的職位列也是這個順序。
 
+## 「記一場會議」打到一半自動存成草稿（2026-12-04）
+
+Paul 2026-12-04：「I was trying to log a meeting and I accidentally click onto the other pages and it's just gone. Can you automatically save it as a draft? … log a meeting serves as like kind of like a meeting notes or meeting recorder in a way.」開會的時候幹部是開著「記一場會議」那一頁邊開邊打紀錄的，按到側欄別的地方，整份就不見。
+
+**現在的行為**
+
+- 在 `/admin/#meetings/new` 打一個字就存一次草稿：範圍、必到或選擇參加、標題、時間、議程、Docs 連結、選的範本、會議紀錄每一段、勾的人。勾人、換範本、加一段、拿掉一段也都存。
+- 換頁、重新整理、關掉分頁再回來，表單照原樣回來。表單上面多一行「草稿存在這台電腦了（幾點幾分）」，旁邊一顆「重新開始」（先問一次，清掉草稿、表單回到空白）。
+- 按「記下來」成功，草稿才清。沒存成（網路斷了、沒有權限）草稿留著。
+- 打了又全部刪掉，草稿那一格跟著清掉，下次打開是空白的。
+
+**草稿在哪裡**：這台電腦這個瀏覽器的 localStorage（瀏覽器幫網站留在這台電腦上的一小格資料），一人一格，鑰匙是 `bt.admin.mtDraft.v1.<這個人的 id>`。同一台電腦換人登入看不到別人的草稿。**不在資料庫**：換一台電腦、換一個瀏覽器、用無痕視窗都看不到；清掉瀏覽器的網站資料草稿也會不見。做法跟行銷需求單的草稿（`rqDraftKey`）同一套。
+
+**沒有改的**
+
+- 資料庫一行都沒動，沒有新的表、欄位、函式。誰記得了會議也沒變。
+- 既有的一場會（有自己的網址 `#meetings/<id>`）本來就是改了就存進資料庫，不走草稿這條。**要多人一起看、或換電腦接著打，先按「記下來」建好那一場，再到那一場的頁面打紀錄。**
+
+**知道的限制**
+
+- 一個人只有一份草稿。打到一半又想記另一場，要先把這一場記下來，或按「重新開始」。
+- 草稿只在這台電腦。開會用筆電打、回家想用手機接著改，看不到。要跨裝置得存進資料庫（要加表或欄位），還沒做，要 Paul 決定。
+- 讀到壞掉的草稿（別的版本、不是這個格式）當成沒有，表單照樣打得開。
+
+程式：`admin/src/ui.js` 的 `mtDraftKey`、`mtDraftHas`、`mtDraftPack`、`mtDraftUnpack`、`mtDraftNoteHTML`；`admin/src/main.js` 的 `mtDraftLoad`、`mtDraftStore`、`mtDraftClear`，`openTab()` 打開 `meetings/new` 的時候讀回來。側欄「怎麼用」記一場會議那一則多一句。
+
+驗證：測試 1468 條（新的 `test/meeting-draft.test.mjs` 六條，先寫、先看它不過）；`check.sh` 全過。本機瀏覽器用示範帳號：打標題與一段紀錄，草稿那一行出現、游標沒有跳；到首頁再回來、在同一頁按到會議清單再回來，標題、紀錄、勾的人都在；按「重新開始」先問一次，確定之後表單空白；再打一份按「記下來」，會建好、草稿清掉。
+
 ## 幹部也用 `/profile/` 那一頁；「我已滿 18 歲」只有學員要勾（`supabase/migrations/2027-02-12-profile-for-members.sql`，2026-12-04）
+
+> 2026-12-04 更新：Paul 回報 2027-02-09 到 2027-02-12 四支都在正式 Supabase 跑過了（「ran all of them」）。跑完之後在正式站上只看過設定頁：幹部那八格換成「去我的檔案」。
 
 Paul 2026-12-04 看過做法（幹部用同一頁個人檔案、多一個「幹部」分頁；設定頁只留帳號的事）回「Good. Build everything.」。問到「那一頁每一次儲存都要勾我已滿 18 歲，而幹部裡有高中生」，他回：「yes only students need that」。這是「一個人有哪些身分，決定一切」四步裡的最後一步。
 
@@ -1643,6 +1673,8 @@ Paul 2026-12-04 看過做法（幹部用同一頁個人檔案、多一個「幹�
 驗證：測試 1462 條（新的 `test/profile-for-members.test.mjs` 五條，先寫、先看它不過）；`check.sh` 全過；`smoke.sh` 3016 項全過（這一段含兩個破壞測試：存的時候誰都不擋的話學員沒勾真的存得進去、驗收表變紅；「還在念高中」那一道門拿掉的話在學的學員真的拿得到連結、驗收表變紅）。本機瀏覽器：示範的幹部帳號打開設定頁，沒有那八格、有「去我的檔案」；`/profile/` 有四個分頁、沒有滿 18 歲那個勾、按儲存存得進去；「幹部」分頁講他現在在團隊頁上，兩顆鈕到得了設定與我的故事。
 
 ## 帳號是哪一種，跟著職位走（`supabase/migrations/2027-02-11-account-follows-roles.sql`，2026-12-04）
+
+> 2026-12-04 更新：Paul 回報 2027-02-09 到 2027-02-12 四支都在正式 Supabase 跑過了（「ran all of them」）。跑完之後在正式站上只看過設定頁：幹部那八格換成「去我的檔案」。
 
 Paul 2026-12-04 的原話：「there's account type, there's position, and there's labels, which is really complicated… They're not really connected… when I pass these systems on, it's not going to be effective.」看過做法回「Good. Build everything.」
 
@@ -1698,6 +1730,8 @@ Paul 2026-12-04 的原話：「there's account type, there's position, and there
 
 ## 活動編輯頁看得到誰答了題目；校友的檔案多一個「校友頁」分頁（`supabase/migrations/2027-02-10-speaker-answered.sql`，2026-12-04）
 
+> 2026-12-04 更新：Paul 回報 2027-02-09 到 2027-02-12 四支都在正式 Supabase 跑過了（「ran all of them」）。跑完之後在正式站上只看過設定頁：幹部那八格換成「去我的檔案」。
+
 Paul 2026-12-03 看過做法回「Yes, build it」的第 3、4 項：「Alumni story becomes a tab; Settings loses its duplicate sections for outside people.」「Event editor shows which speakers have answered.」這是個人檔案重做四批的最後兩批。
 
 **活動編輯頁（後台 → 活動 → 講者）**
@@ -1730,6 +1764,8 @@ Paul 2026-12-03 看過做法回「Yes, build it」的第 3、4 項：「Alumni s
 驗證：測試 1451 條（新的 `test/profile-one-place.test.mjs` 八條）；`check.sh` 全過；`smoke.sh` 2943 項全過（多 22 項）（這一段含兩個破壞測試：不分哪一套都算的話教授那一題真的被算進去、驗收表變紅；幹部也算有檔案頁、驗收表變紅）。本機瀏覽器：活動編輯頁那位示範講者的那一行印出題數與那一句話；示範校友的設定頁沒有那八格、有「去我的檔案」；他的 `/profile/` 最後一個分頁是校友頁，按鈕到得了「我的故事」，那一頁有回去的路；不是校友的示範帳號沒有那個分頁。
 
 ## 個人檔案改成一頁、一個標籤一個分頁（`supabase/migrations/2027-02-09-profile-tabs.sql`，2026-12-04）
+
+> 2026-12-04 更新：Paul 回報 2027-02-09 到 2027-02-12 四支都在正式 Supabase 跑過了（「ran all of them」）。跑完之後在正式站上只看過設定頁：幹部那八格換成「去我的檔案」。
 
 Paul 2026-12-03：「I wanted to make… a set of personal profile pages with labels… he's going to be labeled as speaker, and… his profile is going to have a tab that says, speaker questions. Whereas that questions can be shown up on our events page. And the same apply for, mentor, professor, admission officer. Each have their own questions in their profile tab… I want it to be as simple as possible… Even I don't know where to fill out what and what's going to show up where.」看過做法回「Yes, build it」。
 
