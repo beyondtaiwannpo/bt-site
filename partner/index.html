@@ -72,8 +72,6 @@
 html{scroll-behavior:smooth;overflow-x:clip}
 body{margin:0;background:var(--paper);color:var(--ink);
   font:400 17px/1.75 var(--body);-webkit-font-smoothing:antialiased;overflow-x:clip}
-body::before{content:"";position:absolute;top:0;left:0;right:0;height:100vh;pointer-events:none;z-index:0;
-  background:radial-gradient(118% 88% at 80% 4%, var(--bt-sand) 0%, rgba(255,232,197,0) 60%)}
 main,footer,.topbar{position:relative;z-index:1}
 .skip{position:absolute;left:-9999px;top:0;z-index:80;
   background:var(--bt-navy);color:var(--bt-cream);padding:12px 18px;text-decoration:none}
@@ -152,9 +150,6 @@ main,footer,.topbar{position:relative;z-index:1}
 
 /* ═════════ 版面 ═════════ */
 .hero{padding:clamp(40px,8vh,110px) var(--gut) clamp(20px,3vh,40px)}
-/* 中文大標題照意思斷行（2026-12-04，Marketing 看到「一起做這件 / 事。」「…教育的 / 權利。」）：.nb 包住的那幾個字放得下就留在同一行，
-   放不下才整組換行，所以只會斷在兩組中間。字一個都沒改；check.sh 與測試比對文案的時候會先把這個 span 拿掉。 */
-.nb{display:inline-block}
 h1{font-family:var(--han);font-weight:900;font-size:clamp(36px,6.4vw,96px);
   line-height:1;letter-spacing:-.02em;margin:0;max-width:9em}
 .en h1{font-family:var(--display);font-weight:700;font-size:clamp(38px,6.8vw,100px);
@@ -359,7 +354,7 @@ footer .foot-links{display:flex;flex-wrap:wrap;gap:8px 22px;margin:0 0 20px}
 .en .p-ways b{font-family:var(--display);font-weight:700;letter-spacing:0;text-transform:uppercase;font-size:clamp(38px,5.8vw,92px);line-height:.9}
 .p-ways span{display:block;margin-top:clamp(18px,2.6vw,34px);font-size:clamp(15.5px,1.2vw,18px);line-height:1.6;max-width:30em;color:rgba(16,42,134,.86)}
 .p-ways li:nth-child(2){background:rgba(255,196,108,.62)}
-.p-ways li:nth-child(3){background:rgba(107,198,187,.34)}
+.p-ways li:nth-child(3){background:rgba(151,183,201,.34)}
 .p-ways li:last-child{background:var(--bt-navy);color:var(--bt-cream)}
 .p-ways li:last-child b{color:var(--bt-orange)}
 .p-ways li:last-child span{color:rgba(237,229,216,.92)}
@@ -425,7 +420,7 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
 <header class="p-hero">
   <picture><source srcset="../photos/group-photo.webp" type="image/webp"><img src="../photos/group-photo.jpg" alt="近三十位 BT 幹部在舞台上的大合照，每個人用手比出同一個手勢" width="1200" height="800" fetchpriority="high"></picture>
   <div class="p-hero-in">
-    <h1><span class="nb">一起做</span><span class="nb">這件事。</span></h1>
+    <h1>加入我們。</h1>
     <p class="lead">我們持續在找願意一起做這件事的個人、企業與學校。合作不一定是錢，很多時候是一個場地、一個下午、或是一句「來我們學校講」。</p>
     <p class="p-acts"><a class="cta warm" href="mailto:main@beyondtaiwannpo.com">寫信給我們</a><a class="p-more" href="#ways">看可以怎麼合作</a></p>
   </div>

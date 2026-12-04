@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="bt-version" content="2026-12-04-1629">
+<meta name="bt-version" content="2026-12-04-1659">
 <!-- 版本號與 importmap（2026-11-06）：這一段由 scripts/bump-version.sh 整段改寫，不要手改。
      importmap 把「./src/ui.js」這種乾淨的模組名稱對到帶版本號的網址，所以 .js 裡的 import 不用帶版本號，
      而 GitHub Pages 的 10 分鐘快取不會讓新舊模組混著用。為什麼要這樣見 README「後台速度」。 -->
 <!-- bt-importmap -->
-<script type="importmap">{ "imports": { "/intern-passport/src/data.js": "/intern-passport/src/data.js?v=2026-12-04-1629", "/intern-passport/src/main.js": "/intern-passport/src/main.js?v=2026-12-04-1629", "/intern-passport/src/strings.js": "/intern-passport/src/strings.js?v=2026-12-04-1629", "/intern-passport/src/ui.js": "/intern-passport/src/ui.js?v=2026-12-04-1629", "/shared/auth.js": "/shared/auth.js?v=2026-12-04-1629", "/shared/supabase.js": "/shared/supabase.js?v=2026-12-04-1629", "/shared/supabase-config.js": "/shared/supabase-config.js?v=2026-12-04-1629", "/shared/nav.js": "/shared/nav.js?v=2026-12-04-1629", "/shared/rail.js": "/shared/rail.js?v=2026-12-04-1629", "/vendor/supabase-js.js": "/vendor/supabase-js.js?v=2026-12-04-1629" } }</script>
+<script type="importmap">{ "imports": { "/intern-passport/src/data.js": "/intern-passport/src/data.js?v=2026-12-04-1659", "/intern-passport/src/main.js": "/intern-passport/src/main.js?v=2026-12-04-1659", "/intern-passport/src/strings.js": "/intern-passport/src/strings.js?v=2026-12-04-1659", "/intern-passport/src/ui.js": "/intern-passport/src/ui.js?v=2026-12-04-1659", "/shared/auth.js": "/shared/auth.js?v=2026-12-04-1659", "/shared/supabase.js": "/shared/supabase.js?v=2026-12-04-1659", "/shared/supabase-config.js": "/shared/supabase-config.js?v=2026-12-04-1659", "/shared/nav.js": "/shared/nav.js?v=2026-12-04-1659", "/shared/rail.js": "/shared/rail.js?v=2026-12-04-1659", "/vendor/supabase-js.js": "/vendor/supabase-js.js?v=2026-12-04-1659" } }</script>
 <!-- /bt-importmap -->
 <title>Beyond Taiwan Intern Passport</title>
 <!-- 實習生護照（2026-10-17，方案 C，見 docs/2026-10-15-實習生護照盤點與設計.md）。
@@ -25,15 +25,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared/brand.css?v=2026-12-04-1629">
+<link rel="stylesheet" href="../shared/brand.css?v=2026-12-04-1659">
 <!-- modulepreload：理由見 passport/index.html 同一段。路徑改了這幾行要跟著改，check.sh 會查檔案存不存在。 -->
-<link rel="modulepreload" href="../shared/auth.js?v=2026-12-04-1629">
-<link rel="modulepreload" href="../shared/supabase.js?v=2026-12-04-1629">
-<link rel="modulepreload" href="../vendor/supabase-js.js?v=2026-12-04-1629">
-<link rel="modulepreload" href="../shared/supabase-config.js?v=2026-12-04-1629">
-<link rel="modulepreload" href="./src/ui.js?v=2026-12-04-1629">
-<link rel="modulepreload" href="./src/data.js?v=2026-12-04-1629">
-<link rel="stylesheet" href="../shared/nav.css?v=2026-12-04-1629">
+<link rel="modulepreload" href="../shared/auth.js?v=2026-12-04-1659">
+<link rel="modulepreload" href="../shared/supabase.js?v=2026-12-04-1659">
+<link rel="modulepreload" href="../vendor/supabase-js.js?v=2026-12-04-1659">
+<link rel="modulepreload" href="../shared/supabase-config.js?v=2026-12-04-1659">
+<link rel="modulepreload" href="./src/ui.js?v=2026-12-04-1659">
+<link rel="modulepreload" href="./src/data.js?v=2026-12-04-1659">
+<link rel="stylesheet" href="../shared/nav.css?v=2026-12-04-1659">
 
 <style>
   /* 色票、字體家族與圓角在 ../shared/brand.css（2026-08-31 階段 2 搬出去的，
@@ -46,8 +46,6 @@
      換的是外殼，不是內容。 */
   html{overflow-x:clip}
   body{background:var(--paper);overflow-x:clip}
-  body::before{content:"";position:absolute;top:0;left:0;right:0;height:100vh;pointer-events:none;z-index:0;
-    background:radial-gradient(118% 88% at 80% 4%, var(--bt-sand) 0%, rgba(255,232,197,0) 60%)}
   #bt-root{position:relative;z-index:1;
     font-family:var(--body);
     color:var(--ink);
@@ -501,7 +499,7 @@
     margin-top:22px;padding-left:14px;border-left:3px solid var(--bt-orange)}
 
   /* ---------- 蛇梯棋（2026-10-22）---------- */
-  /* 棋盤：5 格一排、蛇形。格子是紙色、任務格沙色、梯子橘框、蛇蒂芬妮綠。棋子是大頭照。
+  /* 棋盤：5 格一排、蛇形。格子是紙色、任務格沙色、梯子橘框、蛇霧藍。棋子是大頭照。
      橘色是「在動的東西」：骰子、正在走的棋子、剛落的那一格。 */
   .bbar{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:0 0 14px}
   /* 棋子的三個調出來的顏色（2026-10-24）：全部從七色 color-mix，不是新色碼。 */
@@ -561,10 +559,10 @@
   .bq.task .st{font-weight:700}
   /* 上色（2026-10-24）：三個分類三個副色，任務格深一點、它後面的空格淡淡的同色（到下一個任務格為止）。
      alpha 是算過的：深藍標題在每一種底上都 >= 8:1，.75 的格號 >= 4.7:1（test/intern-board.test.mjs 用同一條公式守著）。 */
-  .bq.z-onboard{background:rgba(107,198,187,.14)}
+  .bq.z-onboard{background:rgba(151,183,201,.14)}
   .bq.z-project{background:rgba(16,42,134,.06)}
   .bq.z-reflect{background:rgba(255,247,137,.25)}
-  .bq.task.c-onboard{background:rgba(107,198,187,.38);border-color:var(--bt-teal)}
+  .bq.task.c-onboard{background:rgba(151,183,201,.38);border-color:var(--bt-teal)}
   .bq.task.c-project{background:rgba(16,42,134,.16);border-color:var(--bt-navy)}
   .bq.z-t4{background:rgba(255,196,108,.16)}
   .bq.z-t5{background:rgba(198,198,198,.22)}
@@ -575,7 +573,7 @@
   .bq.here{box-shadow:0 0 0 2px var(--bt-orange),0 0 16px 4px rgba(255,196,108,.7)}
   .bq.ladder{border-color:var(--bt-orange);background:rgba(255,196,108,.22)}
   .bq.ladder .sk{color:var(--ink)}
-  .bq.snake{border-color:var(--bt-teal);background:rgba(107,198,187,.22)}
+  .bq.snake{border-color:var(--bt-teal);background:rgba(151,183,201,.22)}
   .bq.finish{border:2px dashed var(--bt-navy)}
   .bq.lit{box-shadow:0 0 0 3px var(--bt-orange),0 0 20px 6px rgba(255,196,108,.85);background:rgba(255,196,108,.45)}
   .bstart{margin-top:6px;display:flex;align-items:center;gap:8px;font-family:var(--display);font-size:12px;font-weight:700;letter-spacing:.1em;
@@ -589,13 +587,13 @@
   .blegend{display:flex;gap:14px;margin-top:10px;font-size:11.5px;color:rgba(16,42,134,.78);justify-content:center;flex-wrap:wrap}
   .blegend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px;border:1px solid rgba(16,42,134,.22)}
   .blegend .task::before{background:rgba(255,232,197,.9)}
-  .blegend .c-onboard::before{background:rgba(107,198,187,.38);border-color:var(--bt-teal)}
+  .blegend .c-onboard::before{background:rgba(151,183,201,.38);border-color:var(--bt-teal)}
   .blegend .c-project::before{background:rgba(16,42,134,.16);border-color:var(--bt-navy)}
   .blegend .c-reflect::before{background:rgba(255,247,137,.6)}
   .blegend .c-t4::before{background:rgba(255,196,108,.42);border-color:var(--bt-orange)}
   .blegend .c-t5::before{background:rgba(198,198,198,.5)}
   .blegend .ladder::before{background:rgba(255,196,108,.5);border-color:var(--bt-orange)}
-  .blegend .snake::before{background:rgba(107,198,187,.45);border-color:var(--bt-teal)}
+  .blegend .snake::before{background:rgba(151,183,201,.45);border-color:var(--bt-teal)}
   /* 進度牆上的棋盤加名次 */
   .wboard{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:20px;align-items:start;margin-bottom:22px}
   .wrank{margin:0;padding:0;list-style:none;font-size:13.5px;line-height:1.5}
@@ -811,6 +809,6 @@ summary{cursor:pointer}
 </svg>
 
 <div id="bt-root" aria-busy="true"><div class="empty loading">Loading… 載入實習護照中…</div></div>
-<script type="module" src="./src/main.js?v=2026-12-04-1629"></script>
+<script type="module" src="./src/main.js?v=2026-12-04-1659"></script>
 </body>
 </html>

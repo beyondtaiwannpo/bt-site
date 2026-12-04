@@ -47,11 +47,14 @@
      它是「這一色可以鋪多大」的依據：Primary 可以當底，Secondary 是點綴。
      唯一的例外是深藍：2026-09-07 起它是島本體與標題的顏色，大面積使用。 */
   --bt-cream:#EDE5D8;    /* Primary   米白。全站底色，紙的感覺，不是白色 */
-  --bt-sand:#FFE8C5;     /* Primary   淺橘。打在紙上的一道暖光 */
+  --bt-sand:#FFE8C5;     /* Primary   淺橘。島與卡片的淡底 */
   --bt-orange:#FFC46C;   /* Primary   主橘。所有「在動的東西」都是這個顏色 */
   --bt-grey:#C6C6C6;     /* Primary   中性灰。分隔線、次要資訊 */
   --bt-navy:#102A86;     /* Secondary 深藍。島、標題、內文 */
-  --bt-teal:#6BC6BB;     /* Secondary 蒂芬妮綠。第二條軌跡，少量光點 */
+  /* 2026-12-04 Marketing 的色票選項 3：點綴色從蒂芬妮綠（6BC6BB）換成霧藍 #97B7C9。
+     變數名字還是 --bt-teal（全站二十幾個地方在用，改名只會多一堆 diff），顏色是霧藍。
+     要再換顏色：改這一行，再把各檔案裡寫死的 rgba(151,183,201, 換成新的三個數字，check.sh 的 BRAND_HEX 與 rgba 白名單跟著改。 */
+  --bt-teal:#97B7C9;     /* Secondary 霧藍。第二條軌跡，少量光點，狀態標籤 */
   --bt-yellow:#FFF789;   /* Secondary 亮黃。極少量光點，一個畫面不超過兩顆 */
 
   --ink:var(--bt-navy);

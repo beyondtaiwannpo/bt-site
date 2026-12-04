@@ -11,6 +11,37 @@
   ],
   "updates": [
     {
+      "id": "2026-12-04-palette-option-3",
+      "date": "2026-12-04",
+      "kind": "better",
+      "area": {
+        "zh": "官網",
+        "en": "Website"
+      },
+      "title": {
+        "zh": "點綴色換成霧藍，右上角的光拿掉，合作頁標題改了",
+        "en": "New accent colour, no corner glow, new Partner headline"
+      },
+      "body": {
+        "zh": "Marketing 選的色票選項 3 上線了：全站原本蒂芬妮綠的地方（狀態標籤、島上幾顆光點、第二條軌跡）換成霧藍。每一頁右上角那道暖色的光整個拿掉，底是一整片米白。合作頁的中文大標題從「一起做這件事。」改成「加入我們。」。",
+        "en": "Palette option 3 from Marketing is live: everything that used to be teal (status tags, a few dots on the island, the second orbit line) is now a dusty blue. The warm glow at the top right of every page is gone, so the background is plain cream. The Chinese headline on the Partner page now reads 加入我們。"
+      },
+      "steps": {
+        "zh": [
+          "打開官網首頁，右上角沒有那道光了，島旁邊第二條軌跡是霧藍。",
+          "到後台任何一份清單，狀態標籤是霧藍。",
+          "打開合作頁（中文），大標題是「加入我們。」。"
+        ],
+        "en": [
+          "Open the home page. The glow is gone and the second orbit line by the island is dusty blue.",
+          "Open any list in the admin. Status tags are dusty blue.",
+          "Open the Partner page in Chinese. The headline reads 加入我們。"
+        ]
+      },
+      "link": "partner/",
+      "shot": "2026-12-04-palette-option-3.jpg"
+    },
+    {
       "id": "2026-12-04-headline-breaks",
       "date": "2026-12-04",
       "kind": "fixed",
@@ -19,21 +50,21 @@
         "en": "Website"
       },
       "title": {
-        "zh": "中文大標題不再斷在奇怪的地方，右上角的光會跟著捲走",
-        "en": "Chinese headlines break by phrase; the corner glow scrolls away"
+        "zh": "中文大標題不再斷在奇怪的地方",
+        "en": "Chinese headlines now break by phrase"
       },
       "body": {
-        "zh": "合作頁的「一起做這件事。」以前會把「事。」單獨掉到下一行，首頁與關於我們那一句會斷成「教育的／權利。」。現在只會斷在一個意思講完的地方，手機上也是。另外，每一頁右上角那道暖色的光以前釘在螢幕上不會動，現在只在最上面那一屏，往下捲就跟著頁面走。",
-        "en": "Chinese headlines on Home, About and Partner used to break in the middle of a phrase, leaving one or two characters on a line of their own. They now break only between phrases, on phones too. The warm glow at the top right of every page used to stay pinned to the screen. It now scrolls away with the page."
+        "zh": "首頁與關於我們的那一句大標題，以前會斷成「教育的／權利。」，最後兩個字自己掉到下一行。現在只會斷在一個意思講完的地方，手機上也是。",
+        "en": "The belief sentence on Home and About used to break in the middle of a phrase, leaving two characters on a line of their own. Chinese headlines now break only between phrases, on phones too."
       },
       "steps": {
         "zh": [
           "打開官網首頁或「關於我們」（中文），大標題是三行，每一行是一個意思。",
-          "往下捲，右上角那道光會跟著頁面一起捲走。"
+          "把視窗拉窄，或用手機看，還是三行。"
         ],
         "en": [
           "Open Home or About in Chinese. The headline is three lines, one phrase per line.",
-          "Scroll down. The glow at the top right leaves with the page."
+          "Narrow the window or open it on a phone. It is still three lines."
         ]
       },
       "link": "about/",

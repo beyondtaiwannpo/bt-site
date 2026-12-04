@@ -28,8 +28,6 @@
 /* ───────── 1. 外殼 ───────── */
 html{overflow-x:clip}
 body{background:var(--paper);overflow-x:clip;margin:0}
-body::before{content:"";position:absolute;top:0;left:0;right:0;height:100vh;pointer-events:none;z-index:0;
-  background:radial-gradient(118% 88% at 80% 4%, var(--bt-sand) 0%, rgba(255,232,197,0) 60%)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 #bt-root{position:relative;z-index:1;font-family:var(--body);color:var(--ink);line-height:1.55;
   max-width:1480px;margin:0 auto;padding:0 16px 72px}
@@ -63,7 +61,7 @@ body::before{content:"";position:absolute;top:0;left:0;right:0;height:100vh;poin
 /* 訊息三種分開：做好了、沒做成、系統說明。位置固定在頁首底下。 */
 .msg{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.5;
   padding:11px 14px;border-radius:12px;margin:0 0 18px;border:1px solid transparent}
-.msg.ok{background:rgba(107,198,187,.26);border-color:rgba(107,198,187,.6)}
+.msg.ok{background:rgba(151,183,201,.26);border-color:rgba(151,183,201,.6)}
 /* 沒做成要一眼看到（Paul 2026-10-28：原本的淡橘看不出來）。品牌沒有紅色，所以用七色裡對比最強的：深藍實心底、米白字、主橘標籤。 */
 .msg.err{background:var(--bt-navy);color:var(--bt-cream);border-color:var(--bt-navy);font-size:15px;font-weight:600;
   padding:14px 16px;box-shadow:0 8px 24px rgba(16,42,134,.28)}
@@ -118,13 +116,13 @@ body::before{content:"";position:absolute;top:0;left:0;right:0;height:100vh;poin
 .tag{display:inline-block;font-family:var(--display);font-size:11.5px;font-weight:700;letter-spacing:.1em;
   text-transform:uppercase;padding:3px 9px;border-radius:999px;white-space:nowrap;
   background:rgba(16,42,134,.1);color:rgba(16,42,134,.9);vertical-align:middle}
-.tag.open,.tag.done{background:rgba(107,198,187,.42)}
+.tag.open,.tag.done{background:rgba(151,183,201,.42)}
 .tag.draft{background:rgba(198,198,198,.5)}
 .tag.closed,.tag.warn{background:rgba(255,196,108,.42)}
-.tag.ok{background:rgba(107,198,187,.28)}
+.tag.ok{background:rgba(151,183,201,.28)}
 /* 名錄上「當過什麼」的標籤（2026-11-10） */
 .tag.who-mentor{background:var(--bt-navy);color:var(--bt-cream)}
-.tag.who-mentee{background:rgba(107,198,187,.5)}
+.tag.who-mentee{background:rgba(151,183,201,.5)}
 .tag.who-intern{background:rgba(255,196,108,.7)}
 .tag.who-student{background:var(--bt-sand)}
 /* 退件：實心深藍白字，一眼看得出不是在做的。 */
@@ -685,7 +683,7 @@ div.ev-help,p.ev-help{margin:0 0 10px}
 .bsq .k{font-family:var(--body);font-size:11.5px;font-weight:600;line-height:1.2;overflow-wrap:anywhere}
 .bsq.task{background:rgba(255,196,108,.32);border-color:rgba(255,196,108,.9)}
 .bsq.ladder{background:rgba(255,232,197,.7);border-color:var(--bt-orange)}
-.bsq.snake{background:rgba(107,198,187,.3);border-color:rgba(107,198,187,.9)}
+.bsq.snake{background:rgba(151,183,201,.3);border-color:rgba(151,183,201,.9)}
 .bsq.on{outline:2px solid var(--bt-navy);outline-offset:1px}
 .bsq.finish{border-style:dashed}
 .bsq.off{opacity:.5;cursor:default}
@@ -697,11 +695,11 @@ div.ev-help,p.ev-help{margin:0 0 10px}
 /* ───────── 12. 回饋（2026-10-23，第三次重整批 1）───────── */
 /* .btn 是 inline-flex，hidden 屬性蓋不過它；inline confirm 要把原按鈕藏起來，靠這一條。 */
 [hidden]{display:none!important}
-/* toast：左下角（整個後台靠左，toast 也靠左）。米白底、深藍字，左邊一條：做成了是蒂芬妮綠，沒做成是主橘。
+/* toast：左下角（整個後台靠左，toast 也靠左）。米白底、深藍字，左邊一條：做成了是霧藍，沒做成是主橘。
    掛在 <body> 底下，render() 重畫 #bt-root 不會洗掉它。 */
 .toasts{position:fixed;left:16px;bottom:16px;z-index:50;display:flex;flex-direction:column;gap:8px;max-width:min(460px,calc(100vw - 32px))}
 .toast{display:flex;gap:10px;align-items:flex-start;padding:11px 12px 11px 14px;border-radius:14px;font-size:14px;line-height:1.5;color:var(--ink);
-  background:var(--bt-cream);border:1px solid rgba(16,42,134,.18);border-left:4px solid rgba(107,198,187,.95);box-shadow:0 10px 30px rgba(16,42,134,.14);
+  background:var(--bt-cream);border:1px solid rgba(16,42,134,.18);border-left:4px solid rgba(151,183,201,.95);box-shadow:0 10px 30px rgba(16,42,134,.14);
   animation:toast-in .15s ease-out}
 .toast.err{background:var(--bt-navy);color:var(--bt-cream);border-color:var(--bt-navy);border-left:6px solid var(--bt-orange);
   font-size:15px;font-weight:600;box-shadow:0 12px 34px rgba(16,42,134,.35)}
@@ -871,7 +869,7 @@ select.byrank{color:rgba(16,42,134,.6);background:rgba(255,255,255,.4);border-st
 .sk:nth-of-type(odd){width:55%}
 
 /* ═════════ 自動儲存的小字（2026-11-06）═════════ */
-/* 欄位旁邊那個「改了就存／存檔中…／存好了」。淡字，存好了變蒂芬妮綠一下，沒存進去是橘的。 */
+/* 欄位旁邊那個「改了就存／存檔中…／存好了」。淡字，存好了變霧藍一下，沒存進去是橘的。 */
 .autosave{font-size:13px;color:rgba(16,42,134,.62);white-space:nowrap}
 .autosave.saving{color:rgba(16,42,134,.82)}
 .autosave.saved{color:var(--bt-navy);font-weight:600}
@@ -943,7 +941,7 @@ select.byrank{color:rgba(16,42,134,.6);background:rgba(255,255,255,.4);border-st
 .fin-tx tr.void td.t-amt b{color:rgba(16,42,134,.55);text-decoration:line-through}
 .fin-tx tr.open td{background:rgba(255,232,197,.35)}
 .fin-tx tr.tx-editor td{padding:4px 10px 10px;background:rgba(255,232,197,.35)}
-.fin-tx .tag.income{background:rgba(107,198,187,.42)}
+.fin-tx .tag.income{background:rgba(151,183,201,.42)}
 .fin-tx .tag.expense{background:rgba(255,196,108,.42)}
 .fin-tx .tag.transfer{background:rgba(16,42,134,.12)}
 .fin-tx .fmeta .warn{color:var(--ink);border-bottom:2px solid var(--bt-orange)}
@@ -1021,7 +1019,7 @@ input[type=file]:active::file-selector-button{background:rgba(255,196,108,.6)}
 .cp-file{cursor:pointer}
 .cp-list .warn{color:var(--bt-navy);font-weight:700}
 .tag.cp-st-in_review{background:var(--bt-sand)}
-.tag.cp-st-approved,.tag.cp-st-posted{background:rgba(107,198,187,.42)}
+.tag.cp-st-approved,.tag.cp-st-posted{background:rgba(151,183,201,.42)}
 .tag.cp-st-archived{opacity:.6}
 .cp-status .row{margin-top:8px}
 .cp-actions{margin-top:22px}
@@ -1040,7 +1038,7 @@ input[type=file]:active::file-selector-button{background:rgba(255,196,108,.6)}
 .cp-fact{border:1px solid rgba(16,42,134,.16);border-radius:12px;padding:12px 14px;margin:0 0 12px;background:rgba(255,255,255,.45)}
 .cp-fact-head{margin-bottom:8px}
 .cp-fact > input{width:100%}
-.cp-ok{font-size:12.5px;font-weight:700;color:var(--bt-navy);background:rgba(107,198,187,.42);border-radius:999px;padding:2px 10px}
+.cp-ok{font-size:12.5px;font-weight:700;color:var(--bt-navy);background:rgba(151,183,201,.42);border-radius:999px;padding:2px 10px}
 .cp-warn{font-size:12.5px;font-weight:700;color:var(--bt-navy);background:var(--bt-orange);border-radius:999px;padding:2px 10px}
 .cp-srcs{margin-top:8px}
 .cp-srcs summary{font-size:13px}
@@ -1072,7 +1070,7 @@ input[type=file]:active::file-selector-button{background:rgba(255,196,108,.6)}
 .cp-sugg img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;background:var(--bt-sand)}
 .cp-sugg figcaption{display:flex;flex-direction:column;gap:4px;font-size:13px}
 .cp-chk{font-size:12px;font-weight:600;border-radius:999px;padding:1px 8px;background:rgba(16,42,134,.08)}
-.cp-chk-found,.cp-chk-numbers{background:rgba(107,198,187,.42)}
+.cp-chk-found,.cp-chk-numbers{background:rgba(151,183,201,.42)}
 .cp-chk-not_found{background:var(--bt-orange)}
 
 /* ═════════ 內部表單（2026-11-29，/admin/team-forms/）═════════ */
@@ -1340,7 +1338,7 @@ a.rail-group.wshead.on{border-bottom:3px solid var(--bt-navy)}
 .sx-qn{display:block;font-size:12px;color:rgba(16,42,134,.75)}
 .sx-hit mark,.sx-title mark{background:rgba(255,196,108,.6);color:inherit;border-radius:3px;padding:0 1px}
 .tag.sx-meeting{background:rgba(16,42,134,.12)}
-.tag.sx-feedback{background:rgba(107,198,187,.42)}
+.tag.sx-feedback{background:rgba(151,183,201,.42)}
 .tag.sx-internal{background:var(--bt-sand)}
 .tag.sx-review{background:rgba(255,196,108,.42)}
 .sx-ai{display:flex;flex-wrap:wrap;gap:0 18px;margin:8px 0 4px}
@@ -1351,7 +1349,7 @@ a.rail-group.wshead.on{border-bottom:3px solid var(--bt-navy)}
    建一份：三張卡選類型。 */
 .tag.kind{letter-spacing:.04em}
 .tag.k-signup{background:var(--bt-navy);color:var(--bt-cream)}
-.tag.k-feedback{background:rgba(107,198,187,.5)}
+.tag.k-feedback{background:rgba(151,183,201,.5)}
 .tag.k-internal{background:none;box-shadow:inset 0 0 0 1px rgba(16,42,134,.4)}
 .tag.k-personal{background:rgba(255,247,137,.75)}
 .all-new{margin-top:26px}

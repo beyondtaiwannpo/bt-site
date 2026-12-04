@@ -288,7 +288,7 @@ const taskOf = (S, id) => (S.tasks || []).find(t => t.id === id) || null;
 // 八顆自己畫的扁平向量棋子，全部用 Brand Book 的色票（style 裡寫 var(--bt-...)，check.sh 的色碼白名單掃得到），
 // 沒有外部圖、沒有商標角色。代號跟 intern_passports.pawn 的 check 一樣，加一顆要兩邊一起加。
 const O = "stroke:var(--bt-navy);stroke-width:1.4;stroke-linejoin:round";
-// 八顆八個顏色（2026-10-24 上色）：七色裡拿橘、深藍、亮黃、蒂芬妮綠、中性灰五個，再用 color-mix 從七色調出三個
+// 八顆八個顏色（2026-10-24 上色）：七色裡拿橘、深藍、亮黃、霧藍、中性灰五個，再用 color-mix 從七色調出三個
 // （深蒂芬妮、鐵鏽橘、萊姆），定義在 index.html 的 :root（--pawn-*），還是只有品牌色，沒有新的色碼。
 export const PAWN_COLORS = { meeple: "orange", checker: "navy", cat: "yellow", bird: "teal", fish: "deepteal", star: "rust", boat: "grey", kite: "lime" };
 export const PAWNS = {
@@ -325,7 +325,7 @@ export function pawnPickerHTML(current, first) {
 
 // ── 真的蛇與梯（2026-10-23）──────────────────────────────────────────
 // centers = { <pos>: { x, y } } 是每一格的中心（main.js 畫完格子之後量的，相對於 .bwrap），cell 是一格的寬。
-// 回傳 svg 裡面的內容：梯子兩條軌加橫檔（橘），蛇一條彎彎的粗線加頭（蒂芬妮綠），深藍描邊。
+// 回傳 svg 裡面的內容：梯子兩條軌加橫檔（橘），蛇一條彎彎的粗線加頭（霧藍），深藍描邊。
 // 每條線有 id="line-<pos>"，棋子落在蛇梯上就沿著這條線走（main.js 用 getPointAtLength）。純函式，測試守著。
 export function boardLinesSVG(squares, centers, cell) {
   const f = n => Math.round(n * 10) / 10;

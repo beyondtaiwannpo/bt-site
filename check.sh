@@ -116,7 +116,7 @@ fi
 # 排除它再掃，不是把十個季節色加進允許值。加進允許值等於讓那十色在任何地方
 # 都合法，那就是使用者明確拒絕的「放寬」。passport/index.html 要先剝掉色盤區塊，
 # 其餘檔案不受影響、照舊整份掃。
-BRAND_HEX="#EDE5D8 #FFE8C5 #FFC46C #C6C6C6 #102A86 #6BC6BB #FFF789"
+BRAND_HEX="#EDE5D8 #FFE8C5 #FFC46C #C6C6C6 #102A86 #97B7C9 #FFF789"
 hexfilter=$(printf '%s\n' $BRAND_HEX | tr 'a-f' 'A-F' | sed 's/^/^/;s/$/$/' | paste -sd'|' -)
 strayA=$(sed '/ESTAMP-PALETTE-BEGIN/,/ESTAMP-PALETTE-END/d' passport/index.html \
          | grep -ohI '#[0-9A-Fa-f]\{3,8\}\b')
@@ -195,7 +195,7 @@ strayrgba=$(grep -rhIo 'rgba([0-9 ]*,[0-9 ]*,[0-9 ]*,[^)]*)' $FILES 2>/dev/null 
         | sed 's/ //g' | sort -u \
         | grep -v '^rgba(237,229,216,' | grep -v '^rgba(255,232,197,' \
         | grep -v '^rgba(255,196,108,' | grep -v '^rgba(198,198,198,' \
-        | grep -v '^rgba(16,42,134,'   | grep -v '^rgba(107,198,187,' \
+        | grep -v '^rgba(16,42,134,'   | grep -v '^rgba(151,183,201,' \
         | grep -v '^rgba(255,247,137,' | grep -v '^rgba(255,255,255,')
 if [ -n "$strayrgba" ]; then
   bad "§11-14 出現不允許的 rgba 底色（只准品牌七色加白）："
@@ -1520,7 +1520,7 @@ leakOut=$(node -e '
       mustHide: ["維護者要講的話寫在 README"]
     },
     "partner/index.html": {
-      mustShow: ["跳到主要內容", "一起做這件事。", "回 Beyond Taiwan 首頁",
+      mustShow: ["跳到主要內容", "加入我們。", "回 Beyond Taiwan 首頁",
                  "本網站不使用任何追蹤或廣告工具。"],
       mustHide: ["維護者要講的話寫在 README"]
     },

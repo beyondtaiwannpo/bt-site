@@ -573,7 +573,7 @@ export const CSS = `
 .fx-sum{font-size:15px;font-weight:600;padding:12px 14px;border-radius:12px;background:rgba(255,196,108,.3);margin:0 0 18px}
 .fx-draft{font-size:13px;color:rgba(16,42,134,.75);margin:18px 0 0}
 .fx-draft button{background:none;border:0;padding:0;font:inherit;font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-.fx-pv{font-size:13.5px;padding:10px 12px;border-radius:10px;background:rgba(107,198,187,.28);margin:0 0 18px}
+.fx-pv{font-size:13.5px;padding:10px 12px;border-radius:10px;background:rgba(151,183,201,.28);margin:0 0 18px}
 @media (prefers-reduced-motion:reduce){.fx-q *,.fx-opt,.fx-num span{transition:none!important}}
 `;
 export function ensureStyle(doc) {
@@ -946,7 +946,7 @@ export const EDITOR_CSS = `
 .fx-canvas{max-width:760px}
 .fx-blk{position:relative;border:1px solid rgba(16,42,134,.14);border-radius:14px;padding:12px 16px 14px;background:rgba(255,255,255,.62);transition:border-color var(--dur-2) var(--ease),box-shadow var(--dur-2) var(--ease)}
 .fx-blk:hover,.fx-blk:focus-within{border-color:rgba(16,42,134,.38);box-shadow:0 6px 20px rgba(16,42,134,.07)}
-.fx-blk.fx-pgb{background:rgba(107,198,187,.16);border-style:dashed}
+.fx-blk.fx-pgb{background:rgba(151,183,201,.16);border-style:dashed}
 .fx-blk.fx-drop{border-color:var(--bt-navy);border-width:2px}
 .fx-btop{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:6px}
 .fx-type{font:600 12.5px var(--body);border:1px solid rgba(16,42,134,.22);border-radius:999px;padding:3px 8px;background:rgba(255,255,255,.8);color:var(--ink);width:auto}
