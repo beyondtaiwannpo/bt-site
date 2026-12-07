@@ -11,6 +11,37 @@
   ],
   "updates": [
     {
+      "id": "2026-12-06-forms-rail-kinds",
+      "date": "2026-12-06",
+      "kind": "better",
+      "area": {
+        "zh": "側欄",
+        "en": "Side rail"
+      },
+      "title": {
+        "zh": "側欄的表單多兩行：報名表、個人連結",
+        "en": "Sign-up forms and Personal link are now in the sidebar"
+      },
+      "body": {
+        "zh": "側欄「表單」底下原本只有內部表單與回饋表，因為只有這兩種有自己的一頁。現在多兩行：報名表、個人連結。點下去開的是「所有表單」，上面那一排已經選好那一種。個人連結那一行只有改得動紀錄的人看得到。",
+        "en": "The sidebar under Forms used to list only Internal forms and Feedback forms, because only those two kinds have a page of their own. It now has Sign-up forms and Personal link too. Each opens All forms with that kind already picked. Personal link shows only for people who can edit Records."
+      },
+      "steps": {
+        "zh": [
+          "在側欄點「表單」，底下多了「報名表」與「個人連結」。",
+          "點「報名表」，清單只剩你管的報名表，上面那一排亮的是報名表。",
+          "按上面那一排的「全部」，回到每一種都看得到的清單。"
+        ],
+        "en": [
+          "Click Forms in the sidebar. Sign-up forms and Personal link are listed under it.",
+          "Click Sign-up forms. The list shows only the sign-up forms you run, with the Sign-up chip on.",
+          "Press All in the chips to see every kind again."
+        ]
+      },
+      "link": "admin/team-forms/#all/signup",
+      "shot": "2026-12-06-forms-rail-kinds.jpg"
+    },
+    {
       "id": "2026-12-04-palette-option-3",
       "date": "2026-12-04",
       "kind": "better",

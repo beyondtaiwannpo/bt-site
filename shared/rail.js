@@ -205,6 +205,13 @@ export const ITEMS = [
   // 回饋表（2026-11-27 Paul：「feedback form lives under records. I don't know why it's there」）：第二版收進「表單」。
   // 頁面還是紀錄那個資料夾的 #forms，這一行誰看得到不變（被派進「紀錄」的人）；改得動一場活動的人，他那場的回饋表在「所有表單」裡。
   { group: "records",   key: "forms",      area: "forms",     who: "ws:records", ws: "custom:records",    label: { zh: "回饋表", en: "Feedback forms" } },
+  // 報名表、個人連結（2026-12-06 Paul：「Why is internal form feedback form part of the side tab, but sign up and personal link isn't?」）：
+  // 上面兩行各有自己的一頁，這兩種沒有（報名表在每一場活動裡，個人連結的題目跟回饋表同一頁），所以以前側欄沒有它們。
+  // 這兩行開的是「所有表單」那一頁、上面那一排已經選好那一種（#all/signup、#all/personal，admin/team-forms/src/ui.js 的 allFilterOf）。
+  // 個人連結的題目只有改得動紀錄的人管得到（資料庫的 rc_form_editor），所以那一行只給紀錄「改」以上的人：
+  // 只是看得到紀錄的人點進去會是空的（本機示範帳號試過），不給他一條到不了東西的路。
+  { group: "teamforms", key: "all/signup",   area: "forms",   who: "ws:custom:forms", ws: "custom:forms", label: { zh: "報名表", en: "Sign-up forms" } },
+  { group: "teamforms", key: "all/personal", area: "forms",   who: "edit:records", ws: "custom:records",    label: { zh: "個人連結", en: "Personal link" } },
   // 行銷：需求單一頁（送單、我送的、Marketing 的待辦都在這一頁，2026-11-13 Paul）
   // 2026-11-27 Paul：一般幹部（Associate）在行銷那一行看到一堆不是他的東西。側欄的「行銷」只給 Marketing 的人；
   //   其他人提需求按首頁或自己 team 那一頁的「跟 Marketing 提需求」，那一頁也列得出他送過的單（頁面本身照舊每一位幹部都進得去，見 GROUPS 的 forms）。
@@ -1433,13 +1440,13 @@ export const TOURS = [
     { at: AT_SUBS, t: { zh: "要自己做一份表單", en: "To make a form yourself" },
       b: { zh: "「所有表單」列出你管的報名表、回饋表、個人連結的題目與內部表單，要建一份也從那裡開始。", en: "All forms lists the sign-up forms, feedback forms, personal link questions and internal forms you run, and is where you make a new one." } },
   ] },
-  { id: "forms-all", page: "teamforms:all", steps: [
+  { id: "forms-all", page: ["teamforms:all", "teamforms:all/signup", "teamforms:all/personal"], steps: [
     { at: AT_HEAD, t: { zh: "你管的每一份表單", en: "Every form you run" },
       b: { zh: "報名表、回饋表、個人連結的題目、內部表單都列在這裡，每一份標著哪一種、哪一場活動、開著沒、收了幾份。", en: "Sign-up forms, feedback forms, personal link questions and internal forms are all here, each tagged with its kind, event, whether it is open and how many responses." } },
     { at: [".main .flist", ".main .empty"], t: { zh: "點一份打開", en: "Open one" },
       b: { zh: "點名字打開它的編輯頁。每一種編輯的方式都一樣：一題一個框，點進去就改。", en: "Click a name to open its editor. Every kind works the same way: one box per question, click to edit." } },
     { at: ".main > .chips", t: { zh: "只看一種", en: "One kind at a time" },
-      b: { zh: "上面那一排只看其中一種：報名表、回饋表、個人連結或內部表單。", en: "The chips show one kind at a time: sign-up, feedback, personal link or internal." } },
+      b: { zh: "上面那一排只看其中一種：報名表、回饋表、個人連結或內部表單。側欄的「報名表」與「個人連結」開的就是這一頁，那一種已經選好。", en: "The chips show one kind at a time: sign-up, feedback, personal link or internal. Sign-up forms and Personal link in the sidebar open this same page with that kind already picked." } },
     { at: ".main .all-new", t: { zh: "建一份", en: "Make a form" },
       b: { zh: "先選哪一種。報名表與回饋表再選一場活動，按「建報名表」或「建回饋表」，就直接打開編輯頁。個人連結的題目不用選活動，改得動紀錄的人才建得了。", en: "Pick the kind first. For a sign-up or feedback form, also pick an event, then press the Make button and the editor opens. Personal link questions need no event; only people who can edit Records can make them." } },
     { at: [".main .kind-cards", ".main .all-new"], t: { zh: "什麼時候外面看得到", en: "When people outside can see it" },

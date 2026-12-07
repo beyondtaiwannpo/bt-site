@@ -874,6 +874,14 @@ export function buildListHTML(boot, msg, busy, newDraft) {
 //   後面寫「沒有掛在活動上・收到 0 份」，兩句都不對：它不跟活動走，答案也不是一份一份收的（寫在那個人的個人檔案裡）。
 //   這裡只是把那一種另外標出來，資料庫沒有動，誰看得到、誰改得動都跟以前一樣。
 export const ALL_KINDS = ["signup", "feedback", "personal", "internal"];
+// 2026-12-06：側欄的「報名表」「個人連結」開的是這一頁、那一種已經選好（#all/signup、#all/personal）。
+// 網址、上面那一排、側欄亮的那一行要講同一件事，都走這四支：
+//   allFilterOf 網址第二段是哪一種（不認得當成全部）；allHash 選了哪一種網址是什麼；
+//   tabRoute 側欄按下去要去哪裡；railTabOf 側欄亮哪一行（有那一行、這個人也看得到才亮它，不然亮「所有表單」）。
+export const allFilterOf = k => ALL_KINDS.includes(k) ? k : "";
+export const allHash = k => allFilterOf(k) ? "all/" + k : "all";
+export const tabRoute = t => t === "build" || t === "all" ? t : /^all\//.test(String(t || "")) && RAIL.itemOf("teamforms", t) ? t : "fill";
+export const railTabOf = (view, filter, me) => { const k = "all/" + allFilterOf(filter); return view === "all" && RAIL.canSee(RAIL.itemOf("teamforms", k), me) ? k : view; };
 const tName = o => o ? ((lang() === "zh" ? (o.title_zh || o.title_en) : (o.title_en || o.title_zh)) || o.slug || "") : "";
 // 三種表單排成一張清單，最近改過的在最上面。
 export function allRows(all) {

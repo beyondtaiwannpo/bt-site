@@ -6,6 +6,12 @@
  ],
  "shots": [
   {
+   "id": "2026-12-06-forms-rail-kinds",
+   "path": "admin/team-forms/#all/signup",
+   "wait": ".chips .chip.on",
+   "prep": "await sleep(1200)"
+  },
+  {
    "id": "2026-12-02-settings-to-records",
    "path": "admin/records/#people/2897b72c-8805-49cd-bc47-4fe3b1743605",
    "before": true,

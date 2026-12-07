@@ -136,8 +136,8 @@ test("側欄：最上面一段（首頁、行事曆、會議、專案、表單�
   assert.deepEqual(RAIL.visibleItems("events", { role: "cadre", board: "member", team: "", ws: DAY }).map(i => i.key), ["projects", "events"]);
   assert.deepEqual(RAIL.visibleItems("events", { role: "cadre", board: "member", team: "", ws: {} }).map(i => i.key), [], "沒被派進專案的看不到");
   // 回饋表第二版搬到「表單」底下（三種表單一個入口），看得到的人照舊是被派進紀錄的人。
-  assert.deepEqual(RAIL.visibleItems("forms", { role: "cadre", board: "member", team: "", ws: { ...DAY, records: "view" } }).map(i => i.key), ["fill", "all", "forms"]);
-  assert.deepEqual(RAIL.visibleItems("forms", { role: "cadre", board: "member", team: "", ws: DAY }).map(i => i.key), ["fill", "all"], "一般幹部的表單：要我填的、所有表單");
+  assert.deepEqual(RAIL.visibleItems("forms", { role: "cadre", board: "member", team: "", ws: { ...DAY, records: "view" } }).map(i => i.key), ["fill", "all", "forms", "all/signup"]);   // 2026-12-06：多報名表那一行（個人連結要紀錄「改」以上）
+  assert.deepEqual(RAIL.visibleItems("forms", { role: "cadre", board: "member", team: "", ws: DAY }).map(i => i.key), ["fill", "all", "all/signup"], "一般幹部的表單：要我填的、所有表單、報名表（2026-12-06）");
   assert.deepEqual(RAIL.visibleItems("people", { role: "cadre", board: "member", team: "", ws: {} }).map(i => i.key), [], "沒被派進申請工作區的幹部，側欄沒有幹部招募");
   assert.deepEqual(RAIL.visibleItems("people", { role: "cadre", board: "member", team: "", ws: { apps: "edit" } }).map(i => i.key), ["forms"], "被派進申請工作區的人看得到幹部招募，看不到名單");
   // 2026-11-28：名單與邀請照舊只給 senior；幹部招募跟大家一樣要被派進申請工作區。

@@ -54,7 +54,7 @@ function render() {
   if (!S.user) { location.replace("../../app/?next=admin-team-forms"); return; }
   if (!S.me || S.me.role !== "cadre") { el.innerHTML = UI.shellHTML(nav, "", UI.notCadreHTML()); return; }
   const counts = S.boot ? { fill: (S.boot.todo || []).length } : {};
-  UI.railBefore(el); el.innerHTML = UI.shellHTML(nav, UI.railHTML("teamforms", S.view, S.me, counts), body()); UI.railAfter(el);
+  UI.railBefore(el); el.innerHTML = UI.shellHTML(nav, UI.railHTML("teamforms", UI.railTabOf(S.view, S.pick.filter, S.me), S.me, counts), body()); UI.railAfter(el);
   UI.afterRender(S, el);
   // 畫完之後讓引擎接手那兩個框：填的頁（#tf-run）與編輯器的預覽（#fx-pv）。
   mountFill();
@@ -79,7 +79,7 @@ async function boot(retried) {
     S.me = await D.loadMe(S.user.id);
     if (!S.me || S.me.role !== "cadre") { render(); return; }
     parseHash();
-    paintShell(S.view);
+    paintShell(UI.railTabOf(S.view, S.pick.filter, S.me));
     UI.bindAutosave(root(), onAutosave);
     // 引擎的樣式與拖曳排序（shared/forms.js）。拖曳掛在 #bt-root 上一次，它不會被換掉。
     UI.F.ensureStyle();
@@ -96,7 +96,9 @@ async function boot(retried) {
 function parseHash() {
   const parts = (location.hash.slice(1) || new URLSearchParams(location.search).get("tab") || "fill").split("/");
   S.view = ["build", "all"].includes(parts[0]) ? parts[0] : "fill";
-  S.id = parts[1] || null;
+  S.id = S.view === "all" ? null : parts[1] || null;
+  // 2026-12-06：#all/signup、#all/personal 是側欄那兩行，第二段是清單只看哪一種（#all 就是全部）。
+  S.pick = Object.assign({}, S.pick, { filter: S.view === "all" ? UI.allFilterOf(parts[1]) : "" });
   S.sub = UI.SUBS.includes(parts[2]) ? parts[2] : "questions";
 }
 async function loadBoot() {
@@ -255,9 +257,9 @@ document.addEventListener("click", async e => {
   if (act === "ask-cancel") { UI.cancelAsk(S, root()); return; }
   if (act === "lang") { switchLang(b.dataset.lang); return; }
   if (act === "signout") { await AUTH.signOut(); location.replace("../../app/"); return; }
-  if (act === "tab") { e.preventDefault(); go(["build", "all"].includes(b.dataset.t) ? b.dataset.t : "fill"); return; }
+  if (act === "tab") { e.preventDefault(); go(UI.tabRoute(b.dataset.t)); return; }
   // ── 所有表單（#all）──
-  if (act === "all-filter") { S.pick = Object.assign({}, S.pick, { filter: UI.ALL_KINDS.includes(b.dataset.k) ? b.dataset.k : "" }); render(); return; }
+  if (act === "all-filter") { const k = UI.allFilterOf(b.dataset.k); S.pick = Object.assign({}, S.pick, { filter: k }); history.replaceState(null, "", "#" + UI.allHash(k)); render(); return; }
   if (act === "all-kind") { S.pick = Object.assign({}, S.pick, { kind: UI.ALL_KINDS.includes(b.dataset.k) ? b.dataset.k : "" }); S.msg = ""; render(); return; }
   if (act === "all-internal") { e.preventDefault(); S.newDraft = { title: "" }; go("build"); return; }
   if (act === "all-make" && S.pick.kind === "personal") {

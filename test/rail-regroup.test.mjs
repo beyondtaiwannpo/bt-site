@@ -17,7 +17,7 @@ test("★ Associate 的側欄：最上面那一段，加上他的 team；表單�
   const h = RAIL.railHTML("forms", "projects", ASSOC, {}, "zh");
   assert.deepEqual(rows(h), ["首頁", "行事曆", "會議", "專案", "表單", "提需求", "紀錄"], "紀錄那一行只有場地、我的護照在頂欄（2026-11-28）");
   assert.match(h, /<b>Curriculum<\/b>/);
-  assert.deepEqual(RAIL.visibleItems("forms", ASSOC).map(i => i.key), ["fill", "all"]);
+  assert.deepEqual(RAIL.visibleItems("forms", ASSOC).map(i => i.key), ["fill", "all", "all/signup"]);   // 2026-12-06：多「報名表」那一行
   for (const no of ["行銷", "對外網站", "護照", "人與權限", "錢", "搜尋"]) assert.ok(!rows(h).includes(no), `Associate 沒有${no}`);
   assert.doesNotMatch(h, /rail-new/, "側欄的「新增」拿掉了（提需求在首頁與 team 頁的標題底下）");
 });
