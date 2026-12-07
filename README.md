@@ -1592,6 +1592,41 @@ Paul 2026-11-14 說「do the new menu and merged home next」，這是後台重�
 
 **同一天順手改的**：人與權限 → 幹部名單，同一屆兼好幾個職位的人，職位照職級排（Co-President、Senior Adviser、Director、Adviser、Associate）。以前照輸入的順序，兩位 Co-President 一位的「Co-President」在第一行、另一位在第二行。`admin/people/src/ui.js` 的 `positionsFor()`；改一個人那一頁的職位列也是這個順序。
 
+## 表單編輯器照 Tally 重做（`shared/forms.js`，2026-12-06）
+
+Paul 2026-12-06 貼了五張 Tally 的截圖：「renovate the form editor for all site… make it look like tally form… take away the advanced placeholder and make it like the tally form way a box and place holder just live on it… theres 6 dots on the side… delete, duplicate, hide, add conditional logic, can turn into」，看過計畫回「Yes, build it」。
+
+三個後台（報名表在 `admin/`、內部表單在 `admin/team-forms/`、回饋表與個人連結的題目在 `admin/records/`）共用同一支 `shared/forms.js`，所以只改這一支，三個地方一起變。
+
+**畫面變成怎樣**
+
+- 一題不再是一張卡片。題目是一行大字，點了就打字；下面一行小字是說明。
+- 答案那一格就畫在題目下面，長得跟填的人看到的一樣。**在那一格裡打的字就是提示字**（placeholder）。以前要打開「進階」才找得到，「進階」那一塊拿掉了。
+- 滑到一題上（手機上一直看得到），左邊出現兩顆：「＋」在這一題下面加一題；六個點按住可以拖曳換位置，點一下開選單。
+- 選單由上到下：必填、最少幾個字、最多幾個字（數字題是最小、最大的數字；單選多選是「其他」；檔案題是可以傳的檔案類型與大小）、刪掉、複製、藏起來、加條件邏輯、往上、往下、換成（十五種題型）、網址帶入的代號。回饋表多一格「代號」（年度比較用的那一個）。
+- 單選、多選、下拉的選項是一顆一顆的，前面有 A、B、C。在一顆裡按 Enter 多一顆，空的那一顆按 Backspace 拿掉，也可以按「＋ 加一個選項」與每一顆右邊的 ×。
+- 條件邏輯是題目下面自己的一塊，讀成一句話：「當 … 就 …」。有規則才畫，第一條從選單的「加條件邏輯」加。四種動作沒有變：顯示、藏起來、變成必填、跳到某一頁。
+- 換頁是一條線加「第 N 頁」。必填的題目旁邊有一顆星號，藏起來的題目字變淡、旁邊寫「藏起來了」。
+- 顏色與字體還是 BT 的，沒有照抄 Tally 的黑白。
+
+**新的行為只有一個：藏起來**
+
+選單裡的「藏起來」存在那一題的 `config.hidden`。填的人看不到這一題，除非有一條「顯示」的規則指到它而且成立（跟「有一條顯示規則的題目」同一條路，`evaluate()` 裡多一個條件）。
+
+- **藏起來的題不能直接必填。** 伺服器只擋「沒有任何規則影響的必填題」沒填，而藏起來又沒有規則的題永遠看不到，直接必填會讓整份表單送不出去。所以勾了「藏起來」，必填會自己關掉（`readBlock()` 存的時候也再擋一次）。要它出現的時候必填，用「變成必填」的規則。
+- 換題型不會把藏起來的題放出來。
+- **資料庫一行都沒動。** `config` 本來就是一格自由的 jsonb，三張表（`form_questions`、`tf_questions`、`rc_forms` 的 questions）都一樣，沒有新的遷移檔要跑。
+
+**刻意沒做的**（Tally 有，這裡沒有）：預設答案（Default answer）、計算欄位（Calculate）、「藏起來按鈕讓人送不出去」。要加先問 Paul。
+
+**之後要改的人看這裡**
+
+- 版面在 `blockHTML()`，樣式在 `EDITOR_CSS`，條件邏輯那一塊在 `logicHTML()`，從畫面讀回一題在 `readBlock()`。
+- 不用重畫整頁的小動作（選單點外面收起來、加減選項、開關、分數那一排數字）都在 `bindLocal()`，`bindDrag()` 掛的時候一起掛，三個後台不用各寫一次。
+- 三個後台各自的點擊處理認的還是同一組 `data-act`（`fx-menu`、`fx-dup`、`fx-del`、`fx-up`、`fx-down`、`fx-add-rule`…），沒有改名，所以後台那一邊幾乎沒有動：只有 `admin/records/src/ui.js` 把「代號」那一格搬進選單。
+- 測試在 `test/forms-editor-tally.test.mjs`（八條）。
+- 本機瀏覽器看過的：三個編輯器、十五種題型、選單每一項、必填與藏起來、開關、加減選項、加減規則、手機寬度沒有橫向捲動、頁面沒有報錯。**沒看過的**：用滑鼠真的拖一題（程式沒有動，只是把手換了位置）、Firefox。
+
 ## 每一格旁邊那一句「改了就存」拿掉了（2026-12-06）
 
 Paul 2026-12-06 看著表單編輯器（每一題右上角都印一次「saves as you change it」）：「remove all saves as you change it」。

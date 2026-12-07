@@ -41,6 +41,39 @@
       "link": "admin/team-forms/#all/personal"
     },
     {
+      "id": "2026-12-06-form-editor-tally",
+      "date": "2026-12-06",
+      "kind": "better",
+      "area": {
+        "zh": "表單",
+        "en": "Forms"
+      },
+      "title": {
+        "zh": "表單編輯器換了樣子：題目直接打，設定收進六個點",
+        "en": "New form editor: type on the page, settings behind six dots"
+      },
+      "body": {
+        "zh": "報名表、內部表單、回饋表與個人連結的題目，編輯器都換了。題目外面沒有框了，點了就打字；答案那一格裡打的字就是提示字。滑到一題上，左邊六個點可以拖曳換位置，點一下開選單：必填、複製、刪掉、藏起來、加條件邏輯、換題型。選項變成一顆一顆的。",
+        "en": "The editors for sign-up forms, internal forms, feedback forms and personal link questions all changed. Questions have no box around them; click and type. What you type in the answer box is its placeholder. Hover a question and the six dots on its left drag it or open its menu. Options are one chip each."
+      },
+      "steps": {
+        "zh": [
+          "打開任何一份表單的「題目」，滑到一題上，左邊會出現「＋」和六個點。",
+          "點六個點：必填、複製、刪掉、藏起來、加條件邏輯、換題型都在這裡。",
+          "「藏起來」的題填的人看不到，除非有一條「顯示」的規則成立。",
+          "選項按 Enter 多一顆，空的那一顆按 Backspace 拿掉。"
+        ],
+        "en": [
+          "Open Questions on any form and hover a question: a + and six dots appear on its left.",
+          "Click the six dots: Required, Duplicate, Delete, Hide, Add conditional logic and Turn into are all here.",
+          "A hidden question is not shown to people filling the form unless a “show” rule applies.",
+          "In a choice question press Enter for another option; Backspace on an empty one removes it."
+        ]
+      },
+      "link": "admin/team-forms/#all",
+      "shot": "2026-12-06-form-editor-tally.jpg"
+    },
+    {
       "id": "2026-12-06-no-autosave-label",
       "date": "2026-12-06",
       "kind": "better",

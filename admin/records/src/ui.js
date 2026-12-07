@@ -1076,7 +1076,7 @@ export function formEditHTML(r, S) {
     + (S.boot && S.boot.can_manage ? sectionHTML("", `<div class="row"><span class="sp"></span><button class="btn quiet sm" data-act="form-delete" data-id="${esc(f.id)}">${esc(T("ed.delete"))}</button></div>`) : "");
 }
 // 題目那一區：編輯／預覽切換加畫布。預覽是一個空的框，main.js 在上面 mount 引擎（跟 /feedback/ 同一支，條件邏輯照樣會動）。
-// 每一塊右上多一格「代號」：固定題目的名字（recommend、useful…），年度比較靠它，所以留在畫布上，不收進「進階」。
+// 每一題多一格「代號」：固定題目的名字（recommend、useful…），年度比較靠它。2026-12-07 編輯器照 Tally 重做之後，它在每一題六個點的選單最下面（引擎的 menu 選項）。
 export function questionsHTML(r, S) {
   const f = r.form || {}, edit = !!r.can_edit, qs = S.questions || [], ed = S.fx || {};
   const en = lang() === "en", old = isOldDb(r.questions);
@@ -1091,7 +1091,7 @@ export function questionsHTML(r, S) {
       : (qs.length ? "" : `<p class="mini">${esc(T("ed.noQHint"))}</p>`)
         + F.canvasHTML(qs, { en, canEdit: edit, menuAt: ed.menuAt, filter: ed.filter, logicOpen: ed.logicOpen, prefill: false,
             types: old ? OLD_TYPES : f.kind === "profile" ? TYPES.filter(t => t !== "page") : f.anonymous ? TYPES.filter(t => t !== "email" && t !== "phone") : TYPES, lockedIds: new Set(qs.filter(q => q.answered).map(q => q.id)),
-            hint: q => keyBox(q) + (edit ? autosaveHint("q-save") : "") }));
+            menu: q => keyBox(q), hint: () => edit ? autosaveHint("q-save") : "" }));
 }
 // 設定那一塊讀回來（題目各自存，不在這裡）。
 export function readFormEditor(box) {

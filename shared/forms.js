@@ -237,7 +237,8 @@ export function evaluate(rawItems, answers) {
       if (!onPath.has(pageOf[it.id])) { h2.add(it.id); continue; }
       const mine = rules.filter(r => r.target === it.id);
       const shows = mine.filter(r => r.do === "show");
-      if (shows.length && !shows.some(r => ruleFires(r, eff, byId))) { h2.add(it.id); continue; }
+      // 選單裡勾了「藏起來」的題（config.hidden）：跟「有一條顯示的規則指到它」一樣，規則成立才出現；沒有規則就一直藏著。
+      if ((shows.length || it.config.hidden) && !shows.some(r => ruleFires(r, eff, byId))) { h2.add(it.id); continue; }
       if (mine.some(r => r.do === "hide" && ruleFires(r, eff, byId))) h2.add(it.id);
     }
     const r2 = new Set();
@@ -259,6 +260,7 @@ export function conditional(rawItems, id) {
   const items = rawItems.map(N);
   const rules = []; items.forEach((it, i) => it.logic.forEach(r => rules.push(Object.assign({ ownerIdx: i }, r))));
   const idx = items.findIndex(it => it.id === id);
+  if (idx >= 0 && items[idx].config.hidden) return true;
   if (rules.some(r => r.target === id && r.do !== "jump")) return true;
   return rules.some(r => r.do === "jump" && r.ownerIdx < idx);
 }
@@ -728,24 +730,28 @@ export function mount(el, rawItems, opts) {
   };
 }
 
-// ── 12. 編輯器：一塊一題，像 Tally 那樣直接在畫布上改 ─────────────────
+// ── 12. 編輯器：一塊一題，像 Tally 那樣直接在畫布上改（2026-12-06 整個照 Tally 的版面重做，見 README「表單編輯器照 Tally 重做」）──
 // 三個後台各自把這一塊包進自己的 data-autosave 容器裡（存的方法各自不同）。這裡只負責畫與讀。
 // opts：{ en, canEdit, types（這一套收得了的題型）, index, count, locked（有人填過，不能換題型、不能刪）, act（存檔那一顆的代號，預設 q-save）}
 const E = {
   label: ["題目", "Question"], labelPh: ["打題目，例如：你為什麼想參加？", "Type a question, e.g. Why do you want to join?"],
   headPh: ["小標題", "Heading"], textPh: ["一段給申請人看的說明", "Some text for the applicant"], pagePh: ["這一頁的標題（選填）", "Page title (optional)"],
   help: ["說明（選填）", "Description (optional)"], type: ["題型", "Type"], req: ["必填", "Required"],
-  opts: ["選項，一行一個", "Options, one per line"], other: ["多一個「其他」可以自己寫", "Add an \"Other\" option with free text"],
-  up: ["往上移", "Move up"], down: ["往下移", "Move down"], dup: ["複製", "Duplicate"], del: ["刪掉", "Delete"], drag: ["拖曳排序", "Drag to reorder"],
-  logic: ["條件邏輯", "Logic"], adv: ["進階", "Advanced"], key: ["網址帶入用的代號（英文）", "Prefill key (letters)"],
+  optPh: ["選項", "Option"], addOpt: ["＋ 加一個選項", "+ Add option"], delOpt: ["拿掉這個選項", "Remove option"], otherSw: ["多一個「其他」可以自己寫", "“Other” option"],
+  up: ["往上移", "Move up"], down: ["往下移", "Move down"], dup: ["複製", "Duplicate"], del: ["刪掉", "Delete"], drag: ["拖曳換位置，點一下開選單", "Drag to move, click for options"],
+  menuAria: ["這一題的設定", "Question options"], addBelow: ["在下面加一題", "Add a block below"], turn: ["換成", "Turn into"],
+  hideIt: ["藏起來", "Hide"], hiddenOn: ["藏起來了，點一下顯示", "Hidden. Click to show"], hiddenTag: ["藏起來了", "Hidden"],
+  hideNote: ["填的人看不到這一題，除非有一條「顯示」的規則成立。藏起來的題不能直接必填，要用「變成必填」的規則。", "People filling the form do not see this unless a “show” rule applies. A hidden question cannot be Required by itself; use a “require” rule."],
+  addLogic: ["加條件邏輯", "Add conditional logic"],
+  key: ["網址帶入的代號", "Prefill key"],
   keyHint: ["填了之後，連結加上 ?q_{k}=值 就會先幫人填好這一題。", "With a key, a link ending in ?q_{k}=value fills this answer in."],
-  ph: ["格子裡的提示字", "Placeholder"], minLen: ["最少幾個字", "Min characters"], maxLen: ["最多幾個字", "Max characters"],
-  min: ["最小", "Min"], max: ["最大", "Max"], smin: ["從", "From"], smax: ["到", "To"], lmin: ["最小那一端的字", "Label at the low end"], lmax: ["最大那一端的字", "Label at the high end"],
+  ph: ["格子裡的提示字", "Placeholder"], phPh: ["點這裡打格子裡的提示字", "Type placeholder text"], datePh: ["年 / 月 / 日", "YYYY / MM / DD"], minLen: ["最少幾個字", "Min characters"], maxLen: ["最多幾個字", "Max characters"],
+  minNum: ["最小的數字", "Min number"], maxNum: ["最大的數字", "Max number"], smin: ["從", "From"], smax: ["到", "To"], lmin: ["最小那一端的字", "Label at the low end"], lmax: ["最大那一端的字", "Label at the high end"],
   accept: ["收哪種檔案", "File types"], maxMb: ["最大幾 MB", "Max size (MB)"],
   when: ["當", "When"], all: ["全部成立", "all"], any: ["任一個成立", "any"], of: ["下面這些條件", "of these are true"],
-  then: ["就", "then"], show: ["顯示", "show"], hide: ["藏起來", "hide"], require: ["變成必填", "require"], jump: ["跳到", "jump to"],
+  then: ["就", "Then"], show: ["顯示", "show"], hide: ["藏起來", "hide"], require: ["變成必填", "require"], jump: ["跳到", "jump to"],
   addCond: ["＋ 再加一個條件", "+ Add condition"], addRule: ["＋ 加一條規則", "+ Add a rule"], delRule: ["拿掉這條", "Remove rule"], delCond: ["拿掉", "Remove"],
-  end: ["直接到最後送出", "the end (submit)"], pageN: ["第 {n} 頁", "Page {n}"], noRules: ["還沒有規則。例如：「當這一題是『其他』，就顯示下一題」。", "No rules yet. For example: when this answer is Other, show the next question."],
+  end: ["直接到最後送出", "the end (submit)"], pageN: ["第 {n} 頁", "Page {n}"],
   broken: ["這條規則指到的題目或頁已經不在了，它現在不會作用。", "This rule points at a question or page that is gone, so it does nothing."],
   thisQ: ["（這一題）", "(this question)"], value: ["值", "value"], self: ["這一題", "this question"],
   insert: ["＋ 加一題", "+ Add a block"], slash: ["打 / 選題型，或按這裡", "Type / to pick a block, or click"], menu: ["要加哪一種？", "Which block?"],
@@ -762,9 +768,9 @@ export function insertMenuHTML(types, at, en, filter) {
   const list = TYPES.filter(x => (types || ALL_TYPES).includes(x.v)).filter(x => !f || low(x.zh).includes(f) || low(x.en).includes(f) || x.v.includes(f));
   return `<div class="fx-menu" role="menu" aria-label="${esc(t("menu", en))}">${list.map(x => `<button type="button" role="menuitem" class="fx-mi" data-act="fx-insert" data-type="${x.v}" data-at="${at}">${esc(en ? x.en : x.zh)}</button>`).join("") || `<span class="mini">—</span>`}</div>`;
 }
-// 每兩塊之間那一條細細的「＋」。open 是那一條的選單開著。
+// 每兩塊之間那一條：選單開著的時候畫在這裡。「＋」現在在每一題左邊（加在它下面），只有最上面那一條自己留一顆（加在最前面）。
 export function gapHTML(at, en, open, types, filter) {
-  return `<div class="fx-gap${open ? " open" : ""}"><button type="button" class="fx-plus" data-act="fx-menu" data-at="${at}" aria-label="${esc(t("insert", en))}" aria-expanded="${open ? "true" : "false"}">＋</button>${open ? insertMenuHTML(types, at, en, filter) : ""}</div>`;
+  return `<div class="fx-gap${open ? " open" : ""}">${at === 0 ? `<button type="button" class="fx-plus" data-act="fx-menu" data-at="0" aria-label="${esc(t("insert", en))}" aria-expanded="${open ? "true" : "false"}">＋</button>` : ""}${open ? insertMenuHTML(types, at, en, filter) : ""}</div>`;
 }
 // 一條規則的條件那一格要用什麼：有選項的題用下拉（是其中之一用勾選），其他用打字。
 function condValueHTML(w, src, en, name, dis) {
@@ -780,8 +786,12 @@ function condValueHTML(w, src, en, name, dis) {
   if (src && src.type === "scale" && op.numeric) { const nums = []; for (let n = src.config.scale_min; n <= src.config.scale_max; n++) nums.push(n); return `<select name="${name}"${dis}>${nums.map(n => `<option${String(w.v) === String(n) ? " selected" : ""}>${n}</option>`).join("")}</select>`; }
   return `<input name="${name}" value="${esc(Array.isArray(w.v) ? w.v.join(", ") : w.v)}" placeholder="${esc(t("value", en))}"${op.numeric ? ' inputmode="decimal"' : ""}${dis}>`;
 }
+// 條件邏輯：題目底下自己的一塊（2026-12-06 照 Tally 重做）。有規則才畫；第一條從六個點的選單「加條件邏輯」加。
+// 一條規則讀成一句話：當 [哪一題] [怎麼比] [值]，就 [做什麼] [對哪一題]。兩個以上的條件才問「全部成立／任一個成立」。
+// open 那個參數留著只是為了舊的呼叫不壞（以前是收合的面板）。
 export function logicHTML(rawQ, rawItems, en, canEdit, open) {
   const q = N(rawQ), items = rawItems.map(N);
+  if (!q.logic.length) return "";
   const dis = canEdit ? "" : " disabled";
   const inputs = items.filter(isInput);
   const pg = pages(items);
@@ -791,8 +801,9 @@ export function logicHTML(rawQ, rawItems, en, canEdit, open) {
   const rules = q.logic.map((r, ri) => `<div class="fx-rule" data-rule="${ri}">
     ${broken.has(ri) ? `<p class="fx-warn">${esc(t("broken", en))}</p>` : ""}
     <div class="fx-rrow"><b>${esc(t("when", en))}</b>
-      <select name="lg-${ri}-match"${dis}><option value="all"${r.match === "all" ? " selected" : ""}>${esc(t("all", en))}</option><option value="any"${r.match === "any" ? " selected" : ""}>${esc(t("any", en))}</option></select>
-      <span>${esc(t("of", en))}</span></div>
+      ${r.when.length > 1
+        ? `<select name="lg-${ri}-match"${dis}><option value="all"${r.match === "all" ? " selected" : ""}>${esc(t("all", en))}</option><option value="any"${r.match === "any" ? " selected" : ""}>${esc(t("any", en))}</option></select><span>${esc(t("of", en))}</span>`
+        : `<input type="hidden" name="lg-${ri}-match" value="${r.match === "any" ? "any" : "all"}" data-noauto="1"${dis}>`}</div>
     ${r.when.map((w, ci) => { const src = items.find(i => i.id === w.q); return `<div class="fx-cond" data-cond="${ci}">
       <select name="lg-${ri}-c${ci}-q" data-fx-redraw="1"${dis}>${inputs.map(i => `<option value="${esc(i.id)}"${i.id === w.q ? " selected" : ""}>${esc(short(i.label) || t("untitled", en))}${i.id === q.id ? " " + esc(t("thisQ", en)) : ""}</option>`).join("")}</select>
       <select name="lg-${ri}-c${ci}-op" data-fx-redraw="1"${dis}>${OPS.filter(o => !o.numeric || !src || ["number", "scale"].includes(src.type)).map(o => `<option value="${o.v}"${o.v === w.op ? " selected" : ""}>${esc(en ? o.en : o.zh)}</option>`).join("")}</select>
@@ -807,67 +818,146 @@ export function logicHTML(rawQ, rawItems, en, canEdit, open) {
         : `<select name="lg-${ri}-target"${dis}>${targets.map(i => `<option value="${esc(i.id)}"${i.id === r.target ? " selected" : ""}>${esc(short(i.label) || t("untitled", en))}</option>`).join("")}</select>`}
       ${canEdit ? `<button type="button" class="fx-x" data-act="fx-del-rule" data-id="${esc(q.id)}" data-rule="${ri}">${esc(t("delRule", en))}</button>` : ""}
     </div></div>`).join("");
-  return `<details class="fx-logic"${open || q.logic.length && open !== false ? " open" : ""}><summary>${esc(t("logic", en))}${q.logic.length ? ` <span class="fx-badge">${q.logic.length}</span>` : ""}</summary>
-    <div class="fx-lbody">${rules || `<p class="mini">${esc(t("noRules", en))}</p>`}
-    ${canEdit ? `<button type="button" class="fx-link" data-act="fx-add-rule" data-id="${esc(q.id)}">${esc(t("addRule", en))}</button>` : ""}</div></details>`;
+  return `<div class="fx-logic">${rules}
+    ${canEdit ? `<button type="button" class="fx-link" data-act="fx-add-rule" data-id="${esc(q.id)}">${esc(t("addRule", en))}</button>` : ""}</div>`;
 }
 const short = s => { const a = [...String(s || "").replace(/\s+/g, " ").trim()]; return a.length > 36 ? a.slice(0, 35).join("") + "…" : a.join(""); };
 
+// ── 一塊（2026-12-07 照 Tally 重做，Paul：「a box and placeholder just live on it… there's 6 dots on the side」）──
+// 長相：左邊一條窄窄的溝（「＋」加在下面、六個點拖曳或開選單），右邊就是填的人會看到的那一題：
+//   題目直接打、答案那一格畫出來、提示字直接打在格子裡、選項一顆一顆改。設定都收在六個點的選單。
+// 不變的：外框還是 data-autosave + data-fx-blk，每一格還是有 name，動作還是 data-act="fx-…"，
+//   所以三個後台存檔與按鈕那幾段不用改。選單是 <details>，開關不用後台記；點外面與 Esc 收起來在 bindDrag 裡。
+// opts 多兩個：menu（後台自己要放進選單的 HTML，或 q => HTML）、index（知道才畫「＋」）。
+const DOTS = `<svg viewBox="0 0 10 16" width="10" height="16" aria-hidden="true"><circle cx="2" cy="2" r="1.5"/><circle cx="8" cy="2" r="1.5"/><circle cx="2" cy="8" r="1.5"/><circle cx="8" cy="8" r="1.5"/><circle cx="2" cy="14" r="1.5"/><circle cx="8" cy="14" r="1.5"/></svg>`;
+const ic = d => `<svg class="fx-ic" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const IC = {
+  del: ic('<path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5M6.8 7v4M9.2 7v4"/>'),
+  dup: ic('<rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V4A1.5 1.5 0 0 0 9 2.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5"/>'),
+  hide: ic('<path d="M2 8s2.2-4 6-4 6 4 6 4-2.2 4-6 4-6-4-6-4z"/><circle cx="8" cy="8" r="1.8"/><path d="M2.5 2.5l11 11"/>'),
+  logic: ic('<circle cx="4" cy="3.5" r="1.5"/><circle cx="12" cy="12.5" r="1.5"/><circle cx="4" cy="12.5" r="1.5"/><path d="M4 5v6M4 8h5a3 3 0 0 1 3 3"/>'),
+  turn: ic('<path d="M3 6h9L9.5 3.5M13 10H4l2.5 2.5"/>'),
+  up: ic('<path d="M8 13V3M4 7l4-4 4 4"/>'),
+  down: ic('<path d="M8 3v10M4 9l4 4 4-4"/>'),
+};
+// 分數題那一排數字（編輯器裡只是示意）。兩端照 normalize 的規矩收：最小預設 1、最大預設 5、最多十一格。
+export function pipsHTML(min, max) {
+  let a = num(min) == null ? 1 : Math.round(num(min)), b = num(max) == null ? 5 : Math.round(num(max));
+  if (b <= a) b = a + 1;
+  if (b - a > 10) b = a + 10;
+  const out = []; for (let n = a; n <= b; n++) out.push(`<span class="fx-pip">${n}</span>`);
+  return out.join("");
+}
+// 選項的一顆。字母（A、B、C）是樣式自己數的，加一顆、拿掉一顆不用重編。
+const optRowHTML = (value, ph, del, canEdit) => `<div class="fx-oed"><span class="fx-oltr" aria-hidden="true"></span><input name="opt" value="${esc(value)}" placeholder="${esc(ph)}" aria-label="${esc(ph)}" maxlength="200"${canEdit ? "" : " disabled"}>${canEdit ? `<button type="button" class="fx-ox" data-fx-local="opt-del" aria-label="${esc(del)}" title="${esc(del)}">×</button>` : ""}</div>`;
+const GLYPH = { short: "Aa", email: "@", phone: ic('<path d="M5.3 2.5H3.6c-.6 0-1.1.5-1.1 1.1 0 5.4 4.5 9.9 9.9 9.9.6 0 1.1-.5 1.1-1.1v-1.7l-2.7-1-1.1 1.2a7 7 0 0 1-3.6-3.6l1.2-1.1z"/>'), number: "#" };
+
 export function blockHTML(rawQ, rawItems, opts) {
   const q = normalize(rawQ), o = opts || {}, en = !!o.en, c = q.config;
-  const dis = o.canEdit ? "" : " disabled";
+  const can = !!o.canEdit, dis = can ? "" : " disabled";
   const act = o.act || "q-save";
   const types = (o.types || ALL_TYPES).filter(v => TYPE[v]);
-  const head = q.type === "heading", txt = q.type === "text", pgb = q.type === "page";
+  const head = q.type === "heading", txt = q.type === "text", pgb = q.type === "page", input = isInput(q);
   const lockType = o.locked ? " disabled" : dis;
-  const num2 = (name, label, val, extra) => `<label class="fx-f"><i>${esc(label)}</i><input name="${name}" inputmode="numeric" value="${esc(val == null ? "" : val)}"${extra || ""}${dis}></label>`;
-  let extra = "";
-  if (isChoice(q)) extra = `<label class="fx-f fx-wide"><i>${esc(t("opts", en))}</i><textarea name="options" rows="${Math.max(3, q.options.length + 1)}"${dis}>${esc(q.options.join("\n"))}</textarea></label>
-    ${q.type !== "dropdown" ? `<label class="fx-chk"><input type="checkbox" name="other"${c.other ? " checked" : ""}${dis}><span>${esc(t("other", en))}</span></label>` : ""}`;
-  else if (q.type === "short" || q.type === "long") extra = `<div class="fx-row">${num2("min_len", t("minLen", en), c.min_len)}${num2("max_len", t("maxLen", en), c.max_len, ` placeholder="${DEFAULT_MAX[q.type]}"`)}</div>`;
-  else if (q.type === "number") extra = `<div class="fx-row">${num2("min", t("min", en), c.min)}${num2("max", t("max", en), c.max)}</div>`;
-  else if (q.type === "scale") extra = `<div class="fx-row">${num2("scale_min", t("smin", en), c.scale_min)}${num2("scale_max", t("smax", en), c.scale_max)}</div>
-    <div class="fx-row"><label class="fx-f"><i>${esc(t("lmin", en))}</i><input name="min_label" value="${esc(c.min_label || "")}"${dis}></label><label class="fx-f"><i>${esc(t("lmax", en))}</i><input name="max_label" value="${esc(c.max_label || "")}"${dis}></label></div>`;
-  else if (q.type === "file") extra = `<div class="fx-row"><label class="fx-f"><i>${esc(t("accept", en))}</i><select name="accept"${dis}>${Object.entries(FILE_KINDS).map(([k, v]) => `<option value="${k}"${c.accept === k ? " selected" : ""}>${esc(en ? v.en : v.zh)}</option>`).join("")}</select></label>${num2("max_mb", t("maxMb", en), c.max_mb, ` placeholder="${FILE_MAX_MB}"`)}</div>`;
-  const adv = isInput(q) && q.type !== "file" ? `<details class="fx-adv"><summary>${esc(t("adv", en))}</summary>
-    ${["short", "long", "email", "phone", "number"].includes(q.type) ? `<label class="fx-f"><i>${esc(t("ph", en))}</i><input name="placeholder" value="${esc(c.placeholder || "")}"${dis}></label>` : ""}
-    ${q.type !== "consent" && o.prefill !== false ? `<label class="fx-f"><i>${esc(t("key", en))}</i><input name="key" value="${esc(q.key)}" spellcheck="false" autocomplete="off" maxlength="40"${dis}></label>
-    <p class="mini">${esc(t("keyHint", en, { k: q.key || "school" }))}</p>` : ""}</details>` : "";
-  const tools = o.canEdit ? `<div class="fx-tools">
-      <span class="fx-grip" draggable="true" data-fx-drag="${esc(q.id)}" title="${esc(t("drag", en))}" aria-hidden="true">⋮⋮</span>
-      <button type="button" class="fx-tb" data-act="fx-up" data-id="${esc(q.id)}" aria-label="${esc(t("up", en))}"${o.index === 0 ? " disabled" : ""}>↑</button>
-      <button type="button" class="fx-tb" data-act="fx-down" data-id="${esc(q.id)}" aria-label="${esc(t("down", en))}"${o.index === (o.count || 1) - 1 ? " disabled" : ""}>↓</button>
-      <button type="button" class="fx-tb" data-act="fx-dup" data-id="${esc(q.id)}">${esc(t("dup", en))}</button>
-      ${o.locked ? "" : `<button type="button" class="fx-tb" data-act="fx-del" data-id="${esc(q.id)}">${esc(t("del", en))}</button>`}
+  const id = esc(q.id);
+
+  // ── 六個點的選單 ──
+  const sw = (label, attrs, on, cls) => `<label class="fx-sw${cls ? " " + cls : ""}"><span>${esc(label)}</span><input type="checkbox" ${attrs}${on ? " checked" : ""}${dis}><i aria-hidden="true"></i></label>`;
+  const swNum = (name, label, val, ph) => sw(label, `data-fx-sw="${name}" data-noauto="1"`, val != null && val !== "")
+    + `<div class="fx-swv"><input name="${name}" inputmode="numeric" value="${esc(val == null ? "" : val)}"${ph ? ` placeholder="${esc(ph)}"` : ""} aria-label="${esc(label)}"${dis}></div>`;
+  let settings = input ? sw(t("req", en), 'name="required"', q.required, "fx-sw-req") : "";
+  if (q.type === "short" || q.type === "long") settings += swNum("min_len", t("minLen", en), c.min_len) + swNum("max_len", t("maxLen", en), c.max_len, DEFAULT_MAX[q.type]);
+  else if (q.type === "number") settings += swNum("min", t("minNum", en), c.min) + swNum("max", t("maxNum", en), c.max);
+  else if (q.type === "single" || q.type === "multi") settings += sw(t("otherSw", en), 'name="other"', c.other);
+  else if (q.type === "file") settings += `<label class="fx-prow"><span>${esc(t("accept", en))}</span><select name="accept"${dis}>${Object.entries(FILE_KINDS).map(([k, v]) => `<option value="${k}"${c.accept === k ? " selected" : ""}>${esc(en ? v.en : v.zh)}</option>`).join("")}</select></label>
+      <label class="fx-prow"><span>${esc(t("maxMb", en))}</span><input name="max_mb" inputmode="numeric" value="${esc(c.max_mb == null ? "" : c.max_mb)}" placeholder="${FILE_MAX_MB}"${dis}></label>`;
+  const pi = (a, icon, label, extra) => `<button type="button" class="fx-pi" data-act="${a}" data-id="${id}"${extra || ""}>${icon}<span>${esc(label)}</span></button>`;
+  const menuExtra = typeof o.menu === "function" ? o.menu(q) : (o.menu || "");
+  const keyRow = input && q.type !== "consent" && q.type !== "file" && o.prefill !== false
+    ? `<label class="fx-prow"><span>${esc(t("key", en))}</span><input name="key" value="${esc(q.key)}" spellcheck="false" autocomplete="off" maxlength="40"${dis}></label>
+       <p class="fx-pop-note">${esc(t("keyHint", en, { k: q.key || "school" }))}</p>` : "";
+  const gut = can ? `<div class="fx-gut">
+      ${o.index == null ? "" : `<button type="button" class="fx-add" data-act="fx-menu" data-at="${o.index + 1}" aria-label="${esc(t("addBelow", en))}" title="${esc(t("addBelow", en))}">＋</button>`}
+      <details class="fx-dots">
+        <summary class="fx-grip" draggable="true" data-fx-drag="${id}" aria-label="${esc(t("menuAria", en))}" title="${esc(t("drag", en))}">${DOTS}</summary>
+        <div class="fx-pop" role="group" aria-label="${esc(t("menuAria", en))}">
+          <p class="fx-pop-h">${esc(typeLabel(q.type, en))}</p>
+          ${settings}
+          ${settings ? `<div class="fx-pop-sep"></div>` : ""}
+          ${o.locked ? "" : pi("fx-del", IC.del, t("del", en))}
+          ${pi("fx-dup", IC.dup, t("dup", en))}
+          ${pgb ? "" : `<label class="fx-pi fx-hide">${IC.hide}<input type="checkbox" name="hidden"${c.hidden ? " checked" : ""}${dis}><span class="a">${esc(t("hideIt", en))}</span><span class="b">${esc(t("hiddenOn", en))}</span></label>
+          <p class="fx-pop-note fx-hnote">${esc(t("hideNote", en))}</p>`}
+          ${input ? pi("fx-add-rule", IC.logic, t("addLogic", en)) : ""}
+          ${pi("fx-up", IC.up, t("up", en), o.index === 0 ? " disabled" : "")}
+          ${pi("fx-down", IC.down, t("down", en), o.index != null && o.index === (o.count || 1) - 1 ? " disabled" : "")}
+          <label class="fx-pi fx-turn">${IC.turn}<span>${esc(t("turn", en))}</span><select name="type" class="fx-type" aria-label="${esc(t("type", en))}" data-fx-redraw="1"${lockType}>${types.map(v => `<option value="${v}"${v === q.type ? " selected" : ""}>${esc(typeLabel(v, en))}</option>`).join("")}</select></label>
+          ${keyRow || menuExtra ? `<div class="fx-pop-sep"></div>${keyRow}${menuExtra}` : ""}
+          ${o.locked ? `<p class="fx-pop-note">${esc(t("locked", en))}</p>` : ""}
+        </div>
+      </details>
     </div>` : "";
-  return `<div class="fx-blk${pgb ? " fx-pgb" : ""}${head || txt ? " fx-deco" : ""}" data-autosave="${esc(act)}" data-id="${esc(q.id)}" data-fx-blk="${esc(q.id)}">
-    <div class="fx-btop">
-      <select name="type" class="fx-type" aria-label="${esc(t("type", en))}" data-fx-redraw="1"${lockType}>${types.map(v => `<option value="${v}"${v === q.type ? " selected" : ""}>${esc(typeLabel(v, en))}</option>`).join("")}</select>
-      ${isInput(q) && q.type !== "consent" || q.type === "consent" ? `<label class="fx-chk fx-reqt"><input type="checkbox" name="required"${q.required ? " checked" : ""}${dis}><span>${esc(t("req", en))}</span></label>` : ""}
-      <span class="fx-sp"></span>${o.saveHint || ""}${tools}
+
+  // ── 題目那一行 ──
+  const grow = ' data-fx-grow="1" rows="1"';
+  const tags = `<span class="fx-star" title="${esc(t("req", en))}" aria-hidden="true">*</span><span class="fx-hidtag">${esc(t("hiddenTag", en))}</span>`;
+  let title;
+  if (txt) title = `<textarea name="label" class="fx-ltxt" data-fx-grow="1" rows="2" placeholder="${esc(t("textPh", en))}" aria-label="${esc(t("textPh", en))}"${dis}>${esc(q.label)}</textarea><span class="fx-hidtag">${esc(t("hiddenTag", en))}</span>`;
+  else if (pgb) title = `<div class="fx-pgline" aria-hidden="true">${esc(t("pageN", en, { n: o.pageNo || 2 }))}</div>
+    <textarea name="label" class="fx-ltitle fx-lhead"${grow} placeholder="${esc(t("pagePh", en))}" aria-label="${esc(t("pagePh", en))}"${dis}>${esc(q.label)}</textarea>`;
+  else title = `<div class="fx-trow">${q.type === "consent" ? `<span class="fx-cbox" aria-hidden="true"></span>` : ""}<textarea name="label" class="fx-ltitle${head ? " fx-lhead" : ""}"${grow} placeholder="${esc(head ? t("headPh", en) : t("labelPh", en))}" aria-label="${esc(t("label", en))}"${dis}>${esc(q.label)}</textarea>${tags}</div>`;
+  const help = pgb ? "" : `<textarea name="help" class="fx-lhelp"${grow} placeholder="${esc(t("help", en))}" aria-label="${esc(t("help", en))}"${dis}>${esc(q.help)}</textarea>`;
+
+  // ── 答案那一格：畫成填的人看到的樣子 ──
+  const ph = `placeholder="${esc(t("phPh", en))}" aria-label="${esc(t("ph", en))}" maxlength="200"`;
+  let field = "";
+  if (q.type === "long") field = `<div class="fx-afield fx-awide"><textarea name="placeholder" class="fx-abox fx-along" rows="3" ${ph}${dis}>${esc(c.placeholder || "")}</textarea><span class="fx-aglyph" aria-hidden="true">AB</span></div>`;
+  else if (GLYPH[q.type]) field = `<div class="fx-afield"><input name="placeholder" class="fx-abox" value="${esc(c.placeholder || "")}" ${ph}${dis}><span class="fx-aglyph" aria-hidden="true">${GLYPH[q.type]}</span></div>`;
+  else if (q.type === "date") field = `<div class="fx-afield"><span class="fx-abox fx-afake">${esc(t("datePh", en))}</span></div>`;
+  else if (isChoice(q)) field = `<div class="fx-oeds${q.type === "multi" ? " fx-omulti" : ""}" data-fx-opts="1" data-ph="${esc(t("optPh", en))}" data-del="${esc(t("delOpt", en))}">
+      ${q.type === "dropdown" ? `<span class="fx-odrop" aria-hidden="true">${esc(say("pick", en))} ▾</span>` : ""}
+      ${q.options.map(x => optRowHTML(x, t("optPh", en), t("delOpt", en), can)).join("")}
+      ${q.type !== "dropdown" ? `<div class="fx-oed fx-oother"><span class="fx-oltr" aria-hidden="true"></span><span>${esc(say("other", en))}</span></div>` : ""}
+      ${can ? `<button type="button" class="fx-oadd" data-fx-local="opt-add">${esc(t("addOpt", en))}</button>` : ""}</div>`;
+  else if (q.type === "scale") field = `<div class="fx-sced"><div class="fx-pips" data-fx-pips="1" aria-hidden="true">${pipsHTML(c.scale_min, c.scale_max)}</div>
+      <div class="fx-row">
+        <label class="fx-f fx-fnum"><i>${esc(t("smin", en))}</i><input name="scale_min" inputmode="numeric" value="${esc(c.scale_min)}"${dis}></label>
+        <label class="fx-f fx-fnum"><i>${esc(t("smax", en))}</i><input name="scale_max" inputmode="numeric" value="${esc(c.scale_max)}"${dis}></label>
+        <label class="fx-f"><i>${esc(t("lmin", en))}</i><input name="min_label" value="${esc(c.min_label || "")}"${dis}></label>
+        <label class="fx-f"><i>${esc(t("lmax", en))}</i><input name="max_label" value="${esc(c.max_label || "")}"${dis}></label>
+      </div></div>`;
+  else if (q.type === "file") field = `<div class="fx-afile" aria-hidden="true">${esc(say("upload", en))}</div>`;
+
+  const cls = ["fx-blk", "fx-t-" + q.type, pgb ? "fx-pgb" : "", head || txt ? "fx-deco" : "", can ? "" : "fx-ro",
+    q.required ? "fx-isreq" : "", c.hidden ? "fx-ishid" : "", c.other ? "fx-isother" : ""].filter(Boolean).join(" ");
+  return `<div class="${cls}" data-autosave="${esc(act)}" data-id="${id}" data-fx-blk="${id}">
+    ${gut}
+    <div class="fx-body">
+      ${o.saveHint ? `<span class="fx-save">${o.saveHint}</span>` : ""}
+      ${title}
+      ${help}
+      ${field}
+      ${input || q.logic.length ? logicHTML(q, rawItems, en, can, o.logicOpen) : ""}
     </div>
-    ${o.locked && o.canEdit ? `<p class="mini">${esc(t("locked", en))}</p>` : ""}
-    ${txt ? `<textarea name="label" class="fx-ltxt" rows="3" placeholder="${esc(t("textPh", en))}"${dis}>${esc(q.label)}</textarea>`
-          : `<input name="label" class="fx-ltitle${head || pgb ? " fx-lhead" : ""}" value="${esc(q.label)}" placeholder="${esc(head ? t("headPh", en) : pgb ? t("pagePh", en) : t("labelPh", en))}" aria-label="${esc(t("label", en))}"${dis}>`}
-    ${pgb ? "" : `<input name="help" class="fx-lhelp" value="${esc(q.help)}" placeholder="${esc(t("help", en))}" aria-label="${esc(t("help", en))}"${dis}>`}
-    ${extra}${adv}
-    ${isInput(q) || (q.logic && q.logic.length) ? logicHTML(q, rawItems, en, o.canEdit, o.logicOpen) : ""}
   </div>`;
 }
 
-// 整塊畫布：每一題一塊，塊與塊之間一條「＋」，最底下一格「打 / 選題型」。
-// opts 同上，再多：{ menuAt（哪一條「＋」開著）, filter（/ 後面打的字）, lockedIds（Set，有人填過的題）, logicOpen（Set） }
+// 整塊畫布：一題一塊，最底下一行「打 / 選題型」。「＋」在每一題左邊（加在它下面），最上面那一條留著一顆（加在最前面）。
+// opts 同上，再多：{ menuAt（哪一條「＋」開著）, filter（/ 後面打的字）, lockedIds（Set，有人填過的題）, logicOpen（Set，留著不壞舊呼叫） }
 export function canvasHTML(rawItems, opts) {
   const o = opts || {}, en = !!o.en;
   const items = rawItems.map(normalize);
   const n = items.length;
+  // 換頁那一塊寫「第幾頁」：它是那一頁的開頭。表單第一塊就是換頁的話，它是第一頁的標題（見 pages()）。
+  let page = 1;
+  const pageNo = items.map((q, i) => q.type === "page" ? (i === 0 ? 1 : ++page) : 0);
   const blocks = items.map((q, i) => (o.canEdit ? gapHTML(i, en, o.menuAt === i, o.types, o.filter) : "")
-    + blockHTML(q, items, Object.assign({}, o, { index: i, count: n, locked: o.lockedIds && o.lockedIds.has(q.id), logicOpen: o.logicOpen && o.logicOpen.has(q.id) ? true : undefined, saveHint: o.hint ? o.hint(q) : "" }))).join("");
+    + blockHTML(q, items, Object.assign({}, o, { index: i, count: n, pageNo: pageNo[i], locked: o.lockedIds && o.lockedIds.has(q.id), logicOpen: o.logicOpen && o.logicOpen.has(q.id) ? true : undefined, saveHint: o.hint ? o.hint(q) : "" }))).join("");
   const tail = o.canEdit ? `<div class="fx-tail">
       <input class="fx-slash" data-fx-slash="1" data-noauto="1" placeholder="${esc(t("slash", en))}" aria-label="${esc(t("insert", en))}" value="${esc(o.menuAt === n ? "/" + (o.filter || "") : "")}">
       <button type="button" class="btn ghost sm" data-act="fx-menu" data-at="${n}">${esc(t("insert", en))}</button>
       ${o.menuAt === n ? insertMenuHTML(o.types, n, en, o.filter) : ""}</div>` : "";
-  return `<div class="fx-canvas" data-fx-canvas="1">${blocks}${tail}</div>`;
+  return `<div class="fx-canvas${o.canEdit ? "" : " fx-cro"}" data-fx-canvas="1">${blocks}${tail}</div>`;
 }
 
 // 從一塊讀回一題（存檔用）。只讀這一塊畫出來的那幾格；沒畫的設定維持原樣（old）。
@@ -875,19 +965,25 @@ export function readBlock(box, old) {
   const q = normalize(old || {});
   const v = name => { const el = box.querySelector(`[name="${name}"]`); return el ? (el.type === "checkbox" ? el.checked : String(el.value).trim()) : undefined; };
   const type = v("type") || q.type;
-  const out = { id: q.id, key: q.key, type, label: v("label") != null ? v("label") : q.label, help: v("help") != null ? (v("help") || "") : q.help,
+  // 題目是一格會長高的 textarea：除了「一段說明」，換行都收成一個空白（貼進來的字常帶換行）。
+  const lab = v("label");
+  const out = { id: q.id, key: q.key, type, label: lab != null ? (type === "text" ? lab : lab.replace(/\s*\n\s*/g, " ")) : q.label, help: v("help") != null ? (v("help") || "") : q.help,
     required: v("required") != null ? !!v("required") && !!TYPE[type].input : q.required, options: q.options, config: Object.assign({}, q.config), logic: q.logic };
-  const o = v("options"); if (o != null) out.options = o.split("\n").map(s => s.trim()).filter(Boolean);
+  // 選項是一顆一顆的 <input name="opt">，照畫面上的順序讀，空的不算。這一題沒有選項那一塊（[data-fx-opts]）就不動。
+  if (box.querySelector("[data-fx-opts]")) out.options = [...box.querySelectorAll('[name="opt"]')].map(e => String(e.value).trim()).filter(Boolean);
   for (const k of ["placeholder", "min_label", "max_label", "accept"]) { const x = v(k); if (x != null) { if (x === "") delete out.config[k]; else out.config[k] = x; } }
   for (const k of ["min_len", "max_len", "min", "max", "scale_min", "scale_max", "max_mb"]) { const x = v(k); if (x != null) { if (x === "" || num(x) == null) delete out.config[k]; else out.config[k] = num(x); } }
   const ot = v("other"); if (ot != null) { if (ot) out.config.other = true; else delete out.config.other; }
+  const hd = v("hidden"); if (hd != null) { if (hd) out.config.hidden = true; else delete out.config.hidden; }
   const key = v("key"); if (key != null) out.key = key.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40);
   // 換了題型：選項只留給有選項的題，題型專屬的設定清掉（留著的話換回來會冒出沒人記得的舊設定）。
   if (type !== q.type) {
     if (!TYPE[type].choice) out.options = [];
-    out.config = {};
+    out.config = out.config.hidden ? { hidden: true } : {};   // 藏起來不是題型的設定，換題型不會把它放出來
     if (TYPE[type].choice && !out.options.length) out.options = [];
   }
+  // 藏起來的題不能直接必填：伺服器會擋「沒有規則影響的必填題」，而它沒有規則就一直看不到。要必填用「變成必填」的規則。
+  if (out.config.hidden) out.required = false;
   const rules = [...box.querySelectorAll(".fx-rule[data-rule]")];
   if (rules.length || box.querySelector(".fx-logic")) {
     out.logic = rules.map((r, ri) => {
@@ -941,57 +1037,137 @@ export function reorderPatch(items, ids) {
   return out;
 }
 
-// 編輯器的樣式（後台用 admin/admin.css 的外殼，這裡只管畫布本身）。
+// 編輯器的樣式（後台用 admin/admin.css 的外殼，這裡只管畫布本身）。2026-12-07 照 Tally 重做：
+// 一題不是一張卡，是一列：左邊 54px 的溝放「＋」與六個點（滑過或點進那一題才出現，觸控螢幕一直看得到），右邊是題目本身。
+// 必填的星、「藏起來了」的標籤、「其他」那一顆，都是看選單裡那個勾選框的狀態（:has），勾了馬上變，不用重畫。
 export const EDITOR_CSS = `
-.fx-canvas{max-width:760px}
-.fx-blk{position:relative;border:1px solid rgba(16,42,134,.14);border-radius:14px;padding:12px 16px 14px;background:rgba(255,255,255,.62);transition:border-color var(--dur-2) var(--ease),box-shadow var(--dur-2) var(--ease)}
-.fx-blk:hover,.fx-blk:focus-within{border-color:rgba(16,42,134,.38);box-shadow:0 6px 20px rgba(16,42,134,.07)}
-.fx-blk.fx-pgb{background:rgba(151,183,201,.16);border-style:dashed}
-.fx-blk.fx-drop{border-color:var(--bt-navy);border-width:2px}
-.fx-btop{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:6px}
-.fx-type{font:600 12.5px var(--body);border:1px solid rgba(16,42,134,.22);border-radius:999px;padding:3px 8px;background:rgba(255,255,255,.8);color:var(--ink);width:auto}
-.fx-sp{flex:1}
-.fx-tools{display:flex;gap:4px;align-items:center}
-.fx-tb{border:0;background:none;color:var(--ink);font:600 12.5px var(--body);padding:5px 7px;border-radius:8px;cursor:pointer;opacity:.75}
-.fx-tb:hover{opacity:1;background:rgba(16,42,134,.07)}
-.fx-tb[disabled]{opacity:.25;cursor:default}
-.fx-grip{cursor:grab;opacity:.45;padding:0 4px;letter-spacing:-2px;user-select:none}
-.fx-grip:hover{opacity:.9}
-.fx-blk input.fx-ltitle,.fx-blk textarea.fx-ltxt{width:100%;border:0;border-bottom:1px solid transparent;background:none;font:600 17px/1.45 var(--body);color:var(--ink);padding:4px 0;border-radius:0}
-.fx-blk input.fx-lhead{font-family:var(--display);font-size:21px}
-.fx-blk textarea.fx-ltxt{font-weight:400;font-size:15.5px;resize:vertical;min-height:60px}
-.fx-blk input.fx-lhelp{width:100%;border:0;border-bottom:1px solid transparent;background:none;font:400 14px var(--body);color:rgba(16,42,134,.8);padding:3px 0;border-radius:0}
-.fx-blk input.fx-ltitle:hover,.fx-blk input.fx-lhelp:hover,.fx-blk textarea.fx-ltxt:hover{border-bottom-color:rgba(16,42,134,.2)}
-.fx-blk input.fx-ltitle:focus,.fx-blk input.fx-lhelp:focus,.fx-blk textarea.fx-ltxt:focus{outline:none;border-bottom-color:var(--bt-navy)}
+.fx-canvas{max-width:800px;margin-left:-14px}
+.fx-canvas.fx-cro{margin-left:0}
+.fx-blk{position:relative;display:grid;grid-template-columns:54px minmax(0,1fr);padding:10px 14px 14px 0;border-radius:14px;transition:background var(--dur-2) var(--ease)}
+.fx-blk.fx-ro{grid-template-columns:minmax(0,1fr);padding-left:14px}
+.fx-blk.fx-drop{box-shadow:inset 0 3px 0 var(--bt-navy)}
+.fx-gut{display:flex;align-items:flex-start;justify-content:flex-end;gap:1px;padding:2px 6px 0 0;opacity:0;transition:opacity var(--dur-2) var(--ease)}
+.fx-blk:hover .fx-gut,.fx-blk:focus-within .fx-gut,.fx-gut:has(.fx-dots[open]){opacity:1}
+@media (hover:none){.fx-gut{opacity:.75}}
+.fx-add,.fx-grip{display:inline-flex;align-items:center;justify-content:center;width:22px;height:28px;border:0;background:none;border-radius:7px;color:rgba(16,42,134,.5);cursor:pointer;padding:0;font:400 18px/1 var(--body)}
+.fx-add:hover,.fx-grip:hover,.fx-add:focus-visible,.fx-grip:focus-visible,.fx-dots[open] .fx-grip{background:rgba(16,42,134,.1);color:var(--ink)}
+.fx-grip{cursor:grab;list-style:none;user-select:none}
+.fx-grip::-webkit-details-marker{display:none}
+.fx-grip svg{fill:currentColor}
+.fx-dots{position:relative}
+.fx-pop{position:absolute;z-index:40;top:32px;left:0;width:min(304px,calc(100vw - 40px));padding:6px;border:1px solid rgba(16,42,134,.16);border-radius:14px;background:var(--paper);box-shadow:0 16px 44px rgba(16,42,134,.2);font:400 14.5px var(--body);color:var(--ink);cursor:default}
+.fx-pop-h{margin:0 0 4px;padding:8px 10px 8px;font-weight:600;font-size:13px;color:rgba(16,42,134,.72);border-bottom:1px solid rgba(16,42,134,.1)}
+.fx-pop-sep{height:1px;background:rgba(16,42,134,.1);margin:5px 0}
+.fx-pop-note{font-size:12.5px;line-height:1.55;color:rgba(16,42,134,.78);margin:2px 10px 6px}
+.fx-sw{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 10px;border-radius:8px;cursor:pointer;position:relative}
+.fx-sw:hover,.fx-pi:hover,.fx-pi:focus-visible{background:rgba(16,42,134,.06)}
+.fx-sw input,.fx-hide input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.fx-sw i{flex:none;width:36px;height:21px;border-radius:999px;background:rgba(16,42,134,.26);position:relative;transition:background var(--dur-2) var(--ease)}
+.fx-sw i::after{content:"";position:absolute;top:2px;left:2px;width:17px;height:17px;border-radius:50%;background:var(--bt-cream);transition:transform var(--dur-2) var(--ease)}
+.fx-sw input:checked+i{background:var(--bt-navy)}
+.fx-sw input:checked+i::after{transform:translateX(15px)}
+.fx-sw input:focus-visible+i{outline:var(--ring);outline-offset:2px}
+.fx-sw input:disabled+i{opacity:.4}
+.fx-swv{padding:0 10px 7px}
+.fx-sw:has(input:not(:checked))+.fx-swv{display:none}
+.fx-swv input,.fx-prow input,.fx-prow select,.fx-turn select{font:400 14px var(--body);border:1px solid rgba(16,42,134,.24);border-radius:8px;padding:6px 8px;background:rgba(255,255,255,.9);color:var(--ink);width:100%;min-width:0}
+.fx-prow{display:flex;align-items:center;gap:10px;padding:5px 10px}
+.fx-prow span{flex:0 0 auto;max-width:55%}
+.fx-pi{display:flex;align-items:center;gap:10px;width:100%;padding:7px 10px;border:0;background:none;border-radius:8px;font:400 14.5px var(--body);color:var(--ink);text-align:left;cursor:pointer;position:relative}
+.fx-pi[disabled]{opacity:.32;cursor:default;background:none}
+.fx-ic{flex:none;opacity:.72}
+.fx-hide .b{display:none}
+.fx-hide:has(input:checked) .a{display:none}
+.fx-hide:has(input:checked) .b{display:inline;font-weight:600}
+.fx-hide:has(input:focus-visible){outline:var(--ring)}
+.fx-hnote{display:none}
+.fx-pop:has(input[name=hidden]:checked) .fx-hnote{display:block}
+.fx-pop:has(input[name=hidden]:checked) .fx-sw-req{opacity:.4;pointer-events:none}
+.fx-turn span{flex:1}
+.fx-turn select{width:auto;max-width:56%}
+.fx-pop .rc-key{display:flex;align-items:center;gap:10px;padding:5px 10px;font:400 14.5px var(--body)}
+.fx-pop .rc-key input{flex:1;width:auto;min-width:0;font:400 14px var(--body);padding:6px 8px}
+.fx-body{min-width:0;position:relative}
+.fx-save{position:absolute;top:-8px;right:0;z-index:1;pointer-events:none}
+.fx-save .autosave:not(:empty){display:inline-block;padding:1px 8px;border-radius:999px;background:var(--paper)}
+.fx-trow{display:flex;align-items:flex-start;gap:7px}
+.fx-blk textarea.fx-ltitle,.fx-blk textarea.fx-ltxt,.fx-blk textarea.fx-lhelp{display:block;border:0;background:none;resize:none;overflow:hidden;color:var(--ink);padding:2px 0;margin:0;border-radius:4px;min-height:0;width:auto;max-width:100%;field-sizing:content}
+.fx-blk textarea.fx-ltitle{flex:0 1 auto;min-width:9ch;font:700 19px/1.45 var(--body)}
+.fx-blk textarea.fx-lhead{font-family:var(--display);font-size:24px;line-height:1.3}
+.fx-blk textarea.fx-ltxt{width:100%;min-height:3.2em;font:400 15.5px/1.7 var(--body)}
+.fx-blk textarea.fx-lhelp{width:100%;font:400 14px/1.6 var(--body);color:rgba(16,42,134,.82);padding:0}
+.fx-blk textarea.fx-lhelp:placeholder-shown{height:0;min-height:0;opacity:0;padding:0}
+.fx-blk:focus-within textarea.fx-lhelp:placeholder-shown{height:auto;opacity:1;padding:0}
+.fx-blk textarea.fx-ltitle:focus,.fx-blk textarea.fx-ltxt:focus,.fx-blk textarea.fx-lhelp:focus{outline:none;background:rgba(255,255,255,.55)}
+.fx-blk textarea::placeholder,.fx-blk .fx-oed input::placeholder{color:rgba(16,42,134,.36)}
+@supports not (field-sizing:content){.fx-blk textarea.fx-ltitle{flex:1 1 auto;width:100%}.fx-oed input{width:14em}}
+.fx-star{display:none;flex:none;align-items:center;justify-content:center;width:20px;height:20px;margin-top:5px;border-radius:50%;background:rgba(16,42,134,.1);font:700 14px/1 var(--body);color:var(--ink);padding-top:5px}
+.fx-blk.fx-ro.fx-isreq .fx-star,.fx-blk:has(input[name=required]:checked) .fx-star{display:inline-flex}
+.fx-blk:has(input[name=hidden]:checked) .fx-star{display:none}
+.fx-hidtag{display:none;flex:none;align-self:flex-start;margin-top:5px;padding:2px 9px;border-radius:999px;background:rgba(16,42,134,.1);font:600 12px/1.5 var(--body);color:var(--ink);white-space:nowrap}
+.fx-blk.fx-ro.fx-ishid .fx-hidtag,.fx-blk:has(input[name=hidden]:checked) .fx-hidtag{display:inline-flex}
+.fx-blk.fx-ro.fx-ishid .fx-afield,.fx-blk.fx-ro.fx-ishid .fx-oeds,.fx-blk.fx-ro.fx-ishid .fx-sced,.fx-blk.fx-ro.fx-ishid textarea,
+.fx-blk:has(input[name=hidden]:checked) .fx-afield,.fx-blk:has(input[name=hidden]:checked) .fx-oeds,.fx-blk:has(input[name=hidden]:checked) .fx-sced,.fx-blk:has(input[name=hidden]:checked) .fx-body>textarea,.fx-blk:has(input[name=hidden]:checked) .fx-trow textarea{opacity:.5}
+.fx-cbox{flex:none;width:19px;height:19px;margin-top:6px;border:1.5px solid rgba(16,42,134,.45);border-radius:5px;background:rgba(255,255,255,.8)}
+.fx-afield{position:relative;max-width:440px;margin-top:9px}
+.fx-afield.fx-awide{max-width:none}
+.fx-abox{display:block;width:100%;font:400 16px/1.5 var(--body);color:rgba(16,42,134,.58);padding:11px 44px 11px 14px;border:1px solid rgba(16,42,134,.26);border-radius:12px;background:rgba(255,255,255,.82);box-shadow:0 1px 2px rgba(16,42,134,.07)}
+.fx-abox::placeholder{color:rgba(16,42,134,.3)}
+.fx-abox:hover{border-color:rgba(16,42,134,.45)}
+.fx-abox:focus{outline:none;border-color:var(--bt-navy);color:var(--ink)}
+.fx-blk textarea.fx-along{min-height:112px;resize:none;line-height:1.65;overflow:auto;field-sizing:fixed;width:100%}
+.fx-aglyph{position:absolute;right:13px;top:13px;font:600 12px/1.5 var(--body);color:rgba(16,42,134,.42);pointer-events:none}
+.fx-afake{color:rgba(16,42,134,.36)}
+.fx-afile{display:inline-flex;margin-top:9px;border:1px dashed rgba(16,42,134,.42);border-radius:12px;padding:12px 18px;font-weight:600;color:rgba(16,42,134,.6);background:rgba(255,255,255,.55)}
+.fx-oeds{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin-top:10px;counter-reset:fxo}
+.fx-oed{display:flex;align-items:center;gap:10px;max-width:100%;padding:7px 10px;border:1px solid rgba(16,42,134,.24);border-radius:11px;background:rgba(255,255,255,.82);box-shadow:0 1px 2px rgba(16,42,134,.07);counter-increment:fxo}
+.fx-oed:focus-within{border-color:var(--bt-navy)}
+.fx-oltr{flex:none;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:5px;background:var(--bt-navy);color:var(--bt-cream);font:700 12px/1 var(--body)}
+.fx-oltr::before{content:counter(fxo,upper-alpha)}
+.fx-omulti .fx-oltr{border-radius:50%}
+.fx-oed input{flex:1 1 auto;min-width:7ch;max-width:100%;border:0;background:none;font:400 16px/1.5 var(--body);color:var(--ink);padding:1px 0;field-sizing:content}
+.fx-oed input:focus{outline:none}
+.fx-ox{flex:none;border:0;background:none;color:rgba(16,42,134,.5);font:400 18px/1 var(--body);padding:0 3px;border-radius:6px;cursor:pointer;opacity:0}
+.fx-oed:hover .fx-ox,.fx-oed:focus-within .fx-ox{opacity:1}
+.fx-ox:hover,.fx-ox:focus-visible{background:rgba(16,42,134,.1);color:var(--ink)}
+@media (hover:none){.fx-ox{opacity:.7}}
+.fx-oother{display:none;border-style:dashed;color:rgba(16,42,134,.72);font-size:16px}
+.fx-blk.fx-ro.fx-isother .fx-oother,.fx-blk:has(input[name=other]:checked) .fx-oother{display:flex}
+.fx-odrop{font-size:14px;color:rgba(16,42,134,.55)}
+.fx-oadd{border:1px dashed rgba(16,42,134,.32);background:none;border-radius:11px;padding:7px 14px;font:400 15px var(--body);color:rgba(16,42,134,.62);cursor:pointer}
+.fx-oadd:hover,.fx-oadd:focus-visible{border-color:var(--bt-navy);color:var(--ink)}
+.fx-pips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.fx-pip{display:flex;align-items:center;justify-content:center;min-width:42px;height:42px;padding:0 6px;border:1px solid rgba(16,42,134,.26);border-radius:10px;background:rgba(255,255,255,.7);font:700 16px var(--display);color:rgba(16,42,134,.7)}
 .fx-f{display:flex;flex-direction:column;gap:3px;margin:8px 0 0;font-size:13px;min-width:0}
 .fx-f i{font-style:normal;color:rgba(16,42,134,.75)}
-.fx-f input,.fx-f select,.fx-f textarea{font:400 14.5px var(--body);border:1px solid rgba(16,42,134,.22);border-radius:9px;padding:7px 9px;background:rgba(255,255,255,.85);color:var(--ink);width:100%}
-.fx-row{display:flex;flex-wrap:wrap;gap:10px}.fx-row .fx-f{flex:1 1 140px}
-.fx-chk{display:inline-flex;gap:7px;align-items:center;font-size:13.5px;cursor:pointer;margin-top:8px}
-.fx-reqt{margin-top:0}
-.fx-chk input{width:16px;height:16px;accent-color:var(--bt-navy)}
-.fx-adv,.fx-logic{margin-top:10px;border-top:1px solid rgba(16,42,134,.1);padding-top:8px}
-.fx-adv summary,.fx-logic summary{font:600 13px var(--body);cursor:pointer;color:rgba(16,42,134,.85)}
-.fx-badge{display:inline-block;min-width:18px;padding:0 6px;border-radius:999px;background:var(--bt-navy);color:var(--bt-cream);font-size:11.5px;text-align:center}
-.fx-lbody{padding-top:6px}
-.fx-rule{border:1px solid rgba(16,42,134,.14);border-radius:11px;padding:8px 10px;margin:6px 0;background:rgba(255,255,255,.7)}
-.fx-rrow,.fx-cond{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0;font-size:13.5px}
-.fx-rule select,.fx-rule input{font:400 13.5px var(--body);border:1px solid rgba(16,42,134,.22);border-radius:8px;padding:5px 7px;background:rgba(255,255,255,.9);color:var(--ink);max-width:100%}
-.fx-cond select:first-child{max-width:15em}
+.fx-f input{font:400 14.5px var(--body);border:1px solid rgba(16,42,134,.22);border-radius:9px;padding:7px 9px;background:rgba(255,255,255,.85);color:var(--ink);width:100%}
+.fx-row{display:flex;flex-wrap:wrap;gap:10px}.fx-row .fx-f{flex:1 1 150px}.fx-row .fx-fnum{flex:0 1 84px}
+.fx-pgline{display:flex;align-items:center;gap:12px;margin:6px 0 2px;font:600 12.5px var(--body);letter-spacing:.04em;color:rgba(16,42,134,.62)}
+.fx-pgline::before,.fx-pgline::after{content:"";flex:1;height:1px;background:rgba(16,42,134,.24)}
+.fx-pgline::before{flex:0 0 18px}
+.fx-logic{margin-top:14px;padding:2px 0 2px 14px;border-left:3px solid rgba(16,42,134,.2)}
+.fx-rule{padding:6px 0}
+.fx-rule+.fx-rule{border-top:1px dashed rgba(16,42,134,.18);margin-top:4px;padding-top:10px}
+.fx-rrow,.fx-cond{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:5px 0;font-size:14px}
+.fx-rrow b{font-weight:400;color:rgba(16,42,134,.72);min-width:2.6em}
+.fx-rule select,.fx-rule input:not([type=checkbox]){font:600 13.5px var(--body);border:1px solid rgba(16,42,134,.18);border-radius:9px;padding:6px 8px;background:rgba(16,42,134,.05);color:var(--ink);max-width:100%}
+.fx-cond select:first-child{max-width:16em}
 .fx-cvs{display:flex;flex-wrap:wrap;gap:4px 10px}
 .fx-cv{display:inline-flex;gap:4px;align-items:center;font-size:13px}
-.fx-x,.fx-link{border:0;background:none;padding:2px 4px;font:600 12.5px var(--body);color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer;opacity:.8}
+.fx-x,.fx-link{border:0;background:none;padding:2px 4px;font:600 12.5px var(--body);color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer;opacity:.75}
 .fx-x:hover,.fx-link:hover{opacity:1}
 .fx-warn{font-size:13px;font-weight:600;margin:0 0 6px;padding:4px 8px;border-left:3px solid var(--bt-orange);background:rgba(255,196,108,.22)}
-.fx-gap{position:relative;height:18px;display:flex;align-items:center;justify-content:center}
-.fx-gap.open{height:auto;flex-direction:column;padding:6px 0}
+.fx-gap{position:relative;height:4px;display:flex;align-items:center;justify-content:center}
+.fx-gap:first-child{height:18px}
+.fx-gap.open{height:auto;flex-direction:column;align-items:flex-start;padding:6px 0 6px 54px}
 .fx-plus{border:1px solid rgba(16,42,134,.22);background:var(--paper);color:var(--ink);width:24px;height:24px;border-radius:999px;font-size:14px;line-height:1;padding:0;cursor:pointer;opacity:0;transition:opacity var(--dur-2) var(--ease)}
 .fx-gap:hover .fx-plus,.fx-plus:focus-visible,.fx-gap.open .fx-plus{opacity:1}
-.fx-menu{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;padding:10px;border:1px solid rgba(16,42,134,.18);border-radius:12px;background:rgba(255,255,255,.95);box-shadow:0 10px 28px rgba(16,42,134,.12);max-width:760px}
+.fx-menu{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;padding:10px;border:1px solid rgba(16,42,134,.18);border-radius:12px;background:var(--paper);box-shadow:0 10px 28px rgba(16,42,134,.12);max-width:740px}
 .fx-mi{border:1px solid rgba(16,42,134,.2);background:rgba(255,255,255,.9);border-radius:999px;padding:6px 12px;font:600 13px var(--body);color:var(--ink);cursor:pointer}
 .fx-mi:hover,.fx-mi:focus-visible{background:var(--bt-navy);color:var(--bt-cream)}
-.fx-tail{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
-.fx-slash{flex:1 1 220px;border:1px dashed rgba(16,42,134,.3);border-radius:12px;padding:10px 12px;background:rgba(255,255,255,.5);font:400 14.5px var(--body);color:var(--ink)}
+.fx-tail{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 0 54px}
+.fx-slash{flex:1 1 220px;border:0;border-bottom:1px dashed rgba(16,42,134,.26);border-radius:0;padding:10px 2px;background:none;font:400 15.5px var(--body);color:var(--ink)}
+.fx-slash:focus{outline:none;border-bottom-color:var(--bt-navy)}
 .fx-tail .fx-menu{flex-basis:100%}
 .fx-mode{display:inline-flex;border:1px solid rgba(16,42,134,.25);border-radius:999px;padding:2px;margin:0 0 12px}
 .fx-mode button{border:0;background:none;padding:6px 14px;border-radius:999px;font:600 13px var(--body);color:var(--ink);cursor:pointer}
@@ -999,7 +1175,8 @@ export const EDITOR_CSS = `
 .fx-pvbox{border:1px solid rgba(16,42,134,.16);border-radius:16px;padding:20px clamp(14px,3vw,28px);background:var(--paper);max-width:760px}
 .fx-pvbox .btn{display:inline-block;background:var(--bt-navy);color:var(--bt-cream);border:0;border-radius:999px;padding:11px 22px;font:600 15px var(--body);cursor:pointer}
 .fx-pvbox .btn.ghost{background:none;color:var(--ink);border:1px solid rgba(16,42,134,.3)}
-@media (prefers-reduced-motion:reduce){.fx-blk,.fx-plus{transition:none!important}}
+@media (max-width:560px){.fx-gut{opacity:.75}.fx-canvas{margin-left:-8px}.fx-blk{grid-template-columns:46px minmax(0,1fr);padding-right:6px}.fx-gap.open{padding-left:0}.fx-tail{margin-left:46px}.fx-blk textarea.fx-ltitle{font-size:17.5px}}
+@media (prefers-reduced-motion:reduce){.fx-blk,.fx-plus,.fx-gut,.fx-sw i,.fx-sw i::after{transition:none!important}}
 `;
 
 // 編輯器上方「編輯／預覽」那一對按鈕。
@@ -1017,4 +1194,86 @@ export function bindDrag(root, onMove) {
   root.addEventListener("dragleave", e => { const b = e.target.closest && e.target.closest("[data-fx-blk]"); if (b && !b.contains(e.relatedTarget)) b.classList.remove("fx-drop"); });
   root.addEventListener("drop", e => { const b = e.target.closest && e.target.closest("[data-fx-blk]"); if (!from || !b) return; e.preventDefault(); b.classList.remove("fx-drop"); const to = b.dataset.fxBlk; const f = from; from = null; if (to && to !== f) onMove(f, to); });
   root.addEventListener("dragend", () => { from = null; for (const x of root.querySelectorAll(".fx-drop")) x.classList.remove("fx-drop"); });
+  bindLocal(root);
+}
+
+// 編輯器自己在畫面上處理的小動作（不用後台記狀態、不用重畫），bindDrag 掛的時候一起掛：
+//   六個點的選單：點外面、按 Esc、開另一題的選單就收起來。
+//   選項：按「加一個選項」或在一顆裡按 Enter 多一顆；按 × 或在空的那一顆按 Backspace 拿掉一顆。拿掉之後叫那一題存一次。
+//   選單裡的開關（最少幾個字…）：關掉就把數字清掉並存，打開就把游標放進去。
+//   分數題改了兩端，上面那一排數字跟著變。題目按 Enter 不換行（一段說明那一種可以）。
+//   題目的高度：新的瀏覽器用樣式的 field-sizing 自己長，舊的在這裡算。
+function bindLocal(root) {
+  const doc = root.ownerDocument;
+  if (!doc) return;
+  const win = doc.defaultView || {};
+  const fire = el => { if (el) el.dispatchEvent(new win.Event("change", { bubbles: true })); };
+  const blkOf = el => el.closest("[data-fx-blk]");
+  const saveBlk = blk => fire(blk && blk.querySelector('[name="label"]'));
+  const closeMenus = keep => { for (const d of root.querySelectorAll(".fx-dots[open]")) if (d !== keep) d.open = false; };
+  const addOpt = (box, afterRow) => {
+    const tmp = doc.createElement("div");
+    tmp.innerHTML = optRowHTML("", box.dataset.ph || "", box.dataset.del || "", true);
+    const row = tmp.firstElementChild;
+    box.insertBefore(row, afterRow ? afterRow.nextSibling : box.querySelector(".fx-oother, .fx-oadd"));
+    row.querySelector("input").focus();
+  };
+  const delOpt = row => {
+    const box = row.parentNode, blk = blkOf(row), prev = row.previousElementSibling;
+    row.remove();
+    const f = (prev && prev.querySelector && prev.querySelector('input[name="opt"]')) || box.querySelector('input[name="opt"]');
+    if (f) f.focus();
+    saveBlk(blk);
+  };
+  root.addEventListener("click", e => {
+    const tgt = e.target;
+    if (!tgt || !tgt.closest) return;
+    closeMenus(tgt.closest(".fx-dots"));
+    const loc = tgt.closest("[data-fx-local]");
+    if (!loc) return;
+    if (loc.dataset.fxLocal === "opt-add") addOpt(loc.parentNode, null);
+    else if (loc.dataset.fxLocal === "opt-del") delOpt(loc.closest(".fx-oed"));
+  });
+  doc.addEventListener("click", e => { if (!root.contains(e.target)) closeMenus(null); });
+  doc.addEventListener("keydown", e => {
+    if (e.key !== "Escape") return;
+    const d = root.querySelector(".fx-dots[open]");
+    if (d) { d.open = false; const s = d.querySelector("summary"); if (s) s.focus(); }
+  });
+  root.addEventListener("keydown", e => {
+    const el = e.target;
+    if (!el || !el.matches || e.isComposing || e.keyCode === 229) return;   // 注音、倉頡選字時的 Enter 不算
+    if (el.matches('.fx-oed input[name="opt"]')) {
+      const row = el.closest(".fx-oed"), box = row.parentNode;
+      if (e.key === "Enter") { e.preventDefault(); addOpt(box, row); }
+      else if (e.key === "Backspace" && el.value === "" && box.querySelectorAll('input[name="opt"]').length > 1) { e.preventDefault(); delOpt(row); }
+    } else if (e.key === "Enter" && !e.shiftKey && el.matches("textarea.fx-ltitle, textarea.fx-lhelp")) { e.preventDefault(); el.blur(); }
+  });
+  root.addEventListener("change", e => {
+    const s = e.target;
+    if (s && s.name === "hidden" && s.checked) { const b = blkOf(s), r = b && b.querySelector('[name="required"]'); if (r) r.checked = false; }
+    if (!s || !s.dataset || !s.dataset.fxSw) return;
+    const blk = blkOf(s), f = blk && blk.querySelector(`[name="${s.dataset.fxSw}"]`);
+    if (!f) return;
+    if (s.checked) f.focus();
+    else if (f.value !== "") { f.value = ""; fire(f); }
+  });
+  const fixed = !!(win.CSS && win.CSS.supports && win.CSS.supports("field-sizing", "content"));
+  const grow = el => { if (fixed) return; el.style.height = "auto"; el.style.height = el.scrollHeight + "px"; };
+  root.addEventListener("input", e => {
+    const el = e.target;
+    if (!el || !el.closest) return;
+    if (el.name === "scale_min" || el.name === "scale_max") {
+      const blk = blkOf(el), p = blk && blk.querySelector("[data-fx-pips]");
+      if (p) p.innerHTML = pipsHTML(blk.querySelector('[name="scale_min"]').value, blk.querySelector('[name="scale_max"]').value);
+    }
+    if (el.dataset && el.dataset.fxGrow) grow(el);
+  });
+  if (!fixed && win.MutationObserver && win.setTimeout) {
+    let queued = false;
+    new win.MutationObserver(() => {
+      if (queued) return; queued = true;
+      win.setTimeout(() => { queued = false; for (const el of root.querySelectorAll("textarea[data-fx-grow]")) grow(el); }, 0);
+    }).observe(root, { childList: true, subtree: true });
+  }
 }

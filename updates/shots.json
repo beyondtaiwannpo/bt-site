@@ -6,6 +6,11 @@
  ],
  "shots": [
   {
+   "id": "2026-12-06-form-editor-tally",
+   "path": "admin/#forms/dddddddd-fe00-0000-0000-000000000001",
+   "prep": "await sleep(3000); const q=$('.main nav.ptabs [data-sub=\"questions\"]'); if(q&&!$('.fx-canvas')){q.click(); await sleep(1500);} const all=$$('.fx-blk'); const i=all.findIndex(x=>x.classList.contains('fx-t-single')); if(i<0) return 'no block'; const b=all[i], n=all[i+1]; if(n) n.querySelector('.fx-dots').open=true; await sleep(400); around(b,20,n?540:30); return all.length"
+  },
+  {
    "id": "2026-12-06-no-autosave-label",
    "path": "admin/records/#forms/b7a1c0de-0000-4000-8000-000000000001",
    "prep": "await sleep(3000); const b=$('.fx-blk'); if(!b) return 'no block'; around(b,14,0); window.__shotClip.height=Math.min(window.__shotClip.height,330); return $$('.autosave').map(x=>x.textContent).join('|')+' / '+$$('.fx-blk').length"

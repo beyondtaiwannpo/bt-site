@@ -143,10 +143,11 @@ test("表單頁：唯讀的時候每一格都鎖住，也沒有存檔與刪除",
   assert.ok((h.match(/disabled/g) || []).length >= 6);
 });
 
-test("表單頁：畫布上每一塊的題型下拉列得出十五種，選項一行一個", () => {
+test("表單頁：畫布上每一塊的題型下拉列得出十五種，選項一顆一顆改", () => {
   const h = M.formHTML(af, [{ id: "a", label: "一", type: "single", required: false, options: ["x", "y"] }], true, [], "", false);
   for (const t of M.F.TYPES) assert.match(h, new RegExp(`value="${t.v}"`), t.v);
-  assert.match(h, /一行一個/, "選項怎麼填要講");
+  // 2026-12-07 編輯器照 Tally 重做：選項不再是一行一個的文字框，是一顆一顆的格子，下面一顆「加一個選項」。
+  assert.equal((h.match(/<input name="opt"/g) || []).length, 2); assert.match(h, /加一個選項/);
   assert.match(h, /條件邏輯/);
 });
 

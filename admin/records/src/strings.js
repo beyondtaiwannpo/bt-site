@@ -409,7 +409,7 @@ export const MINE = {
   "q.label":          { zh: "題目", en: "Question" },
   "q.type":           { zh: "題型", en: "Type" },
   "q.key":            { zh: "代號（跨年比較用）", en: "Key (for comparison)" },
-  "q.keyNote":        { zh: "代號是固定題目的名字（recommend、useful、best、change…）。同一個代號每一年就是同一題，記分卡與年度比較靠它。自己加的題目不用填。", en: "The key names a standard question (recommend, useful, best, change…). The same key means the same question every year; scorecards rely on it. Leave it empty for your own questions." },
+  "q.keyNote":        { zh: "代號是固定題目的名字（recommend、useful、best、change…）。同一個代號每一年就是同一題，記分卡與年度比較靠它。自己加的題目不用填。代號在每一題六個點的選單最下面。", en: "The key names a standard question (recommend, useful, best, change…). The same key means the same question every year; scorecards rely on it. Leave it empty for your own questions. It sits at the bottom of each question's six-dot menu." },
   "q.req":            { zh: "必填", en: "Required" },
   "q.help":           { zh: "說明（選填）", en: "Help text (optional)" },
   "q.opts":           { zh: "選項（一行一個）", en: "Options (one per line)" },
