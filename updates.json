@@ -13,32 +13,32 @@
     {
       "id": "2026-12-07-profile-general",
       "date": "2026-12-07",
-      "kind": "better",
+      "kind": "new",
       "area": {
         "zh": "個人連結",
         "en": "Personal link"
       },
       "title": {
-        "zh": "個人連結的關於我與學經歷多了幾格",
-        "en": "About me and Background on the personal link ask a little more"
+        "zh": "每一個人都會拿到的題目，可以自己改了",
+        "en": "A set of questions everyone gets, and you can edit it"
       },
       "body": {
-        "zh": "每個人的個人連結前兩頁多了幾格：怎麼稱呼、產業、學生可以問他什麼、可以給的時間、長大的地方、國中、怎麼去念大學的、有沒有拿獎學金。都可以不填，只有 BT 內部看得到。他填了，在紀錄裡他的頁面最下面看得到。",
-        "en": "The first two tabs of every personal link now ask a few more things: what to call them, industry, what students can ask them, time they can give, where they grew up, junior high, how they got to university and scholarships. All optional, BT's team only. It shows at the bottom of that person's page in Records."
+        "zh": "個人連結多一套「更多關於你」：怎麼稱呼、產業、怎麼去念大學的、可以給的時間等十題，每一個人都拿得到，題目在表單的個人連結裡改。學經歷的國中、高中也可以一所一所加、一所一所拿掉。只有 BT 內部看得到。",
+        "en": "Personal links have a new set, More about you: ten questions such as what to call them, industry, how they got to university and time they can give. Everyone gets it, and you edit it under Forms, Personal link. In Background, junior high and high school are now lists they can add to or remove from. BT's team only."
       },
       "steps": {
         "zh": [
-          "到紀錄的「人」，點一個人，照舊開一條個人連結傳給他。",
-          "他打開連結，在「關於我」與「學經歷」會看到新的那幾格。",
-          "他存好之後，回到他的頁面，基本資料最下面多一塊「他自己補的資料」。"
+          "到表單的「個人連結」，打開「更多關於你（每個人都有）」，題目跟別的表單一樣改。",
+          "任何一套題目的設定裡，「給哪些人」勾「每一個人」，所有人的連結上就會有它。",
+          "他存好之後，答案在紀錄裡他的頁面「他的故事」那一塊，國中與高中在基本資料最下面。"
         ],
         "en": [
-          "Go to People in Records, open a person and send them a personal link as before.",
-          "When they open it, About me and Background show the new boxes.",
-          "After they save, go back to their page. A block called More from their profile appears at the bottom of Details."
+          "Go to Personal link under Forms and open the set named for everyone. Edit the questions like any other form.",
+          "In any set's Settings, tick Everyone under For whom and it appears on every personal link.",
+          "After they save, answers show under their story on their page in Records, and schools at the bottom of Details."
         ]
       },
-      "link": "admin/records/#people"
+      "link": "admin/team-forms/#all/personal"
     },
     {
       "id": "2026-12-06-feedback-list-no-sets",

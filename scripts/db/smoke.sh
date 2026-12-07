@@ -6740,6 +6740,69 @@ if echo "${pg2}" | grep -q "OVERALL.*PASS" && ! echo "${pg2}" | grep -q "|FAIL";
 chkrole anon "" "裝回去之後再存一次，不認得的鍵不見了" "saved" "$(PMSAVE "${PMT6}" '{"name_en":"AF Second","more":{"hacker":"x","nickname":"Amy"}}')"
 chkrole anon "" "只剩認得的" '{"nickname":"Amy"}' "select (public.rc_public_profile('${PMT6}')->'profile'->'more')::text"
 chk "重跑之後沒有任何一條 RLS 政策多出來或少掉" "${PGPOL}" "select count(*) from pg_policies where schemaname = 'public'"
+
+echo
+echo "── 每個人都有的那一套題目搬進表單編輯器；國中、高中改成一串（2027-02-14-profile-everyone.sql）──"
+# Paul 2026-12-07：「make the general question also a personal link on databases… it's just gonna take everybody… they can add one, they can delete one」。
+# 沿用上一段的 PMT6（幹部，不用勾滿 18 歲）與 PMT3（畢業了的學員）。
+PEM=supabase/migrations/2027-02-14-profile-everyone.sql
+PEG=b7a1c0de-0000-4000-8000-000000000006
+PEPOL=$(psql -d "${DB}" -X -A -t -q -c "select count(*) from pg_policies where schemaname = 'public'" | tr -d ' \n')
+PE6() { echo "select $1 from (select public.rc_public_profile('${PMT6}') d) x"; }
+chkrole anon "" "（跑之前）檔案沒有 more_v" "none" "$(PE6 "coalesce(d->'profile'->>'more_v', 'none')")"
+# 上一支那幾天填過的人：跑完要搬過去
+psql -d "${DB}" -X -A -t -q -c "update public.people set school = 'PE High' where id = '${AFP6}';" >/dev/null
+chkrole anon "" "（跑之前）用上一支的格子填一份" "saved" "$(PMSAVE "${PMT6}" '{"name_en":"AF Second","school":"PE High","more":{"nickname":"Amy","industry":"tech","aid":"yes","middle_school":"花崗國中","hs_year":"2015","topics":["visa"]}}')"
+pe1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${PEM}" 2>&1 || true)
+if echo "${pe1}" | grep -q "OVERALL.*PASS" && ! echo "${pe1}" | grep -q "|FAIL"; then echo "  ok   每個人都有的那一套那一支驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 每個人都有的那一套那一支驗收表：${pe1}" | head -20; fail=$((fail+1)); fi
+if echo "${pe1}" | grep -q "^9|.*|1 / 1|PASS"; then echo "  ok   驗收表印得出跑之前有一個人填過、一個人勾過拿掉的那一格"; pass=$((pass+1)); else echo "  FAIL 驗收表第 9 列不對：$(echo "${pe1}" | grep '^9|')"; fail=$((fail+1)); fi
+chk "沒有任何一條 RLS 政策多出來或少掉" "${PEPOL}" "select count(*) from pg_policies where schemaname = 'public'"
+chkrole anon "" "跑完：more_v 是 2" "2" "$(PE6 "d->'profile'->>'more_v'")"
+# ── 搬家 ──
+chkrole anon "" "★ 文字搬進故事的答案" "Amy" "$(PE6 "d->'profile'->'story'->>'nickname'")"
+chkrole anon "" "★ 選項從代號換成那一題的選項" "科技與軟體Technologyandsoftware|有Yes" "$(PE6 "concat_ws('|', d->'profile'->'story'->>'industry', d->'profile'->'story'->>'aid')")"
+chkrole anon "" "★ 當時問的那一句也抄了一份" "怎麼稱呼你？Whatshouldwecallyou?" "$(PE6 "d->'profile'->'story_q'->'nickname'->>'label'")"
+chkrole anon "" "★ 國中與高中畢業年搬進那兩串，舊的鍵都不在了" '{"high":[{"name":"PEHigh","year":2015}],"middle":[{"name":"花崗國中"}]}' "$(PE6 "(d->'profile'->'more')::text")"
+# ── 每個人都有的那一套 ──
+chkrole anon "" "★ 第一套是「更多關於你」" "${PEG}" "$(PE6 "d->'sets'->0->>'id'")"
+chkrole anon "" "它是給每一個人的" '["everyone"]' "$(PE6 "(d->'sets'->0->'for_labels')::text")"
+chkrole anon "" "十題" "10" "$(PE6 "jsonb_array_length(d->'sets'->0->'questions')")"
+chkrole anon "" "★ 別人（畢業了的學員）的連結也有同一套" "${PEG}" "select public.rc_public_profile('${PMT3}')->'sets'->0->>'id'"
+chkrole anon "" "★ 答案存得進去（多選用換行接）" "saved" "select 'saved' from (select public.rc_public_profile_save('${PMT6}', jsonb_build_object('name_en', 'AF Second', 'story', jsonb_build_object('nickname', 'Bee', 'industry', E'金融 Finance\n法律 Law')))) x"
+chkrole anon "" "讀得回來" "Bee|2" "$(PE6 "concat_ws('|', d->'profile'->'story'->>'nickname', array_length(string_to_array(d->'profile'->'story'->>'industry', E'\n'), 1))")"
+chkrole anon "" "這一次沒送的那一題（獎學金）沒有被洗掉" "有Yes" "$(PE6 "d->'profile'->'story'->>'aid'")"
+# ── 內建六題照舊收 ──
+chkrole anon "" "★ 有題目的人，畫面有送內建六題也收" "saved" "$(PMSAVE "${PMT6}" '{"name_en":"AF Second","story":{"turning":"a turning point"}}')"
+chkrole anon "" "真的存了，而且別題還在" "aturningpoint|Bee" "$(PE6 "concat_ws('|', d->'profile'->'story'->>'turning', d->'profile'->'story'->>'nickname')")"
+chkraise "內建六題寫太長照舊擋" "too_long:turning" "set local role anon; perform public.rc_public_profile_save('${PMT6}', jsonb_build_object('name_en', 'AF Second', 'story', jsonb_build_object('turning', repeat('x', 3001))));"
+# ── 國中與高中那兩串 ──
+chkrole anon "" "★ 兩串存得進去" "saved" "$(PMSAVE "${PMT6}" '{"name_en":"AF Second","school":"PE High","more":{"middle":[{"name":" 花崗國中 ","year":"2012"},{"name":"美崙國中"},{"name":""}],"high":[{"name":"PE High","year":"2015"},{"name":"Second High"}],"nickname":"x"}}')"
+chkrole anon "" "★ 讀得回來：空的那一筆不存、不認得的鍵不存、年份是數字" '{"high":[{"name":"PEHigh","year":2015},{"name":"SecondHigh"}],"middle":[{"name":"花崗國中","year":2012},{"name":"美崙國中"}]}' "$(PE6 "(d->'profile'->'more')::text")"
+chkrole anon "" "名單上那一格高中是畫面送的第一所" "PEHigh" "$(PE6 "d->'person'->>'school'")"
+chkraise "★ 一串超過十筆會擋" "too_many_rows" "set local role anon; perform public.rc_public_profile_save('${PMT6}', jsonb_build_object('name_en', 'AF Second', 'more', jsonb_build_object('high', (select jsonb_agg(jsonb_build_object('name', 'H' || g)) from generate_series(1, 11) g))));"
+chkraise "★ 年份不是四位數會擋" "bad_year" "set local role anon; perform public.rc_public_profile_save('${PMT6}', '{\"name_en\":\"AF Second\",\"more\":{\"middle\":[{\"name\":\"A\",\"year\":\"12\"}]}}'::jsonb);"
+chkraise "學校名字太長會擋" "too_long:row" "set local role anon; perform public.rc_public_profile_save('${PMT6}', jsonb_build_object('name_en', 'AF Second', 'more', jsonb_build_object('middle', jsonb_build_array(jsonb_build_object('name', repeat('x', 121))))));"
+chkrole anon "" "擋下來的那三次沒有改到東西" "2" "$(PE6 "jsonb_array_length(d->'profile'->'more'->'middle')")"
+chkrole anon "" "這一次沒送 more：兩串不動" "saved" "$(PMSAVE "${PMT6}" '{"name_en":"AF Second"}')"
+chkrole anon "" "真的還在" "2" "$(PE6 "jsonb_array_length(d->'profile'->'more'->'high')")"
+# ── 關掉那一套就沒有 ──
+psql -d "${DB}" -X -A -t -q -c "update public.rc_forms set status = 'closed' where id = '${PEG}';" >/dev/null
+chkrole anon "" "★ 那一套關掉，連結上就沒有它" "0" "$(PE6 "(select count(*) from jsonb_array_elements(d->'sets') e where e->>'id' = '${PEG}')")"
+psql -d "${DB}" -X -A -t -q -c "update public.rc_forms set status = 'open' where id = '${PEG}';" >/dev/null
+chk "★ 別的種類的表單標不了 everyone 以外的怪字（那一條檢查還在）" "f" "select coalesce((select true from pg_constraint where conname = 'rc_forms_for_labels_check' and pg_get_constraintdef(oid) like '%hacker%'), false)"
+chkraise "★ 一個人該看到哪幾套那一支，沒登入叫不到" "permission denied" "set local role anon; perform public.rc_profile_sets_for('${AFP6}', null);"
+# ── 破壞測試 ──
+BROKEN=$(mktemp)
+sed "s/    continue when not (m ? k);/    continue;/" "${PEM}" > "${BROKEN}"
+if cmp -s "${BROKEN}" "${PEM}"; then echo "  FAIL 破壞測試沒有改到檔（那一行的字變了）"; fail=$((fail+1)); fi
+bk=$(psql -d "${DB}" -X -A -t -q -f "${BROKEN}" 2>&1 || true)
+if echo "${bk}" | grep -q "OVERALL.*FAIL" && echo "${bk}" | grep -q "^4|.*|FAIL"; then echo "  ok   ★ 破壞測試：檢查那一支什麼都不收，驗收表第 4 列變紅"; pass=$((pass+1)); else echo "  FAIL 破壞測試驗收表沒有變紅"; fail=$((fail+1)); fi
+rm -f "${BROKEN}"
+pe2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${PEM}" 2>&1 || true)
+if echo "${pe2}" | grep -q "OVERALL.*PASS" && ! echo "${pe2}" | grep -q "|FAIL"; then echo "  ok   ★ 裝回去、重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後驗收表沒有全 PASS"; echo "${pe2}" | head -14; fail=$((fail+1)); fi
+chk "★ 重跑不會多一套，也不會多題目" "1|10" "select (select count(*) from public.rc_forms where 'everyone' = any (for_labels)) || '|' || (select count(*) from public.rc_questions where form_id = '${PEG}')"
+chkrole anon "" "重跑之後他填的還在" "Bee" "$(PE6 "d->'profile'->'story'->>'nickname'")"
+chk "重跑之後沒有任何一條 RLS 政策多出來或少掉" "${PEPOL}" "select count(*) from pg_policies where schemaname = 'public'"
 echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi
 exit "$fail"

@@ -1717,7 +1717,50 @@ Paul 2026-12-04：「I was trying to log a meeting and I accidentally click onto
 
 驗證：測試 1468 條（新的 `test/meeting-draft.test.mjs` 六條，先寫、先看它不過）；`check.sh` 全過。本機瀏覽器用示範帳號：打標題與一段紀錄，草稿那一行出現、游標沒有跳；到首頁再回來、在同一頁按到會議清單再回來，標題、紀錄、勾的人都在；按「重新開始」先問一次，確定之後表單空白；再打一份按「記下來」，會建好、草稿清掉。
 
+## 個人檔案：每個人都拿到的那一套題目搬進表單編輯器；國中、高中改成一串（`supabase/migrations/2027-02-14-profile-everyone.sql`，2026-12-07）
+
+下面那一節（十三格寫死在頁面裡）做完的同一天，Paul 改了主意：「can you make the general question also a personal link… I can get to edit it, and my teammate might be able to edit it in the future… for high school, middle school, university… they can add one, they can delete one… Same for their industry… for topics, maybe take away topics」。問過三件事之後定案：
+
+- **留在程式裡的格子**（要存成一格一格才找得到人）：名字、聯絡方式、國中、高中、大學與研究所、以前的工作。
+- **變成一套題目的**（BT 自己改得動）：怎麼稱呼你、在台灣哪裡長大、產業（可以勾好幾個）、怎麼去念大學的、有沒有拿過獎學金、是哪一種、可以用哪些語言、一個月可以給多少時間、最方便怎麼聯絡、怎麼認識 BT 的。共十題。
+- **拿掉的**：「學生可以問你什麼」那一格。它是給講者與 mentor 的題目，要問就放進他們那一套。
+
+**一個人的連結現在長這樣**：關於我、學經歷、更多關於你（每個人都有的那一套）、再來是照他的標籤拿到的每一套（講者的、mentor 的…）。沒有任何一套是照標籤給他的人，最後照舊有內建的六題「你的故事」。
+
+**題目在哪裡改**：後台側欄 表單 → 個人連結 → 「更多關於你（每個人都有）」。跟別的表單同一個編輯器：加題、刪題、改字、換順序都可以。改得動紀錄的人都改得了。
+- 一套題目只有一種語言，所以這一套每一題、每一個選項都是中英寫在一起（「產業 Industry」）。加新題目請照這個寫法。
+- **不要改既有題目的「鍵」**（編輯器裡看不到，改字不會動到它）。刪掉一題再加一題同樣的字，舊的答案就對不回來了；要改字就直接改那一題。
+
+**怎麼讓一套題目給每一個人**：打開那一套 → 設定 →「給哪些人」勾「每一個人」。可以有不只一套。勾了「每一個人」的排在照標籤拿到的前面。不想要這一套了就把它關掉，連結上就不會有，已經寫的答案還在。
+
+**國中、高中**：學經歷那一頁，國中、高中、大學與研究所、以前的工作四段都是「加一所、拿掉一所」。只念過一所就填一筆。每一筆是學校的名字與畢業年。
+- 原本那一格「高中」會變成高中那一串的第一筆（畫面載入的時候補的，他按存才真的寫進去）。
+- 名錄、搜尋、學校那幾頁讀的還是 `people.school`：存的時候它跟著第一所高中走，高中全部拿掉它就清空。
+- 國中、高中存在 `rc_profiles.more` 的 `middle` 與 `high` 兩串，不進 `rc_outcomes`（那張表算的是「去了哪裡念大學」，放國中進去數字會錯）。
+
+**BT 在哪裡看**：紀錄 → 人 → 點一個人。那一套題目的答案在「他的故事」那一塊（跟別套題目一樣，題目是他回答當時的那一句）；國中與高中在基本資料最下面「國中與高中」。都只能看。
+
+**資料庫那一支做了什麼**（可以重跑；最後一張 PASS / FAIL 表；沒有新的表、沒有新的欄位、沒有動任何一條 RLS 政策）：
+1. `rc_forms.for_labels` 多收一個值 `everyone`；`rc_profile_sets_for()` 把開放中、勾了 everyone 的那幾套排最前面。
+2. 放進那一套十題（固定的 id，`on conflict do nothing`：重跑不會把改過的題目蓋回去；整套刪掉之後重跑會再放一次）。
+3. `rc_profile_more_norm()` 改成只收 `middle` 與 `high` 兩串（一串最多 10 筆、名字最多 120 字、年份四位數），別的鍵都丟掉。
+4. 把上一支存進 `more` 的答案搬走：文字與選項搬進 `story`（選項換成那一題的字），國中與高中畢業年搬進那兩串，`topics` 丟掉。驗收表第 9 列印跑之前有幾個人填過，正式站應該是 0（上一版剛上線）。
+5. `rc_profile_json()` 多回 `more_v = 2`，畫面看到它才畫那兩串（`hasMore`）。
+6. `rc_public_profile_save()`：有照標籤拿到題目的人，以前內建六題的答案送了也不收；現在有送就收。滿 18 歲那一道門照抄。
+
+**要 Paul 做的**：在正式 Supabase 依序跑 `2027-02-13-profile-general.sql`、`2027-02-14-profile-everyone.sql`。**02-14 沒跑之前**：國中、高中那兩串與「更多關於你」不會出現，高中照舊是一格，其他照舊能用。只跑了 02-13 沒跑 02-14 也是這個樣子（上一版的十三格畫面已經拿掉了）。
+
+**刻意沒做的**：
+- **題目的答案不進搜尋與篩選。** 要用「產業」找人是下一步。
+- **隱私政策沒有改**（同下面那一節，等 Paul 決定）。
+- **表單編輯器沒有「可以加好幾筆的一組格子」這種題型**，所以學校與工作留在程式裡，不是一套題目。
+- 後台一個人的頁上「個人連結用哪一套題目」那個下拉沒有動：它選的是照標籤那幾套裡哪一套排前面，給每一個人的那一套不在裡面、永遠有。
+
+程式：`profile/src/ui.js`（`schoolListHTML`、`showsStory`、`tabsOf`、`toPayload`）、`admin/records/src/ui.js`（`SET_LABELS`、`personMoreHTML`）。驗證見 commit 訊息。
+
 ## 個人檔案：每個人都問的那幾格多十三格（`supabase/migrations/2027-02-13-profile-general.sql`，2026-12-07）
+
+> **2026-12-07 同一天被上面那一節取代。** 這一節講的十三格已經不在頁面上：十格變成一套題目、國中與高中變成一串、「學生可以問你什麼」拿掉。`2027-02-13` 那一支還是要跑（`more` 那一欄與學校的國家是它加的），跑完接著跑 `2027-02-14`。下面留著當紀錄，「要加一格改三個地方」那一段不再適用。
 
 Paul 2026-12-07：「everybody who has a personal link is going to get a general list of questions that basically gets every information out of them, including their names, their academic experiences, their middle school, high school, colleges… their work position, company that they worked in, their contacts」。他同時問了兩件事，答案也記在這裡：
 

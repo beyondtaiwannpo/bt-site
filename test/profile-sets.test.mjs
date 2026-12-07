@@ -111,7 +111,7 @@ test("後台：故事題只有管紀錄的人選得到這一種；不收換頁�
   assert.ok(html.includes('name="for_label" value="speaker" checked'));
   assert.ok(!html.includes('name="event_id"') && !html.includes('name="anonymous"') && !html.includes('name="closes_at"'));
   assert.ok(!R.formHeadHTML({ form: f, can_edit: true }, "questions").includes("rc-link"), "沒有自己的填寫連結");
-  assert.deepEqual(R.SET_LABELS.slice().sort(), ["admission_officer", "connection", "intern", "member", "mentee", "mentor", "organizer", "professor", "speaker", "student", "volunteer"]);
+  assert.deepEqual(R.SET_LABELS.slice().sort(), ["admission_officer", "connection", "everyone", "intern", "member", "mentee", "mentor", "organizer", "professor", "speaker", "student", "volunteer"]);
 });
 
 test("後台他的個人連結：挑哪一套那一格（照標籤、內建、開放中的那幾套），現在那一條用哪一套", () => {

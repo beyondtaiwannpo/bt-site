@@ -645,7 +645,8 @@ export const EKINDS = ["bootcamp", "workshop", "roundtable", "meetup", "clinic",
 // 2027-01-26：profile 是「個人連結的故事題」，一套給一種人（講者、教授…），開個人連結的時候挑一套。只有管紀錄的人建得了。
 export const FKINDS = ["post-event", "alumni-yearly", "pair-mentee", "pair-mentor", "other", "profile"];
 // 一套故事題可以給哪些標籤的人（跟 rc_forms.for_labels 的檢查同一份）。
-export const SET_LABELS = ["speaker", "professor", "admission_officer", "mentee", "mentor", "student", "member", "intern", "volunteer", "organizer", "connection"];
+// everyone（2027-02-14）不是標籤：勾了它，每一個有個人連結的人都拿得到這一套，不管身上有什麼標籤。
+export const SET_LABELS = ["everyone", "speaker", "professor", "admission_officer", "mentee", "mentor", "student", "member", "intern", "volunteer", "organizer", "connection"];
 // 一套故事題的表單只有這三個分頁：沒有回覆、沒有讀者名單（答案在每一個人的頁面上）。
 export const subsOf = f => (f && f.kind === "profile") ? ["questions", "settings", "log"] : SUBS;
 export const PROLES = ["student", "mentee", "mentor", "speaker", "organizer", "volunteer", "alumni"];
@@ -1903,17 +1904,14 @@ export function personBioHTML(d, S, canEdit) {
         <div class="form-foot">${autosaveHint("pf-save")}${done}</div>
       </div>`, { id: "rc-bio" });
 }
-// 每個人都問的那幾格（2027-02-13，rc_profiles.more）：他自己在個人連結的「關於我」「學經歷」填的，這裡只讀。
-// 一格都沒填（或資料庫還沒跑那一支遷移檔，profile 裡沒有 more）就不畫。順序照他填的時候看到的：先學經歷那幾格，再可以幫上什麼。
-export const PM_KEYS = ["nickname", "hometown", "middle_school", "hs_year", "path", "aid", "aid_note", "industry", "languages", "topics", "time", "contact_pref", "met_bt"];
-const PM_CHOICE = ["path", "aid", "industry", "time", "contact_pref"];
+// 他自己列的國中與高中（2027-02-14，rc_profiles.more 的 middle 與 high 兩串）：他在個人連結的「學經歷」填的，這裡只讀。
+// 一所都沒列（或資料庫還沒跑那一支遷移檔）就不畫。其他每個人都問的題目（怎麼稱呼、產業…）是一套題目，答案在下面「他的故事」裡。
+export const PM_KEYS = ["middle", "high"];
 export function personMoreHTML(d) {
   const m = (d.profile || {}).more;
   if (!m || typeof m !== "object") return "";
-  const opt = (k, v) => { const key = "pm.o." + k + "." + v, s = T(key); return s && s !== key ? s : String(v); };
   const rows = PM_KEYS.map(k => {
-    const v = m[k];
-    const text = k === "topics" ? (Array.isArray(v) ? v.map(x => opt("topics", x)).join("、") : "") : PM_CHOICE.includes(k) ? (v ? opt(k, v) : "") : (v == null ? "" : String(v));
+    const text = (Array.isArray(m[k]) ? m[k] : []).filter(r => r && r.name).map(r => String(r.name) + (r.year ? "（" + r.year + "）" : "")).join("、");
     return text ? `<div class="rc-pm-r"><i>${esc(T("pm." + k))}</i><span>${esc(text)}</span></div>` : "";
   }).join("");
   return rows ? sectionHTML(T("pm.title"), `<p class="mini">${esc(T("pm.lead"))}</p><div class="rc-pm">${rows}</div>`, { id: "rc-more" }) : "";

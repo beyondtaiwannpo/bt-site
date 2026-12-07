@@ -182,7 +182,7 @@ async function boot() {
     const draft = UI.draftLoad(token(), S.base);
     // 草稿裡沒有題目（每次照資料庫那一份）；答案疊在資料庫那一份上面，草稿比較舊的那幾題不會把存過的蓋成空的。
     // 要不要勾滿 18 歲也照資料庫那一份（草稿裡沒有，倒回來是「要勾」）。
-    if (draft) { S.form = withAlumni(Object.assign(draft.state, { needAdult: S.form.needAdult, hasMore: S.form.hasMore, more: draft.state.more || S.form.more, sets: S.form.sets, answers: Object.assign({}, S.form.answers, draft.state.answers) })); S.step = Math.min(draft.step, tabCount()); }
+    if (draft) { S.form = withAlumni(Object.assign(draft.state, { needAdult: S.form.needAdult, hasMore: S.form.hasMore, middle: draft.state.middle || S.form.middle, high: draft.state.high || S.form.high, sets: S.form.sets, answers: Object.assign({}, S.form.answers, draft.state.answers) })); S.step = Math.min(draft.step, tabCount()); }
     S.view = "form"; render();
   } catch (e) {
     console.error("/profile/ 載入失敗：", UI.parseError(e).code);
@@ -231,7 +231,7 @@ document.addEventListener("click", e => {
   else if (b.dataset.add) {
     sync(); S.form = UI.addRow(S.form, b.dataset.add); keep(); render();
     // 焦點放到新那一列的第一格。
-    const first = document.getElementById(UI.fieldId(`${b.dataset.add}.${S.form[b.dataset.add].length - 1}.institution`));
+    const first = document.getElementById(UI.fieldId(`${b.dataset.add}.${S.form[b.dataset.add].length - 1}.${["middle", "high"].includes(b.dataset.add) ? "name" : "institution"}`));
     if (first) first.focus();
   } else if (b.dataset.del) {
     const [list, i] = b.dataset.del.split(".");
