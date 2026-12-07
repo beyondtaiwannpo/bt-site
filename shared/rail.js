@@ -1138,7 +1138,7 @@ export const TOURS = [
       b: { zh: "某一天填好了，選它，再勾其他天，按「複製到勾選的那幾天」。", en: "Once one day is right, choose it, tick the other days and press Copy to the ticked days." } },
     { at: ".main .gridwrap.mine", t: { zh: "一格一格改", en: "Fine-tune by the half hour" },
       b: { zh: "點一格就開或關那半小時。手機上用上面的「一次填一段」比較快。", en: "Click a cell to turn that half hour on or off. On a phone, filling a range above is quicker." } },
-    { at: ".main .autosave", t: { zh: "會自己存", en: "It saves by itself" },
+    { at: ".main .row.sticky[data-autosave]", t: { zh: "會自己存", en: "It saves by itself" },
       b: { zh: "改完不用按存，停下來一秒就存好。時間沒變的話按「我確認過了，沒有變」，大家就知道你的時間是新的。", en: "No save button: it saves a second after you stop. If nothing changed, press I checked, nothing changed so people know your times are current." } },
     { at: ".main .bar .tocal", t: { zh: "填完去排會", en: "Then schedule" },
       b: { zh: "行事曆的「日」照大家填的時間畫出每半小時幾個人有空，排得了會的人在那裡點一格排會。", en: "The Calendar's Day view shows how many people are free each half hour from these times; organizers click one there to schedule." } },

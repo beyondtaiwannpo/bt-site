@@ -23,7 +23,6 @@ export const COMMON = {
   "ver.tag":          { zh: "更新", en: "Update" },
   "auto.saving":      { zh: "存檔中…", en: "Saving…" },
   "auto.saved":       { zh: "存好了", en: "Saved" },
-  "auto.hint":        { zh: "改了就存", en: "saves as you change it" },
   "auto.failed":      { zh: "沒存進去，剛打的字還在，再試一次。", en: "Not saved. What you typed is still here; try again." },
 };
 

@@ -263,7 +263,7 @@ export function storyPageHTML(me, msg, story, outcomes, founder, mine) {
     ${msg ? `<div class="wnote big">${esc(msg)}</div>` : ""}
     ${fd}
     <div data-autosave="story" data-id="${esc(me.id || "")}">${storyHTML(me, story, !!fd)}
-    <div class="autorow">${autosaveHint("story")}</div>
+    <div class="autorow solo">${autosaveHint("story")}</div>
     </div>
     ${outcomesHTML(outcomes)}
   </div>`;
@@ -319,7 +319,7 @@ export function myProfileHTML(m) {
     <label class="check"><input id="mspk" name="offer_speak" type="checkbox"${m.offer_speak ? " checked" : ""}><span>${T("mp.speak")}</span></label>
     <label class="check"><input id="mmen" name="offer_mentor" type="checkbox"${m.offer_mentor ? " checked" : ""}><span>${T("mp.mentor")}</span></label>
     <p class="sec-note">${T("mp.offerNote")}</p>
-    <div class="autorow">${autosaveHint("mine")}</div>
+    <div class="autorow solo">${autosaveHint("mine")}</div>
   </div>`;
 }
 // 那一塊畫面上現在的值 → rc_save_my_profile 的 p（八格都送，字去頭尾空白）。
@@ -577,7 +577,7 @@ export function toast(msg) {
 //
 // 怎麼接（每一個表單三步）：
 //   1. ui.js：表單的容器加 data-autosave="<act>"（加 data-id 之類的辨識），欄位要有 name；拿掉「存起來」那顆鈕，
-//      放 <span class="autosave" data-for="<act>">改了就存</span>（autosaveHint()）。
+//      放 <span class="autosave" data-for="<act>"></span>（autosaveHint()）。平常是空的（2026-12-06 Paul：「remove all saves as you change it」），存的時候才有字。
 //   2. main.js：boot 時 UI.bindAutosave(root(), onAutosave) 一次；onAutosave(act, box, field) 讀 UI.formValues(box) 去存。
 //   3. 存的時候 UI.autosaveState(box, "saving") → 成功 "saved" 加 toast → 失敗 "failed" 加錯誤 toast，**不 render()**。
 export function debounce(fn, ms) {
@@ -626,8 +626,8 @@ export function formValues(box) {
   for (const k of Object.keys(out)) if (out[k] === undefined) delete out[k];
   return out;
 }
-export function autosaveHint(act, extra) { return `<span class="autosave" data-for="${esc(act)}"${extra ? ` ${extra}` : ""}>${esc(T("auto.hint"))}</span>`; }
-// 欄位旁邊那個小字：saving → 「存檔中…」、saved → 「存好了」（兩秒後回到「改了就存」）、failed → 「沒存進去…」。
+export function autosaveHint(act, extra) { return `<span class="autosave" data-for="${esc(act)}"${extra ? ` ${extra}` : ""}></span>`; }
+// 欄位旁邊那個小字：saving → 「存檔中…」、saved → 「存好了」（兩秒後清空）、failed → 「沒存進去…」。
 export function autosaveState(box, state) {
   if (!box || !box.querySelector) return;
   const el = box.querySelector(".autosave");
@@ -635,9 +635,9 @@ export function autosaveState(box, state) {
   clearTimeout(el._t);
   el.classList.remove("saving", "saved", "failed");
   if (state === "saving") { el.classList.add("saving"); el.textContent = T("auto.saving"); }
-  else if (state === "saved") { el.classList.add("saved"); el.textContent = T("auto.saved"); el._t = setTimeout(() => { el.classList.remove("saved"); el.textContent = T("auto.hint"); }, 2000); }
+  else if (state === "saved") { el.classList.add("saved"); el.textContent = T("auto.saved"); el._t = setTimeout(() => { el.classList.remove("saved"); el.textContent = ""; }, 2000); }
   else if (state === "failed") { el.classList.add("failed"); el.textContent = T("auto.failed"); }
-  else el.textContent = T("auto.hint");
+  else el.textContent = "";
 }
 // 掛一次在 #bt-root 上（它不會被換掉，裡面的 innerHTML 才會）。onSave(act, box, field) 回 Promise。
 // 同一個容器一次只跑一個存檔；跑的時候又改了，跑完再存一次（不丟掉後面那一次改動）。

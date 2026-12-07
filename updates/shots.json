@@ -6,6 +6,11 @@
  ],
  "shots": [
   {
+   "id": "2026-12-06-no-autosave-label",
+   "path": "admin/records/#forms/b7a1c0de-0000-4000-8000-000000000001",
+   "prep": "await sleep(3000); const b=$('.fx-blk'); if(!b) return 'no block'; around(b,14,0); window.__shotClip.height=Math.min(window.__shotClip.height,330); return $$('.autosave').map(x=>x.textContent).join('|')+' / '+$$('.fx-blk').length"
+  },
+  {
    "id": "2026-12-06-feedback-list-no-sets",
    "path": "admin/records/#forms",
    "prep": "await sleep(2500)"

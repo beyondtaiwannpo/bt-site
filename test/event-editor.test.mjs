@@ -473,7 +473,7 @@ test("★ 報名的開放與截止時間：活動編輯頁上改得到，兩格�
   assert.match(h, /<div class="two ev-fwin" data-autosave="ev-fwin" data-id="f1">/, "自己一個「改了就存」的框，data-id 是報名表的 id");
   assert.match(h, /<label><i>開放報名的時間（台灣時間）<\/i><input id="ev-fopen" name="opens_at" type="datetime-local" value="2026-12-01T09:00"><\/label>/, "UTC 01:00 印成台灣 09:00");
   assert.match(h, /<label><i>截止報名的時間（台灣時間）<\/i><input id="ev-fclose" name="closes_at" type="datetime-local" value="2026-12-20T23:59"><\/label>/);
-  assert.match(h, /要先按「開放報名」，這兩個時間才有用/); assert.match(h, /<span class="autosave" data-for="ev-fwin" data-id="f1">改了就存<\/span>/);
+  assert.match(h, /要先按「開放報名」，這兩個時間才有用/); assert.match(h, /<span class="autosave" data-for="ev-fwin" data-id="f1"><\/span>/, "2026-12-06 起那一格平常是空的");
   assert.match(h, /<p class="ev-line">已報名 3 \/ 40 人<\/p>/, "有那兩格的人，上面那一行不重複印時間");
   assert.match(F.eventSignupHTML(EV, FORM, 3, EDITOR, false), /id="ev-fopen" name="opens_at" type="datetime-local" value="">/, "沒設過是空的");
   assert.match(F.eventSignupHTML(EV, form, 3, EDITOR, true), /id="ev-fopen"[^>]* disabled>/, "忙的時候按不了");

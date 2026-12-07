@@ -186,7 +186,7 @@ test("★ 個人檔案與關係：管的人每一格改了就存（一格一格�
   for (const [name, val] of [["job_title", "Engineer"], ["job_org", "Acme Labs"], ["city", "Taipei"], ["country", "Taiwan"], ["field", "Machine learning"]])
     assert.match(mp, new RegExp(`<input name="${name}" value="${val}" maxlength="\\d+" autocomplete="off">`));
   assert.match(mp, /<textarea name="bio" rows="4" maxlength="600" aria-label="一段簡短的介紹">第一行\n第二行<\/textarea>/);
-  assert.match(mp, /<span class="autosave" data-for="pf-save">改了就存<\/span>/); assert.doesNotMatch(mp.slice(at(mp, 'id="rc-now"'), at(mp, 'id="rc-note"')), /data-act="[^"]*save"/, "現在與介紹那幾格沒有「存起來」那顆鈕");
+  assert.match(mp, /<span class="autosave" data-for="pf-save"><\/span>/, "2026-12-06 起那一格平常是空的"); assert.doesNotMatch(mp.slice(at(mp, 'id="rc-now"'), at(mp, 'id="rc-note"')), /data-act="[^"]*save"/, "現在與介紹那幾格沒有「存起來」那顆鈕");
   assert.match(mp, /<div class="rc-pf-main"><div data-pedit>[^]*?data-act="person-save"[^]*?<\/div><\/div><section class="section" id="rc-labels">/, "照片右邊那一欄：名字（有自己的儲存），底下接標籤");
   // 畢業年在「學校與工作」最上面、BT 自己的備註在最下面，兩格都是改了就存（pp-save），不在名字那張表單裡
   const pedit0 = m.slice(at(m, "data-pedit"), at(m, 'data-act="person-save"'));

@@ -41,6 +41,37 @@
       "link": "admin/team-forms/#all/personal"
     },
     {
+      "id": "2026-12-06-no-autosave-label",
+      "date": "2026-12-06",
+      "kind": "better",
+      "area": {
+        "zh": "整個後台",
+        "en": "Whole back office"
+      },
+      "title": {
+        "zh": "每一格旁邊那一句「改了就存」拿掉了",
+        "en": "The “saves as you change it” label is gone"
+      },
+      "body": {
+        "zh": "會自己存的頁面，每一格旁邊原本都印一句「改了就存」，表單編輯器裡每一題印一次，很佔位置。現在那個位置平常是空的，存的時候才出現「存檔中…」「存好了」，沒存進去也照樣會講。存的方式沒有變，還是改了就存，不用按儲存。",
+        "en": "Pages that save by themselves used to print “saves as you change it” beside every field, once per question in the form editor. That spot is now empty until something saves. Then it shows Saving… and Saved, or tells you if it did not save. Saving works as before: change a field and it is saved."
+      },
+      "steps": {
+        "zh": [
+          "打開任何一份表單的編輯頁，每一題右上角不再有那一句。",
+          "改一格，例如勾「必填」，那個位置出現「存檔中…」，再變成「存好了」。",
+          "兩秒後那幾個字自己消失。"
+        ],
+        "en": [
+          "Open any form in the editor. The label at the top right of each question is gone.",
+          "Change a field, for example tick Required. Saving… appears in that spot, then Saved.",
+          "The word clears itself after two seconds."
+        ]
+      },
+      "link": "admin/team-forms/#all",
+      "shot": "2026-12-06-no-autosave-label.jpg"
+    },
+    {
       "id": "2026-12-06-feedback-list-no-sets",
       "date": "2026-12-06",
       "kind": "better",
