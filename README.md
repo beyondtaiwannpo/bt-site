@@ -1719,6 +1719,8 @@ Paul 2026-12-04：「I was trying to log a meeting and I accidentally click onto
 
 ## 個人檔案：每個人都拿到的那一套題目搬進表單編輯器；國中、高中改成一串（`supabase/migrations/2027-02-14-profile-everyone.sql`，2026-12-07）
 
+> 2026-12-06 更新：Paul 回報 `2027-02-13` 與 `2027-02-14` 兩支都在正式 Supabase 跑過了（「I ran both, all PASS」）。跑完之後還沒有人在一條真的個人連結上點過「加一所、拿掉一所」，第一次有人用的時候看一眼。
+
 下面那一節（十三格寫死在頁面裡）做完的同一天，Paul 改了主意：「can you make the general question also a personal link… I can get to edit it, and my teammate might be able to edit it in the future… for high school, middle school, university… they can add one, they can delete one… Same for their industry… for topics, maybe take away topics」。問過三件事之後定案：
 
 - **留在程式裡的格子**（要存成一格一格才找得到人）：名字、聯絡方式、國中、高中、大學與研究所、以前的工作。
