@@ -11,6 +11,37 @@
   ],
   "updates": [
     {
+      "id": "2026-12-07-feedback-signin",
+      "date": "2026-12-07",
+      "kind": "new",
+      "area": {
+        "zh": "表單",
+        "en": "Forms"
+      },
+      "title": {
+        "zh": "回饋表可以選「要先登入才能填」",
+        "en": "Feedback forms can now require sign-in"
+      },
+      "body": {
+        "zh": "回饋表的設定多一格「要先登入 BT 帳號才能填」。沒勾跟以前一樣，拿到連結的人都可以填。勾了，打開連結的人要先登入；表單不是匿名的話，答案會記在登入的那個人名下，他不用再打 email。沒有帳號的人可以當場註冊。報名表與內部表單本來就要登入。",
+        "en": "Feedback form settings have a new box: Sign-in required. Unticked, it works as before and anyone with the link can answer. Ticked, people sign in first, and if the form is not anonymous each answer is saved under their name with no email to type. People without an account can sign up on the spot."
+      },
+      "steps": {
+        "zh": [
+          "到紀錄的回饋表，打開一份，按「設定」。",
+          "勾「要先登入 BT 帳號才能填」，改了就存。",
+          "按右上角「分享」，那一格會寫現在誰填得到。"
+        ],
+        "en": [
+          "Go to Feedback forms in Records, open one and press Settings.",
+          "Tick Sign-in required. It saves as you change it.",
+          "Press Share at the top right. It says who can fill the form in now."
+        ]
+      },
+      "link": "admin/records/#forms",
+      "shot": "2026-12-07-feedback-signin.jpg"
+    },
+    {
       "id": "2026-12-07-form-share",
       "date": "2026-12-07",
       "kind": "new",

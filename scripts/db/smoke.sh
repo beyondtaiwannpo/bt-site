@@ -6804,5 +6804,77 @@ chk "★ 重跑不會多一套，也不會多題目" "1|10" "select (select coun
 chkrole anon "" "重跑之後他填的還在" "Bee" "$(PE6 "d->'profile'->'story'->>'nickname'")"
 chk "重跑之後沒有任何一條 RLS 政策多出來或少掉" "${PEPOL}" "select count(*) from pg_policies where schemaname = 'public'"
 echo
+echo "── 回饋表可以選「要先登入才能填」（2027-02-15-form-signin.sql）──"
+# Paul 2026-12-07：「one kind of survey or form that requires sign in, and another that's anonymous… i should get to choose if they need to sign in or not」。
+# 自己建兩份表單（一份具名、一份匿名），不借前面的：前面那幾份到這裡是開是關、匿不匿名都被別段改過。
+SIM=supabase/migrations/2027-02-15-form-signin.sql
+SIQ='[{"key":"note","type":"short","label":"Anything to add?"}]'
+SIPOL=$(psql -d "${DB}" -X -A -t -q -c "select count(*) from pg_policies where schemaname = 'public'" | tr -d ' \n')
+SIFN() { echo "select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'rc\\_%' and has_function_privilege('anon', p.oid, 'execute')"; }
+SIANON=$(psql -d "${DB}" -X -A -t -q -c "$(SIFN)" | tr -d ' \n')
+SIMK() { psql -d "${DB}" -X -A -t -q -c "select set_config('test.uid','${PAUL}',false);" -c "select public.rc_save_form(null, '{\"title\":\"$1\",\"anonymous\":$2}'::jsonb, '${SIQ}'::jsonb)" 2>&1 | tail -1 | tr -d ' \n'; }
+SIF=$(SIMK "Sign-in test, named (fake)" false)
+SIG=$(SIMK "Sign-in test, anonymous (fake)" true)
+psql -d "${DB}" -X -A -t -q -c "select set_config('test.uid','${PAUL}',false);" -c "select public.rc_set_status('${SIF}', 'open'), public.rc_set_status('${SIG}', 'open');" >/dev/null 2>&1 || true
+SITOK=$(psql -d "${DB}" -X -A -t -q -c "select token from public.rc_forms where id='${SIF}'" | tr -d ' \n')
+SIGTOK=$(psql -d "${DB}" -X -A -t -q -c "select token from public.rc_forms where id='${SIG}'" | tr -d ' \n')
+SIQ1=$(psql -d "${DB}" -X -A -t -q -c "select id from public.rc_questions where form_id='${SIF}'" | tr -d ' \n')
+SIQ2=$(psql -d "${DB}" -X -A -t -q -c "select id from public.rc_questions where form_id='${SIG}'" | tr -d ' \n')
+chk "兩份都開著：一份具名、一份匿名" "open|false|open|true" "select a.status||'|'||a.anonymous||'|'||b.status||'|'||b.anonymous from public.rc_forms a, public.rc_forms b where a.id='${SIF}' and b.id='${SIG}'"
+chkrole anon "" "（跑之前）填寫頁拿到的表單沒有這一欄" "f" "select (public.rc_public_form('${SITOK}')->'form') ? 'require_signin'"
+si1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${SIM}" 2>&1 || true)
+if echo "${si1}" | grep -q "OVERALL.*PASS" && ! echo "${si1}" | grep -q "|FAIL"; then echo "  ok   要登入才能填那一支驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 要登入才能填那一支驗收表：${si1}" | head -20; fail=$((fail+1)); fi
+chk "沒有任何一條 RLS 政策多出來或少掉" "${SIPOL}" "select count(*) from pg_policies where schemaname = 'public'"
+chk "★ 開給沒登入的人的 rc_ 函式一支都沒有多" "${SIANON}" "$(SIFN)"
+chk "既有的表單沒有任何一份被打開這個開關" "0" "select count(*) from public.rc_forms where require_signin"
+chkrole anon "" "填寫頁讀得到這一欄，預設是不用登入" "false" "select public.rc_public_form('${SITOK}')->'form'->>'require_signin'"
+chkrole anon "" "★ 沒開的時候，沒登入的人照舊送得進去" "1" "select count(*) from (select public.rc_public_submit('${SITOK}', '{\"${SIQ1}\":\"before\"}'::jsonb, '{}'::jsonb)) x"
+# ── 開關誰叫得動 ──
+chkraise "★ 沒登入叫不到開關" "permission denied" "set local role anon; perform public.rc_set_signin('${SIF}', true);"
+chkraise "★ 改不動這份表單的人（學員）開不了" "not_form_editor" "perform set_config('test.uid','${STU}',true); perform public.rc_set_signin('${SIF}', true);"
+chkraise "個人連結的題目沒有這個開關（not_for_sets）" "not_for_sets" "perform set_config('test.uid','${PAUL}',true); perform public.rc_set_signin('b7a1c0de-0000-4000-8000-000000000001', true);"
+chkrole authenticated "${PAUL}" "管的人把兩份都打開" "true|true" "select public.rc_set_signin('${SIF}', true) || '|' || public.rc_set_signin('${SIG}', true)"
+chk "改的那一下記進紀錄" "1" "select count(*) from public.rc_log where what = 'form_signin' and ref = '${SIF}'"
+chkrole authenticated "${PAUL}" "再按一次同一個值" "t" "select public.rc_set_signin('${SIF}', true)"
+chk "不會多記一筆" "1" "select count(*) from public.rc_log where what = 'form_signin' and ref = '${SIF}'"
+chkrole anon "" "填寫頁讀到要登入" "true" "select public.rc_public_form('${SITOK}')->'form'->>'require_signin'"
+# ── 門 ──
+chkraise "★ 開了之後，沒登入的人送不進去（not_signed_in）" "not_signed_in" "perform set_config('test.uid','',true); set local role anon; perform public.rc_public_submit('${SITOK}', '{\"${SIQ1}\":\"x\"}'::jsonb, '{}'::jsonb);"
+chkraise "★ 匿名的那一份也一樣擋" "not_signed_in" "perform set_config('test.uid','',true); set local role anon; perform public.rc_public_submit('${SIGTOK}', '{\"${SIQ2}\":\"x\"}'::jsonb, '{}'::jsonb);"
+chk "被擋的沒有留下任何一份" "1|0" "select (select count(*) from public.rc_responses where form_id='${SIF}') || '|' || (select count(*) from public.rc_responses where form_id='${SIG}')"
+# ── 登入的人送：具名的記在他名下，匿名的不掛人 ──
+# SIU：有帳號、名單上還沒有他（照登入的 email 開一筆）。PAUL：名單上本來就有他。
+SIU=5151aaaa-0000-4000-8000-000000000001
+psql -d "${DB}" -X -A -t -q -c "insert into auth.users (id, email) values ('${SIU}', 'Signin-Stu@Example.com') on conflict (id) do nothing;" >/dev/null
+SILAST() { echo "select $1 from public.rc_responses r where r.form_id = '$2' order by r.submitted_at desc, r.id desc limit 1"; }
+chkrole authenticated "${SIU}" "★ 登入的人送得進具名的那一份（他還打了別人的 email 與名字）" "1" "select count(*) from (select public.rc_public_submit('${SITOK}', '{\"${SIQ1}\":\"signed in\"}'::jsonb, '{\"email\":\"someone-else@example.com\",\"name\":\"Not Me\"}'::jsonb)) x"
+chk "★ 那一份記在他登入的那個 email 名下" "t" "$(SILAST "r.person_id is not null and r.person_id = public.rc_find_by_email('signin-stu@example.com')" "${SIF}")"
+chk "★ 他打的那個別人的 email 沒有變成一個新的人，名字也沒有記" "0|" "select (select count(*) from public.rc_identities where lower(value) = 'someone-else@example.com') || '|' || ($(SILAST "r.typed_name" "${SIF}"))"
+chk "沒勾「可以 email 我」就記沒勾" "f" "$(SILAST "r.contact_ok" "${SIF}")"
+chkrole authenticated "${SIU}" "勾了「可以 email 我」，不用再打 email" "1" "select count(*) from (select public.rc_public_submit('${SITOK}', '{\"${SIQ1}\":\"ok to mail\"}'::jsonb, '{\"contact_ok\":true}'::jsonb)) x"
+chk "★ 記成可以聯絡（用的是他登入的 email），而且沒有多開一個人" "true|1" "select ($(SILAST "r.contact_ok and r.person_id = public.rc_find_by_email('signin-stu@example.com')" "${SIF}")) || '|' || (select count(*) from public.rc_identities where lower(value) = 'signin-stu@example.com')"
+chkrole authenticated "${PAUL}" "名單上本來就有的人（Co-President）送一份" "1" "select count(*) from (select public.rc_public_submit('${SITOK}', '{\"${SIQ1}\":\"from paul\"}'::jsonb, '{}'::jsonb)) x"
+chk "★ 記在名單上他那一筆" "t" "$(SILAST "r.person_id is not null and r.person_id = (select id from public.people where profile_id = '${PAUL}' limit 1)" "${SIF}")"
+chkrole authenticated "${SIU}" "登入的人送得進匿名的那一份" "1" "select count(*) from (select public.rc_public_submit('${SIGTOK}', '{\"${SIQ2}\":\"anon\"}'::jsonb, '{}'::jsonb)) x"
+chk "★ 匿名的那一份不掛人：登入只是門" "t" "$(SILAST "r.person_id is null and r.typed_name = ''" "${SIG}")"
+# ── 原本的門還在 ──
+chkraise "錯的連結照擋（form_not_found）" "form_not_found" "perform set_config('test.uid','${SIU}',true); perform public.rc_public_submit('nope', '{}'::jsonb, '{}'::jsonb);"
+psql -d "${DB}" -X -A -t -q -c "update public.rc_forms set status = 'closed' where id = '${SIG}';" >/dev/null
+chkraise "關掉的表單，登入了也送不進去（form_closed）" "form_closed" "perform set_config('test.uid','${SIU}',true); perform public.rc_public_submit('${SIGTOK}', '{}'::jsonb, '{}'::jsonb);"
+# ── 關回去 ──
+chkrole authenticated "${PAUL}" "把具名那一份關回不用登入" "f" "select public.rc_set_signin('${SIF}', false)"
+chkrole anon "" "★ 關回去之後，沒登入的人又送得進去" "1" "select count(*) from (select public.rc_public_submit('${SITOK}', '{\"${SIQ1}\":\"after\"}'::jsonb, '{}'::jsonb)) x"
+# ── 破壞測試：把門拿掉，驗收表要變紅 ──
+BROKEN=$(mktemp)
+sed "s/  if f.require_signin and auth.uid() is null then raise exception 'not_signed_in' using errcode = 'P0001'; end if;//" "${SIM}" > "${BROKEN}"
+if cmp -s "${BROKEN}" "${SIM}"; then echo "  FAIL 破壞測試沒有改到檔（那一行的字變了）"; fail=$((fail+1)); fi
+bk=$(psql -d "${DB}" -X -A -t -q -f "${BROKEN}" 2>&1 || true)
+if echo "${bk}" | grep -q "OVERALL.*FAIL" && echo "${bk}" | grep -q "^3|.*|FAIL"; then echo "  ok   ★ 破壞測試：門拿掉，驗收表第 3 列變紅"; pass=$((pass+1)); else echo "  FAIL 破壞測試驗收表沒有變紅：$(echo "${bk}" | head -5)"; fail=$((fail+1)); fi
+rm -f "${BROKEN}"
+si2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${SIM}" 2>&1 || true)
+if echo "${si2}" | grep -q "OVERALL.*PASS" && ! echo "${si2}" | grep -q "|FAIL"; then echo "  ok   ★ 裝回去、重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後驗收表沒有全 PASS"; echo "${si2}" | head -14; fail=$((fail+1)); fi
+chk "重跑不會把開關洗掉（匿名那一份還開著）" "true|false" "select (select require_signin from public.rc_forms where id='${SIG}') || '|' || (select require_signin from public.rc_forms where id='${SIF}')"
+chk "重跑之後沒有任何一條 RLS 政策多出來或少掉" "${SIPOL}" "select count(*) from pg_policies where schemaname = 'public'"
+echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi
 exit "$fail"

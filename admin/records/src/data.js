@@ -49,6 +49,8 @@ export const addPastEvent  = p => rpc("rc_add_past_event", { p });
 export const saveForm      = (id, data, questions) => rpc("rc_save_form", { p_form: id || null, p_data: data || {}, p_questions: questions == null ? null : questions });
 export const setAudience   = (id, role, items) => rpc("rc_set_audience", { p_form: id, p_role: role, p_items: items || [] });
 export const setStatus     = (id, status) => rpc("rc_set_status", { p_form: id, p_status: status });
+// 要不要登入才能填（2027-02-15-form-signin.sql）。
+export const setSignin     = (id, on) => rpc("rc_set_signin", { p_form: id, p_on: !!on });
 export const deleteForm    = id => rpc("rc_delete_form", { p_form: id });
 export const savePair      = (id, p) => rpc("rc_save_pair", { p_pair: id || null, p });
 // 把一個人記成某一場的講者（2026-12-02，2027-02-06-speaker-one-record.sql）：記的是活動頁的那一筆講者，不另外記一筆出席。

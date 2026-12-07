@@ -1503,7 +1503,7 @@ export const TOURS = [
     { at: ".main .page-head .actions [data-act='form-status']", t: { zh: "打開", en: "Open it" },
       b: { zh: "按「打開，開始收」，這份表單才收得到答案。", en: "Press Open it so the form starts taking answers." } },
     { at: ".main .page-head .actions [data-act='fx-share']", t: { zh: "分享出去", en: "Share it" },
-      b: { zh: "按「分享」，複製連結貼到群組或信裡，或讓大家現場掃 QR code。不用登入就能填。登入的參加者在首頁也看得到它。", en: "Press Share, then copy the link into a group chat or an email, or show the QR code to scan. No sign-in needed. Signed-in participants also see it on Home." } },
+      b: { zh: "按「分享」，複製連結貼到群組或信裡，或讓大家現場掃 QR code。那一格會寫誰填得到。登入的參加者在首頁也看得到它。", en: "Press Share, then copy the link into a group chat or an email, or show the QR code to scan. It also says who can fill it in. Signed-in participants also see it on Home." } },
     { go: ".main a.subtab[data-t='results']", at: [".main .todo", ".main .empty"], t: { zh: "看結果", en: "See the results" },
       b: { zh: "填了幾份、留了聯絡方式的、未滿 18 歲的。有答案之後看平均與留言，也可以下載 CSV。", en: "How many answered, left contact details or are under 18. Once answers arrive, see averages and comments, or download a CSV." } },
   ] },

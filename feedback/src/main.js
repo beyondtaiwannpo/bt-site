@@ -1,4 +1,6 @@
 // /feedback/ 的邏輯（2026-12-01，BT Records；2026-11-13 換成共用的表單引擎 shared/forms.js，跟 /apply/ 同一支）。
+// 2026-12-07：表單可以勾「要先登入 BT 帳號才能填」（rc_forms.require_signin）。勾了的那幾份，沒登入的人看到的是一顆登入，
+//   登入的人照樣用下面這兩支送（supabase-js 會帶著他的登入），資料庫看得到是誰；沒登入硬送會被 not_signed_in 擋。
 // ⚠ 這一頁沒登入也要能填。題目用 rc_public_form(token)、送出用 rc_public_submit(token, answers, meta)，
 //   兩支是開給 anon 的（supabase-js 帶公開金鑰就叫得到）。門在資料庫：開著才回題目、一小時最多 200 份。
 // 引擎管換頁、進度條、條件邏輯、驗證；這裡管外框、最後一頁的年齡與聯絡、送出、語言、填到一半的答案（只留在這個分頁）。
@@ -6,17 +8,20 @@ import { supabase } from "../../shared/supabase.js";
 import * as UI from "./ui.js";
 
 const F = UI.F;
-let S = { data: null, items: [], view: "form", msg: "", answers: {}, page: 0, meta: {}, runner: null };
+let S = { data: null, items: [], view: "form", msg: "", answers: {}, page: 0, meta: {}, runner: null, acct: "" };
 const root = () => document.getElementById("fb-root");
 const isEn = () => document.documentElement.getAttribute("data-lang") === "en";
 const token = () => new URLSearchParams(location.search).get("t") || "";
 const formId = () => (S.data && S.data.form && S.data.form.id) || "";
+// 這一份會不會記在登入的人名下（要登入、又不匿名）。會的話回他登入用的 email，最後那一段就不再問 email 與名字。
+const named = () => S.data && S.data.form.require_signin && !S.data.form.anonymous ? S.acct : "";
 
 function render() {
   const el = root(); if (!el) return;
   if (S.view === "done") { el.innerHTML = UI.doneHTML(); return; }
   if (S.view === "error") { el.innerHTML = UI.errorHTML(S.msg); return; }
-  el.innerHTML = UI.shellHTML(S.data, S.msg);
+  if (S.view === "signin") { el.innerHTML = UI.signinHTML(S.data, token()); return; }
+  el.innerHTML = UI.shellHTML(S.data, S.msg, S.acct);
   mountRun();
 }
 // 引擎畫在 #fx-run。重畫外框（換語言）就再 mount 一次，答案與頁數從 S 帶回去。
@@ -25,7 +30,7 @@ function mountRun() {
   S.runner = F.mount(host, S.items, {
     en: isEn(), answers: S.answers, page: S.page,
     submitLabel: isEn() ? "Send" : "送出",
-    bottomHTML: () => UI.metaHTML(S.meta, isEn()),
+    bottomHTML: () => UI.metaHTML(S.meta, isEn(), named()),
     onChange: (answers, page) => { S.answers = answers; S.page = page; UI.draftSave(formId(), answers, page); },
     onSubmit: submit,
   });
@@ -38,11 +43,11 @@ function setMsg(text) {
 }
 async function submit(payload, ev, answers) {
   S.answers = answers;
-  const bad = UI.metaProblem(S.meta);
+  const bad = UI.metaProblem(S.meta, named());
   if (bad) { setMsg(UI.says(bad, isEn())); const em = document.getElementById("fb-email"); if (em) em.focus(); return; }
   setMsg(""); S.runner.setBusy(true);
   try {
-    const { error } = await supabase.rpc("rc_public_submit", { p_token: token(), p_answers: UI.toAnswers(payload, S.items), p_meta: UI.metaOut(S.meta) });
+    const { error } = await supabase.rpc("rc_public_submit", { p_token: token(), p_answers: UI.toAnswers(payload, S.items), p_meta: UI.metaOut(S.meta, named()) });
     if (error) throw error;
     UI.draftClear(formId());
     S.answers = {}; S.page = 0; S.meta = {};
@@ -61,6 +66,12 @@ async function boot() {
     if (error) throw error;
     if (!data || !data.form) { S.view = "error"; S.msg = UI.says("form_not_found", isEn()); render(); return; }
     S.data = data; S.items = UI.itemsOf(data);
+    // 要登入才能填：先看這個瀏覽器有沒有登入。沒有就畫登入那一頁，有就記下他的 email。
+    if (data.form.require_signin) {
+      let u = null;
+      try { const r = await supabase.auth.getSession(); u = r && r.data && r.data.session && r.data.session.user; } catch (e) { /* 讀不到就當成沒登入 */ }
+      if (!u) S.view = "signin"; else S.acct = u.email || "";
+    }
     const d = UI.draftLoad(data.form.id);
     if (d) { S.answers = d.answers; S.page = d.page; }
     // 網址上沒指定語言就照表單自己的語言（bt-lang-set 只換外框；引擎在 render 裡照新的語言畫）。

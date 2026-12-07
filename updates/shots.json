@@ -6,6 +6,11 @@
  ],
  "shots": [
   {
+   "id": "2026-12-07-feedback-signin",
+   "path": "admin/records/#forms/29de7ece-afc6-470e-ada2-3597dac50e62/settings",
+   "prep": "await sleep(3500); const c=$('.main input[name=\"require_signin\"]'); if(!c) return 'no box'; around(c.closest('label'),230,110); return 'ok'"
+  },
+  {
    "id": "2026-12-07-form-share",
    "path": "admin/#forms/dddddddd-fe00-0000-0000-000000000001",
    "prep": "await sleep(3000); const b=$('.main .page-head [data-act=\"fx-share\"]'); if(!b) return 'no share button'; b.click(); await sleep(1800); const i=$('#fx-share-url'); if(!i) return 'no dialog'; i.value=i.value.replace(location.origin,'https://beyondtaiwannpo.com'); return $('#fx-share-qr svg')?'ok':'no qr'"

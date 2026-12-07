@@ -356,6 +356,8 @@ export const MINE = {
   "form.newFrom":     { zh: "建{kind}", en: "New {kind}" },
   "form.introPh":     { zh: "一句話告訴填的人這是什麼、要花多久。收集告知那一段系統會自己印。", en: "One line on what this is and how long it takes. The data notice is printed automatically." },
   "form.anon":        { zh: "匿名（答案不掛人；填的人自己留 email 才會對到人）", en: "Anonymous (answers not linked to a person unless they leave an email)" },
+  "form.signin":      { zh: "要先登入 BT 帳號才能填", en: "Sign-in required (BT account)" },
+  "form.signinNote":  { zh: "沒勾，拿到連結的人都可以填。勾了又沒勾匿名，答案會記在登入的那個人名下。沒有帳號的人可以當場註冊。", en: "Unticked, anyone with the link can fill it in. Ticked and not anonymous, each answer is saved under the signed-in person's name. People without an account can sign up on the spot." },
   "form.consentNote": { zh: "填寫頁最上面會印資料告知（誰收、為什麼、誰看得到、怎麼要求刪除），年齡只問「18 歲以下嗎」。", en: "The fill-in page prints the data notice (who collects, why, who reads, how to be removed). Age is asked only as a band." },
   "form.fillTemplate": { zh: "放進固定題目", en: "Insert the standard questions" },
   "ed.name":          { zh: "名稱", en: "Name" },

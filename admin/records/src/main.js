@@ -263,14 +263,16 @@ async function onAutosave(act, box, field) {
   if (!S.results) return;
   if (act === "rc-save") {
     // 表單設定：p_questions 送 null，題目不動。
-    const { data } = UI.readFormEditor(box);
-    const key = "rc:" + S.id, serial = JSON.stringify(data);
+    const { data, signin } = UI.readFormEditor(box);
+    const key = "rc:" + S.id, serial = JSON.stringify(signin == null ? data : [data, signin]);
     if (!dirty.changed(key, serial)) return;
     if (!data.title) { UI.autosaveState(box, "failed"); UI.toast(T("err.save") + T("err.needTitle")); return; }
     UI.autosaveState(box, "saving");
     return queue(async () => {
       try {
         await D.saveForm(S.id, data, null);
+        // 要不要登入才能填：另外一支，值有變才叫。
+        if (signin != null && signin !== !!(S.results.form || {}).require_signin) await D.setSignin(S.id, signin);
         dirty.mark(key, serial);
         const before = S.results.form || {};
         await refreshForm();
@@ -584,10 +586,10 @@ document.addEventListener("click", async e => {
     if (done === undefined) return;
     S.msg = T("anon.done", { n: Number(done.n || 0) }); await loadBoot(); render(); return;
   }
-  // 分享（2026-12-07）：連結、複製、QR code。回饋表拿到連結就能填，不用登入。
+  // 分享（2026-12-07）：連結、複製、QR code。回饋表拿到連結就能填，除非這一份勾了「要先登入」。
   if (act === "fx-share") {
     const f = S.results && S.results.form; if (!f || !f.token) return;
-    UI.F.openShare(document, { url: UI.feedbackURL(f.token), en: lang() === "en", state: f.status, who: "anyone", qr: async u => (await import("./qr.js")).qrSVG(u, { px: 260 }) });
+    UI.F.openShare(document, { url: UI.feedbackURL(f.token), en: lang() === "en", state: f.status, who: f.require_signin ? "account" : "anyone", qr: async u => (await import("./qr.js")).qrSVG(u, { px: 260 }) });
     return;
   }
   // ── 題目畫布（2026-11-13，shared/forms.js）──

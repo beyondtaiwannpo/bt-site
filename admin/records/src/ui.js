@@ -1065,6 +1065,8 @@ export function formEditHTML(r, S) {
       <label><i>${esc(T("form.lang"))}</i>${sel("lang", [["zh", "中文"], ["en", "English"]], f.lang, !edit)}</label>
       <label class="check"><input type="checkbox" name="anonymous"${f.anonymous ? " checked" : ""}${dis || (anonLocked ? " disabled" : "")}><span>${esc(T("form.anon"))}</span></label>
       ${anonLocked ? `<div class="mini">${esc(T("ed.anonLocked"))}</div>` : ""}
+      ${"require_signin" in f ? `<label class="check"><input type="checkbox" name="require_signin"${f.require_signin ? " checked" : ""}${dis}><span>${esc(T("form.signin"))}</span></label>
+      <div class="mini">${esc(T("form.signinNote"))}</div>` : ""}
       <div class="mini">${esc(T("form.consentNote"))}</div>
       ${edit ? `<div class="form-foot">${autosaveHint("rc-save")}</div>` : ""}</div>`)
     + `</div>`
@@ -1101,7 +1103,9 @@ export function readFormEditor(box) {
   // 一套故事題（2027-01-26）：給哪些人那一排勾，名字都叫 for_label，formValues 只留得住一個，所以另外讀。只送故事題要的幾格。
   const doc = box && box.ownerDocument, tags = doc && doc.querySelectorAll ? [...doc.querySelectorAll('[data-autosave="rc-save"] input[name="for_label"]')] : [];
   if (tags.length) return { data: { title: data.title, intro: data.intro, lang: data.lang, for_labels: tags.filter(t => t.checked).map(t => t.value) } };
-  return { data };
+  // 要不要登入才能填（2026-12-07）：不走 rc_save_form，另外一支 rc_set_signin。資料庫還沒有那一欄的時候畫面上沒有那一格，回 null，main.js 就不叫。
+  const si = doc && doc.querySelector ? doc.querySelector('[data-autosave="rc-save"] input[name="require_signin"]') : null;
+  return { data, signin: si ? !!si.checked : null };
 }
 // 畫布上讀回一題（引擎的 readBlock），代號照這一組的規矩：小寫英文、數字、底線（資料庫也擋）。
 export function readBlock(box, old) {
