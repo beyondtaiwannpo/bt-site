@@ -102,7 +102,8 @@ test("★ 申請表與報名表的編輯頁：題目一個分頁；「設定」�
   for (const id of ["ftitle", "fintro", "fkind", "flang", "fteam", "fopen", "fclose", "fnotify", "fcal", "fmax", "fhidden", "fconfirm", "fstatus"]) assert.ok(sp < at(h, `id="${id}"`), `${id} 在「設定」分頁裡`);
   assert.ok(at(h, 'id="fteam"') < at(h, 'id="fopen"'), "名稱與說明那一段在開放時間那一段上面");
   assert.ok(at(h, 'id="fopen"') < at(h, 'id="fstatus"'), "先填時間，最後才選狀態");
-  assert.ok(at(h, 'id="fstatus"') < at(h, "/apply/?f=f1") && at(h, "/apply/?f=f1") < at(h, 'data-act="del-form"'), "對外連結在狀態底下，刪除在最底");
+  assert.ok(at(h, 'data-act="fx-share"') < at(h, 'id="fstatus"') && at(h, 'id="fstatus"') < at(h, 'data-act="del-form"'), "分享在頁首（2026-12-07，狀態底下那一行連結拿掉了），刪除在最底");
+  assert.ok(!h.includes("/apply/?f=f1"), "連結只在分享那一格裡");
   assert.equal(h.split('<div data-autosave="save-form" data-id="f1">').length - 1, 2, "上下兩段各一個存檔的框");
   assert.equal(h.split('class="autosave" data-for="save-form"').length - 1, 2, "兩個框各有一行「改了就存」，存了才看得到回饋");
   const ro = ADM.formHTML(form, [], false, [], "", false);

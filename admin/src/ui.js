@@ -133,7 +133,7 @@ export function formTabsHTML(form, view) {
 export function formHeadHTML(form, view, count) {
   const st = statusOf(form.status), ev = form._ev;
   return pageHead(`${esc(form.title)} <span class="tag ${st.tag}">${esc(T(st.label))}</span>`,
-      `${ev ? esc(T("form.ofEvent", { t: evTitle(ev) })) : form._pj ? esc(T("pj.formOf", { p: pjTitle(form._pj) })) : esc(form.team || T("forms.noTeam"))}${count != null ? T("form.received", { n: count }) : ""}`, [],
+      `${ev ? esc(T("form.ofEvent", { t: evTitle(ev) })) : form._pj ? esc(T("pj.formOf", { p: pjTitle(form._pj) })) : esc(form.team || T("forms.noTeam"))}${count != null ? T("form.received", { n: count }) : ""}`, [{ act: "fx-share", label: F.shareLabel(lang() === "en") }],
       ev ? { act: "ev-back-to", id: ev.slug, label: T("form.backEvent", { t: evTitle(ev) }) }
         : form._pj ? { act: "pj-open", id: form._pj.id, label: T("pj.backTo", { t: pjTitle(form._pj) }) } : { act: "back-list", label: T("form.back") })
     + formTabsHTML(form, view)
@@ -208,7 +208,6 @@ export function formHTML(form, questions, canEdit, teams, msg, busy, ed) {
       ${STATUSES.map(s => `<option value="${s.v}"${form.status === s.v ? " selected" : ""}>${esc(T(s.label))}</option>`).join("")}
     </select></label>
     <div class="mini" style="margin:-6px 0 16px">${esc(T(st.hint))}</div>
-    ${form.status === "open" ? `<div class="mini" style="margin-bottom:16px">${esc(T("form.link"))}：<code>beyondtaiwannpo.com/apply/?f=${esc(form.id)}</code></div>` : ""}
     ${canEdit ? `<div class="form-foot">
       ${autosaveHint("save-form")}
       <span class="sp"></span>

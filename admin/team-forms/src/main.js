@@ -51,7 +51,8 @@ function render() {
   if (!el) return;
   const nav = S.me ? navHTML({ current: "admin", role: S.me.role, name: S.me.name, board: S.me.board }) : "";
   if (S.down) { el.innerHTML = UI.shellHTML(nav, "", UI.downHTML(S.downErr)); return; }
-  if (!S.user) { location.replace("../../app/?next=admin-team-forms"); return; }
+  // 沒登入：送去登入。網址是某一份表單的填寫頁（別人分享的連結）就把那一份帶著，登入完回到它，不是回清單。
+  if (!S.user) { const m = /^#fill\/([0-9a-f-]{36})$/i.exec(location.hash); location.replace("../../app/?next=" + (m ? encodeURIComponent("team-form:" + m[1]) : "admin-team-forms")); return; }
   if (!S.me || S.me.role !== "cadre") { el.innerHTML = UI.shellHTML(nav, "", UI.notCadreHTML()); return; }
   const counts = S.boot ? { fill: (S.boot.todo || []).length } : {};
   UI.railBefore(el); el.innerHTML = UI.shellHTML(nav, UI.railHTML("teamforms", UI.railTabOf(S.view, S.pick.filter, S.me), S.me, counts), body()); UI.railAfter(el);
@@ -312,6 +313,8 @@ document.addEventListener("click", async e => {
 
   // ── 題目畫布（2026-12-23，shared/forms.js）──
   if (act === "fx-mode") { S.fx.mode = b.dataset.v === "preview" ? "preview" : "edit"; S.fx.menuAt = null; render(); return; }
+  // 分享（2026-12-07）：連結、複製、QR code。內部表單只有名單上的幹部填得到，連結打開是填寫那一頁（沒登入的人登入完會回到這一份）。
+  if (act === "fx-share") { const f = S.admin && S.admin.form; if (!f) return; UI.F.openShare(document, { url: `${location.origin}/admin/team-forms/#fill/${f.id}`, en: lang() === "en", state: f.status, who: "team", qr: async u => (await import("./qr.js")).qrSVG(u, { px: 260 }) }); return; }
   if (!onQuestions() || !S.admin.can_edit) { if (act.startsWith("fx-")) return; }
   else {
     const id = b.dataset.id;

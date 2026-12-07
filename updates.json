@@ -11,6 +11,37 @@
   ],
   "updates": [
     {
+      "id": "2026-12-07-form-share",
+      "date": "2026-12-07",
+      "kind": "new",
+      "area": {
+        "zh": "表單",
+        "en": "Forms"
+      },
+      "title": {
+        "zh": "每一份表單都有「分享」：連結、複製、QR code",
+        "en": "Every form has a Share button: link, copy and QR code"
+      },
+      "body": {
+        "zh": "打開任何一份報名表、回饋表或內部表單，右上角多一顆「分享」。按下去有這份表單的連結、一顆複製、一個可以現場掃的 QR code，下面一句寫誰填得到：回饋表拿到連結就能填，報名表要先登入 BT 帳號，內部表單只有名單上的幹部。還沒開放的表單會先提醒你。",
+        "en": "Open any sign-up, feedback or internal form and there is a Share button at the top right. It shows the form's link, a Copy button and a QR code people can scan on the spot, plus a line on who can fill it in: feedback forms need no sign-in, sign-up forms need a BT account, internal forms are for teammates on the list."
+      },
+      "steps": {
+        "zh": [
+          "打開一份表單，按右上角的「分享」。",
+          "按「複製連結」貼到群組或信裡，或把 QR code 給大家掃。",
+          "看下面那一句，確認拿到連結的人填不填得到。"
+        ],
+        "en": [
+          "Open a form and press Share at the top right.",
+          "Press Copy link and paste it into a chat or an email, or show the QR code for people to scan.",
+          "Read the line below it to check who can fill the form in."
+        ]
+      },
+      "link": "admin/team-forms/#all",
+      "shot": "2026-12-07-form-share.jpg"
+    },
+    {
       "id": "2026-12-07-preview-full-page",
       "date": "2026-12-07",
       "kind": "better",

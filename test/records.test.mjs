@@ -81,7 +81,8 @@ test("畫面：結果頁匿名不印名字、印未成年提醒；人的頁面�
   const r = { form: { id: "f1", title: "Feedback", kind: "post-event", status: "open", anonymous: true, token: "abc", responses: 1 }, questions: [{ id: "q1", key: "recommend", type: "scale", label: "R", scale_min: 1, scale_max: 5 }], responses: [{ id: "r1", name: "", answers: { q1: "4" }, submitted_at: "2026-11-07", age_band: "under18" }], can_edit: true };
   const res = UI.resultsHTML(r, "", {});
   assert.doesNotMatch(res, /<th>Who<\/th>/); assert.match(res, /minors/i); assert.match(res, /Average 4/);
-  assert.match(UI.formHeadHTML(r, "results"), /\/feedback\/\?t=abc/);
+  assert.match(UI.formHeadHTML(r, "results"), /data-act="fx-share"/, "2026-12-07 填寫連結改成頁首的「分享」，按了才看得到連結");
+  assert.equal(UI.feedbackURL("abc").split("/feedback/")[1], "?t=abc");
   const p = UI.personHTML({ person: { id: "p1", name: "學員丁", kind: "student", school: "中山女高" }, participation: [], pairs: [], outcomes: [{ id: "o1", kind: "admitted", institution: "UW", year: 2027, visibility: "internal", source: "mentorship" }], responses: [] }, { boot: { can_manage: true }, me: { pres: true }, msg: "" });
   assert.match(p, /UW/); assert.match(p, /data-act="forget"/); assert.match(p, /data-oadd/);
   const EV = [

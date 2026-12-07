@@ -1592,6 +1592,31 @@ Paul 2026-11-14 說「do the new menu and merged home next」，這是後台重�
 
 **同一天順手改的**：人與權限 → 幹部名單，同一屆兼好幾個職位的人，職位照職級排（Co-President、Senior Adviser、Director、Adviser、Associate）。以前照輸入的順序，兩位 Co-President 一位的「Co-President」在第一行、另一位在第二行。`admin/people/src/ui.js` 的 `positionsFor()`；改一個人那一頁的職位列也是這個順序。
 
+## 每一份表單都有「分享」（2026-12-07）
+
+Paul 2026-12-07：「I don't see a way where I can copy a link and then just send it to our participant… every form should have a share button where we can share outside of our organization」。
+
+**畫面**
+
+- 報名表（`admin/`）、回饋表（`admin/records/`）、內部表單（`admin/team-forms/`）打開任何一份，頁首右邊多一顆「分享」，每一個分頁都看得到。
+- 按了跳出一格：這份表單的連結、一顆「複製連結」、一個 QR code（活動現場給大家掃），下面一句寫**誰填得到**：
+  - 回饋表：拿到連結的人都可以填，不用登入（`/feedback/?t=…`）。
+  - 報名表：要先登入 BT 帳號，沒有帳號的人可以當場註冊（`/apply/?f=…`）。
+  - 內部表單：只有那一份名單上的幹部填得到，要先登入（`/admin/team-forms/#fill/<id>`）。
+- 表單還沒開放或已經關閉，那一格最上面會先講一句，免得連結發出去別人填不了。
+- 個人連結的題目沒有「分享」：它沒有自己的連結，是跟著每一個人的個人連結走的。
+- 原本的兩行拿掉了，同一件事只留一個地方：報名表「設定」分頁狀態底下那一行網址、回饋表開放之後頁首那一條連結。
+
+**程式在哪裡**
+
+- 那一格的畫面與行為在 `shared/forms.js`：`shareHTML(o)` 回 HTML，`openShare(document, o)` 把它放進一個瀏覽器內建的 `<dialog>`（按 Esc、點旁邊暗的地方會自己關）。三個後台各自在 `main.js` 接 `data-act="fx-share"`，只負責給網址與「誰填得到」。
+- QR code 是自己畫的，不載外面的程式。產生器 `qr.js` 現在有三份一模一樣的：`admin/records/src/`、`admin/src/`、`admin/team-forms/src/`，按了「分享」才載。為什麼是三份：後台的資料夾之間不能互相 import（`check.sh` 守著），而在 `shared/` 加新檔案要先問 Paul。`test/form-share.test.mjs` 會檢查三份內容一樣，要改就三份一起改。之後 Paul 同意的話可以收成一份 `shared/qr.js`。
+- 內部表單的連結給沒登入的人打開：會先送去登入，登入完回到**那一份表單**，不是回清單。做法是 `app/src/nav.js` 的白名單多一種鑰匙 `team-form:<uuid>`（跟 `apply:<uuid>` 同一個寫法，只收 uuid 的形狀）。
+
+**還沒做的**
+
+- 「這份表單要不要登入才能填」讓建表單的人自己選，是下一步，要動資料庫。現在三種表單各自是固定的（上面那三句）。
+
 ## 預覽變成一整頁；只在解釋畫面的小字拿掉了（2026-12-07）
 
 Paul 2026-12-07 看著表單編輯器的預覽：「預覽可以整頁嗎 然後『預覽：這是填的人看到的樣子，題目邏輯照樣會動，按送出不會真的送出。』這句拿掉 這就是 unneccessary sentencse 幫我找出全部這種句子然後拿掉」。

@@ -953,6 +953,7 @@ export function editorHeadHTML(a, sub) {
     if (f.status === "open") acts.push({ act: "tf-status", id: "closed", label: T("ed.close") });
     if (f.status === "closed") acts.push({ act: "tf-status", id: "open", label: T("ed.reopen") });
   }
+  acts.push({ act: "fx-share", label: F.shareLabel(isEn()) });   // 分享（2026-12-07）：連結、複製、QR code
   const tabs = `<nav class="subtabs ptabs" aria-label="${esc(T("ed.tabs"))}">${SUBS.map(s => `<a class="subtab${s === sub ? " on" : ""}"${s === sub ? ' aria-current="page"' : ""} href="#build/${esc(f.id)}/${s}" data-act="sub" data-t="${s}">${esc(T("ed.tab." + s))}</a>`).join("")}</nav>`;
   return pageHead(`${esc(f.title || "")} ${statusTag(f.status)}`, esc(T("st." + f.status + "Hint")) + `<br><span class="mini">${esc(T("build.count", { n: a.responses || 0, of: a.recipients || 0 }))}</span>`, acts, { act: "back-build", label: T("ed.back") })
     + (edit ? "" : `<div class="note">${esc(T("ed.readonly"))}</div>`) + tabs;

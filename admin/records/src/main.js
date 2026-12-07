@@ -584,9 +584,10 @@ document.addEventListener("click", async e => {
     if (done === undefined) return;
     S.msg = T("anon.done", { n: Number(done.n || 0) }); await loadBoot(); render(); return;
   }
-  if (act === "copy-link") {
-    const el = document.getElementById("rc-link"); if (!el) return;
-    try { await navigator.clipboard.writeText(el.value); UI.toast(T("msg.copied")); } catch (x) { el.select(); }
+  // 分享（2026-12-07）：連結、複製、QR code。回饋表拿到連結就能填，不用登入。
+  if (act === "fx-share") {
+    const f = S.results && S.results.form; if (!f || !f.token) return;
+    UI.F.openShare(document, { url: UI.feedbackURL(f.token), en: lang() === "en", state: f.status, who: "anyone", qr: async u => (await import("./qr.js")).qrSVG(u, { px: 260 }) });
     return;
   }
   // ── 題目畫布（2026-11-13，shared/forms.js）──

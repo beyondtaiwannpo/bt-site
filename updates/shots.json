@@ -6,6 +6,11 @@
  ],
  "shots": [
   {
+   "id": "2026-12-07-form-share",
+   "path": "admin/#forms/dddddddd-fe00-0000-0000-000000000001",
+   "prep": "await sleep(3000); const b=$('.main .page-head [data-act=\"fx-share\"]'); if(!b) return 'no share button'; b.click(); await sleep(1800); const i=$('#fx-share-url'); if(!i) return 'no dialog'; i.value=i.value.replace(location.origin,'https://beyondtaiwannpo.com'); return $('#fx-share-qr svg')?'ok':'no qr'"
+  },
+  {
    "id": "2026-12-07-preview-full-page",
    "path": "admin/#forms/dddddddd-fe00-0000-0000-000000000001",
    "prep": "await sleep(3000); const q=$('.main nav.ptabs [data-sub=\"questions\"]'); if(q&&!$('.fx-canvas')){q.click(); await sleep(1500);} const b=$('[data-act=\"fx-mode\"][data-v=\"preview\"]'); if(!b) return 'no preview button'; b.click(); await sleep(1500); return $('.fx-pvpage')?'ok':'no overlay'"

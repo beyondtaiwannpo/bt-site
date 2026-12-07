@@ -1934,6 +1934,8 @@ document.addEventListener("click", async e => {
   // 舊的「一題一頁」那兩顆（q-new、q-edit）改成在畫布上：加一題就是打開「＋」的選單。
   if (act === "q-new") { S.fx.menuAt = S.questions.length; S.fx.filter = ""; S.fx.mode = "edit"; render(); return; }
   if (act === "fx-mode") { S.fx.mode = b.dataset.v === "preview" ? "preview" : "edit"; S.fx.menuAt = null; render(); return; }
+  // 分享（2026-12-07）：連結、複製、QR code。報名表要先登入 BT 帳號才能填。
+  if (act === "fx-share") { if (!S.form) return; UI.F.openShare(document, { url: `${location.origin}/apply/?f=${S.form.id}`, en: lang() === "en", state: S.form.status, who: "account", qr: async u => (await import("./qr.js")).qrSVG(u, { px: 260 }) }); return; }
   if (act === "fx-menu") {
     const at = Number(b.dataset.at);
     S.fx.menuAt = S.fx.menuAt === at ? null : at; S.fx.filter = ""; render();

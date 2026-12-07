@@ -754,6 +754,13 @@ const E = {
   insert: ["＋ 加一題", "+ Add a block"], slash: ["打 / 選題型，或按這裡", "Type / to pick a block, or click"], menu: ["要加哪一種？", "Which block?"],
   locked: ["有人填過了，題型不能換、這一題不能刪（改字可以）。", "Someone has answered, so the type is fixed and it cannot be deleted (wording can change)."],
   edit: ["編輯", "Edit"], preview: ["預覽", "Preview"], backEdit: ["← 回去編輯", "← Back to editing"],
+  share: ["分享", "Share"], shareLink: ["這份表單的連結", "Link to this form"], shareCopy: ["複製連結", "Copy link"], shareCopied: ["複製好了", "Copied"], shareClose: ["關掉", "Close"],
+  shareAnyone: ["拿到連結的人都可以填，不用登入。", "Anyone with the link can fill it in. No sign-in."],
+  shareAccount: ["要先登入 BT 帳號才能填，沒有帳號的人可以當場註冊。", "They sign in with a BT account first. People without one can sign up on the spot."],
+  shareTeam: ["只有這份表單名單上的幹部填得到，要先登入。", "Only teammates on this form's list can fill it in, and they sign in first."],
+  shareDraft: ["這份表單還沒開放，現在拿到連結的人還不能填。先按「開放」。", "This form isn't open yet, so nobody with the link can fill it in. Open it first."],
+  shareClosed: ["這份表單已經關閉，現在拿到連結的人不能填。", "This form is closed, so the link won't take answers now."],
+  shareQrFail: ["QR code 畫不出來，請直接複製連結。", "The QR code could not be drawn. Copy the link instead."],
   untitled: ["沒有題目的題", "Untitled"],
 };
 const t = (k, en, v) => fill((E[k] || [k, k])[en ? 1 : 0], v);
@@ -1166,6 +1173,19 @@ export const EDITOR_CSS = `
 .fx-slash{flex:1 1 220px;border:0;border-bottom:1px dashed rgba(16,42,134,.26);border-radius:0;padding:10px 2px;background:none;font:400 15.5px var(--body);color:var(--ink)}
 .fx-slash:focus{outline:none;border-bottom-color:var(--bt-navy)}
 .fx-tail .fx-menu{flex-basis:100%}
+.fx-share{border:0;border-radius:18px;padding:0;background:var(--paper);color:var(--ink);font-family:var(--body);width:min(440px,calc(100vw - 32px));box-shadow:0 20px 60px rgba(16,42,134,.28)}
+.fx-share::backdrop{background:rgba(16,42,134,.38)}
+.fx-share-in{position:relative;padding:22px 22px 24px}
+.fx-share h2{margin:0 0 14px;font-family:var(--display);font-size:20px;line-height:1.3}
+.fx-share-x{position:absolute;top:10px;right:10px;margin:0}
+.fx-share-x button{background:none;border:0;font-size:24px;line-height:1;color:var(--ink);cursor:pointer;padding:6px 10px;border-radius:8px}
+.fx-share-row{display:flex;gap:8px}
+.fx-share-row input{flex:1;min-width:0;font:inherit;font-size:14px;padding:10px 12px;border:1px solid rgba(16,42,134,.25);border-radius:10px;background:rgba(255,255,255,.55);color:var(--ink)}
+.fx-share-copy{font:inherit;font-weight:600;font-size:14px;padding:10px 16px;border-radius:999px;border:0;background:var(--bt-navy);color:var(--bt-cream);cursor:pointer;white-space:nowrap}
+.fx-share-who,.fx-share-warn,.fx-share-note{font-size:13.5px;line-height:1.6;margin:10px 0 0}
+.fx-share-warn{margin:0 0 12px;padding:10px 12px;border-radius:10px;background:rgba(255,196,108,.35)}
+.fx-share-qr{margin-top:16px;display:flex;justify-content:center}
+.fx-share-qr svg{width:200px;height:200px;display:block;border-radius:8px}
 .fx-mode{display:inline-flex;border:1px solid rgba(16,42,134,.25);border-radius:999px;padding:2px;margin:0 0 12px}
 .fx-mode button{border:0;background:none;padding:6px 14px;border-radius:999px;font:600 13px var(--body);color:var(--ink);cursor:pointer}
 .fx-mode button[aria-pressed=true]{background:var(--bt-navy);color:var(--bt-cream)}
@@ -1192,6 +1212,40 @@ export function previewHTML(en, lang) {
 }
 export function modeHTML(mode, en) {
   return `<div class="fx-mode" role="group"><button type="button" data-act="fx-mode" data-v="edit" aria-pressed="${mode !== "preview"}">${esc(t("edit", en))}</button><button type="button" data-act="fx-mode" data-v="preview" aria-pressed="${mode === "preview"}">${esc(t("preview", en))}</button></div>`;
+}
+
+// ── 分享（2026-12-07）──────────────────────────────────────────────
+// Paul：「every form should have a share button where we can share outside of our organization」。
+// 三個後台的表單頁首各有一顆「分享」（data-act="fx-share"），按了叫 openShare()：跳出一格，裡面是連結、複製、QR code，
+// 再加一句「誰填得到」。o：{ url, en, state: "open"|"draft"|"closed", who: "anyone"|"account"|"team", qr: async url => svg 字串 }。
+// QR code 由後台自己畫（各資料夾的 src/qr.js，按了才載），這一支不帶產生器，對外的填寫頁不用多抓那一段。
+export const shareLabel = en => t("share", en);
+export function shareHTML(o) {
+  const en = !!o.en, warn = o.state === "open" ? "" : o.state === "closed" ? "shareClosed" : "shareDraft";
+  const who = { anyone: "shareAnyone", account: "shareAccount", team: "shareTeam" }[o.who];
+  return `<div class="fx-share-in"><form method="dialog" class="fx-share-x"><button aria-label="${esc(t("shareClose", en))}">×</button></form><h2>${esc(t("share", en))}</h2>`
+    + (warn ? `<p class="fx-share-warn">${esc(t(warn, en))}</p>` : "")
+    + `<div class="fx-share-row"><input readonly id="fx-share-url" value="${esc(o.url)}" aria-label="${esc(t("shareLink", en))}"><button type="button" class="fx-share-copy" data-fx-share="copy">${esc(t("shareCopy", en))}</button></div>`
+    + (who ? `<p class="fx-share-who">${esc(t(who, en))}</p>` : "")
+    + `<div class="fx-share-qr" id="fx-share-qr"></div></div>`;
+}
+export function openShare(doc, o) {
+  const d = doc || document, w = d.defaultView;
+  ensureStyle(d);
+  const old = d.getElementById("fx-share"); if (old) old.remove();
+  const dlg = d.createElement("dialog"); dlg.id = "fx-share"; dlg.className = "fx-share"; dlg.innerHTML = shareHTML(o);
+  d.body.appendChild(dlg);
+  dlg.addEventListener("close", () => dlg.remove());
+  dlg.addEventListener("click", async e => {
+    if (e.target === dlg) { dlg.close(); return; }   // 點旁邊暗的地方就關
+    const b = e.target.closest && e.target.closest('[data-fx-share="copy"]'); if (!b) return;
+    try { await w.navigator.clipboard.writeText(o.url); b.textContent = t("shareCopied", o.en); w.setTimeout(() => { if (b.isConnected) b.textContent = t("shareCopy", o.en); }, 1600); }
+    catch (x) { const i = dlg.querySelector("#fx-share-url"); i.focus(); i.select(); }   // 瀏覽器不給複製：把連結選起來，讓他自己按複製
+  });
+  dlg.showModal();
+  const box = dlg.querySelector("#fx-share-qr"), fail = () => { if (box.isConnected) box.innerHTML = `<p class="fx-share-note">${esc(t("shareQrFail", o.en))}</p>`; };
+  if (o.qr) Promise.resolve().then(() => o.qr(o.url)).then(svg => { if (!svg) return fail(); if (box.isConnected) box.innerHTML = svg; }).catch(fail);
+  return dlg;
 }
 
 // 拖曳排序：掛在畫布外面那一個不會被換掉的元素上一次。onMove(fromId, toId)。

@@ -269,7 +269,6 @@ export const MINE = {
   "form.confirm":     { zh: "送出之後寄一封確認信給申請人", en: "Email the applicant a confirmation after they submit" },
   "form.confirmHint": { zh: "寄到申請人登入用的信箱。信裡只有姓名和表單名稱，不帶答案。信的字在「對外網站 → 信的文字 → 申請送出確認」改。", en: "Sent to the applicant's sign-in email. It only has their name and the form title, no answers. Edit the wording under Website → Email wording → Application received." },
   "form.hiddenHint":  { zh: "連結加上 ?from=ig 這種參數，值會跟著那一份申請存起來，申請人看不到。每一題六個點的選單最下面有一格代號，可以先幫人填好答案：?q_代號=值。", en: "Add ?from=ig to a link and the value is saved with that application, unseen by the applicant. A question's prefill key (at the bottom of its six-dot menu) fills an answer in: ?q_key=value." },
-  "form.link":        { zh: "對外連結", en: "Public link" },
   "err.qKey":         { zh: "這個代號在這份表單裡已經有一題用了，換一個。", en: "Another question in this form already uses that key." },
   "err.oldDb":        { zh: "資料庫還沒更新，這種題型存不進去。要先在 Supabase 跑 2026-12-20-form-engine.sql。", en: "The database is not updated yet, so this type cannot be saved. Run 2026-12-20-form-engine.sql in Supabase first." },
   "msg.previewSent":  { zh: "預覽不會送出。真的送出時要填的都填了。", en: "Preview does not send anything. Everything required is filled in." },

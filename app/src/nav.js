@@ -30,6 +30,9 @@ export function resolveKey(k) {
   if (Object.prototype.hasOwnProperty.call(PUBLIC_NEXT, k)) return PUBLIC_NEXT[k];
   const m = /^apply:(.+)$/.exec(k);
   if (m && UUID.test(m[1])) return PUBLIC_NEXT.apply + "?f=" + encodeURIComponent(m[1]);
+  // 2026-12-07 內部表單的分享連結：「team-form:<uuid>」回到那一份的填寫頁。一樣只收 uuid 的形狀，網址是寫死的。
+  const tf = /^team-form:(.+)$/.exec(k);
+  if (tf && UUID.test(tf[1])) return NEXT["admin-team-forms"] + "#fill/" + tf[1].toLowerCase();
   return null;
 }
 // 這條去處是對外的頁面（學員也去得了）還是登入後的頁面（只有幹部會被送過去）。
