@@ -226,7 +226,6 @@ export const MINE = {
   "tx.receiptUp":     { zh: "傳收據", en: "Upload receipt" },
   "tx.receiptView":   { zh: "看收據", en: "View receipt" },
   "tx.receiptGone":   { zh: "拿掉收據", en: "Remove receipt" },
-  "tx.receiptHint":   { zh: "圖或 PDF，5 MB 以內。只有看得到財務的人開得了。", en: "Image or PDF up to 5 MB. Only people who can see Finance can open it." },
   "tx.uploading":     { zh: "上傳中…", en: "Uploading…" },
   "tx.filter":        { zh: "篩選", en: "Filter" },
   "tx.filters":       { zh: "篩選", en: "Filters" },
@@ -245,7 +244,7 @@ export const MINE = {
   "tx.zeczec":        { zh: "嘖嘖撥款：整筆進來當一筆收入，類別選「募資」，帳戶選錢真的進的那個銀行帳戶，對象寫「嘖嘖」。平台手續費另外登一筆支出，類別「手續費」。", en: "zeczec payout: record the whole payout as one income row, category Crowdfunding, account the bank account it landed in, counterparty zeczec. Record the platform fee as a separate expense under Fees." },
   // 帳戶與類別
   "acc.title":        { zh: "帳戶與類別", en: "Accounts & categories" },
-  "acc.lede":         { zh: "帳戶是錢放在哪裡（銀行、現金、平台）。第一天把每個帳戶今天的餘額填成開帳餘額、開帳日填今天，之前的錢不補登。類別是收支分哪幾種，改名會連舊的一起改，不用的封存不刪。", en: "Accounts are where money sits (bank, cash, platform). On day one enter each account's balance today as its opening balance with today's date; earlier money is not back-filled. Categories group income and expenses; renaming applies to old rows too, and unused ones are archived, never deleted." },
+  "acc.lede":         { zh: "第一天把每個帳戶今天的餘額填成開帳餘額、開帳日填今天，之前的錢不補登。類別改名會連舊的一起改，不用的封存不刪。", en: "On day one enter each account's balance today as its opening balance with today's date; earlier money is not back-filled. Renaming a category applies to old rows too, and unused ones are archived, never deleted." },
   "acc.section":      { zh: "帳戶", en: "Accounts" },
   "acc.new":          { zh: "加一個帳戶", en: "Add an account" },
   "acc.add":          { zh: "加進去", en: "Add" },
@@ -278,7 +277,6 @@ export const MINE = {
   "ex.scope":         { zh: "匯出哪些", en: "What to export" },
   "ex.n":             { zh: "會匯出 {n} 筆", en: "{n} {n:row|rows} will be exported" },
   "ex.download":      { zh: "下載 CSV", en: "Download CSV" },
-  "ex.tip":           { zh: "要更細的篩選（帳戶、類別、文字），先到收支那一頁篩好，再回來這裡下載，篩選會跟著。", en: "For a narrower export (account, category, text), set the filter on Transactions first and come back; the filter carries over." },
   // CSV 的表頭（跟畫面語言走）
   "csv.head":         { zh: "日期,種類,金額,幣別,匯率,台幣,帳戶,轉入帳戶,類別,對象,備註,收據,作廢,作廢原因", en: "Date,Kind,Amount,Currency,Rate,TWD,Account,To account,Category,Counterparty,Note,Receipt,Voided,Void reason" },
   // 圖

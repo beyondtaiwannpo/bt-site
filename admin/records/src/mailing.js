@@ -142,13 +142,13 @@ export function mailingHTML(S) {
       <ul class="flist ml-batches">${groups.map((g, i) => `<li><div class="fhead"><b>${esc(groups.length > 1 ? T("ml.batch", { i: i + 1, n: g.length }) : T("ml.batchOnly", { n: g.length }))}</b></div>
         <div class="fmeta"><button type="button" class="btn sm" data-act="ml-open" data-i="${i}">${esc(T("ml.open"))}</button><button type="button" class="btn ghost sm" data-act="ml-copy" data-i="${i}">${esc(T("ml.copy"))}</button></div></li>`).join("")}</ul>
       <div class="form-foot">${groups.length > 1 ? `<button type="button" class="btn ghost sm" data-act="ml-copy" data-i="all">${esc(T("ml.copyAll", { n: list.length }))}</button>` : ""}<button type="button" class="btn ghost sm" data-act="ml-csv">${esc(T("ml.csv"))}</button></div>
-      ${manage && src === "schools" ? `<div class="ml-record" data-mlrec><p class="mini">${esc(T("ml.recordHint"))}</p>
+      ${manage && src === "schools" ? `<div class="ml-record" data-mlrec>
         <div class="two"><label><i>${esc(T("ml.recTitle"))}</i><input name="title" maxlength="160" value="${esc(M.title || "")}" data-noauto="1" placeholder="${esc(T("ml.recTitlePh"))}"></label><label><i>${esc(T("ml.recNote"))}</i><input name="note" maxlength="500" data-noauto="1"></label></div>
         <div class="form-foot"><button type="button" class="btn ghost sm" data-act="ml-record"${busy}>${esc(T("ml.record", { s: nSchools }))}</button></div></div>` : ""}</div>`;
   // 聯絡紀錄
   const logHTML = !log.length ? "" : sectionHTML(T("ml.log"), `<ul class="flist">${log.slice(0, 30).map(o => `<li><div class="fhead"><b>${esc(o.title)}</b> <span class="tag">${esc(String(o.sent_on || ""))}</span></div>
       <div class="fmeta">${[T("ml.logSchools", { n: (o.schools || []).length }), o.n_emails ? T("ml.logEmails", { n: o.n_emails }) : "", o.note].filter(Boolean).map(v => esc(String(v))).join("・")}${manage ? ` <button class="btn quiet sm" data-act="ml-log-del" data-id="${esc(o.id)}"${busy}>${esc(T("common.delete"))}</button>` : ""}</div></li>`).join("")}</ul>`, { id: "ml-log" });
-  return pageHead(T("ml.title"), esc(T("ml.lede")), []) + msgHTML(S.msg)
+  return pageHead(T("ml.title"), "", []) + msgHTML(S.msg)
     + sectionHTML(T("ml.step1"), tabs + who) + sectionHTML(T("ml.step2"), check) + (send ? sectionHTML(T("ml.step3"), send) : "") + logHTML;
 }
 

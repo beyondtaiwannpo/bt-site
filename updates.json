@@ -11,6 +11,37 @@
   ],
   "updates": [
     {
+      "id": "2026-12-07-preview-full-page",
+      "date": "2026-12-07",
+      "kind": "better",
+      "area": {
+        "zh": "表單",
+        "en": "Forms"
+      },
+      "title": {
+        "zh": "預覽變成一整頁，只在解釋畫面的小字拿掉了",
+        "en": "Preview is now a full page, and the small explainer lines are gone"
+      },
+      "body": {
+        "zh": "表單編輯器按「預覽」，整個畫面就是填的人會看到的那一頁，左上角按一下回去編輯。另外，各頁上只是在講「這一頁是什麼」「按哪裡」「改了會自己存」的小字都拿掉了，這些右下角的「怎麼用」都有講。隱私、權限、不能復原這一類的提醒都留著。",
+        "en": "Press Preview in any form editor and the whole screen becomes the page your respondents see. Back to editing is at the top left. Small lines that only said what a page is, where to click or that it saves by itself are gone, since How to use covers them. Notes on privacy, permissions and things you can't undo stay."
+      },
+      "steps": {
+        "zh": [
+          "打開任何一份表單的編輯器，按上面的「預覽」。",
+          "照填的人那樣填一次，題目邏輯會動，按送出不會真的送出。",
+          "按左上角「← 回去編輯」回到編輯器。"
+        ],
+        "en": [
+          "Open any form's editor and press Preview at the top.",
+          "Fill it in the way a respondent would. Logic runs, and Submit does not really send anything.",
+          "Press Back to editing at the top left to return to the editor."
+        ]
+      },
+      "link": "admin/team-forms/#all",
+      "shot": "2026-12-07-preview-full-page.jpg"
+    },
+    {
       "id": "2026-12-07-profile-general",
       "date": "2026-12-07",
       "kind": "new",

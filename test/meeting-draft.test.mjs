@@ -74,7 +74,7 @@ test("★ 記一場會議那一頁：有草稿就講它存在這台電腦、什�
   assert.match(h, /海報 12\/10 前交/, "會議紀錄打的字回來了");
   const fresh = F.meetingNewHTML(["Marketing Team"], null, [], "", false, TPL);
   assert.match(fresh, /<p class="mini mt-draft" id="mt-draft" hidden>/, "那一行先藏著，打了第一個字 main.js 才把它打開");
-  assert.match(fresh, /打的字會自動存在這台電腦/, "儲存鈕旁邊講清楚會自動存");
+  assert.doesNotMatch(fresh, /打的字會自動存在這台電腦/, "2026-12-07 Paul：這種說明句全部拿掉");
   assert.doesNotMatch(F.meetingNewHTML([], back, [], "", false, TPL), /mt-draft/, "記不了會議的人沒有表單也沒有草稿那一行");
   F.setLang("en");
   assert.match(F.meetingNewHTML(["board"], back, [], "", false, TPL), /data-act="mt-draft-clear"[^>]*>Start over<\/button>/);

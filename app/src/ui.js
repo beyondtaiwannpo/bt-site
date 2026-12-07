@@ -94,14 +94,16 @@ export function authHTML(mode, msg, email, busy, invite, student) {
     <div class="note">${T("check.help")}</div>
   </div>`;
 
+  // 標題底下那一句：幹部自己登入的那一種沒有（2026-12-07 拿掉「用你註冊時的 email 登入。」），標題就自己留那一段空白。
+  const sub = invite ? T("inv.sub") : up ? T(student ? "auth.subUpStudent" : "auth.subUp") : student ? T("auth.subInStudent") : "";
   return `<div class="card">
-    <h2>${up ? T("auth.signup") : T("auth.signin")}</h2>
+    <h2${sub ? "" : ' style="margin-bottom:22px"'}>${up ? T("auth.signup") : T("auth.signin")}</h2>
     <!-- 註冊不再需要邀請碼（2026-09-01，階段 5-7 把門搬到角色升級）。
          **那格輸入已經移除，不是留著不讀。** 留著的話它是一句謊：使用者會以為
          自己填的東西有作用，打錯了還會以為是自己的問題，而實際上不管填什麼都會
          註冊成功、身分都是 student。**沒有作用的輸入框比沒有輸入框更糟。**
          邀請碼現在在登入之後那一頁輸入（notCadreHTML）。 -->
-    <div class="sub">${invite ? T("inv.sub") : up ? T(student ? "auth.subUpStudent" : "auth.subUp") : T(student ? "auth.subInStudent" : "auth.subIn")}</div>
+    ${sub ? `<div class="sub">${sub}</div>` : ""}
     ${inviteBannerHTML(invite)}
     ${msg ? `<div class="wnote" style="margin:0 0 16px">${esc(msg)}</div>` : ""}
     ${invite ? `<div class="stack" style="margin-bottom:14px"><button class="btn" data-act="do-google">${T("inv.google")}</button></div><div class="mini" style="margin:0 0 14px">${T("inv.orEmail")}</div>` : ""}
@@ -269,8 +271,7 @@ export function profileComplete(p) {
 export function completeHTML(p, msg, busy) {
   const v = k => esc(p && p[k] ? p[k] : "");
   return `<div class="card">
-    <h2>${T("cp.title")}</h2>
-    <div class="sub">${T("cp.sub")}</div>
+    <h2 style="margin-bottom:22px">${T("cp.title")}</h2>
     ${msg ? `<div class="wnote" style="margin:0 0 16px">${esc(msg)}</div>` : ""}
     <label><i>${T("cp.name")}</i><input id="pn" value="${v("name")}" autocomplete="name" placeholder="${esc(T("cp.namePh"))}"></label>
     <!-- list 指到一份 506 間學校的自動完成清單，資料在 app/schools.json，

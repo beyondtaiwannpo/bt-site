@@ -154,7 +154,7 @@ test("★ 沒有報名表：一句話加一顆「加一張報名表」（用原�
   const h = F.eventSignupHTML(noForm, null, null, EDITOR, false);
   assert.match(h, /這場還沒有報名表。/);
   assert.match(h, /<button class="btn sm" data-act="ev-attach-form" data-id="e1">加一張報名表<\/button>/);
-  assert.match(h, /不收報名的活動可以不加/);
+  assert.doesNotMatch(h, /不收報名的活動可以不加/, "2026-12-07 Paul：這種說明句全部拿掉");
   assert.doesNotMatch(h, /open-apps|open-checkin|ev-form-status/);
   assert.doesNotMatch(F.eventSignupHTML(noForm, null, null, VIEWER, false), /ev-attach-form/);
   assert.match(F.eventEditHTML(noForm, null, null, DIR, "", false), /data-act="members-open"/, "沒有報名表也改得了成員（那顆在「其他設定」）");
@@ -208,7 +208,7 @@ test("★ 活動照片：一格一格的小圖，點了放大；底下兩顆箭�
   assert.doesNotMatch(h, />往前<|>往後<|Earlier|Later/, "「往前」「往後」那兩個字換成箭頭了");
   assert.doesNotMatch(h, /ev-ph-del|ev-ph-consent/, "拿掉與同意不在小圖上，在放大的那一格裡（整頁才不會有兩顆一樣的按鈕）");
   assert.match(h, /<input type="file" id="ev-photo-files" accept="image\/\*" multiple data-id="e1">/);
-  assert.match(h, /在這裡傳照片，就是你確認過照片裡的人與那場活動都在拍攝同意範圍內。/, "沒有勾了，那一句講清楚傳上去代表什麼"); assert.match(h, /點照片可以放大看/);
+  assert.match(h, /在這裡傳照片，就是你確認過照片裡的人與那場活動都在拍攝同意範圍內。/, "沒有勾了，那一句講清楚傳上去代表什麼"); assert.doesNotMatch(h, /點照片可以放大看/, "2026-12-07 Paul：這種說明句全部拿掉");
   assert.equal(count(h, /<span class="tag draft ev-thumb-tag">對外看不到<\/span>/g), 2, "對外看不到的那兩張，小圖上有標籤");
   // 三十張也只是三十格小圖
   const many = Array.from({ length: 30 }, (_, i) => ({ id: "m" + i, url: UP.replace("ab12cd", "m" + i), consent: true, sort: i * 10 }));
@@ -281,7 +281,7 @@ test("★ 回饋表：沒有的時候是一顆「建立回饋表」，不再叫�
 test("★ 記分卡是一顆次要的按鈕，上面一句話講它是什麼；種類與屆別自己一塊（2026-11-23 起在「其他設定」）", () => {
   const h = F.eventAfterHTML(EV, true, false, null) + F.eventMetaHTML(EV, [{ id: "2026-27" }], true, false);
   assert.doesNotMatch(F.eventAfterHTML(EV, true, false, null), /ev-kind|ev-term/, "活動之後那一段不再有種類與屆別");
-  assert.match(h, /<div class="ev-panel"><h3>完整記分卡<\/h3>\s*<p class="ev-line">記分卡是這場活動在 Records 的那一頁[^<]*<\/p>\s*<div class="ev-help">錄取與簽到的人[^<]*<\/div>\s*<div class="ev-acts"><a class="btn ghost sm" href="\/admin\/records\/#overview\/e1">打開完整記分卡<\/a>/);
+  assert.match(h, /<div class="ev-panel"><h3>完整記分卡<\/h3>\s*<div class="ev-acts"><a class="btn ghost sm" href="\/admin\/records\/#overview\/e1">打開完整記分卡<\/a>/);
   assert.match(h, /<div class="ev-panel" id="ev-meta"><h3>種類與屆別<\/h3>[\s\S]*<select id="ev-kind" data-id="e1">[\s\S]*<select id="ev-term" data-id="e1">/);
   assert.doesNotMatch(h, /class="form-foot"><a class="btn ghost sm" href="\/admin\/records/, "不再是掛在一條線底下的一顆");
 });
@@ -528,7 +528,7 @@ test("★ 這一頁有四塊「改了就存」（內容、時間與地點、對�
 });
 
 test("★ 重排用到的字中英都有，沒有破折號與 emoji；「通常在幾月」的說明不再寫已經改名的「這一年」", () => {
-  const keys = ["ev.top.draft", "ev.top.ready", "ev.top.published", "ev.top.archived", "ev.jumpLive", "ev.when", "ev.picsSec", "ev.house", "ev.houseHint", "ev.membersSec",
+  const keys = ["ev.top.draft", "ev.top.ready", "ev.top.published", "ev.top.archived", "ev.jumpLive", "ev.when", "ev.picsSec", "ev.house", "ev.membersSec",
     "ev.pg", "ev.pgHint", "ev.monthHelp", "ev.recurringHelp", "ev.editionHelp", "ev.formEdit", "ev.after", "ev.opens", "ev.fm.closes", "ev.fm.opensAt", "ev.fm.closesAt", "ev.fm.windowHelp", "form.opens", "form.closes"];
   for (const k of keys) { assert.ok(FS.STRINGS[k] && FS.STRINGS[k].zh && FS.STRINGS[k].en, `字典裡沒有 ${k}`); for (const l of ["zh", "en"]) { assert.doesNotMatch(FS.STRINGS[k][l], /[—–]/, `${k} 有破折號`); assert.doesNotMatch(FS.STRINGS[k][l], /\p{Extended_Pictographic}/u, `${k} 有 emoji`); } }
   for (const k of ["ev.monthHelp", "ev.recurringHelp", "ev.editionHelp", "ev.pg"]) { assert.doesNotMatch(FS.STRINGS[k].zh, /這一年/, k); assert.doesNotMatch(FS.STRINGS[k].en, /This year page/, k); }

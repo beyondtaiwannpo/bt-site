@@ -53,7 +53,7 @@ test("棋盤畫面：30 格、梯子寫 ↑14、蛇寫 ↓6、任務格寫格子
   assert.match(h, /1 道梯、1 條蛇、2 個任務格/);
   assert.match(h, /data-act="board-toggle" data-on="1"/);
   assert.match(h, /data-act="board-save"/);
-  assert.match(h, /點上面任何一格來改它/);
+  assert.doesNotMatch(h, /點上面任何一格來改它/, "2026-12-07 Paul：這種說明句全部拿掉");
 });
 
 test("點了一格出現編輯區；棋盤開著的時候蛇梯鎖住、格數鎖住", () => {
@@ -160,7 +160,7 @@ test("樣書上沒有我的棋子、任務格點不開、按鈕是關的", () =>
   assert.doesNotMatch(h, /pawn me/);
   assert.doesNotMatch(h, /data-act="open"/);
   assert.match(h, /data-act="roll" disabled/);
-  assert.match(h, /樣書的棋盤/);
+  assert.doesNotMatch(h, /樣書的棋盤/, "2026-12-07 Paul：這種說明句全部拿掉");
 });
 
 test("進度牆：棋盤開著就先畫大家的棋子與名次，位置在前章數在後", () => {

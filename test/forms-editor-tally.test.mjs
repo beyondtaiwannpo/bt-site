@@ -147,3 +147,22 @@ test("★ 後台三邊：紀錄的「代號」那一格進選單；樣式裡沒�
   for (const k of [".fx-adv", ".fx-btop", ".fx-tools{"]) assert.ok(!F.EDITOR_CSS.includes(k), k);
   assert.match(read("shared/forms.js"), /data-fx-local/);
 });
+
+// 2026-12-07 Paul 看著預覽：「預覽可以整頁嗎」「預覽：這是填的人看到的樣子…這句拿掉」。
+test("★ 預覽是整頁的一塊，上面只有「回去編輯」，沒有那一句說明", () => {
+  const h = F.previewHTML(true, "zh-Hant");
+  assert.match(h, /^<div class="fx-pvpage"/);
+  assert.match(h, /<button type="button" class="fx-pvback" data-act="fx-mode" data-v="edit">← Back to editing<\/button>/);
+  assert.match(h, /<div class="fx-pvbox" id="fx-pv" lang="zh-Hant"><\/div>/);
+  assert.match(F.previewHTML(false), /← 回去編輯/);
+  assert.ok(F.EDITOR_CSS.includes(".fx-pvpage{position:fixed;inset:0"), "蓋滿整個視窗");
+  assert.ok(F.EDITOR_CSS.includes("#bt-root:has(.fx-pvpage){z-index:100}"), "蓋過最上面那一條與側欄");
+  const src = read("shared/forms.js");
+  assert.doesNotMatch(src, /按送出不會真的送出|Submit does not send anything/);
+  assert.doesNotMatch(src, /class="fx-pv"/);
+  for (const f of ["admin/src/ui.js", "admin/team-forms/src/ui.js", "admin/records/src/ui.js"]) {
+    assert.match(read(f), /F\.previewHTML\(/, f);
+    assert.doesNotMatch(read(f), /class="fx-pv"|class="fx-pvbox"/, f);
+  }
+  assert.doesNotMatch(read("admin/team-forms/src/strings.js"), /ed\.previewNote/);
+});

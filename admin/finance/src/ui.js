@@ -1034,5 +1034,5 @@ export function exportHTML(f, ctx, n, msg) {
   const months = t ? monthsBetween(t.starts_on, t.status === "current" ? (ctx.today || todayStr()) : t.ends_on).reverse() : [];
   return pageHead(T("ex.title"), "", [{ act: "csv-download", label: T("ex.download"), primary: true, disabled: !n }]) + msgHTML(msg)
     + sectionHTML(T("ex.scope"), `<div class="fin-filters">${termSelect("f-term", ctx.terms, term, true)}<select data-act="f-month" aria-label="${esc(T("f.date"))}">${opt("", T("tx.allMonths"), f.month)}${months.map(m => opt(m, m, f.month)).join("")}</select></div>
-      <p class="count">${esc(T("ex.n", { n }))}</p><div class="note">${esc(T("ex.tip"))}</div>`);
+      <p class="count">${esc(T("ex.n", { n }))}</p>`);
 }

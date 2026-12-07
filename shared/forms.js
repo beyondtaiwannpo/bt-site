@@ -56,7 +56,6 @@ const W = {
   fileHint: ["最大 {n} MB，{t}。", "Up to {n} MB, {t}."],
   draftKept: ["這台裝置會先記住你填到哪，重新整理也不會不見；送出之後就清掉。", "This device remembers your answers so a refresh does not lose them. They are cleared once you submit."],
   draftClear: ["清掉這台裝置上的草稿", "Clear the draft on this device"],
-  preview: ["預覽：這是填的人看到的樣子，題目邏輯照樣會動，按送出不會真的送出。", "Preview: this is what people filling it in see. Logic works; Submit does not send anything."],
   previewSent: ["預覽不會送出。真的送出時要填的都填了。", "Preview does not send. Everything required is filled in."],
 };
 const fill = (s, v) => String(s).replace(/\{(\w+)\}/g, (_, k) => (v && v[k] != null ? v[k] : ""));
@@ -575,7 +574,6 @@ export const CSS = `
 .fx-sum{font-size:15px;font-weight:600;padding:12px 14px;border-radius:12px;background:rgba(255,196,108,.3);margin:0 0 18px}
 .fx-draft{font-size:13px;color:rgba(16,42,134,.75);margin:18px 0 0}
 .fx-draft button{background:none;border:0;padding:0;font:inherit;font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-.fx-pv{font-size:13.5px;padding:10px 12px;border-radius:10px;background:rgba(151,183,201,.28);margin:0 0 18px}
 @media (prefers-reduced-motion:reduce){.fx-q *,.fx-opt,.fx-num span{transition:none!important}}
 `;
 export function ensureStyle(doc) {
@@ -598,7 +596,6 @@ export function pageHTML(e, st, o) {
   }).join("");
   const bottom = typeof o.bottomHTML === "function" ? o.bottomHTML() : (o.bottomHTML || "");
   return `<div class="fx-form" data-fxform>
-      ${o.preview ? `<p class="fx-pv">${esc(say("preview", o.en))}</p>` : ""}
       ${o.topHTML || ""}
       ${progressHTML(step, total, o.en)}
       ${pg.title && (st.page > 0 || total > 1) ? `<h3 class="fx-ptitle">${esc(pg.title)}</h3>` : ""}
@@ -756,7 +753,7 @@ const E = {
   thisQ: ["（這一題）", "(this question)"], value: ["值", "value"], self: ["這一題", "this question"],
   insert: ["＋ 加一題", "+ Add a block"], slash: ["打 / 選題型，或按這裡", "Type / to pick a block, or click"], menu: ["要加哪一種？", "Which block?"],
   locked: ["有人填過了，題型不能換、這一題不能刪（改字可以）。", "Someone has answered, so the type is fixed and it cannot be deleted (wording can change)."],
-  edit: ["編輯", "Edit"], preview: ["預覽", "Preview"],
+  edit: ["編輯", "Edit"], preview: ["預覽", "Preview"], backEdit: ["← 回去編輯", "← Back to editing"],
   untitled: ["沒有題目的題", "Untitled"],
 };
 const t = (k, en, v) => fill((E[k] || [k, k])[en ? 1 : 0], v);
@@ -1172,7 +1169,15 @@ export const EDITOR_CSS = `
 .fx-mode{display:inline-flex;border:1px solid rgba(16,42,134,.25);border-radius:999px;padding:2px;margin:0 0 12px}
 .fx-mode button{border:0;background:none;padding:6px 14px;border-radius:999px;font:600 13px var(--body);color:var(--ink);cursor:pointer}
 .fx-mode button[aria-pressed=true]{background:var(--bt-navy);color:var(--bt-cream)}
-.fx-pvbox{border:1px solid rgba(16,42,134,.16);border-radius:16px;padding:20px clamp(14px,3vw,28px);background:var(--paper);max-width:760px}
+#bt-root:has(.fx-pvpage){z-index:100}
+body:has(.fx-pvpage){overflow:hidden}
+#bt-root:has(.fx-pvpage) .toasts{z-index:70}
+.fx-pvpage{position:fixed;inset:0;z-index:55;overflow:auto;overscroll-behavior:contain;background:var(--paper);padding:0 16px 72px}
+.fx-pvbar{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:720px;margin:0 auto;padding:14px 0 12px;background:var(--paper);border-bottom:1px solid rgba(16,42,134,.14)}
+.fx-pvback{border:1px solid rgba(16,42,134,.3);background:none;border-radius:999px;padding:8px 16px;font:600 14px var(--body);color:var(--ink);cursor:pointer}
+.fx-pvback:hover,.fx-pvback:focus-visible{background:var(--bt-navy);color:var(--bt-cream)}
+.fx-pvtag{font:600 12px/1 var(--body);letter-spacing:.1em;text-transform:uppercase;color:rgba(16,42,134,.6)}
+.fx-pvbox{max-width:720px;margin:0 auto;padding:26px 0 0}
 .fx-pvbox .btn{display:inline-block;background:var(--bt-navy);color:var(--bt-cream);border:0;border-radius:999px;padding:11px 22px;font:600 15px var(--body);cursor:pointer}
 .fx-pvbox .btn.ghost{background:none;color:var(--ink);border:1px solid rgba(16,42,134,.3)}
 @media (max-width:560px){.fx-gut{opacity:.75}.fx-canvas{margin-left:-8px}.fx-blk{grid-template-columns:46px minmax(0,1fr);padding-right:6px}.fx-gap.open{padding-left:0}.fx-tail{margin-left:46px}.fx-blk textarea.fx-ltitle{font-size:17.5px}}
@@ -1180,6 +1185,11 @@ export const EDITOR_CSS = `
 `;
 
 // 編輯器上方「編輯／預覽」那一對按鈕。
+// 預覽是蓋滿整個視窗的一頁（Paul 2026-12-07：「預覽可以整頁嗎」）：上面一條只有「回去編輯」，下面就是填的人看到的表單。
+// 三個後台在預覽的時候畫這一塊，再在 #fx-pv 上 mount 引擎。lang 是那一份表單的語言（給瀏覽器斷字用），en 是後台介面的語言。
+export function previewHTML(en, lang) {
+  return `<div class="fx-pvpage" data-fx-preview="1"><div class="fx-pvbar"><button type="button" class="fx-pvback" data-act="fx-mode" data-v="edit">${esc(t("backEdit", en))}</button><span class="fx-pvtag">${esc(t("preview", en))}</span></div><div class="fx-pvbox" id="fx-pv"${lang ? ` lang="${esc(lang)}"` : ""}></div></div>`;
+}
 export function modeHTML(mode, en) {
   return `<div class="fx-mode" role="group"><button type="button" data-act="fx-mode" data-v="edit" aria-pressed="${mode !== "preview"}">${esc(t("edit", en))}</button><button type="button" data-act="fx-mode" data-v="preview" aria-pressed="${mode === "preview"}">${esc(t("preview", en))}</button></div>`;
 }

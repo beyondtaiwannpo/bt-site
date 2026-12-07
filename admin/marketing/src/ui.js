@@ -696,7 +696,6 @@ export function igPageHTML(st, msg, busy, now) {
     if (!s.cron) body += `<p class="mini">${esc(T("ig.cronOff"))}</p>`;
     if (!s.can_manage) body += `<p class="mini">${esc(T("ig.viewOnly"))}</p>`;
   }
-  body += `<p class="mini">${esc(T("ig.next"))}</p>`;
   return pageHead(T("ig.title"), "", actions) + msgHTML(msg) + body;
 }
 

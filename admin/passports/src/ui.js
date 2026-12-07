@@ -842,8 +842,8 @@ const STRINGS_HAS_MONTH = m => Number(m) >= 1 && Number(m) <= 12;
 // 要看「空白的」就看還沒蓋的格子。previewMonth 是 null 就不畫框。
 function previewBoxHTML(title, hint, src, openSrc) {
   return `<div class="preview-wrap" id="passport-preview">
-    <div class="fhead" style="margin-bottom:6px"><b>${title}</b>
-      <span class="mini">${hint}</span>
+    <div class="fhead" style="margin-bottom:6px"><b>${title}</b>${hint ? `
+      <span class="mini">${hint}</span>` : ""}
       <span style="flex:1"></span>
       <button class="btn quiet sm" data-act="preview-reload">${T("pv.reload")}</button>
       <a class="btn quiet sm" href="${openSrc || src}" target="_blank" rel="noopener">${T("pv.open")}</a>
@@ -857,7 +857,7 @@ export function passportPreviewHTML(previewMonth) {
   // 框裡帶 &bare=1：那一頁不畫頂欄與分頁列（Paul 2026-10-19 拍板），框裡只有那本護照。
   // 「另開視窗」開的是完整的那一頁，有頂欄。
   const full = `../../passport/?month=${encodeURIComponent(String(previewMonth))}`;
-  return previewBoxHTML(T("pv.title", { m: esc(monthLabel(previewMonth)) }), T("pv.hint"), full + "&bare=1", full);
+  return previewBoxHTML(T("pv.title", { m: esc(monthLabel(previewMonth)) }), "", full + "&bare=1", full);
 }
 
 // 實習護照的預覽（2026-10-16）。嵌的是 /intern-passport/ 的「樣書」：目前這一屆的格子、假的持照人、沒有章。
@@ -866,7 +866,7 @@ export function internPreviewHTML(cat, viewingActive) {
   if (cat == null) return "";
   const c = INTERN_CATS.find(x => x.v === cat);
   const full = `../../intern-passport/?view=sample${cat ? `&cat=${encodeURIComponent(cat)}` : ""}`;
-  const hint = (viewingActive === false ? T("ipv.notActive") : T("ipv.hint"));
+  const hint = (viewingActive === false ? T("ipv.notActive") : "");
   return previewBoxHTML(c ? T("ipv.titleCat", { c: esc(T(c.label)) }) : T("ipv.title"), hint, full + "&bare=1", full);
 }
 
@@ -1029,8 +1029,7 @@ export function activityEditHTML(a, month, months, msg, busy, draft) {
         return `<div class="exslot"><span class="fmeta">${T("ak.exampleN", { n })}</span>${url
           ? `<img src="${esc(url)}" alt="" class="exprev"><button class="btn quiet danger sm" data-act="ak-photo-del" data-id="${esc(a.id)}" data-slot="${n}"${dis}>${T("ak.exampleDel")}</button>`
           : `<input type="file" class="ak-photo" accept="image/*" data-noauto="1" data-id="${esc(a.id)}" data-slot="${n}"${dis}>`}</div>`;
-      }).join("")}</div>
-      <span class="fmeta">${T("ak.exampleHint")}</span></div>` : ""}
+      }).join("")}</div></div>` : ""}
     <div class="form-foot">
       ${auto ? autosaveHint("act-save") : `<button class="btn" data-act="act-save"${dis}>${busy ? T("common.saving") : T("ak.newTitle")}</button>`}
       <button class="btn ghost" data-act="cadre-back"${dis}>${auto ? T("ak.back") : T("common.cancel")}</button>
@@ -1159,7 +1158,7 @@ export function boardAdminHTML(term, tasks, board, draft, sel, msg, busy) {
       <button class="btn ghost sm" data-act="board-clear" data-pos="${sel}"${dis || (curLocked ? " disabled" : "")}>${esc(T("bd.clear"))}</button>
     </div>
     ${sel === size ? `<div class="mini" style="margin-top:8px">${esc(T("bd.finishHint"))}</div>` : ""}
-  </div>` : `<div class="mini">${esc(T("bd.pickHint"))}</div>`;
+  </div>` : "";
 
   return pageHead(T("bd.title"), T("bd.lede", { t: esc(term.title_zh) }),
       [{ act: "board-save", label: busy ? T("bd.saving") : T("bd.save"), primary: true, disabled: busy },

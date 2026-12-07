@@ -64,7 +64,7 @@ export const MINE = {
   "id.name":           { zh: "Name / 姓名", en: "Name" },
   "id.term":           { zh: "Term / 屆別", en: "Term" },
   "id.noTerm":         { zh: "還沒開這一屆", en: "No term opened yet" },
-  "id.sampleNote":     { zh: "這是樣書：格子是目前這一屆的，人是假的，章蓋不了。intern 看到的就是這個樣子。", en: "This is the sample: the boxes are this term's, the person is made up, and you cannot stamp. This is what interns see." },
+  "id.sampleNote":     { zh: "這是樣書，章蓋不了。", en: "This is the sample, and you cannot stamp." },
   "id.edit":           { zh: "編輯資料", en: "Edit details" },
   // 格子
   "slot.cta":          { zh: "蓋章 →", en: "Stamp →" },
@@ -72,7 +72,7 @@ export const MINE = {
   "flip.front":        { zh: "翻到正面", en: "Flip to the front" },
   // 說明頁
   "guide.title":       { zh: "怎麼用這本護照", en: "How to use this passport" },
-  "guide.note":        { zh: "格子由 Internship team 定，做完一件就蓋一個章。心得與照片只有你看得到；你的名字、大頭照跟蓋了哪幾格，Internship team 與同一期的 intern 看得到。", en: "The Internship team sets the boxes. Finish one thing, stamp one box. Only you can see your notes and photos. Your name, avatar and which boxes you stamped are visible to the Internship team and the interns in your term." },
+  "guide.note":        { zh: "心得與照片只有你看得到；你的名字、大頭照跟蓋了哪幾格，Internship team 與同一期的 intern 看得到。", en: "Only you can see your notes and photos. Your name, avatar and which boxes you stamped are visible to the Internship team and the interns in your term." },
   // 進度牆
   "wall.loading":      { zh: "正在讀取全體進度…", en: "Loading everyone's progress…" },
   "wall.title":        { zh: "實習生進度牆", en: "Intern progress wall" },
@@ -89,7 +89,7 @@ export const MINE = {
   // 領護照
   "setup.edit":        { zh: "編輯護照資料", en: "Edit passport details" },
   "setup.claim":       { zh: "領你的實習護照", en: "Get your intern passport" },
-  "setup.editSub":     { zh: "改了哪一格就存哪一格，不用按儲存，章不會消失。", en: "Each field saves as you change it. No Save button, and your stamps stay." },
+  "setup.editSub":     { zh: "章不會消失。", en: "Your stamps stay." },
   "setup.done":        { zh: "回到護照", en: "Back to the passport" },
   "setup.claimSub":    { zh: "這一期的每一件事一格，做完就蓋章。", en: "One box for each thing this term. Finish it, stamp it." },
   "setup.nameZh":      { zh: "中文名 / Name", en: "Chinese name" },
@@ -148,7 +148,6 @@ export const MINE = {
   "board.legendTask":  { zh: "任務格", en: "Task" },
   "board.legendLadder":{ zh: "梯子", en: "Ladder" },
   "board.legendSnake": { zh: "蛇", en: "Snake" },
-  "board.sampleNote":  { zh: "樣書的棋盤：真的 intern 會看到自己的棋子在上面。", en: "Sample board: real interns see their own pawn on it." },
   "wall.board":        { zh: "大家在哪一格", en: "Where everyone is" },
   "wall.rank":         { zh: "第 {n} 格", en: "Square {n}" },
   "wall.rankDone":     { zh: "到終點", en: "Finished" },
@@ -158,7 +157,6 @@ export const MINE = {
   "m.rollNoBoard":     { zh: "這一屆的棋盤還沒開。", en: "This term's board is not on yet." },
   // 棋子（2026-10-23）
   "pawn.title":        { zh: "你的棋子", en: "Your pawn" },
-  "pawn.hint":         { zh: "挑一個，棋盤上的你就長這樣。隨時可以換。", en: "Pick one. This is you on the board. You can change it any time." },
   "pawn.first":        { zh: "先挑一個棋子再上路", en: "Pick a pawn before you start" },
   "pawn.skip":         { zh: "先用大頭照", en: "Use my avatar for now" },
   "pawn.none":         { zh: "大頭照", en: "Avatar" },

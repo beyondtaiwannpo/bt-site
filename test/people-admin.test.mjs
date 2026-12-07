@@ -525,7 +525,7 @@ test("★ 邀請頁：表單六格、職位下拉共用、清單五種狀態、�
   assert.doesNotMatch(h, /data-act="invite-revoke" data-code="bt-bbbb2222"/);
   assert.match(h, /寄失敗<\/span>/); assert.match(h, /寄信的錯誤：boom/);
   assert.match(h, /過期<\/span>/); assert.match(h, /data-act="invite-resend" data-code="bt-dddd4444"/, "過期的可以重寄");
-  assert.match(h, /<details class="fold" id="batch"><summary><span class="chev" aria-hidden="true"><\/span><b>批次碼<\/b><span class="mini">給一整批人同一組碼/, "批次碼是一塊有框有箭頭的面板，預設收著");
+  assert.match(h, /<details class="fold" id="batch"><summary><span class="chev" aria-hidden="true"><\/span><b>批次碼<\/b><\/summary>/, "批次碼是一塊有框有箭頭的面板，預設收著（旁邊那一句說明 2026-12-07 拿掉了）");
   assert.match(invitesPageHTML(rows, [], TERMS, "", false, null, null, true, true), /<details class="fold" id="batch" open>/, "上次開著就開著");
   assert.match(h, /id="ic-code"/, "舊的批次碼表單在摺疊裡");
   const sa = invitesPageHTML(rows, [], TERMS, "", false, null, null, false);
@@ -678,7 +678,7 @@ test("★ 存取格照 team 分組：整個 BT 一列放幹部護照、Internshi
   const owners = h.slice(h.indexOf('id="wsn-owner"'), h.indexOf("</select>", h.indexOf('id="wsn-owner"')));
   assert.match(owners, /小安/); assert.doesNotMatch(owners, /Mei/, "選了 Curriculum，擁有人只列 Curriculum 的人");
   assert.doesNotMatch(h, /會排在 Curriculum 那一列底下/, "不再靠擁有人判斷在哪一列");
-  assert.match(h, /專案放在一個工作區裡/, "表單上寫專案是什麼");
+  assert.doesNotMatch(h, /專案放在一個工作區裡/, "2026-12-07 Paul：這種說明句全部拿掉"); assert.match(h, /對裡面每一場活動也是「改」/, "留下權限會跟著進每一場活動那一句");
   // 2027-01-24 起場地是要派人的一格（custom:venues），不再有「不用派人」那一條連結；專案有自己的小標題，排在那一塊的工具後面。
   assert.doesNotMatch(h, /場地（不用派人）/);
   const wsP = ws.concat([{ id: "project:camp-27", kind: "project", team: "Curriculum Team", title_en: "Camp 27", active: true },

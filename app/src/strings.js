@@ -43,7 +43,7 @@ export const MINE = {
   "fp.sending":       { zh: "寄出中…", en: "Sending…" },
   "fp.send":          { zh: "寄出重設連結", en: "Send reset link" },
   "fp.back":          { zh: "回登入", en: "Back to sign in" },
-  "fp.google":        { zh: "<b>用 Google 登入的話不需要密碼</b>，回登入頁直接按那顆 Google 按鈕就好。這一頁只對「用 email + 密碼註冊」的人有用。", en: "<b>If you sign in with Google you do not need a password.</b> Go back and press the Google button. This page is only for people who signed up with email and password." },
+  "fp.google":        { zh: "<b>用 Google 登入的話不需要密碼</b>，回登入頁直接按那顆 Google 按鈕就好。", en: "<b>If you sign in with Google you do not need a password.</b> Go back and press the Google button." },
   "fp.noEmail":       { zh: "連 email 也想不起來？寄信到 main@beyondtaiwannpo.com，我們幫你找。", en: "Cannot remember the email either? Write to main@beyondtaiwannpo.com and we will look it up." },
   // 寄出之後
   "sent.title":       { zh: "信寄出去了", en: "Email sent" },
@@ -62,7 +62,6 @@ export const MINE = {
   "auth.signup":      { zh: "註冊", en: "Sign up" },
   "auth.signin":      { zh: "登入", en: "Sign in" },
   "auth.subUp":       { zh: "先開帳號，之後再輸入邀請碼升級成幹部。", en: "Create an account first. Enter an invite code later to become a cadre." },
-  "auth.subIn":       { zh: "用你註冊時的 email 登入。", en: "Sign in with the email you signed up with." },
   // 從申請、資源、活動頁被導來的（多半是學生）：不講邀請碼、不講幹部（2026-11-09）。
   "auth.subUpStudent": { zh: "開一個免費的帳號就能送出申請，兩分鐘，不用任何代碼。", en: "A free account is all you need to apply. Two minutes, no code needed." },
   "auth.subInStudent": { zh: "用你註冊時的 email 登入，登入完就帶你回去。", en: "Sign in with the email you signed up with. We will take you straight back." },
@@ -106,7 +105,6 @@ export const MINE = {
   "down.lede":        { zh: "現在連不上資料庫，所以沒有辦法登入。請寄信到 main@beyondtaiwannpo.com 請人恢復。", en: "We cannot reach the database right now, so you cannot sign in. Email main@beyondtaiwannpo.com to have it woken up." },
   // 補完資料
   "cp.title":         { zh: "還差幾個欄位", en: "A few more details" },
-  "cp.sub":           { zh: "填完就可以用了。之後隨時改得動。", en: "Fill these in and you are set. You can change them any time." },
   "cp.name":          { zh: "你的名字", en: "Your name" },
   "cp.namePh":        { zh: "王小明", en: "Ming Wang" },
   "cp.school":        { zh: "就讀學校", en: "School" },
@@ -143,11 +141,11 @@ export const MINE = {
   // 我該填的活動回饋（2026-12-07）：參加過的活動還開著的回饋表，直接放連結。
   "sd.feedback":      { zh: "該填的回饋", en: "Feedback to fill in" },
   "sd.fbFor":         { zh: "{event}", en: "{event}" },
-  "sd.fbHint":        { zh: "填過的會打勾。答案只有那場活動的負責幹部與 Co-President 看得到。", en: "Filled ones are ticked. Only the cadres running that event and the Co-Presidents read the answers." },
+  "sd.fbHint":        { zh: "答案只有那場活動的負責幹部與 Co-President 看得到。", en: "Only the cadres running that event and the Co-Presidents read the answers." },
   "sd.pairTerm":      { zh: "{event}（{term}）", en: "{event} ({term})" },
   "sd.fill":          { zh: "填 {title}", en: "Fill in {title}" },
   "sd.filled":        { zh: "{title}：填過了", en: "{title}: done" },
-  "sd.pairHint":      { zh: "check-in 的連結在這裡，填過的會打勾。你寫的只有 Mentorship 的負責幹部看得到，mentor 看不到。", en: "Your check-in links are here; filled ones are ticked. Only the Mentorship cadres read what you write, never your mentor." },
+  "sd.pairHint":      { zh: "你寫的只有 Mentorship 的負責幹部看得到，mentor 看不到。", en: "Only the Mentorship cadres read what you write, never your mentor." },
   "sd.look":          { zh: "看看這一個", en: "Take a look" },
   "sd.account":       { zh: "你的帳號", en: "Your account" },
   "sd.me":            { zh: "我的資料", en: "My details" },

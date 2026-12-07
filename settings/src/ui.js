@@ -220,11 +220,10 @@ export function settingsHTML(me, msg, busy, story, outcomes, tz, founder, mine) 
     </label>`}
 
     ${named && !friend ? avatarHTML(me, cadre, intern) : ""}
-    <div class="autorow">${autosaveHint("profile")}<span class="savenote">${T("s.autoNote")}</span></div>
+    <div class="autorow solo">${autosaveHint("profile")}</div>
     </div>
     ${/* 2027-02-12：幹部也有 /profile/ 那一頁了（資料庫的 rc_my_profile 對幹部回 page: true），一樣不再問那八格。 */ ""}
     ${teller && mine && mine.page === true ? `<h3 class="sec-h">${T("s.myProfile")}</h3>
-    <p class="sec-note">${T("s.myProfileNote")}</p>
     <div class="row"><a class="btn ghost sm" href="../profile/">${T("s.goProfile")}</a></div>` : teller ? myProfileHTML(mine) : ""}
     ${cadre ? tzHTML(me, tz) : ""}
     ${/* 2026-11-27 Paul：設定只留我的資料、語言、大頭照與公開頁、時區。
@@ -232,10 +231,8 @@ export function settingsHTML(me, msg, busy, story, outcomes, tz, founder, mine) 
          護照那一段拿掉（Paul：「there's a passport. I don't need that to be there」）：幹部護照在側欄「我的護照」；
          Internship 的幹部那一顆「實習生進度牆」搬到側欄的「護照」那一行底下（shared/rail.js 的 internwall）。實習生自己的那一段留著，他沒有側欄。 */ ""}
     ${friend ? `<h3 class="sec-h">${T("s.myProfile")}</h3>
-    <p class="sec-note">${T("s.myProfileNote")}</p>
     <div class="row"><a class="btn ghost sm" href="../profile/">${T("s.goProfile")}</a></div>` : ""}
     ${intern ? `<h3 class="sec-h">${T("s.internPassport")}</h3>
-    <p class="sec-note">${T("s.internNote")}</p>
     <div class="row"><a class="btn ghost sm" href="../intern-passport/">${T("s.goIntern")}</a></div>` : ""}
 
     <div class="danger">

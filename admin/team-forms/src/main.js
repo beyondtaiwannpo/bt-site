@@ -245,7 +245,7 @@ async function sendFill(payload) {
 // 編輯器的預覽：跟填的頁同一支引擎，條件邏輯照樣會動，送出不會真的送。
 function mountPreview() {
   const el = document.getElementById("fx-pv"); if (!el || !S.admin) return;
-  UI.F.mount(el, S.admin.questions, { en: lang() === "en", topHTML: UI.previewTopHTML(),
+  UI.F.mount(el, S.admin.questions, { en: lang() === "en",
     onSubmit: async () => UI.toast(T("msg.previewSent")) });
 }
 

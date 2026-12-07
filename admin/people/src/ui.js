@@ -902,7 +902,7 @@ export function inviteBackHTML(p, draft, busy, isPres) {
     </div>
     <div class="row"><button class="btn" data-act="invite-back-send" data-id="${esc(p.person_id)}"${dis}>${busy ? T("ib.sending") : T("ib.send")}</button></div>`;
   const code = plainCode(p);
-  const codeFold = isPres ? `<details class="fold"${code ? " open" : ""}><summary><span class="chev" aria-hidden="true"></span><b>${T("ib.codeFold")}</b><span class="mini">${T("ib.codeFoldHint")}</span></summary><div class="fold-body">${code
+  const codeFold = isPres ? `<details class="fold"${code ? " open" : ""}><summary><span class="chev" aria-hidden="true"></span><b>${T("ib.codeFold")}</b></summary><div class="fold-body">${code
       ? `<div class="note">${T("pe.pendingCode", { code: esc(code) })}</div>`
       : `<div class="row"><input id="pk-code" value="${esc(d.code || "")}" placeholder="bt-xxxxxx" style="max-width:220px"${dis}>
          <button class="btn ghost sm" data-act="person-code" data-id="${esc(p.person_id)}"${dis}>${T("pe.issueCode")}</button></div>
@@ -1208,7 +1208,7 @@ export function personEditHTML(p, terms, meId, isPres, msg, busy, draft, people,
   // 存取（2026-10-23 批 2）：可以直接改的一張格子，不再是唯讀標籤加「去工作區那一頁改」。
   const wsSec = cadre ? sectionHTML(T("pe.ws"),
       accessGridHTML(p, workspaces, busy, people)
-      + `<div class="mini" style="margin-top:8px">${T("pe.wsNote")}${ws.length ? "" : " " + T("pe.noWs")}</div>`) : "";
+      + (ws.length ? "" : `<div class="mini" style="margin-top:8px">${T("pe.noWs")}</div>`)) : "";
   const dupSec = dups.length ? sectionHTML(T("pe.dup"), `<div class="note">${T("pe.dupNote")}</div>${
     dups.map(o => `<div class="row"><b>${esc(personName(o).name)}</b>${hasAccount(o) ? ` <span class="tag">${T("pe.dupHasAccount")}</span>` : ` <span class="tag draft">${T("ro.noAccount")}</span>`}
       ${isPres ? `<button class="btn ghost sm" data-act="person-merge" data-keep="${esc(p.person_id)}" data-drop="${esc(o.person_id)}"${dis}>${T("pe.mergeInto")}</button>` : ""}</div>`).join("")}`) : "";
@@ -1360,7 +1360,6 @@ export function workspacesHTML(workspaces, sel, members, people, msg, busy, draf
       <label><i>${T("ws.titleZh")}</i><input id="wsn-zh" value="${esc(d.title_zh || "")}" placeholder="2027 冬令營"${dis}></label>
       <label><i>${T("ws.slug")}</i><input id="wsn-slug" value="${esc(d.slug || "")}" placeholder="winter-camp-2027" autocomplete="off"${dis}></label>
     </div>
-    <div class="mini">${T("ws.slugNote")}</div>
     <h3 class="sec-h" style="margin-top:16px">${T("ws.newMembers")}</h3>
     ${membersAreaHTML("wsn", { people: pkPeople, pk: d.npk, busy, draft: true })}
     <div class="row" style="margin-top:14px"><button class="btn" data-act="ws-create"${dis}>${busy ? T("common.saving") : (nNew ? T("ws.createGoN", { n: nNew }) : T("ws.createGo"))}</button></div>
@@ -1368,7 +1367,7 @@ export function workspacesHTML(workspaces, sel, members, people, msg, busy, draf
   return pageHead(T("ws.title"), "")
     + msgHTML(msg)
     + create
-    + `<section class="section">${w ? "" : `<p class="mini">${T("ws.pickOne")}</p>`}${left}</section>`
+    + `<section class="section">${left}</section>`
     + (w ? `<section class="section" id="ws-panel">${right}</section>` : "")
     + (isGroupSel(sel) ? `<section class="section" id="ws-panel">${wsGroupHTML(sel.slice(6), wsGroupCells(list, sel.slice(6), people), grp, pkPeople, d, busy)}</section>` : "");
 }
@@ -1405,7 +1404,6 @@ export function wsGroupHTML(team, cells, grp, people, draft, busy) {
   const d = draft || {};
   const name = team === SENIOR ? T("ws.senior") : team ? team.replace(/\s*Team$/i, "") : T("ws.board");
   return `<h2>${esc(name)}<span class="hint">${T("ws.grpHint", { n: cells.length })}</span></h2>
-    <div class="note">${T("ws.grpNote")}</div>
     ${wsListHTML("ws", { rows: grpUnion(cells, grp), people, pk: d.pk, busy, mode: "many", n: cells.length, acts: { open: "grp-open" } })}
     ${d.dlg ? wsDialogHTML(name, cells, grp, people, d.dlg, busy, !!team && team !== SENIOR) : ""}`;
 }
@@ -1442,7 +1440,7 @@ export function wsDialogHTML(wsName, cells, grp, people, dlg, busy, isTeam) {
   const ops = wsDialogOps(cells, grp, dlg);
   const title = one ? T("ws.dlgOne", { name: esc(nameOf(ids[0])), ws: esc(wsName) }) : T("ws.dlgN", { n: ids.length, ws: esc(wsName) });
   const sub = one ? T("ws.dlgOneSub", { n: Object.keys(has).length, m: cells.length })
-    : T("ws.dlgNSub") + `<div class="mini">${esc(ids.map(nameOf).join(T("punct.list")))}</div>`;
+    : esc(ids.map(nameOf).join(T("punct.list")));
   const warn = !one && Object.values(set).includes("manage") ? `<div class="mini">${T("ws.dlgManage")}</div>` : "";
   return `<div class="ro-dlg-bg"><div class="ro-dlg" role="dialog" aria-modal="true" aria-labelledby="ro-dlg-h" tabindex="-1">
     <div class="ro-dlg-head"><h2 id="ro-dlg-h">${title}</h2><div class="mini">${sub}</div>
@@ -1627,7 +1625,7 @@ export function inviteCodesHTML(rows, msg, busy, draft) {
         u.role && u.role !== u.grants ? T("iv.nowIs", { role: esc(roleName(u.role)) }) : ""}</div>`).join("")}</details>` : ""}
     </li>`;
   };
-  return pageHead(T("iv.title"), T("iv.lede"))
+  return pageHead(T("iv.title"), "")
     + msgHTML(msg)
     + inviteFormHTML(draft, busy)
     + sectionHTML(T("iv.issued"), `<div class="note">${T("iv.issuedNote")}</div>
@@ -1721,7 +1719,7 @@ export function invitesPageHTML(rows, batch, terms, msg, busy, draft, batchDraft
     + inviteFormNewHTML(draft, terms, busy, people, isPres)
     + sectionHTML(T("in.list"), list.length ? `<ul class="flist">${list.map(item).join("")}</ul>` : emptyHTML(T("in.empty"), T("in.emptyHint")), { id: "invites" })
     // 2026-11-03 Paul 找不到那一行字：改成有框、有箭頭、有一句說明的面板。<details> 原生就吃 Enter 與 aria-expanded，main.js 記住開著沒。
-    + (isPres ? `<details class="fold" id="batch"${batchOpen ? " open" : ""}><summary><span class="chev" aria-hidden="true"></span><b>${T("in.batch")}</b><span class="mini">${T("in.batchHint")}</span></summary><div class="fold-body">${inviteFormHTML(batchDraft, busy)}${
+    + (isPres ? `<details class="fold" id="batch"${batchOpen ? " open" : ""}><summary><span class="chev" aria-hidden="true"></span><b>${T("in.batch")}</b></summary><div class="fold-body">${inviteFormHTML(batchDraft, busy)}${
         sectionHTML(T("iv.issued"), `<div class="note">${T("iv.issuedNote")}</div>${(batch || []).length
           ? `<ul class="flist">${(batch || []).map(c => inviteCodesHTML([c], "", busy, null).replace(/^[\s\S]*?<ul class="flist">/, "").replace(/<\/ul>[\s\S]*$/, "")).join("")}</ul>`
           : emptyHTML(T("iv.empty"), T("iv.emptyHint"))}`, { id: "codes" })}</div></details>` : "");

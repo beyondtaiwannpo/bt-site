@@ -316,7 +316,7 @@ test("★ 個人連結的四種狀態：沒有、有效（管的人）、有效�
   assert.match(m, /if \(UI\.needAsk\(S, b, T\("link\.revokeAsk"\)\)\) return;\n    const r = await run\("err\.revoke", \(\) => D\.profileLink\(S\.id, "revoke"\)\);/);
   // QR code 是自己畫的（admin/records/src/qr.js），按了才載；畫不成就說一句，不留一個空框。
   assert.match(m, /const \{ qrSVG \} = await import\("\.\/qr\.js"\);\s*box\.innerHTML = UI\.qrBoxHTML\(qrSVG\(box\.dataset\.link, \{ px: 260 \}\)\);/);
-  assert.match(UI.qrBoxHTML("<svg></svg>"), /class="rc-qrbox"><svg><\/svg><\/div><div class="mini">請他用手機的相機掃/);
+  assert.match(UI.qrBoxHTML("<svg></svg>"), /class="rc-qrbox"><svg><\/svg><\/div><div class="mini">這個 QR code 就是他的個人連結，只給他本人看/);
   assert.match(UI.qrBoxHTML(""), /太長，畫不成 QR code/);
 });
 
@@ -501,7 +501,7 @@ test("★ 挑講者的清單：每一個人後面印標籤與現在做什麼；�
   assert.doesNotMatch(h, />來賓<|>成員</, "有標籤的時候不印種類");
   // 帶入之後那幾格與那張照片
   assert.match(h, /id="ev-sp-new-name" value="Nina"/); assert.match(h, /<input data-f="subject" value="Machine learning"/); assert.match(h, /<input data-f="school" value="Acme Labs"/);
-  assert.match(h, /<p class="ev-line ev-sp-from"><img class="ev-sp-pic sm" src="https:\/\/x\.supabase\.co\/storage\/v1\/object\/public\/people\/p1\/1-abc\.jpg" alt=""> <span>活動頁會用他在名單裡的這張照片。這一場要用別張，加進來之後再從他那一格換。<\/span><\/p>/);
+  assert.match(h, /<p class="ev-line ev-sp-from"><img class="ev-sp-pic sm" src="https:\/\/x\.supabase\.co\/storage\/v1\/object\/public\/people\/p1\/1-abc\.jpg" alt=""> <span>活動頁會用他在名單裡的這張照片。<\/span><\/p>/);
   assert.doesNotMatch(h, /ev-sp-nophoto/, "2026-11-26：沒有「不用這張照片」了，照片不是抄的");
   assert.doesNotMatch(h, /紀錄裡這個人是學員/, "帶入的不是學員就沒有那一句");
   const stu = F.eventSpeakersHTML(EV, [], true, false, { canPick: true, spOpen: true, spDraft: F.evSpeakerPrefill(null, found[1]) });

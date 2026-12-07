@@ -262,7 +262,6 @@ export function formsHTML(ctx) {
   if (!forms.length) return "";
   return `<section class="block">
       <h2>${T("home.forms")} <span class="count">${forms.length}</span></h2>
-      <p class="mini">${T("home.formsLede")}</p>
       <div class="dos">${forms.map(f => `<a class="do" href="../admin/team-forms/#fill/${encodeURIComponent(f.id)}"><b>${esc(f.title || "")}</b><span>${f.closes_at ? T("home.formCloses", { date: esc(dateLabel(dayKey(new Date(f.closes_at), ctx.tz))) }) : T("home.formOpen")}</span></a>`).join("")}</div>
     </section>`;
 }
@@ -397,7 +396,7 @@ export function homeHTML(items, ctx) {
     ${top}
     <section class="block wait">
       <h2>${T("home.wait")}${wait.length ? ` <span class="count">${wait.length}</span>` : ""}</h2>
-      ${wait.length ? `<p class="mini">${T("home.waitLede")}</p><div class="wlist">${wait.map(o => waitRowHTML(o, ctx)).join("")}</div>` : `<p class="mini ok">${T("home.waitNone")}</p>`}
+      ${wait.length ? `<div class="wlist">${wait.map(o => waitRowHTML(o, ctx)).join("")}</div>` : `<p class="mini ok">${T("home.waitNone")}</p>`}
     </section>
     <section class="block">
       <h2>${T("home.next")}</h2>
@@ -423,7 +422,7 @@ export function pairsHTML(pairs) {
 export function feedbackHTML(list) {
   const L = Array.isArray(list) ? list : [];
   if (!L.length) return "";
-  return `<section class="block pairs feedback"><h2>${T("home.feedback")}${L.length > 1 ? ` <span class="count">${L.length}</span>` : ""}</h2><ul class="pairlist">${L.map(f => `<li class="pair"><b>${esc(lang() === "zh" ? (f.event_zh || f.event) : f.event)}</b>${f.done ? `<span class="mini ok">✓ ${esc(T("home.filled", { title: f.title }))}</span>` : `<a class="lnk" href="../feedback/?t=${encodeURIComponent(f.token)}&lang=${lang()}">${esc(T("home.fill", { title: f.title }))}</a>`}</li>`).join("")}</ul><p class="mini">${T("home.fbHint")}</p></section>`;
+  return `<section class="block pairs feedback"><h2>${T("home.feedback")}${L.length > 1 ? ` <span class="count">${L.length}</span>` : ""}</h2><ul class="pairlist">${L.map(f => `<li class="pair"><b>${esc(lang() === "zh" ? (f.event_zh || f.event) : f.event)}</b>${f.done ? `<span class="mini ok">✓ ${esc(T("home.filled", { title: f.title }))}</span>` : `<a class="lnk" href="../feedback/?t=${encodeURIComponent(f.token)}&lang=${lang()}">${esc(T("home.fill", { title: f.title }))}</a>`}</li>`).join("")}</ul></section>`;
 }
 
 // ── team 的頁（2026-11-23，/home/#team=<team>）──────────────────────────
@@ -548,7 +547,7 @@ export function calendarHTML(items, ctx, cal) {
     body = `<div class="week"><div class="whead"><div></div>${whead}</div>
       <div class="wscroll" id="wscroll"><div class="wgrid" style="height:${24 * H}px"><div class="hours">${hours}</div>${cols}</div></div></div>`;
   }
-  return `<div class="cal${cal.view === "day" ? " is-day" : ""}"><h1 class="caltitle">${T("cal.title")}</h1>${bar}<p class="mini">${T("cal.legend")}${ctx.canSchedule && cal.view !== "day" ? " " + T(cal.view === "week" ? "cal.pickWeek" : "cal.pickMonth") : ""}</p>${body}</div>`;
+  return `<div class="cal${cal.view === "day" ? " is-day" : ""}"><h1 class="caltitle">${T("cal.title")}</h1>${bar}<p class="mini">${T("cal.legend")}</p>${body}</div>`;
 }
 
 // 點開的那一場（行事曆與首頁都用）。

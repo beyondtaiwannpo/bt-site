@@ -141,7 +141,7 @@ test("畫面：填的頁說誰看得到、匿名的有寫；第一頁先畫好�
   assert.match(last, /data-fxnav="submit"/);
   assert.match(last, /Workload/);
   const pre = UI.fillHTML({ form: { id: "f1", title: "x", status: "draft" }, questions: QS, can_submit: false, preview: true, mine: null }, "", false);
-  assert.match(pre, /Preview/);
+  assert.match(pre, /You are not on the list|You can't send it|can.t send/);
   assert.match(pre, /id="tf-run"/, "讀者預覽也是引擎，條件邏輯照樣會動");
   const done = UI.fillHTML({ form: { id: "f1", title: "x", status: "closed" }, questions: qs, can_submit: false, preview: false,
     mine: { submitted_at: "2026-10-21T10:30:07Z", answers: { q1: "Q2", q2: "b", q3: "2" } } }, "", false);

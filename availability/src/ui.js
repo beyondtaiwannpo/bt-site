@@ -32,7 +32,6 @@ export function shellHTML(tab, inner, weekLabel, msg) {
     </div>
     <a class="btn ghost sm tocal" href="../home/${lang() === "zh" ? "?lang=zh" : ""}#calendar">${T("tab.toCal")}</a>
   </div>
-  <p class="mini tocal-note">${T("tab.toCalNote")}</p>
   ${weekLabel ? `<div class="weeknav">
     <button class="btn ghost sm" data-act="week" data-d="-1">${T("week.prev")}</button>
     <b>${esc(weekLabel)}</b>
@@ -53,8 +52,7 @@ export function shellHTML(tab, inner, weekLabel, msg) {
 // 然後關掉。這跟邀請碼那一輪學到的是同一件事：**失敗一定要說話。**
 export function noticeHTML(msg, busy) {
   return `<div class="card">
-    <h2>${T("n.title")}</h2>
-    <div class="sub">${T("n.sub")}</div>
+    <h2 style="margin-bottom:18px">${T("n.title")}</h2>
     ${msg ? `<div class="wnote big">${esc(msg)}</div>` : ""}
     <div class="wnote big">${T("n.body")}</div>
     <p>${T("n.p1")}</p>

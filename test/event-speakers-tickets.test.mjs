@@ -161,7 +161,7 @@ test("★ 從紀錄裡找人：讀得到名錄的人才有那一格；挑了只�
 test("★ 報名類型：一種一列、報了幾個、滿了有標；已經有人報的沒有「拿掉」的按鈕；改不動的人不畫", () => {
   const h = F.eventTicketsHTML(EV, TICKETS, true, false, {});
   assert.match(h, /<div class="ev-panel" id="ev-tickets"><h3>報名類型 <span class="hint">3<\/span><\/h3>/);
-  assert.match(h, /都是免費的，沒有價錢。/, "講清楚這不是賣票");
+  assert.doesNotMatch(h, /都是免費的，沒有價錢。/, "2026-12-07 Paul：這種說明句全部拿掉");
   assert.equal(count(h, /<li class="ev-tk" data-tk-row data-id="/g), 3);
   assert.match(h, /<b>學生<\/b>・已報名 3 \/ 20 人<\/p>/); assert.match(h, /<b>家長<\/b>・已報名 0 人<\/p>/);
   assert.match(h, /<b>老師<\/b>・已報名 1 \/ 1 人 <span class="tag warn">額滿<\/span>/);
@@ -198,9 +198,9 @@ test("★ 說明底下有一行怎麼打的提示（中英兩格各一行），�
   const rc = { event: { numbers: {} }, review: null, forms: [] };
   const h = F.eventEditHTML(EV, FORM, 3, EDITOR, "", false, [], [], null, rc, null, {});
   // 2026-11-23 同一天後面加了工具列與預覽，那一行提示留著當退路、內容換成新的記號（工具列的測試在 test/event-page.test.mjs）。
-  assert.equal(count(h, /<span class="ev-help">選一段字再按上面的按鈕就好。自己打也可以：一行開頭打「## 」是大標題、「### 」是小標題、「- 」是清單、「&gt; 」是引言；\*\*粗體\*\*、==橘色螢光==、\{\{綠色螢光\}\}、\[\[藍底橘字\]\]；空一行是新的一段。<\/span>/g), 2);
+  assert.equal(count(h, /<span class="ev-help">一行開頭打「## 」是大標題、「### 」是小標題、「- 」是清單、「&gt; 」是引言；\*\*粗體\*\*、==橘色螢光==、\{\{綠色螢光\}\}、\[\[藍底橘字\]\]；空一行是新的一段。<\/span>/g), 2);
   assert.doesNotMatch(F.eventEditHTML(EV, FORM, 3, VIEWER, "", false, [], [], null, rc, null, {}), /是大標題|ev-tb|ev-prev/);
-  assert.match(FS.STRINGS["ev.bodyHelp"].en, /start a line with "## " for a heading, "### " for a small heading, "- " for a list, "> " for a quote; \*\*bold\*\*, ==orange highlight==, \{\{green highlight\}\}, \[\[orange on navy\]\]/);
+  assert.match(FS.STRINGS["ev.bodyHelp"].en, /Start a line with "## " for a heading, "### " for a small heading, "- " for a list, "> " for a quote; \*\*bold\*\*, ==orange highlight==, \{\{green highlight\}\}, \[\[orange on navy\]\]/);
   assert.doesNotMatch(read("admin/src/ui.js") + read("admin/src/main.js"), /from "\.\.\/\.\.\/events\//, "後台不 import 對外頁的排版函式，自己有一份（兩份要一樣，test/event-page.test.mjs 守著）");
   const app = { id: "a1", applicant_name: "小明", applicant_school: "建中", applicant_grade: "高二", applicant_email: "a@b.co", status: "received", submitted_at: "2026-11-01T00:00:00Z", answers: new Map() };
   const withT = F.appsHTML(FORM, [{ ...app, ticket_id: TICKETS[0].id, ticket: TICKETS[0] }, { ...app, id: "a2", ticket: null }], [], true, new Set(), "all", [], "", false);

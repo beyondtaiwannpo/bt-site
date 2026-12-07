@@ -188,12 +188,12 @@ test("★ 月曆點日期直接排會、週曆拖一段排會：能排會的人�
   assert.match(month, /<div class="day today pick" data-act="cal-new" data-k="2026-11-26">/, "今天整格點得到");
   assert.match(month, /<div class="day pick" data-act="cal-new" data-k="2026-11-27">/);
   assert.match(month, /<div class="day">\s*<button type="button" class="dnum" data-act="cal-new" data-k="2026-11-25">25<\/button>/, "過去的日子整格不點，日期照舊打開那一天");
-  assert.match(month, /點一個日期就能排會/);
+  assert.doesNotMatch(month, /點一個日期就能排會/, "2026-12-07 Paul：這種說明句全部拿掉，整格點得到本身沒有變");
   const view = HUI.calendarHTML([], ctx(false), { view: "month", at: "2026-11-26", mode: "mine" });
   assert.doesNotMatch(view, /class="day[^"]*pick/); assert.doesNotMatch(view, /點一個日期就能排會/);
   const week = HUI.calendarHTML([], ctx(true), { view: "week", at: "2026-11-26", mode: "mine" });
   assert.match(week, /<div class="wcol today pick" data-k="2026-11-26">/); assert.match(week, /<div class="wcol" data-k="2026-11-24">/);
-  assert.match(week, /拖一段時間就能排會/);
+  assert.doesNotMatch(week, /拖一段時間就能排會/, "2026-12-07 Paul：這種說明句全部拿掉");
   const m = readFileSync("home/src/main.js", "utf8");
   assert.match(m, /if \(act === "cal-new"\)[^]*?ctx\(\)\.canSchedule && k >= today[^]*?openSch\(k, m, 60\)/, "月曆點日期：不先勾人");
   assert.match(m, /addEventListener\("pointerdown"[^]*?\.wcol\.pick\[data-k\]/);

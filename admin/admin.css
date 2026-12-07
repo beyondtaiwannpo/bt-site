@@ -478,7 +478,6 @@ div.ev-help,p.ev-help{margin:0 0 10px}
 .ev-thumb-tag{position:absolute;top:6px;left:6px;pointer-events:none;background:var(--bt-cream)}
 .ev-thumb-mv{display:flex;gap:4px;margin-top:5px}
 .ev-thumb-mv .ev-arrow{flex:1;min-width:0;height:30px}
-.ev-thumbs-tip{margin:0 0 12px}
 /* 放大的那一格：畫面中間一張卡，後面整頁變暗。它掛在 <body> 底下（不在 #bt-root 裡），所以字體與按鈕的底要自己寫一次。 */
 .ev-lb{border:0;padding:0;margin:auto;width:min(1080px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);border-radius:18px;
   background:var(--paper);color:var(--ink);font-family:var(--body);line-height:1.55;box-shadow:0 24px 80px rgba(16,42,134,.35);overflow:hidden}

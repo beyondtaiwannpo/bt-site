@@ -69,7 +69,7 @@ test("★ 名錄的合併：管的人才有那一顆；挑人的樣子每一列�
   assert.equal(UI.mergeSuggest([pa, pb]), "b", "有登入帳號的優先留"); assert.equal(UI.mergeSuggest([pa, { ...pb, has_account: false }]), "a", "再來是參與紀錄多的"); assert.equal(UI.mergeSuggest([]), "");
   const manual = { key: "manual", members: [pa, { ...pb, has_account: false }], suggest: "a" };
   const card = UI.directoryHTML({ ...S0, mergeMode: true, pick: ["a", "b"], manual });
-  assert.match(card, /<div class="card dup" data-dup="manual">/); assert.match(card, /class="rc-verdict">You picked these\. Choose the column to keep \(now column 1\)/);
+  assert.match(card, /<div class="card dup" data-dup="manual">/); assert.match(card, /class="rc-verdict">Column 1 is kept; the ticked ones merge into it/);
   assert.match(card, /name="merge-manual" value="b" data-noauto="1" checked/, "他自己挑的，預設就勾"); assert.match(card, /name="merge-manual" value="a" data-noauto="1" disabled/);
   assert.match(card, /data-act="dup-merge" data-group="manual">Merge 1 ticked column into column 1</); assert.doesNotMatch(card, /dup-not-same/);
   // 兩邊都有登入：不是 Co-President 的併不了（跟「可能重複」同一條規則），那一欄不勾

@@ -49,7 +49,7 @@ test("★ 後台的講者卡：沒有自己的照片就畫名單裡的那一張�
   const sp = (o) => ({ id: "s1", person_id: "p1", display_name: "Vicky", subject: "", school: "Cambridge", photo_url: null, people_photo: null, consent: true, sort: 10, ...o });
   const fromPeople = F.eventSpeakersHTML(EV, [sp({ people_photo: PEOPLE })], true, false, { spOpenIds: { s1: true } });
   assert.ok(fromPeople.includes(`src="${PEOPLE}"`), "收著的那一行畫名單裡的照片");
-  assert.match(fromPeople, /<p class="ev-line mini ev-sp-pnote">現在用的是他在名單裡的照片，在名單換了這裡會跟著換。這一場要用別張，從上面加。<\/p>/);
+  assert.match(fromPeople, /<p class="ev-line mini ev-sp-pnote">現在用的是他在名單裡的照片，在名單換了這裡會跟著換。<\/p>/);
   assert.match(fromPeople, /<i>加照片<\/i>/, "卡上還是沒有自己的照片，所以那一顆叫加照片"); assert.doesNotMatch(fromPeople, /ev-sp-photo-clear/, "名單的照片不是從這裡拿掉的");
   const own = F.eventSpeakersHTML(EV, [sp({ photo_url: OWN, people_photo: PEOPLE })], true, false, { spOpenIds: { s1: true } });
   assert.ok(own.includes(`src="${OWN}"`) && !own.includes(`src="${PEOPLE}"`), "卡上的贏");

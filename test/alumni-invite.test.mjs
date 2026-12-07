@@ -122,7 +122,7 @@ test("★ 改一個人（沒有帳號）：「邀請回來」取代校友碼；e
   assert.match(h, /data-act="record-delete" data-id="p4"/);
   assert.ok(h.indexOf("data-act=\"record-delete\"") > h.indexOf("data-act=\"invite-back-send\""), "刪除紀錄在邀請的下面");
   // 三件事講清楚：紀錄、帳號、邀請。
-  assert.match(h, /名單上的一筆紀錄/); assert.match(h, /登入帳號/); assert.match(h, /邀請/);
+  assert.doesNotMatch(h, /名單上的一筆紀錄/, "2026-12-07 Paul：這種說明句全部拿掉，留下寄信的後果與 30 天"); assert.match(h, /登入那一刻就變成校友/); assert.match(h, /邀請 30 天有效/);
   // 沒有 email 的紀錄：欄位空的，沒有狀態列。
   const p6 = people.find(p => p.person_id === "p6");
   const h6 = personEditHTML(p6, TERMS, ME, true, "", false, null, people, null, undefined, []);

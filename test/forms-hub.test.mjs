@@ -35,7 +35,7 @@ test("★ 個人連結的題目自己一種：不再標成回饋表，後面不�
   const h = UI.allFormsHTML(A, "", false, {});
   const li = h.split('<li class="all-row">').find(x => x.includes("講者的故事題"));
   assert.match(li, /<span class="tag kind k-personal">個人連結<\/span><a href="\/admin\/records\/\?lang=zh#forms\/p1"><b>講者的故事題<\/b><\/a>/);
-  assert.match(li, /在紀錄裡一個人的頁面開個人連結的時候挑這一套/);
+  assert.doesNotMatch(li, /在紀錄裡一個人的頁面開個人連結的時候挑這一套/, "2026-12-07 Paul：這種說明句全部拿掉");
   assert.doesNotMatch(li, /沒有掛在活動上|收到 0 份/, "那兩句講的是回饋表");
   assert.match(h, /data-act="all-filter" data-k="personal" aria-pressed="false">個人連結 <span class="subtab-n">1<\/span>/);
   const f = UI.allFormsHTML(A, "", false, { filter: "personal" });

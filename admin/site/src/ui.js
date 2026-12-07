@@ -953,8 +953,7 @@ export function mailEditHTML(kind, t, msg, busy, prev) {
     <div class="form-foot">
       ${autosaveHint("mail-save")}
     </div></div>`)
-    + sectionHTML(T("mail.previewTitle"), `<div class="mini" style="margin-bottom:8px">${isInvite ? T("mail.sampleInvite", { name: esc(INVITE_SAMPLE.name), position: esc(INVITE_SAMPLE.position) }) : isRequest ? T("mail.sampleRequest", { name: esc(REQUEST_SAMPLE.requester), title: esc(REQUEST_SAMPLE.title) }) : isMeeting ? T("mail.sampleMeeting", { name: esc(MEETING_SAMPLE.name), title: esc(MEETING_SAMPLE.title) }) : T("mail.sample", { name: esc(NAME), title: esc(TITLE) })}</div>
-    <div class="chips" style="margin-bottom:8px">${mode === "zh" || mode === "en" ? "" : `<button class="chip${pv.lang === "zh" ? " on" : ""}" data-act="mail-prev-lang" data-v="zh">${T("mail.langZh")}</button><button class="chip${pv.lang === "en" ? " on" : ""}" data-act="mail-prev-lang" data-v="en">${T("mail.langEn")}</button><span class="sp"></span>`}<button class="chip${pv.w === 600 ? " on" : ""}" data-act="mail-prev-w" data-v="600">${T("mail.desktop")}</button><button class="chip${pv.w === 375 ? " on" : ""}" data-act="mail-prev-w" data-v="375">${T("mail.phone")}</button></div>
+    + sectionHTML(T("mail.previewTitle"), `<div class="chips" style="margin-bottom:8px">${mode === "zh" || mode === "en" ? "" : `<button class="chip${pv.lang === "zh" ? " on" : ""}" data-act="mail-prev-lang" data-v="zh">${T("mail.langZh")}</button><button class="chip${pv.lang === "en" ? " on" : ""}" data-act="mail-prev-lang" data-v="en">${T("mail.langEn")}</button><span class="sp"></span>`}<button class="chip${pv.w === 600 ? " on" : ""}" data-act="mail-prev-w" data-v="600">${T("mail.desktop")}</button><button class="chip${pv.w === 375 ? " on" : ""}" data-act="mail-prev-w" data-v="375">${T("mail.phone")}</button></div>
     <iframe class="mailframe" title="${esc(T("mail.previewTitle"))}" style="width:${pv.w}px" srcdoc="${esc(mailHtml({ kind, lang: pv.lang, subject: fill(pv.lang === "en" && subjectEn ? subjectEn : subject), body: fill(pv.lang === "en" && bodyEn ? bodyEn : body) + (pv.lang === "en" ? "" : extra), buttonLabel: pv.lang === "en" ? btnEn : btnZh, buttonUrl: kind in MAIL_SAMPLE_URL ? MAIL_SAMPLE_URL[kind] : "https://beyondtaiwannpo.com/apply/", hero }))}"></iframe>
     <div class="mini" style="margin:6px 0 0">
       ${T("mail.layoutNote")}</div>`) + `</div>`;
@@ -1214,7 +1213,7 @@ export function islandMapListHTML(map, me, msg, busy) {
   return pageHead(T("im.title"), "", [{ href: "#island", label: T("ip.title") }])
     + msgHTML(msg)
     + sectionHTML("", teams.length ? `<ol class="flist">${teams.map(row).join("")}</ol>` : emptyHTML(T("im.notFound"), ""))
-    + sectionHTML(T("im.connections"), `<div class="note">${T("im.connLede")}</div>${conns.length ? `<ul class="flist">${conns.map(connRow).join("")}</ul>` : ""}${addConn}`);
+    + sectionHTML(T("im.connections"), `${conns.length ? `<ul class="flist">${conns.map(connRow).join("")}</ul>` : ""}${addConn}`);
 }
 // 一座島：字與樣子（自動儲存）、島上每一棟（每一棟一個自動儲存的框）、加一棟。
 export function islandTeamEditHTML(t, programs, me, msg, busy) {

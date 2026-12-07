@@ -844,7 +844,6 @@ export function fillHTML(d, msg, busy, run) {
     + msgHTML(msg) + notes.map(n => `<div class="note">${esc(n)}</div>`).join("") + who + form;
 }
 // 編輯器「預覽」與讀者預覽最上面那一句（引擎自己那一句講的是申請人，內部表單是幹部）。
-export const previewTopHTML = () => `<p class="fx-pv">${esc(T("ed.previewNote"))}</p>`;
 
 // 建表單與看結果：清單。
 export function buildListHTML(boot, msg, busy, newDraft) {
@@ -898,15 +897,16 @@ export function allHref(r) {
   return "#build/" + encodeURIComponent(r.id);
 }
 function allRowHTML(r) {
-  // 個人連結的題目不跟活動走、也不是一份一份收的，後面那一行改講它怎麼送出去。
-  const of = r.kind === "personal" ? esc(T("all.personalHow"))
+  // 個人連結的題目不跟活動走、也不是一份一份收的，後面那一行沒有東西可以印，整行不畫。
+  const of = r.kind === "personal" ? ""
     : r.event ? T("all.ofEvent", { event: esc(tName(r.event)) }) : r.project ? T("all.ofProject", { project: esc(tName(r.project)) }) : r.kind === "internal" ? "" : esc(T("all.noEvent"));
   const hidden = r.kind === "signup" && r.event && ["draft", "ready"].includes(r.event.status) ? esc(T("all.evDraft")) : "";
   const n = r.kind === "signup" ? T("all.apps", { n: r.total || 0, r: r.received || 0 })
     : r.kind === "feedback" ? T("all.replies", { n: r.responses || 0 }) : r.kind === "personal" ? "" : T("all.sent", { n: r.responses || 0, of: r.recipients || 0 });
   const link = r.kind === "internal" ? `href="${esc(allHref(r))}" data-act="open-form" data-id="${esc(r.id)}"` : `href="${esc(allHref(r))}"`;
-  return `<li class="all-row"><div class="fhead"><span class="tag kind k-${r.kind}">${esc(T("all.k." + r.kind))}</span><a ${link}><b>${esc(r.title || T("common.noName"))}</b></a> ${statusTag(r.status)}${r.can_edit ? "" : ` <span class="tag">${esc(T("all.viewOnly"))}</span>`}</div>
-      <div class="fmeta">${[of, esc(n), hidden].filter(Boolean).join("・")}</div></li>`;
+  const meta = [of, esc(n), hidden].filter(Boolean).join("・");
+  return `<li class="all-row"><div class="fhead"><span class="tag kind k-${r.kind}">${esc(T("all.k." + r.kind))}</span><a ${link}><b>${esc(r.title || T("common.noName"))}</b></a> ${statusTag(r.status)}${r.can_edit ? "" : ` <span class="tag">${esc(T("all.viewOnly"))}</span>`}</div>${
+      meta ? `\n      <div class="fmeta">${meta}</div>` : ""}</li>`;
 }
 export function allFormsHTML(all, msg, busy, pick) {
   const p = pick || {}, a = all || {}, rows = allRows(all);
@@ -936,7 +936,7 @@ export function newFormHTML(all, pick, busy) {
   } else if (p.kind === "internal") {
     more = all && all.can_create_internal ? `<div class="form-foot"><a class="btn" href="#build" data-act="all-internal">${esc(T("all.goInternal"))}</a></div>` : `<p class="note">${esc(T("all.cantInternal"))}</p>`;
   }
-  return `<section class="card all-new" aria-labelledby="all-new-h"><h2 id="all-new-h">${esc(T("all.new"))}</h2><p class="mini">${esc(T("all.newLede"))}</p>
+  return `<section class="card all-new" aria-labelledby="all-new-h"><h2 id="all-new-h">${esc(T("all.new"))}</h2>
     <div class="kind-cards">${ALL_KINDS.map(card).join("")}</div>${more}</section>`;
 }
 
@@ -967,7 +967,7 @@ export function questionsEditHTML(a, msg, busy, fx, sub) {
   const anonLocked = f.anonymous && (a.responses || 0) > 0;
   const locked = new Set(qs.filter(q => q.answered).map(q => q.id));
   const canvas = F.modeHTML(e.mode, isEn())
-    + (e.mode === "preview" ? `<div class="fx-pvbox" id="fx-pv"></div>`
+    + (e.mode === "preview" ? F.previewHTML(isEn())
       : (qs.length ? "" : `<p class="mini">${esc(T("ed.noQHint"))}</p>`)
         + F.canvasHTML(qs, { en: isEn(), canEdit: edit, menuAt: e.menuAt, filter: e.filter, logicOpen: e.logicOpen, lockedIds: locked,
             types: a.engine === false ? OLD_TYPES : TYPES, prefill: false, act: "tf-q", hint: () => edit ? autosaveHint("tf-q") : "" }));

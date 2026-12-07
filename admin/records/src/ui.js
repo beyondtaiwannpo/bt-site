@@ -925,12 +925,12 @@ export function eventHTML(d, S) {
       <div class="two"><label><i>${esc(T("person.email"))}</i><input name="email" type="email" maxlength="120"></label><label><i>${esc(T("person.school"))}</i><input name="school" maxlength="80" list="sc-names" autocomplete="off"></label></div>
       <div class="two"><label><i>${esc(T("part.role"))}</i>${sel("role", PROLES.map(r => [r, T("prole." + r)]), isTerm ? "mentee" : "student")}</label><label><i>${esc(T("part.status"))}</i>${sel("status", PSTATUS.map(s => [s, T("pstatus." + s)]), "attended")}</label></div>
       <div class="form-foot"><button class="btn sm" data-act="part-add"${S.busy ? " disabled" : ""}>${esc(T("part.addBtn"))}</button><span class="mini">${esc(T("part.addHint"))}</span></div></div></details>` : "";
-  const partHTML = sectionHTML(T("ev.participation", { n: parts.length }), `${e.source === "site" ? `<div class="row"><span class="mini">${esc(T("part.syncHint"))}</span><span class="sp"></span><button class="btn ghost sm" data-act="part-sync"${S.busy ? " disabled" : ""}>${esc(T("part.sync"))}</button></div>` : ""}
+  const partHTML = sectionHTML(T("ev.participation", { n: parts.length }), `${e.source === "site" ? `<div class="row"><span class="sp"></span><button class="btn ghost sm" data-act="part-sync"${S.busy ? " disabled" : ""}>${esc(T("part.sync"))}</button></div>` : ""}
     ${parts.length ? `<div class="tf-scroll" data-parts><table class="table rc-table"><thead><tr><th>${esc(T("part.who"))}</th><th>${esc(T("part.role"))}</th><th>${esc(T("part.status"))}</th><th>${esc(T("part.source"))}</th><th></th></tr></thead><tbody>${parts.map(prow).join("")}</tbody></table></div>
     ${edit ? `<div class="form-foot"><button class="btn ghost sm" data-act="part-save"${S.busy ? " disabled" : ""}>${esc(T("part.saveStatus"))}</button></div>` : ""}` : `<div class="mini">${esc(T("part.none"))}</div>`}${addPart}`);
   const formsHTML = sectionHTML(T("ev.forms"), `${forms.length ? `<ul class="flist">${forms.map(f => `<li><div class="fhead"><a href="#forms/${esc(f.id)}" data-act="open-form" data-id="${esc(f.id)}"><b>${esc(f.title)}</b></a> ${statusTag(f.status)} <span class="tag">${esc(T("fkind." + f.kind))}</span></div>
       <div class="fmeta">${esc(T("form.count", { n: f.responses || 0 }))}${f.status === "open" ? `・<a class="lnk" href="${esc(feedbackURL(f.token))}" target="_blank" rel="noopener">${esc(T("form.link"))}</a>` : ""}${f.can_read === false ? `・<span class="mini">${esc(T("form.cantRead"))}</span>` : ""}</div></li>`).join("")}</ul>` : `<div class="mini">${esc(T("ev.noForms"))}</div>`}
-    ${edit ? `<div class="form-foot">${(isTerm ? ["pair-mentee", "pair-mentor"] : ["post-event"]).map(k => `<button class="btn ghost sm" data-act="form-template" data-kind="${k}" data-event="${esc(e.id)}"${S.busy ? " disabled" : ""}>${esc(T("form.newFrom", { kind: T("fkind." + k) }))}</button>`).join("")}<span class="mini">${esc(T("form.templateHint"))}</span></div>` : ""}`);
+    ${edit ? `<div class="form-foot">${(isTerm ? ["pair-mentee", "pair-mentor"] : ["post-event"]).map(k => `<button class="btn ghost sm" data-act="form-template" data-kind="${k}" data-event="${esc(e.id)}"${S.busy ? " disabled" : ""}>${esc(T("form.newFrom", { kind: T("fkind." + k) }))}</button>`).join("")}</div>` : ""}`);
   const scales = (d.scales || []);
   const bar = (label, n, of) => `<div class="tf-bar"><span class="tf-bar-l">${esc(label)}</span><span class="tf-bar-t"><i style="width:${of ? Math.round(n / of * 100) : 0}%"></i></span><b>${n}</b></div>`;
   const scalesHTML = scales.length ? sectionHTML(T("ev.scales"), scales.map(s => bar(`${s.key ? s.key + " · " : ""}${s.label}  (${s.n})`, Number(s.avg || 0), Number(s.max || 5))).join("")) : "";
@@ -1087,7 +1087,7 @@ export function questionsHTML(r, S) {
     + (old ? `<div class="note">${esc(T("ed.oldDb"))}</div>` : "")
     + (edit && TEMPLATES[f.kind] && !qs.length ? `<div class="row" style="margin-bottom:12px"><button type="button" class="btn ghost sm" data-act="q-template"${S.busy ? " disabled" : ""}>${esc(T("form.fillTemplate"))}</button></div>` : "");
   return top + F.modeHTML(ed.mode, en)
-    + (ed.mode === "preview" ? `<div class="fx-pvbox" id="fx-pv" lang="${f.lang === "en" ? "en" : "zh-Hant"}"></div>`
+    + (ed.mode === "preview" ? F.previewHTML(en, f.lang === "en" ? "en" : "zh-Hant")
       : (qs.length ? "" : `<p class="mini">${esc(T("ed.noQHint"))}</p>`)
         + F.canvasHTML(qs, { en, canEdit: edit, menuAt: ed.menuAt, filter: ed.filter, logicOpen: ed.logicOpen, prefill: false,
             types: old ? OLD_TYPES : f.kind === "profile" ? TYPES.filter(t => t !== "page") : f.anonymous ? TYPES.filter(t => t !== "email" && t !== "phone") : TYPES, lockedIds: new Set(qs.filter(q => q.answered).map(q => q.id)),
@@ -1314,7 +1314,7 @@ export function directoryHTML(S) {
     </div>`;
   const chips = on.length ? `<div class="fbx-chips">${on.map(c => `<button type="button" class="chip sm on" data-act="dir-unset" data-k="${esc(c.k)}" aria-label="${esc(T("dir.unset", { what: c.text }))}">${esc(c.text)} ×</button>`).join("")}</div>` : "";
   const mergeBar = !mm ? "" : `<div class="rc-mergebar">
-      <p><b>${esc(T("mrg.title"))}</b> <span class="mini">${esc(T("mrg.hint"))}</span></p>
+      <p><b>${esc(T("mrg.title"))}</b></p>
       ${picked.length ? `<div class="fbx-chips">${picked.map(id => `<button type="button" class="chip sm on" data-act="dir-unpick" data-id="${esc(id)}" aria-label="${esc(T("mrg.unpick", { name: nameOf(id) }))}">${esc(nameOf(id))} ×</button>`).join("")}</div>` : ""}
       <div class="form-foot"><button type="button" class="btn sm" data-act="dir-compare"${picked.length < 2 || S.busy ? " disabled" : ""}>${esc(picked.length < 2 ? T("mrg.compare0") : T("mrg.compare", { n: picked.length }))}</button><button type="button" class="btn quiet sm" data-act="dir-merge-mode">${esc(T("common.cancel"))}</button></div>
       ${S.manual && Array.isArray(S.manual.members) && S.manual.members.length >= 2 ? dupGroupHTML(S.manual, S.busy, !!(S.me && S.me.pres), true) : ""}
@@ -1472,7 +1472,7 @@ export function peopleHTML(boot, S) {
   const tabs = [["dir", T("dir.tab", { n })], ["dups", T("dir.dupTab", { n: dups.filter(d => (Array.isArray(d.members) ? d.members.length >= 2 : !!d.a)).length })]].concat(b.can_manage ? [["add", T("dir.addTab")]] : []);
   const tabHTML = `<nav class="subtabs ptabs" aria-label="${esc(T("pp.title"))}">${tabs.map(([k, l]) => `<button type="button" class="subtab${k === tab ? " on" : ""}"${k === tab ? ' aria-current="page"' : ""} data-act="ptab" data-t="${k}">${esc(l)}</button>`).join("")}</nav>`;
   const cards = dups.filter(d => (Array.isArray(d.members) ? d.members.length >= 2 : !!d.a));   // 只剩 set_aside 的群不算一張卡
-  const dupHTML = sectionHTML(T("pp.dups", { n: cards.length }), cards.length ? `<div class="mini">${esc(T("pp.dupsHint"))} ${esc(T("dup.groupHint"))}</div>${cards.map(d => dupGroupHTML(d, S.busy, !!(S.me && S.me.pres))).join("")}` : `<div class="mini">${esc(T("pp.noDups"))}</div>`) + `<div class="mini rc-duphow">${esc(T("mrg.fromDups"))}</div>`;
+  const dupHTML = sectionHTML(T("pp.dups", { n: cards.length }), cards.length ? `<div class="mini">${esc(T("pp.dupsHint"))}</div>${cards.map(d => dupGroupHTML(d, S.busy, !!(S.me && S.me.pres))).join("")}` : `<div class="mini">${esc(T("pp.noDups"))}</div>`) + `<div class="mini rc-duphow">${esc(T("mrg.fromDups"))}</div>`;
   const add = b.can_manage ? sectionHTML(T("pp.add"), `<div data-padd><div class="two"><label><i>${esc(T("person.nameZh"))}</i><input name="name_zh" maxlength="60"></label><label><i>${esc(T("person.nameEn"))}</i><input name="name_en" maxlength="60"></label></div>
       <div class="two"><label><i>${esc(T("person.email"))}</i><input name="email" type="email" maxlength="120"></label><label><i>${esc(T("person.school"))}</i><input name="school" maxlength="80" list="sc-names" autocomplete="off"></label></div>
       <div class="two"><label><i>${esc(T("person.gradYear"))}</i><input name="grad_year" type="number" min="2000" max="2100"></label><span></span></div>
@@ -2046,7 +2046,7 @@ export function personHTML(d, S) {
       <div class="two"><label><i>${esc(T("part.role"))}</i>${sel("role", PROLES.map(r => [r, T("prole." + r)]), p.kind === "member" ? "speaker" : "student")}</label><label data-role-hide="speaker"><i>${esc(T("part.status"))}</i>${sel("status", PSTATUS.map(st => [st, T("pstatus." + st)]), "attended")}</label></div>
       <label data-role-extra="speaker"><i>${esc(T("spk.topic"))}</i><input name="subject" maxlength="120" autocomplete="off" placeholder="${esc(T("spk.topicPh"))}" data-noauto="1"></label>
       <label data-role-extra="pair"><i>${esc(T("person.pairOtherOpt"))}</i><input name="other_who" class="rc-who" list="rc-pp-dir" autocomplete="off" placeholder="${esc(T("lab.pairPh"))}" data-noauto="1"></label>
-      <div class="form-foot"><button class="btn sm" data-act="person-add-event"${S.busy ? " disabled" : ""}>${esc(T("person.addEventBtn"))}</button><span class="mini">${esc(T("person.addEventHint"))}</span></div></div></details>` : "";
+      <div class="form-foot"><button class="btn sm" data-act="person-add-event"${S.busy ? " disabled" : ""}>${esc(T("person.addEventBtn"))}</button></div></div></details>` : "";
   // 2026-12-02：出席、當講者的活動、配對排成一張（participationRows）。講者那一列帶主題與活動頁的同意；mentor／mentee 那一列寫跟誰，沒記就講沒記。
   // 選身分是講者會多問主題（存的是活動頁那一筆講者）、是 mentor／mentee 會多問對象（填了就存成一組配對）；哪一格要畫是 admin.css 照選單看的。
   const rows = participationRows(d, (S.boot && S.boot.events) || []);

@@ -100,7 +100,7 @@ test("★ 送單的表單：11 格照 Sheet 的順序、每一格旁邊有說明
   assert.match(h, /data-act="rq-submit"/);
   assert.match(h, /id="rq-publish-warn"[^>]*hidden/, "沒填日期，警告藏著");
   assert.match(h, /data-n="11"[\s\S]*?送出之後由 Marketing 填/, "第 11 格是 Marketing 填的，表單上只說明");
-  assert.match(h, /草稿存在這台電腦/, "說明草稿留在本機");
+  assert.doesNotMatch(h, /草稿存在這台電腦/, "2026-12-07 Paul：這種說明句全部拿掉");
 });
 
 test("★ 7 天警告：發布日太近，黃色警告顯示出來，送出鈕還是按得了", () => {

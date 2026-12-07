@@ -23,7 +23,7 @@ test("★ 設定頁：幹部與校友多一塊「我的檔案」，八格、自�
   assert.match(box, /name="offer_speak" type="checkbox" checked>/); assert.match(box, /name="offer_mentor" type="checkbox">/);
   assert.equal((box.match(/type="checkbox"/g) || []).length, 2, "只有兩個意願，沒有同意的勾");
   assert.doesNotMatch(box, /share_profile|share_story|contact_ok|photo|rel_/);
-  assert.match(box, /These are the same fields as your page in BT Records\./);
+  assert.doesNotMatch(box, /These are the same fields as your page in BT Records\./, "2026-12-07 Paul：這種說明句全部拿掉，留下「填了就可以公開」那兩句");
   assert.match(box, /Leave out anything you would rather keep private\./);
   assert.ok(h.indexOf('data-autosave="profile"') < h.indexOf('data-autosave="mine"'), "排在我的資料後面");
   assert.match(ST.settingsHTML({ ...cadre(), role: "alumni" }, "", false, null, [], null, null, MINE), /data-autosave="mine"/, "校友也有");

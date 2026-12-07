@@ -315,7 +315,7 @@ export function pawnHTML(p) {
 // 選棋子。current 是現在的代號（null 就是大頭照）。first 是「第一次上棋盤還沒選」那一版，多一顆「先用大頭照」。
 export function pawnPickerHTML(current, first) {
   return `<div class="ppick${first ? " first" : ""}" id="pawn-picker">
-    <div class="pphead"><b>${esc(first ? T("pawn.first") : T("pawn.title"))}</b><span>${esc(T("pawn.hint"))}</span></div>
+    <div class="pphead"><b>${esc(first ? T("pawn.first") : T("pawn.title"))}</b></div>
     <div class="ppgrid">${PAWN_KEYS.map(k => `<button class="ppbtn${current === k ? " on" : ""}" data-act="pawn" data-key="${k}" aria-pressed="${current === k}" title="${esc(T("pawn." + k))}">
       <svg viewBox="0 0 24 24" aria-hidden="true">${PAWNS[k].body}</svg><span>${esc(T("pawn." + k))}</span></button>`).join("")}
       ${first ? `<button class="ppbtn skip" data-act="pawn-skip">${esc(T("pawn.skip"))}</button>` : `<button class="ppbtn${!current ? " on" : ""}" data-act="pawn" data-key="" aria-pressed="${!current}"><span>${esc(T("pawn.none"))}</span></button>`}
@@ -466,7 +466,7 @@ export function boardPageHTML(S) {
     ${waiting ? `<div class="bresult">${T("board.waiting", { t: esc(lastTask.title_zh || lastTask.title_en) })}</div>` : rollResultHTML(S)}
     ${boardGridHTML(S, pawns, { lit: S.lastRoll ? S.lastRoll.to_pos : null, sample: !!S.sample })}
     <div class="blegend">${SLOT_ORDER.map(c => `<span class="c-${toneOf(c)}">${esc(T(CATEGORY[c].short))}</span>`).join("")}<span class="ladder">${esc(T("board.legendLadder"))}</span><span class="snake">${esc(T("board.legendSnake"))}</span></div>
-    <div class="wnote" style="margin-top:14px">${esc(S.sample ? T("board.sampleNote") : T("board.rules"))}</div>`;
+    ${S.sample ? "" : `<div class="wnote" style="margin-top:14px">${esc(T("board.rules"))}</div>`}`;
 }
 
 export function guideCardsHTML() {

@@ -67,7 +67,6 @@ export const MINE = {
   "s.pick":           { zh: "請選擇", en: "Choose" },
   "s.newsletter":     { zh: "我願意收 BT 的活動通知與資源更新。每一封都有取消訂閱的連結。", en: "I would like BT's event notices and resource updates. Every email has an unsubscribe link." },
   // 2026-11-06 自動儲存：整頁的「存起來」鈕拿掉了，改成每一格改了就存。
-  "s.autoNote":       { zh: "改了哪一格就存哪一格，不用再按儲存。", en: "Each field saves as you change it. There is no Save button." },
   // 時區（2026-11-08 從看板搬過來）。
   "tz.title":         { zh: "時區", en: "Time zone" },
   "tz.current":       { zh: "你在：{tz}", en: "You are in: {tz}" },
@@ -84,11 +83,9 @@ export const MINE = {
   "tz.saved":         { zh: "時區存好了：{tz}。", en: "Time zone saved: {tz}." },
   "tz.fail":          { zh: "時區沒存進去：", en: "Could not save the time zone: " },
   "s.internPassport": { zh: "實習護照", en: "Intern passport" },
-  "s.internNote":     { zh: "這一期的任務、章、心得與照片都在實習護照裡面。", en: "This term's tasks, stamps, notes and photos are in the intern passport." },
   "s.goIntern":       { zh: "去實習護照", en: "Go to intern passport" },
   "s.myProfile":      { zh: "我的檔案", en: "My profile" },
-  "s.myProfileNote":  { zh: "你的介紹、學歷、工作、故事，還有 BT 可以拿去做什麼，都在這一份裡面。改了就存，BT 看到的是同一份。", en: "Your intro, education, work, story, and what BT may do with them are all in one place. Changes save there, and BT sees the same profile." },
-  "mp.note":         { zh: "這幾格跟 BT 紀錄裡你那一頁是同一份，改了就存，管紀錄的幹部看到的就是這裡寫的。你填的 BT 可以公開，例如你當講者的那一場活動頁上會印職稱與單位。不想公開的就不要填。", en: "These are the same fields as your page in BT Records. They save as you change them, and the cadres who keep the records see what you write here. BT may show what you fill in, for example your title and organisation on the page of an event you speak at. Leave out anything you would rather keep private." },
+  "mp.note":         { zh: "你填的 BT 可以公開，例如你當講者的那一場活動頁上會印職稱與單位。不想公開的就不要填。", en: "BT may show what you fill in, for example your title and organisation on the page of an event you speak at. Leave out anything you would rather keep private." },
   "mp.jobTitle":     { zh: "職稱，或你現在在念什麼", en: "Title, or what you study" },
   "mp.jobOrg":       { zh: "公司、學校或單位", en: "Company, school or organisation" },
   "mp.field":        { zh: "專長領域", en: "Field" },
@@ -123,7 +120,7 @@ export const MINE = {
   "fd.failed":        { zh: "沒存進去，再試一次。", en: "Not saved. Please try again." },
   // 我的故事
   "st.title":         { zh: "我的故事", en: "My story" },
-  "st.pageSub":      { zh: "你在 BT 的故事、你現在在哪。故事填齊就是願意公開。去向誰看得到，每一筆自己選。", en: "Your BT story and where you are now. A complete story is one you are happy to make public. For each outcome, you choose who can see it." },
+  "st.pageSub":      { zh: "故事填齊就是願意公開。去向誰看得到，每一筆自己選。", en: "A complete story is one you are happy to make public. For each outcome, you choose who can see it." },
   "st.lede":         { zh: "填齊、Co-President 核可之後，\n      你會出現在<a href=\"../alumni/\">公開的校友頁</a>那張航線圖上：\n      從你的高中飛到你現在的城市。", en: "Once you fill this in and a Co-President approves it, you appear on the <a href=\"../alumni/\">public alumni page</a> route map: a flight from your high school to the city you are in now." },
   "st.publicNote":   { zh: "這一段填齊之後，你的<b>名字、大頭照、在 BT 做過什麼、高中、現在的城市與學校、上面那一句話與介紹</b>會放上<a href=\"../alumni/\">公開的校友頁</a>與 BT 島，Co-President 核可之後才會出現。那一頁任何人都看得到，也會被搜尋引擎收錄。要拿下來，把上面那一句話清空就好。", en: "Once this part is complete, your <b>name, avatar, what you did in BT, high school, current city and school, the line and the intro above</b> go on the <a href=\"../alumni/\">public alumni page</a> and BT Island after a Co-President approves it. Anyone can see that page and search engines index it. To take it down, clear the line above." },
   "st.name":          { zh: "公開顯示的名字", en: "Name shown publicly" },
@@ -140,7 +137,7 @@ export const MINE = {
   "st.btNote":        { zh: "BT 島（/island/）上，校友從機場走去他以前的那座島：講者去 Curriculum、mentor 去 Mentorship、實習生去 Internship。選了 team 就照你選的走。", en: "On BT Island (/island/) alumni walk from the airport to the team they were part of: speakers to Curriculum, mentors to Mentorship, interns to Internship. Pick a team to choose where you walk." },
   "st.school":        { zh: "高中", en: "High school" },
   "st.county":        { zh: "高中在哪個縣市", en: "County of the high school" },
-  "st.countyNote":    { zh: "選了高中之後這一格會自己跳出來。\n      新北的高中選「台北」，圖上的起飛點畫在台北。\n      高中在澎湖、金門、馬祖的話先寫信給我們，那三個地方還不在圖上。", en: "This fills itself in after you pick a high school. For a school in New Taipei choose Taipei. The take-off point is drawn in Taipei. If your school was in Penghu, Kinmen or Matsu, email us first. Those are not on the map yet." },
+  "st.countyNote":    { zh: "新北的高中選「台北」，圖上的起飛點畫在台北。\n      高中在澎湖、金門、馬祖的話先寫信給我們，那三個地方還不在圖上。", en: "For a school in New Taipei choose Taipei. The take-off point is drawn in Taipei. If your school was in Penghu, Kinmen or Matsu, email us first. Those are not on the map yet." },
   "st.city":          { zh: "現在的城市", en: "Current city" },
   "st.country":       { zh: "國家", en: "Country" },
   "st.countryPh":     { zh: "加拿大", en: "Canada" },
@@ -158,7 +155,7 @@ export const MINE = {
   "st.noteEn":        { zh: "介紹（英文）", en: "Intro (English)" },
   // 我的去向（2026-11-08，BT Records 計畫 Phase 4）：幹部與校友自己填現在在哪，存進 rc_outcomes，source 一律 self。
   "o.title":          { zh: "我的去向", en: "Where I am now" },
-  "o.lede":           { zh: "BT 想知道走過這條路的人後來去了哪裡：念哪間學校、在哪個國家、做什麼。一年一筆就好，改了就存。\n      誰看得到由你決定：預設只有 BT 內部管紀錄的人看得到，對外只用五人以上的總數、不用名字，除非你勾「可以連名字公開」。", en: "BT wants to know where people who walked this road ended up: which school, which country, what you do. One entry per year is enough; each field saves as you change it.\n      You decide who sees it. By default only BT's records keepers can; publicly BT only uses totals of five or more, never names, unless you choose \"may be public with my name\"." },
+  "o.lede":           { zh: "BT 想知道走過這條路的人後來去了哪裡：念哪間學校、在哪個國家、做什麼。一年一筆就好。\n      誰看得到由你決定：預設只有 BT 內部管紀錄的人看得到，對外只用五人以上的總數、不用名字，除非你勾「可以連名字公開」。", en: "BT wants to know where people who walked this road ended up: which school, which country, what you do. One entry per year is enough.\n      You decide who sees it. By default only BT's records keepers can; publicly BT only uses totals of five or more, never names, unless you choose \"may be public with my name\"." },
   "o.kind":           { zh: "狀態", en: "Status" },
   "o.year":           { zh: "哪一年", en: "Year" },
   "o.institution":    { zh: "學校或公司", en: "School or employer" },

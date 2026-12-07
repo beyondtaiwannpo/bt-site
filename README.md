@@ -1592,6 +1592,27 @@ Paul 2026-11-14 說「do the new menu and merged home next」，這是後台重�
 
 **同一天順手改的**：人與權限 → 幹部名單，同一屆兼好幾個職位的人，職位照職級排（Co-President、Senior Adviser、Director、Adviser、Associate）。以前照輸入的順序，兩位 Co-President 一位的「Co-President」在第一行、另一位在第二行。`admin/people/src/ui.js` 的 `positionsFor()`；改一個人那一頁的職位列也是這個順序。
 
+## 預覽變成一整頁；只在解釋畫面的小字拿掉了（2026-12-07）
+
+Paul 2026-12-07 看著表單編輯器的預覽：「預覽可以整頁嗎 然後『預覽：這是填的人看到的樣子，題目邏輯照樣會動，按送出不會真的送出。』這句拿掉 這就是 unneccessary sentencse 幫我找出全部這種句子然後拿掉」。
+
+**預覽**
+
+- 三個表單編輯器（報名表、內部表單、回饋表與個人連結的題目）按「預覽」，整個畫面蓋成填的人會看到的那一頁，頂欄與側欄都蓋住。左上角一顆「← 回去編輯」，旁邊一個小標「預覽」。
+- 做法在 `shared/forms.js`：`previewHTML(en, lang)` 回一塊 `.fx-pvpage`（固定蓋滿整個視窗），三個後台預覽的時候都印它，再照舊呼叫 `mount()` 把表單裝進 `#fx-pv`。樣式在同一支的 `EDITOR_CSS`。
+- 要蓋過頂欄有一個要知道的地方：頂欄在 `#bt-root` 裡面，層級是 50。所以預覽開著的時候 `#bt-root` 整個往上提、那一塊是 55、通知訊息提到 70（不然按送出跳出來的那一句會被蓋住）。
+- 那一句「預覽：這是填的人看到的樣子…」拿掉了。按送出照舊不會真的送出。
+
+**拿掉的小字**
+
+全站後台與登入後的頁面掃了一次，找到 242 句這一類的小字，改了 166 句：有的整句拿掉，有的只留下後面真的有用的那半句。判斷的規則就一條，之後寫新畫面也照這一條：
+
+- **拿掉**：只是在講「這一頁是什麼」、「按哪裡」（那一顆按鈕就在眼前）、「改了會自己存」的句子。這些每一頁右下角的「怎麼用」導覽都有講。
+- **留著**：誰看得到（隱私）、誰可以改（權限）、按了會怎樣而且不能復原、這一格要怎麼填才對（格式、上限）、資料是從哪裡來的。有 76 句是這一類，沒有動。
+- **沒有動的頁面**：對外的 `/apply/`、`/feedback/`、`/profile/`，以及填表那一頁本身的字。那幾頁沒有「怎麼用」導覽，填的人只有那幾句可以看。
+
+句子拿掉之後，只剩它在用的樣式也一起拿掉了（`settings/`、`availability/`、`intern-passport/` 的 `index.html` 與 `admin/admin.css` 各一條）。測試裡原本檢查「這一句有印出來」的二十幾條改成檢查「這一句不見了」，留下來的那半句照樣有測試守著。
+
 ## 表單編輯器照 Tally 重做（`shared/forms.js`，2026-12-06）
 
 Paul 2026-12-06 貼了五張 Tally 的截圖：「renovate the form editor for all site… make it look like tally form… take away the advanced placeholder and make it like the tally form way a box and place holder just live on it… theres 6 dots on the side… delete, duplicate, hide, add conditional logic, can turn into」，看過計畫回「Yes, build it」。

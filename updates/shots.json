@@ -6,6 +6,11 @@
  ],
  "shots": [
   {
+   "id": "2026-12-07-preview-full-page",
+   "path": "admin/#forms/dddddddd-fe00-0000-0000-000000000001",
+   "prep": "await sleep(3000); const q=$('.main nav.ptabs [data-sub=\"questions\"]'); if(q&&!$('.fx-canvas')){q.click(); await sleep(1500);} const b=$('[data-act=\"fx-mode\"][data-v=\"preview\"]'); if(!b) return 'no preview button'; b.click(); await sleep(1500); return $('.fx-pvpage')?'ok':'no overlay'"
+  },
+  {
    "id": "2026-12-06-form-editor-tally",
    "path": "admin/#forms/dddddddd-fe00-0000-0000-000000000001",
    "prep": "await sleep(3000); const q=$('.main nav.ptabs [data-sub=\"questions\"]'); if(q&&!$('.fx-canvas')){q.click(); await sleep(1500);} const all=$$('.fx-blk'); const i=all.findIndex(x=>x.classList.contains('fx-t-single')); if(i<0) return 'no block'; const b=all[i], n=all[i+1]; if(n) n.querySelector('.fx-dots').open=true; await sleep(400); around(b,20,n?540:30); return all.length"

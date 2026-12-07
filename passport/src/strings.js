@@ -97,7 +97,7 @@ export const MINE = {
   "veil.title":       { zh: "這個月還沒揭曉", en: "Not revealed yet" },
   "veil.note":        { zh: "在群組公布之後，這一頁才會打開。", en: "This page opens once it's announced in the group." },
   "guide.title":      { zh: "怎麼用這本護照", en: "How to use this passport" },
-  "intro.sub":        { zh: "一年 33 格，每個月三格。這一頁之後在護照裡隨時翻得到。", en: "33 boxes a year, three a month. You can find this page in the passport any time." },
+  "intro.sub":        { zh: "一年 33 格，每個月三格。", en: "33 boxes a year, three a month." },
   "intro.start":      { zh: "開始蓋章", en: "Start stamping" },
   // 進度牆
   "wall.loading":     { zh: "正在讀取全體進度…", en: "Loading everyone's progress…" },
@@ -114,7 +114,7 @@ export const MINE = {
   // 申請／編輯護照資料
   "setup.edit":       { zh: "編輯護照資料", en: "Edit passport details" },
   "setup.apply":      { zh: "申請你的 BT 護照", en: "Get your BT passport" },
-  "setup.editSub":    { zh: "改了哪一格就存哪一格，不用按儲存，章不會消失。", en: "Each field saves as you change it. No Save button, and your stamps stay." },
+  "setup.editSub":    { zh: "章不會消失。", en: "Your stamps stay." },
   "setup.done":       { zh: "回到護照", en: "Back to the passport" },
   "setup.applySub":   { zh: "一年 33 格，每個月三個。蓋滿的人，年底會有一整本回憶。", en: "33 boxes a year, three a month. Fill them all and you have a whole book of memories by the end of the year." },
   "setup.nameZh":     { zh: "中文名 / Name", en: "Chinese name" },

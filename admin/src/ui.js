@@ -223,7 +223,7 @@ export function questionsHTML(questions, canEdit, ed, formEn) {
   const en = lang() === "en";
   if (!questions.length && !canEdit) return emptyHTML(T("form.noQ"), T("form.noQHint"), null);
   return F.modeHTML(e.mode, en)
-    + (e.mode === "preview" ? `<div class="fx-pvbox" id="fx-pv" lang="${formEn ? "en" : "zh-Hant"}"></div>`
+    + (e.mode === "preview" ? F.previewHTML(en, formEn ? "en" : "zh-Hant")
       : (questions.length ? "" : `<p class="mini">${esc(T("form.noQHint"))}</p>`)
         + F.canvasHTML(questions, { en, canEdit, menuAt: e.menuAt, filter: e.filter, logicOpen: e.logicOpen,
             hint: () => canEdit ? autosaveHint("q-save") : "" }));
@@ -355,7 +355,7 @@ export function appsHTML(form, apps, questions, canDecide, sel, filter, pending,
   }).join("");
 
   const bar = canDecide ? `<div class="bulk${sel.size ? " on" : ""}">
-    <span>${sel.size ? T("apps.selected", { n: sel.size }) : T("apps.bulkHint")}</span>
+    ${sel.size ? `<span>${T("apps.selected", { n: sel.size })}</span>` : ""}
     <span class="btnav-sp"></span>
     <button class="btn ghost sm" data-act="pick-all">${
       shown.length && shown.every(a => sel.has(a.id)) ? T("apps.unselectAll") : T("apps.selectAll")}</button>
@@ -1287,10 +1287,10 @@ export function requestPageHTML(me, mine, d, msg, busy, cadres, today) {
   };
   return pageHead(T("rq.title"), "")
     + msgHTML(msg)
-    + sectionHTML(T("rq.kindPick"), (v.event_id ? `<div class="note">${esc(T("rq.forEvent", { t: v.event_title || "" }))} <button class="lnk" data-act="rq-ev-clear"${dis}>${T("rq.evClear")}</button></div>` : "") + picker + (kind ? "" : `<p class="mini">${T("rq.kindFirst")}</p>`), { id: "rq-kind" })
+    + sectionHTML(T("rq.kindPick"), (v.event_id ? `<div class="note">${esc(T("rq.forEvent", { t: v.event_title || "" }))} <button class="lnk" data-act="rq-ev-clear"${dis}>${T("rq.evClear")}</button></div>` : "") + picker, { id: "rq-kind" })
     + (kind ? sectionHTML(T("rq.formTitle"), form, { id: "rq-form" }) : "")
     + (kind === "video" ? sectionHTML(T("rq.shotsTitle"), shots, { id: "rq-shots" }) : "")
-    + (!kind ? "" : `<div class="form-foot rq-send"><button class="btn" data-act="rq-submit"${dis}>${busy ? T("common.saving") : T("rq.submit")}</button><span class="mini">${T("rq.submitNote")} ${T("rq.draftNote")}</span></div>`)
+    + (!kind ? "" : `<div class="form-foot rq-send"><button class="btn" data-act="rq-submit"${dis}>${busy ? T("common.saving") : T("rq.submit")}</button><span class="mini">${T("rq.submitNote")}</span></div>`)
     + sectionHTML(T("rq.mineTitle"), (mine || []).length ? `<ul class="flist">${mine.map(row).join("")}</ul>` : emptyHTML(T("rq.mineNone"), T("rq.mineNoneHint")), { id: "rq-mine" });
 }
 
@@ -1366,7 +1366,7 @@ export function requestsQueueHTML(rows, people, f, sel, canEdit, msg, busy, opts
     else if (!canEdit) handle = `<div class="note">${T("rq.viewOnly")}</div>`;
     else if (st === "rejected") handle = `<div class="note">${T("rq.rejectedNote")}</div>
         <div class="form-foot"><button class="btn ghost" data-act="rq-reopen" data-id="${esc(r.id)}"${dis}>${T("rq.reopen")}</button><span class="mini">${T("rq.reopenNote")}</span></div>`;
-    else if (st === "submitted") handle = `<p class="mini">${T("rq.decideLede")}</p><div class="two" data-autosave="rq-save" data-id="${esc(r.id)}">${assignee}${reply}</div>
+    else if (st === "submitted") handle = `<div class="two" data-autosave="rq-save" data-id="${esc(r.id)}">${assignee}${reply}</div>
         <div class="form-foot">${autosaveHint("rq-save", `data-id="${esc(r.id)}"`)}
           <button class="btn" data-act="rq-accept" data-id="${esc(r.id)}"${dis}>${T("rq.accept")}</button>${rejectBtn}
           <span class="mini">${T("rq.decideNote")}</span></div>`;
@@ -1537,7 +1537,7 @@ export function eventsListHTML(events, me, teams, draft, msg, busy, canCreateTea
       <label><i>${T("ev.titleEn")}</i><input id="ev-ten" value="${esc(d.title_en || "")}" placeholder="Winter Camp 2027"${dis}></label>
     </div>
     <label class="check"><input type="checkbox" id="ev-withform"${d.with_form === false ? "" : " checked"}${dis}><span>${T("ev.withForm")}</span></label>
-    <div class="row"><button class="btn" data-act="ev-create"${dis}>${busy ? T("common.saving") : T("ev.createGo")}</button><span class="mini">${T("ev.createNote")}</span></div>`, newOpen || !!draft) : "";
+    <div class="row"><button class="btn" data-act="ev-create"${dis}>${busy ? T("common.saving") : T("ev.createGo")}</button></div>`, newOpen || !!draft) : "";
   const cnt = k => k === "all" ? ev.length : ev.filter(e => (EV_FILTER_GROUPS[k] || []).includes(evGroup(e))).length;
   const teamsHere = [...new Set(ev.map(e => e.team || "").filter(Boolean))].sort();
   const filters = ev.length ? `<div class="chips" style="margin-bottom:10px">${EV_FILTERS.filter(k => k === "all" || cnt(k)).map(k => fchip("ev-fst", k, `${T("ev.f." + k)} ${cnt(k)}`, fx.st === k)).join("")}</div>
@@ -1782,7 +1782,7 @@ export function eventPhotosHTML(e, photos, canEdit, busy, x) {
     ? `<div class="hi-up"><progress value="${esc(String(up.pct || 0))}" max="100"></progress> <span class="mini">${esc(up.n > 1 ? T("ev.uploadingN", { name: up.name || "", i: up.i || 1, n: up.n }) : T("ev.uploading", { name: up.name || "" }))}</span></div>`
     : `<label class="hi-upload"><i>${T("ev.photosPick")}</i><input type="file" id="ev-photo-files" accept="image/*" multiple data-id="${esc(e.id)}"${dis}></label>`;
   return evPanel(`${head} <span class="hint">${T("ev.photosHint")}</span>`, `<div class="note">${T("ev.photosNote")}</div>
-      ${n ? `<ul class="ev-thumbs">${photos.map(card).join("")}</ul><div class="ev-help ev-thumbs-tip">${T("ev.photosTip")}</div>` : `<p class="ev-line">${T("ev.photosNone")}</p>`}
+      ${n ? `<ul class="ev-thumbs">${photos.map(card).join("")}</ul>` : `<p class="ev-line">${T("ev.photosNone")}</p>`}
       ${pick}`, 'id="ev-photos"');
 }
 // 放大的那一格要看哪一張：往左往右一張，到頭就繞回另一頭。找不到現在那一張（剛被拿掉）回 null。純函式，test/event-editor.test.mjs 有測。
@@ -2033,17 +2033,16 @@ export function eventSpeakersHTML(e, speakers, canEdit, busy, x) {
   // 找到的人後面：個人檔案裡的領域與單位（有才印），再來是標籤。遷移檔還沒跑（沒有 labels）就照舊印身分。
   const nowOf = p => [(p.card || {}).field, (p.card || {}).job_org].filter(Boolean).join("・");
   const finder = !o.canPick ? "" : `<div class="ev-sp-find">
-        <label><i>${T("ev.spFind")}</i><span class="ev-sp-findrow"><input id="ev-sp-q" type="search" value="${esc(o.spQ || "")}" placeholder="${esc(T("ev.spFindPh"))}" autocomplete="off"${dis}><button class="btn ghost sm" data-act="ev-sp-find" data-id="${esc(e.id)}"${dis}>${T("ev.spFindGo")}</button></span><span class="mini">${T("ev.spFindHint")}</span></label>
+        <label><i>${T("ev.spFind")}</i><span class="ev-sp-findrow"><input id="ev-sp-q" type="search" value="${esc(o.spQ || "")}" placeholder="${esc(T("ev.spFindPh"))}" autocomplete="off"${dis}><button class="btn ghost sm" data-act="ev-sp-find" data-id="${esc(e.id)}"${dis}>${T("ev.spFindGo")}</button></span></label>
         ${Array.isArray(found) ? (found.length
           ? `<ul class="plain ev-sp-found">${found.map(p => `<li><b>${esc(p.name || T("common.noName"))}</b>${evOtherName(p) ? ` <b class="ev-sp-alt">${esc(evOtherName(p))}</b>` : ""}${p.school ? ` <span class="mini">${esc(p.school)}</span>` : ""}${p.latest && p.latest !== p.school && p.latest !== (p.card || {}).job_org ? ` <span class="mini">${esc(p.latest)}</span>` : ""}${nowOf(p) ? ` <span class="mini">${esc(nowOf(p))}</span>` : ""} ${Array.isArray(p.labels) ? evLabelChips(p) : `<span class="tag">${esc(T("ev.spKind." + (["member", "student", "guest"].includes(p.kind) ? p.kind : "member")))}</span>`} <a class="mini ev-sp-open" href="${evPersonHref(p.id)}">${T("ev.spOpenPerson")}</a> <button class="btn ghost sm" data-act="ev-sp-pick" data-id="${esc(p.id)}"${dis}>${T("ev.spPick")}</button></li>`).join("")}</ul>`
           : `<p class="ev-line">${T("ev.spFindNone")}</p>`) : found === null ? `<p class="ev-line ev-sp-failed" role="alert">${T("ev.spFindFailed")}</p>` : ""}
-        ${Array.isArray(found) && o.canLink && String(o.spQ || "").trim() && !d.person_id ? `<p class="ev-line ev-sp-newp"><button type="button" class="btn ghost sm" data-act="ev-sp-newperson" data-id="${esc(e.id)}"${dis}>${esc(T("ev.spNewPerson", { name: String(o.spQ).trim() }))}</button> <span class="mini">${T("ev.spNewPersonHelp")}</span></p>` : ""}
+        ${Array.isArray(found) && o.canLink && String(o.spQ || "").trim() && !d.person_id ? `<p class="ev-line ev-sp-newp"><button type="button" class="btn ghost sm" data-act="ev-sp-newperson" data-id="${esc(e.id)}"${dis}>${esc(T("ev.spNewPerson", { name: String(o.spQ).trim() }))}</button></p>` : ""}
       </div>`;
   const picked = (d.person_id ? `<p class="ev-line">${T("ev.spPicked", { name: esc(d.from || "") })} <a class="ev-sp-open" href="${evPersonHref(d.person_id)}">${T("ev.spOpenPerson")}</a> <button class="btn quiet sm" data-act="ev-sp-unpick"${dis}>${T("ev.spUnpick")}</button></p>` : "")
     + (d.person_id && /^(https:\/\/|data:image\/(jpeg|png|webp);base64,)/.test(String(d.people_photo || "")) ? `<p class="ev-line ev-sp-from"><img class="ev-sp-pic sm" src="${esc(d.people_photo)}" alt=""> <span>${T("ev.spPhotoFrom")}</span></p>` : "");
   const add = foldHTML("ev-sp-new", T("ev.spNew"), `<div id="ev-sp-new-box" data-ev="${esc(e.id)}">${finder}${picked}${fields(evRowVals({ typed: d }, SP_KEYS), "ev-sp-new")}
       <div class="ev-ph-state">${showBox('id="ev-sp-new-show"', d.show == null ? !d.minor : !!d.show)}</div>
-      <div class="mini">${T("ev.spAddHint")}</div>
       <div class="ev-acts"><button class="btn sm" data-act="ev-sp-add" data-id="${esc(e.id)}"${dis}>${T("ev.spAdd")}</button></div></div>`, !!o.spOpen);
   return sectionHTML(head, evPanel("", `${speakers.length ? `<ul class="ev-sp-list">${speakers.map(card).join("")}</ul>` : `<p class="ev-line">${T("ev.spNone")}</p>`}
       ${add}`), { hint: T("ev.spHint"), id: "ev-speakers" });
@@ -2074,7 +2073,6 @@ export function eventTicketsHTML(e, tickets, canEdit, busy, x) {
   const add = foldHTML("ev-tk-new", T("ev.tkNew"), `<div id="ev-tk-new-box" data-ev="${esc(e.id)}">${fields(evRowVals({ typed: o.tkDraft || {} }, TK_KEYS), "ev-tk-new")}
       <div class="ev-acts"><button class="btn sm" data-act="ev-tk-add" data-id="${esc(e.id)}"${dis}>${T("ev.tkAdd")}</button></div></div>`, !!o.tkOpen);
   return evPanel(`${T("ev.tk")}${tickets.length ? ` <span class="hint">${tickets.length}</span>` : ""}`, `
-      <div class="ev-help">${T("ev.tkNote")}</div>
       ${tickets.length ? `<ul class="ev-tk-list">${tickets.map(row).join("")}</ul><div class="ev-help">${T("ev.tkOld")}</div>` : `<p class="ev-line">${T("ev.tkNone")}</p>`}
       ${add}`, 'id="ev-tickets"');
 }
@@ -2105,7 +2103,7 @@ export function eventSignupHTML(e, form, signed, me, busy, more) {
     const add = canEdit && !e.form_id;
     return sectionHTML(T("ev.signup"), evPanel(T("ev.fm.title"), `
       <p class="ev-line">${T("ev.noFormLine")}</p>
-      ${add ? `<div class="ev-help">${T("ev.addFormHint")}</div><div class="ev-acts"><button class="btn sm" data-act="ev-attach-form" data-id="${esc(e.id)}"${dis}>${T("ev.addForm")}</button></div>` : ""}`), { id: "ev-signup" });
+      ${add ? `<div class="ev-acts"><button class="btn sm" data-act="ev-attach-form" data-id="${esc(e.id)}"${dis}>${T("ev.addForm")}</button></div>` : ""}`), { id: "ev-signup" });
   }
   const bits = evFormBits(e, form, signed);
   const toggle = !canEdit ? "" : form.status === "open"
@@ -2130,8 +2128,7 @@ export function eventSignupHTML(e, form, signed, me, busy, more) {
 // 2026-11-23 以前這顆掛在「報名與現場」的最下面，跟報名沒有關係。按鈕本身一個字都沒改。
 export function eventMembersHTML(e, me, busy) {
   if (wsLevel(me, e.workspace_id) !== "manage") return "";
-  return evPanel(T("ev.membersSec"), `<p class="ev-line">${T("ev.membersHint")}</p>
-      <div class="ev-acts"><button class="btn ghost sm" data-act="members-open" data-ws="${esc(e.workspace_id)}" data-name="${esc(evTitle(e))}"${busy ? " disabled" : ""}>${T("ev.members")}</button></div>`, 'id="ev-members"');
+  return evPanel(T("ev.membersSec"), `<div class="ev-acts"><button class="btn ghost sm" data-act="members-open" data-ws="${esc(e.workspace_id)}" data-name="${esc(evTitle(e))}"${busy ? " disabled" : ""}>${T("ev.members")}</button></div>`, 'id="ev-members"');
 }
 // 最上面那一行：這場活動現在是什麼狀態（草稿、準備好了、對外中、撤下了），一句話，對外中的話有一顆「看對外的那一頁」。
 // 不是一整段，也沒有會改狀態的按鈕：那些按鈕在「設定」分頁最上面的「上線」那一段（內容、時間、報名都弄好了才輪到它），這裡有一顆帶你過去。
@@ -2203,7 +2200,7 @@ export function eventEditHTML(e, form, signed, me, msg, busy, venues, terms, evL
   // 9. 活動之後。2026-11-13 Paul：「活動結束了點進來什麼都沒有」，所以結束了的活動這一段搬到最上面。
   const after = eventAfterHTML(e, canEdit, busy, rc);
   // 其他設定。三塊都可能不畫（專案的遷移檔還沒跑、不是「管」），那一段照樣在，因為種類與屆別一定有。
-  const house = sectionHTML(T("ev.house"), eventProjectHTML(e, projects, me, busy) + eventMetaHTML(e, terms, canEdit, busy) + eventMembersHTML(e, me, busy), { id: "ev-house", hint: T("ev.houseHint") });
+  const house = sectionHTML(T("ev.house"), eventProjectHTML(e, projects, me, busy) + eventMetaHTML(e, terms, canEdit, busy) + eventMembersHTML(e, me, busy), { id: "ev-house" });
   // 回饋表（2026-11-24 從「活動之後」搬到「表單」分頁）。還在載或什麼都沒有的時候那一塊不畫，整段就不畫。
   const fb = eventFeedbackHTML(e, rc, canEdit, busy);
   const feedback = fb ? sectionHTML(T("ev.fbSec"), fb, { id: "ev-feedback" }) : "";
@@ -2292,7 +2289,7 @@ export function eventFeedbackHTML(e, rc, canEdit, busy) {
     ? `<ul class="plain">${forms.map(f => `<li><a href="/admin/records/#forms/${esc(f.id)}">${esc(f.title || "")}</a>${f.status ? ` <span class="tag${f.status === "open" ? " open" : f.status === "draft" ? " draft" : ""}">${esc(T("status." + f.status))}</span>` : ""}${f.responses != null ? ` <span class="mini">${esc(T("ev.rc.nResp", { n: f.responses }))}</span>` : ""}</li>`).join("")}</ul>`
     : `<p class="ev-line">${T("ev.rc.noForms")}</p>`;
   const make = e.kind === "mentorship-term" ? `<div class="ev-help">${T("ev.fb.termNote")}</div>`
-    : canEdit ? `<div class="ev-help">${T("ev.fb.createHint")}</div><div class="ev-acts"><button class="btn${forms.length ? " ghost" : ""} sm" data-act="ev-fb-create" data-id="${esc(e.id)}"${busy ? " disabled" : ""}>${T("ev.fb.create")}</button></div>` : "";
+    : canEdit ? `<div class="ev-acts"><button class="btn${forms.length ? " ghost" : ""} sm" data-act="ev-fb-create" data-id="${esc(e.id)}"${busy ? " disabled" : ""}>${T("ev.fb.create")}</button></div>` : "";
   if (!list && !make) return "";
   return evPanel(T("ev.fbForms"), `${list}${make}`);
 }
@@ -2303,9 +2300,7 @@ export function eventFeedbackHTML(e, rc, canEdit, busy) {
 export function eventAfterHTML(e, canEdit, busy, rc) {
   return sectionHTML(T("ev.after"), eventRecordsHTML(e, rc)
     + evPanel(T("ev.scorecardSec"), `
-      <p class="ev-line">${T("ev.scorecardWhat")}</p>
-      ${e.form_id ? `<div class="ev-help">${T("ev.syncNote")}</div>` : ""}
-      <div class="ev-acts"><a class="btn ghost sm" href="/admin/records/#overview/${esc(e.id)}">${T("ev.scorecard")}</a></div>`), { hint: T("ev.afterHint"), id: "ev-after" });
+      <div class="ev-acts"><a class="btn ghost sm" href="/admin/records/#overview/${esc(e.id)}">${T("ev.scorecard")}</a></div>`), { id: "ev-after" });
 }
 // 「其他設定」裡的「種類與屆別」那一塊（年度比較靠這兩個分組）。選了就存（main.js 聽 #ev-kind、#ev-term 的 change）。
 export const EV_KINDS = ["bootcamp", "workshop", "roundtable", "meetup", "clinic", "info-session", "mentorship-term", "fair", "other"];
@@ -2355,7 +2350,7 @@ export function pjAddable(events, projects, p, me) {
 export function projectsListHTML(projects, canCreate, draft, msg, busy, newOpen) {
   if (projects === null) return pageHead(T("pj.title"), "") + emptyHTML(T("pj.notReady"), T("pj.notReadyHint"));
   const dis = busy ? " disabled" : "", d = draft || {};
-  const create = (canCreate || []).length ? foldHTML("pj-new", T("pj.new"), `<div class="note">${T("pj.newWhat")}</div><div class="two">
+  const create = (canCreate || []).length ? foldHTML("pj-new", T("pj.new"), `<div class="two">
       <label><i>${T("pj.ws")}</i><select id="pj-team"${dis}>${canCreate.map(t => `<option value="${esc(t)}"${(d.team || "") === t ? " selected" : ""}>${esc(pjWsName(t))}</option>`).join("")}</select></label>
       <label><i>${T("ev.slug")}</i><input id="pj-slug" value="${esc(d.slug || "")}" placeholder="winter-camp-2027" autocomplete="off"${dis}></label>
       <label><i>${T("ev.titleZh")}</i><input id="pj-tzh" value="${esc(d.title_zh || "")}" placeholder="2027 冬令營"${dis}></label>
@@ -2394,13 +2389,13 @@ export function projectHTML(p, projects, events, me, msg, busy, o) {
     <label class="check"><input type="checkbox" id="pj-ev-withform"${d.with_form === false ? "" : " checked"}${dis}><span>${T("ev.withForm")}</span></label>
     <div class="row"><button class="btn" data-act="pj-ev-create" data-id="${esc(p.id)}"${dis}>${busy ? T("common.saving") : T("ev.createGo")}</button></div>`, !!x.newOpen) : "";
   const evSec = sectionHTML(`${esc(T("pj.events"))}<span class="hint">${evs.length}</span>`,
-    (evs.length ? `<ul class="flist">${evs.map(evRow).join("")}</ul>` : `<div class="mini">${T("pj.noEvents")}</div>`) + addNew + addOld, { hint: T("pj.eventsHint") });
+    (evs.length ? `<ul class="flist">${evs.map(evRow).join("")}</ul>` : `<div class="mini">${T("pj.noEvents")}</div>`) + addNew + addOld);
   const fRow = f => `<li><div class="fhead"><b><a href="#forms/${esc(f.id)}" data-act="open-apps" data-id="${esc(f.id)}">${esc(f.title || "")}</a></b> <span class="tag ${statusOf(f.status).tag}">${esc(T(statusOf(f.status).label))}</span></div>
       <div class="fmeta">${esc(T("pj.formCounts", { r: f.received || 0, n: f.total || 0 }))}${edit ? `・<a href="#" data-act="open-form" data-id="${esc(f.id)}">${T("pj.formEdit")}</a>` : ""}</div></li>`;
   const newForm = edit ? `<div class="row" style="margin-top:10px"><input id="pj-form-title" placeholder="${esc(T("pj.formPh"))}" aria-label="${esc(T("pj.formNew"))}" autocomplete="off"${dis}>
       <button class="btn ghost" data-act="pj-form-new" data-id="${esc(p.id)}"${dis}>${T("pj.formNew")}</button></div>` : "";
   const fSec = sectionHTML(`${esc(T("pj.forms"))}<span class="hint">${(p.forms || []).length}</span>`,
-    ((p.forms || []).length ? `<ul class="flist">${p.forms.map(fRow).join("")}</ul>` : `<div class="mini">${T("pj.noForms")}</div>`) + newForm, { hint: T("pj.formsHint") });
+    ((p.forms || []).length ? `<ul class="flist">${p.forms.map(fRow).join("")}</ul>` : `<div class="mini">${T("pj.noForms")}</div>`) + newForm);
   // 2026-11-25：Co-President 與 Senior Adviser 不畫這一顆，他們在「人與權限 → 工作區」管得到每一個專案的人（RAIL.showPeopleHere 同一條）。
   const people = manage && !senior(me) ? `<button class="btn ghost sm" data-act="members-open" data-ws="${esc(p.id)}" data-name="${esc(pjTitle(p))}">${T("pj.members")}</button>` : "";
   const settings = manage ? sectionHTML(T("pj.settings"), `<div class="two">
@@ -2517,7 +2512,7 @@ export function mtDraftNoteHTML(draft) {
 // 記一場會議自己一頁（#meetings/new，2026-11-26）：首頁那一顆「記一場會議」連到這裡。表單、存法、誰記得了都跟以前收在會議清單最上面那一格一樣。
 // scopes 是空的（排不了任何一種會）就印一句找誰，不畫表單。
 export function meetingNewHTML(scopes, draft, people, msg, busy, templates) {
-  const head = pageHead(T("mt.new"), T("mt.newLede"), [], { act: "mt-back", label: T("mt.back") }) + msgHTML(msg);
+  const head = pageHead(T("mt.new"), "", [], { act: "mt-back", label: T("mt.back") }) + msgHTML(msg);
   if (!scopes.length) return head + emptyHTML(T("mt.newNo"), T("mt.newNoHint"));
   const tplId = draft && "tpl" in draft ? draft.tpl : mtDefaultTpl(templates, (draft && draft.scope) || scopes[0]);
   return head + mtDraftNoteHTML(draft) + sectionHTML("", meetingFormHTML(null, draft, scopes, people, busy, true,
@@ -2548,7 +2543,7 @@ export function meetingFormHTML(m, d, scopes, people, busy, bare, mins) {
     ${membersAreaHTML("mt", { people: people || [], pk, busy, draft: true, all: true, titleLeft: n => T("mt.ticked", { n }) })}
     <div class="form-foot">${m ? autosaveHint("mt-save", `data-id="${esc(m.id)}"`) : `<button class="btn" data-act="mt-save" data-id=""${dis}>${busy ? T("common.saving") : T("mt.createGo")}</button>`}
       ${m ? `<button class="btn ghost" data-act="mt-delete" data-id="${esc(m.id)}"${dis}>${T("mt.delete")}</button>` : ""}
-      <span class="mini">${m ? T("mt.editNote") : T("mt.newNote") + " " + T("mt.draftHint")}</span></div>`;
+      <span class="mini">${m ? T("mt.editNote") : T("mt.newNote")}</span></div>`;
   return bare ? `<div id="mt-form">${body}</div>` : sectionHTML(m ? T("mt.edit") : T("mt.new"), body, { id: "mt-form" });
 }
 // Google 日曆那一列（2026-11-23）：在不在 Google 日曆上、Meet 連結、上次拉回覆的時間、送不上的原因與「再送一次」。
@@ -2728,7 +2723,7 @@ export function venuesListHTML(r, q, msg, busy, addOpen) {
   const list = (r && r.venues) || [], canEdit = !!(r && r.can_edit);
   const row = v => `<li data-vn-row data-q="${esc([v.name, v.city, T("vn.k." + v.kind)].join(" "))}"${venueMatches(v, q) ? "" : " hidden"}><div class="fhead"><b><a href="#venues/${esc(v.id)}" data-act="vn-open" data-id="${esc(v.id)}">${esc(v.name)}</a></b> <span class="tag">${esc(T("vn.k." + v.kind))}</span></div>
       <div class="fmeta">${[v.city, v.capacity != null ? T("vn.fits", { n: v.capacity }) : "", v.cost, T("vn.nEvents", { n: v.n_events || 0 }), v.last_used ? T("vn.lastUsed", { d: vnDate(v.last_used) }) : "", T("vn.nContacts", { n: v.n_contacts || 0 })].filter(Boolean).map(esc).join("・")}</div></li>`;
-  const add = canEdit ? vnFold("vn-add", T("vn.add"), `${venueFields(null, dis, "vn-new", !!(r && r.has_map))}<div class="row"><button class="btn" data-act="vn-create"${dis}>${busy ? T("common.saving") : T("vn.addGo")}</button><span class="mini">${T("vn.addNote")}</span></div>`, addOpen) : "";
+  const add = canEdit ? vnFold("vn-add", T("vn.add"), `${venueFields(null, dis, "vn-new", !!(r && r.has_map))}<div class="row"><button class="btn" data-act="vn-create"${dis}>${busy ? T("common.saving") : T("vn.addGo")}</button></div>`, addOpen) : "";
   return pageHead(T("vn.title"), "")
     + msgHTML(msg)
     + add
