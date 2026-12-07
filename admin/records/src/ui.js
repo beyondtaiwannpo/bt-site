@@ -984,9 +984,16 @@ export function readSessions(box) {
 export function readPartStatus(box) { return [...box.querySelectorAll("tr")].map(tr => ({ id: (tr.querySelector("[data-act='part-del']") || {}).dataset?.id, status: (tr.querySelector('[name="status"]') || {}).value })).filter(x => x.id && x.status); }
 export function readReview(box) { const v = formValues(box); return { went_well: v.went_well || "", we_change: v.we_change || "", change_happened: !!v.change_happened }; }
 
+// 個人連結的題目（kind = profile）在側欄有自己的一行：表單 → 個人連結，就是「所有表單」那一頁只看那一種。
+export const setsHref = () => withLang("/admin/team-forms/#all/personal");
 // 回饋表清單與新建。
+// 2026-12-06（Paul：「Why are these personal link questions feedback forms?」）：個人連結的題目跟回饋表在資料庫是同一張表，
+// 以前這一頁把整張表都列出來。現在只列回饋表，清單下面一行說那幾套題目在哪（讀得到至少一套的人才有那一行）。
+// 「建一份新的」照舊選得到那一種：用內建六題起手只有這裡有。
 export function formsListHTML(boot, msg, busy, newDraft) {
-  const b = boot || {}, forms = b.forms || [], events = b.events || [];
+  const b = boot || {}, every = b.forms || [], forms = every.filter(f => f.kind !== "profile"), events = b.events || [];
+  const setsAt = every.length > forms.length
+    ? `<p class="note rc-sets-at">${esc(T("form.setsAt")).replace("{link}", `<a href="${esc(setsHref())}">${esc(T("form.setsAtLink"))}</a>`)}</p>` : "";
   const acts = (b.can_manage || events.length) && !newDraft ? [{ act: "form-new", label: T("form.new"), primary: true }] : [];
   const nd = newDraft || {};
   const nf = newDraft ? `<div class="card inline-form" data-newform><h2>${esc(T("form.newTitle"))}</h2>
@@ -1004,7 +1011,7 @@ export function formsListHTML(boot, msg, busy, newDraft) {
       <div class="form-foot"><button class="btn ghost sm" data-act="anonymise"${busy ? " disabled" : ""}>${esc(T("anon.btn"))}</button></div></div></details>` : "";
   return pageHead(T("form.title"), "", acts) + msgHTML(msg) + nf
     + (forms.length ? `<ul class="flist">${forms.map(row).join("")}</ul>` : emptyHTML(T("form.none"), esc(T("form.noneHint"))))
-    + anon;
+    + setsAt + anon;
 }
 export function formHeadHTML(r, sub) {
   const f = r.form || {}, edit = !!r.can_edit, acts = [];
@@ -1017,7 +1024,7 @@ export function formHeadHTML(r, sub) {
   // 一套故事題沒有自己的填寫連結：它跟著每一個人的個人連結走。
   const link = f.kind === "profile" ? `<div class="note rc-setnote">${esc(T(f.status === "open" ? "set.openNote" : "set.notOpenNote"))}</div>`
     : f.status === "open" ? `<div class="note rc-link"><b>${esc(T("form.linkLabel"))}</b> <input readonly value="${esc(feedbackURL(f.token))}" id="rc-link" data-noauto="1"> <button class="btn ghost sm" data-act="copy-link">${esc(T("form.copy"))}</button><div class="mini">${esc(T("form.linkHint"))}</div></div>` : "";
-  return pageHead(`${esc(f.title || "")} ${statusTag(f.status)} <span class="tag">${esc(T("fkind." + f.kind))}</span>`, f.kind === "profile" ? "" : `${f.event_title ? esc(f.event_title) + "・" : ""}${esc(T("form.count", { n: f.responses || 0 }))}`, acts, { act: "back-forms", label: T("ed.back") })
+  return pageHead(`${esc(f.title || "")} ${statusTag(f.status)} <span class="tag">${esc(T("fkind." + f.kind))}</span>`, f.kind === "profile" ? "" : `${f.event_title ? esc(f.event_title) + "・" : ""}${esc(T("form.count", { n: f.responses || 0 }))}`, acts, f.kind === "profile" ? { act: "back-sets", label: T("ed.backSets") } : { act: "back-forms", label: T("ed.back") })
     + (edit ? "" : `<div class="note">${esc(T("ed.readonly"))}</div>`) + link + tabs;
 }
 // 題目與設定。設定那一塊改了就存（main.js 的 onAutosave rc-save，只存設定）；

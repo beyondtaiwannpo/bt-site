@@ -6,10 +6,14 @@
  ],
  "shots": [
   {
+   "id": "2026-12-06-feedback-list-no-sets",
+   "path": "admin/records/#forms",
+   "prep": "await sleep(2500)"
+  },
+  {
    "id": "2026-12-06-forms-rail-kinds",
    "path": "admin/team-forms/#all/signup",
-   "wait": ".chips .chip.on",
-   "prep": "await sleep(1200)"
+   "prep": "await sleep(2500)"
   },
   {
    "id": "2026-12-02-settings-to-records",

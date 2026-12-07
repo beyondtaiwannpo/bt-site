@@ -41,6 +41,37 @@
       "link": "admin/records/#people"
     },
     {
+      "id": "2026-12-06-feedback-list-no-sets",
+      "date": "2026-12-06",
+      "kind": "better",
+      "area": {
+        "zh": "表單",
+        "en": "Forms"
+      },
+      "title": {
+        "zh": "回饋表那一頁不再列個人連結的題目",
+        "en": "Personal link questions no longer sit in Feedback forms"
+      },
+      "body": {
+        "zh": "個人連結的題目跟回饋表存在同一個地方，所以以前回饋表那一頁把它們也列出來。現在那一頁只列回饋表，下面多一行說題目在「表單 → 個人連結」。打開一套題目，上面回去的按鈕也是回個人連結那一張清單。題目與編輯的方式都沒有變。",
+        "en": "Personal link questions are stored alongside feedback forms, so the Feedback forms page used to list them too. That page now lists only feedback forms, with a line pointing to Forms → Personal link. When you open a question set, the back button returns to the Personal link list. Questions and editor are unchanged."
+      },
+      "steps": {
+        "zh": [
+          "在側欄點「表單」，再點「回饋表」，清單只有回饋表。",
+          "清單下面那一行按「表單 → 個人連結」，看到那幾套題目。",
+          "點一套打開，改法跟以前一樣，上面的按鈕回個人連結的清單。"
+        ],
+        "en": [
+          "Click Forms in the sidebar, then Feedback forms. Only feedback forms are listed.",
+          "Press Forms → Personal link in the line under the list to see the question sets.",
+          "Open a set. Editing works as before, and the back button returns to the Personal link list."
+        ]
+      },
+      "link": "admin/records/#forms",
+      "shot": "2026-12-06-feedback-list-no-sets.jpg"
+    },
+    {
       "id": "2026-12-06-forms-rail-kinds",
       "date": "2026-12-06",
       "kind": "better",

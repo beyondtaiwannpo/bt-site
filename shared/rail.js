@@ -1718,7 +1718,7 @@ export const TOURS = [
     { go: "#rc-person-tabs [data-tab='voice']", at: ".tabp[data-tabp='voice']", t: { zh: "故事與同意", en: "Story and consent" },
       b: { zh: "他自己寫的故事與他勾的同意在這裡。這裡只能看，那是他的話，BT 不改。", en: "Their own story and the consent they gave. Read-only here: those are their words, and BT does not edit them." } },
     { at: "#rc-linkset", t: { zh: "先挑一套題目", en: "Pick a question set" },
-      b: { zh: "選故事那一步問哪一套：照他的標籤自動挑、內建的六題，或某一套。題目在「表單」那一頁改，種類是「個人連結的故事題」。", en: "Choose which questions the Story step asks: by their labels, the six built-in ones, or a set. Sets are edited under Forms as Personal link questions." } },
+      b: { zh: "選故事那一步問哪一套：照他的標籤自動挑、內建的六題，或某一套。題目在「表單 → 個人連結」改。", en: "Choose which questions the Story step asks: by their labels, the six built-in ones, or a set. Sets are edited under Forms → Personal link." } },
     { at: ".tabp[data-tabp='voice'] [data-act='link-create']", t: { zh: "開一條個人連結", en: "Make a personal link" },
       b: { zh: "按「開一條連結」，他拿到一條九十天、不用登入的連結，填介紹、學歷、工作與故事。", en: "Press Create link. They get a 90-day link, no sign-in needed, for their intro, education, work and story." } },
     { at: [".tabp[data-tabp='voice'] [data-act='link-copy']", ".tabp[data-tabp='voice'] [data-act='link-create']"], t: { zh: "發給他", en: "Send it" },

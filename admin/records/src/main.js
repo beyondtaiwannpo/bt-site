@@ -440,6 +440,8 @@ document.addEventListener("click", async e => {
   if (act === "back-overview") { go("overview"); await loadBoot(); render(); return; }
   if (act === "open-form") { e.preventDefault(); go("forms/" + b.dataset.id + (b.getAttribute("href") || "").replace(/^#forms\/[^/]+/, "")); return; }
   if (act === "back-forms") { go("forms"); await loadBoot(); render(); return; }
+  // 2026-12-06：一套個人連結的題目不在回饋表清單上，回去的是「表單 → 個人連結」那一張。
+  if (act === "back-sets") { location.href = UI.setsHref(); return; }
   if (act === "open-person") { e.preventDefault(); go("people/" + b.dataset.id); return; }
   if (act === "back-people") { go("people"); await loadBoot(); render(); return; }
   if (act === "sub") { e.preventDefault(); go(`forms/${S.id}/${b.dataset.t}`); return; }
@@ -563,8 +565,10 @@ document.addEventListener("click", async e => {
   }
   if (act === "form-delete") {
     if (UI.needAsk(S, b, T("ed.deleteAsk"))) return;
+    const wasSet = !!(S.results && S.results.form && S.results.form.kind === "profile");
     const ok = await run("err.delete", () => D.deleteForm(S.id));
     if (ok === undefined) return;
+    if (wasSet) { location.href = UI.setsHref(); return; }
     S.results = null; S.msg = T("msg.deleted"); await loadBoot(); go("forms"); return;
   }
   // 三屆前的具名答案轉匿名（2026-12-02）：先問資料庫有幾份、界線是哪一天，數字放進 needAsk 那一行，再按一次才真的清（後台不用瀏覽器的 confirm）。
