@@ -11,6 +11,36 @@
   ],
   "updates": [
     {
+      "id": "2026-12-07-profile-general",
+      "date": "2026-12-07",
+      "kind": "better",
+      "area": {
+        "zh": "個人連結",
+        "en": "Personal link"
+      },
+      "title": {
+        "zh": "個人連結的關於我與學經歷多了幾格",
+        "en": "About me and Background on the personal link ask a little more"
+      },
+      "body": {
+        "zh": "每個人的個人連結前兩頁多了幾格：怎麼稱呼、產業、學生可以問他什麼、可以給的時間、長大的地方、國中、怎麼去念大學的、有沒有拿獎學金。都可以不填，只有 BT 內部看得到。他填了，在紀錄裡他的頁面最下面看得到。",
+        "en": "The first two tabs of every personal link now ask a few more things: what to call them, industry, what students can ask them, time they can give, where they grew up, junior high, how they got to university and scholarships. All optional, BT's team only. It shows at the bottom of that person's page in Records."
+      },
+      "steps": {
+        "zh": [
+          "到紀錄的「人」，點一個人，照舊開一條個人連結傳給他。",
+          "他打開連結，在「關於我」與「學經歷」會看到新的那幾格。",
+          "他存好之後，回到他的頁面，基本資料最下面多一塊「他自己補的資料」。"
+        ],
+        "en": [
+          "Go to People in Records, open a person and send them a personal link as before.",
+          "When they open it, About me and Background show the new boxes.",
+          "After they save, go back to their page. A block called More from their profile appears at the bottom of Details."
+        ]
+      },
+      "link": "admin/records/#people"
+    },
+    {
       "id": "2026-12-06-forms-rail-kinds",
       "date": "2026-12-06",
       "kind": "better",

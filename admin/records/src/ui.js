@@ -1896,6 +1896,21 @@ export function personBioHTML(d, S, canEdit) {
         <div class="form-foot">${autosaveHint("pf-save")}${done}</div>
       </div>`, { id: "rc-bio" });
 }
+// 每個人都問的那幾格（2027-02-13，rc_profiles.more）：他自己在個人連結的「關於我」「學經歷」填的，這裡只讀。
+// 一格都沒填（或資料庫還沒跑那一支遷移檔，profile 裡沒有 more）就不畫。順序照他填的時候看到的：先學經歷那幾格，再可以幫上什麼。
+export const PM_KEYS = ["nickname", "hometown", "middle_school", "hs_year", "path", "aid", "aid_note", "industry", "languages", "topics", "time", "contact_pref", "met_bt"];
+const PM_CHOICE = ["path", "aid", "industry", "time", "contact_pref"];
+export function personMoreHTML(d) {
+  const m = (d.profile || {}).more;
+  if (!m || typeof m !== "object") return "";
+  const opt = (k, v) => { const key = "pm.o." + k + "." + v, s = T(key); return s && s !== key ? s : String(v); };
+  const rows = PM_KEYS.map(k => {
+    const v = m[k];
+    const text = k === "topics" ? (Array.isArray(v) ? v.map(x => opt("topics", x)).join("、") : "") : PM_CHOICE.includes(k) ? (v ? opt(k, v) : "") : (v == null ? "" : String(v));
+    return text ? `<div class="rc-pm-r"><i>${esc(T("pm." + k))}</i><span>${esc(text)}</span></div>` : "";
+  }).join("");
+  return rows ? sectionHTML(T("pm.title"), `<p class="mini">${esc(T("pm.lead"))}</p><div class="rc-pm">${rows}</div>`, { id: "rc-more" }) : "";
+}
 // 他的故事一列一列：{ label（當時問的那一句）, answer, set（哪一套，內建六題是空的）}。
 // 2027-01-26 起一個人可能答過好幾套（BT 換給他另一套，之前寫的還在）：story_q 記著每一個鍵當時的題目。
 // 內建的六題：他寫過其中一題、或他從來沒答過任何一套的時候才列（沒寫的那幾題照舊印「這一題沒寫」）；
@@ -2064,7 +2079,7 @@ export function personHTML(d, S) {
   const on = network == null;
   return head + aliasHTML + msgHTML(S.msg) + (network || "") + RAIL.pageTabsHTML("rc-person", [
     { key: "details", label: T("ptab.details"), body: (on ? personProfileHTML(d, S, canEdit, inProfile ? editInner + personLabelsHTML(d, S, canEdit) : "") : "") + edit + (on && !inProfile ? personLabelsHTML(d, S, canEdit) : "") + ctHTML + schHTML
-      + (on ? personNowHTML(d, S, canEdit) + personBioHTML(d, S, canEdit) : "") + noteHTML },
+      + (on ? personNowHTML(d, S, canEdit) + personBioHTML(d, S, canEdit) + personMoreHTML(d) : "") + noteHTML },
     { key: "bt", label: T("ptab.bt"), body: posHTML + partHTML + pairHTML + outHTML, n: rows.length },
     { key: "voice", label: T("ptab.voice"), body: (on ? personStoryHTML(d) + personConsentHTML(d, S, canEdit) + personLinkHTML(d, S, canEdit) : "") + respHTML },
     { key: "settings", label: T("ptab.settings"), body: forget },

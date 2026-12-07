@@ -1697,6 +1697,48 @@ Paul 2026-12-04：「I was trying to log a meeting and I accidentally click onto
 
 驗證：測試 1468 條（新的 `test/meeting-draft.test.mjs` 六條，先寫、先看它不過）；`check.sh` 全過。本機瀏覽器用示範帳號：打標題與一段紀錄，草稿那一行出現、游標沒有跳；到首頁再回來、在同一頁按到會議清單再回來，標題、紀錄、勾的人都在；按「重新開始」先問一次，確定之後表單空白；再打一份按「記下來」，會建好、草稿清掉。
 
+## 個人檔案：每個人都問的那幾格多十三格（`supabase/migrations/2027-02-13-profile-general.sql`，2026-12-07）
+
+Paul 2026-12-07：「everybody who has a personal link is going to get a general list of questions that basically gets every information out of them, including their names, their academic experiences, their middle school, high school, colleges… their work position, company that they worked in, their contacts」。他同時問了兩件事，答案也記在這裡：
+
+- **「學經歷」為什麼不在表單清單裡**：`/profile/` 前兩個分頁「關於我」「學經歷」是每個人都有的，寫在程式裡（`profile/src/ui.js`），不是表單，所以「所有表單」看不到、表單編輯器也改不到。這樣做是因為名字、學校、工作要存成資料庫裡一格一格的欄位，BT 才找得到「誰念過哪一所學校」；表單的答案是一整段文字。
+- **一個人又是講者又是 mentor**：在他的頁面多給一個標籤就好，他的連結上就會有兩個分頁。分頁跟著標籤走，個人連結那一格下拉選單只決定哪一套排第一。
+
+看過要加哪幾格、要動資料庫，他回「Yes, build it」。
+
+**多了哪幾格**（都可以不填；都只有 BT 內部看得到，沒有任何一頁對外的頁面會讀）：
+
+| 分頁 | 新的格子 |
+|---|---|
+| 關於我 | 怎麼稱呼你、產業（下拉）、最方便怎麼聯絡你（下拉）、學生可以問你什麼（可以勾好幾個）、可以用哪些語言跟學生聊、一個月大概可以給多少時間（下拉）、你是怎麼認識 BT 的 |
+| 學經歷 | 在台灣哪裡長大、國中、高中畢業年、每一所大學在哪個國家、你是怎麼去念大學的（下拉）、有沒有拿過獎學金或學費補助（下拉）、是哪一種 |
+
+主修那一格多一句小字「有雙主修或輔系就一起寫」，沒有另外開一格。
+
+**BT 在哪裡看**：紀錄 → 人 → 點一個人 → 基本資料那一頁最下面多一塊「他自己補的資料」。只能看，不能改；他一格都沒填就沒有這一塊。學校的國家照舊在「去向」那一塊。
+
+**要加一格或加一個選項，改三個地方**（測試 `test/profile-general.test.mjs` 會擋住只改一邊）：
+1. `supabase/migrations/` 開一支新的遷移檔，重新定義 `rc_profile_more_norm`（文字的上限 `lim`、單選的選項 `ch`、多選的選項 `topics`）。
+2. `profile/src/ui.js` 的 `MORE`（同一份清單）、`LABEL`（那一格的中英文）、`MORE_OPT`（每一個選項的中英文），再把那一格放進 `aboutHTML` 或 `backgroundHTML`。
+3. `admin/records/src/strings.js` 的 `pm.` 那幾行與 `admin/records/src/ui.js` 的 `PM_KEYS`。
+
+**資料庫那一支做了什麼**（可以重跑；最後一張 PASS / FAIL 表）：
+1. `rc_profiles` 多一欄 `more`（jsonb，預設空的），一格一個鍵。**只多這一欄，沒有新的表，沒有動任何一條 RLS 政策，既有的資料一列都不改。**
+2. `rc_profile_more_norm()`（新的，前端叫不到）：只收認得的鍵。文字照上限擋，不在清單裡的選項當成沒填。
+3. `rc_profile_json()` 多回 `more`。後台一個人的頁面是叫這一支拿的，所以 `rc_person` 不用改。
+4. `rc_public_profile()`：每一所學校多回 `country`（`rc_outcomes` 本來就有這一欄，以前沒回給他）。
+5. `rc_public_profile_save()`：收 `more`（有送這一段才整段換掉）、每一所學校收 `country`（那一列有送才換，BT 在後台填過的不會被舊畫面洗掉）。滿 18 歲那一道門照抄，沒有動。
+
+**要 Paul 做的**：在正式 Supabase 跑 `2027-02-13-profile-general.sql`（接在 2027-02-12 後面）。**沒跑之前新的那幾格不會出現**：畫面看資料庫有沒有回 `more` 才畫（`hasMore`），免得有人填了卻存不進去。其他照舊能用。
+
+**刻意沒做的**：
+- **這幾格不進搜尋與名錄的篩選。** 現在只在一個人的頁面看得到。要用「產業」或「可以問什麼」找人，是下一步，要改 `rc_directory` 與搜尋那兩支。
+- **隱私政策沒有改。** 「講者、教授與其他聯絡人」那一節寫的是「姓名、聯絡方式、學校與工作」與「你可以改、可以補」，新的這幾格（長大的地方、國中、獎學金）沒有一格一格列出來。要不要補一句由 Paul 決定，那是對外的字。
+- **後台不能替他填這幾格。** 這是他自己講的事，BT 代填容易填錯。
+- 幹部與校友登入之後開的 `/profile/` 是同一頁，所以他們也看得到這幾格。還在念高中的學員照舊開不了這一頁。
+
+驗證：測試 1487 條（新的 `test/profile-general.test.mjs` 九條）；`check.sh` 全過；`smoke.sh` 3049 項全過（多 35 項，含一個破壞測試：存之前不檢查的話不認得的鍵真的存得進去、驗收表變紅）。本機瀏覽器：那一頁要一條真的連結才開得了，所以是把示範資料直接畫在本機的 `/profile/` 上看的，兩個分頁中英文、手機寬度都看過，沒有橫向捲動。**還沒在正式站上用一條真的連結走過一次。**
+
 ## 幹部也用 `/profile/` 那一頁；「我已滿 18 歲」只有學員要勾（`supabase/migrations/2027-02-12-profile-for-members.sql`，2026-12-04）
 
 > 2026-12-04 更新：Paul 回報 2027-02-09 到 2027-02-12 四支都在正式 Supabase 跑過了（「ran all of them」）。跑完之後在正式站上只看過設定頁：幹部那八格換成「去我的檔案」。
