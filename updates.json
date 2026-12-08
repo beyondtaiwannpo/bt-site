@@ -11,6 +11,34 @@
   ],
   "updates": [
     {
+      "id": "2026-12-07-rail-divider",
+      "date": "2026-12-07",
+      "kind": "better",
+      "area": {
+        "zh": "側欄",
+        "en": "Side rail"
+      },
+      "title": {
+        "zh": "側欄跟內容中間多一條直線",
+        "en": "A line now separates the sidebar from the page"
+      },
+      "body": {
+        "zh": "後台每一頁，左邊的側欄跟右邊的內容中間多一條細細的直線，一眼看得出哪邊是選單、哪邊是這一頁的內容。手機上側欄本來就收成一顆按鈕，所以沒有這條線。",
+        "en": "Every back-office page now has a thin line between the sidebar on the left and the page on the right, so it is easy to see where the menu ends. On a phone the sidebar is already a button, so there is no line."
+      },
+      "steps": {
+        "zh": [
+          "用電腦打開後台任何一頁。",
+          "看側欄右邊那一條直線，從上面一路到螢幕底。"
+        ],
+        "en": [
+          "Open any back-office page on a computer.",
+          "Look to the right of the sidebar. The line runs from the top to the bottom of the screen."
+        ]
+      },
+      "link": "home/"
+    },
+    {
       "id": "2026-12-07-feedback-signin",
       "date": "2026-12-07",
       "kind": "new",

@@ -3,9 +3,14 @@
    側欄的 HTML 由 shared/rail.js 畫，樣式就跟著放在 shared/；八個後台資料夾與 /home/ 都讀這一支。
    顏色、字體、圓角、時間全部來自 shared/brand.css 的變數。後台自己才有的東西（骨架、成員清單）留在 admin/admin.css。 */
 /* 側欄加內容。側欄 220px 黏在左邊，跟頂欄一起捲；內容區最寬 900px。 */
-.shell{display:grid;grid-template-columns:220px minmax(0,1fr);gap:32px;align-items:start}
+.shell{display:grid;grid-template-columns:220px minmax(0,1fr);gap:32px;align-items:start;
+  /* 側欄跟內容中間那一條直線（Paul 2026-12-07 貼 Tally 的畫面：「add a line between side bar and the main screen」）。
+     用背景畫，不是 border：不佔寬度，內容區一個 px 都不會被擠。位置是側欄 220px 加上間距 32px 的一半。
+     min-height 讓內容很短的頁面那一條線也畫到螢幕底，不會斷在半空中。 */
+  min-height:calc(100vh - 112px);
+  background:linear-gradient(rgba(16,42,134,.14),rgba(16,42,134,.14)) 236px 0/1px 100% no-repeat}
 .main{min-width:0;max-width:1200px}
-.shell.solo{display:block}
+.shell.solo{display:block;min-height:0;background:none}
 .rail{position:sticky;top:96px;display:flex;flex-direction:column;gap:2px;
   padding:6px 0 20px;font-size:14.5px;
   /* 比螢幕高的時候自己捲，不用把整頁捲到底才看得到最下面那幾段（2026-11-10） */
@@ -122,7 +127,7 @@ a.rail-item.on:active{filter:brightness(1.15)}
 
 /* 手機：側欄收成一顆選單按鈕。開合是 checkbox 加 label 純 CSS，跟 shared/nav.css 的手機選單同一招。 */
 @media (max-width:720px){
-  .shell{display:block}
+  .shell{display:block;min-height:0;background:none}
   .main{max-width:none}
   /* 側欄收成一顆「後台選單」。開合是 checkbox 加 label 純 CSS，跟 shared/nav.css 的手機選單同一招。 */
   .rail-burger{display:inline-flex;align-items:center;gap:8px;font-family:var(--body);font-size:14px;font-weight:600;
@@ -138,7 +143,7 @@ a.rail-item.on:active{filter:brightness(1.15)}
 
 @media print{
   .rail,.rail-burger,.rail-toggle,.area-tabs{display:none !important}
-  .shell{display:block}
+  .shell{display:block;min-height:0;background:none}
   .main{max-width:none}
 }
 

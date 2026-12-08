@@ -1592,6 +1592,16 @@ Paul 2026-11-14 說「do the new menu and merged home next」，這是後台重�
 
 **同一天順手改的**：人與權限 → 幹部名單，同一屆兼好幾個職位的人，職位照職級排（Co-President、Senior Adviser、Director、Adviser、Associate）。以前照輸入的順序，兩位 Co-President 一位的「Co-President」在第一行、另一位在第二行。`admin/people/src/ui.js` 的 `positionsFor()`；改一個人那一頁的職位列也是這個順序。
 
+## 側欄跟內容中間多一條直線（2026-12-07）
+
+Paul 貼了 Tally 的畫面：「can you add a line between side bar and the main screen like how tally does」。
+
+- 改在 `shared/rail.css` 的 `.shell`：一條 1px 的直線，畫在側欄（220px）跟內容中間那 32px 間距的正中間。後台九個資料夾與 `/home/` 都讀這一支，所以每一頁都有。
+- 用背景畫，不是 border，所以不佔寬度，內容區的寬度一個 px 都沒變。
+- `.shell` 多了 `min-height`，內容很短的頁面那條線也會畫到螢幕底，不會斷在半空中。
+- 手機（720px 以下）、沒有側欄的頁面（`.shell.solo`）、列印都沒有這條線。
+- 要調位置：改那一行的 `236px`（220 加 32 的一半）。側欄寬度或間距改了要跟著改，`test/rail-divider.test.mjs` 會擋。
+
 ## 回饋表可以選「要先登入才能填」（2026-12-07，遷移檔 `2027-02-15-form-signin.sql`）
 
 Paul 2026-12-07：「there's going to be one kind of survey or form that requires sign in, and another that's anonymous」，聽完計畫回「Yes, both. Like i should get to choose if they need to sign in or not」。
