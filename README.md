@@ -1596,7 +1596,7 @@ Paul 2026-11-14 說「do the new menu and merged home next」，這是後台重�
 
 Paul 2026-12-07：「right now it feels like a link we can just click into, whereas I wanted it to be… you click into it, we jump into another pages, and there's an article… a few pictures of the Notion pages that we built. And there's like introduction below… It should feel like a article instead of like a couple of the links just hanging around… later in the future we have stories, we can post it up there」，聽完計畫回「Yes, build it」。
 
-**⚠ 這一支遷移檔 2026-12-07 寫完的時候還沒在正式 Supabase 上跑過。** 沒跑之前：對外頁的卡片照畫、點進去只有標題、介紹與（登入的人的）連結；後台那一塊印一句要先跑哪一支，上面原本那幾格照常用。跑完驗收表要全 PASS。網站可以先 push 再跑，反過來也可以。
+**Paul 2026-12-07 在正式 Supabase 跑完這一支與下面那支一次性的搬家，全 PASS。** 跑完從正式站確認過：後台那一篇有七段、Forage 在最上面；沒登入的人讀不到草稿、叫不到後台那幾支函式、直接讀那兩張表被擋；放圖的 bucket 在。資料庫重建的時候要知道的：沒跑之前，對外頁的卡片照畫、點進去只有標題、介紹與（登入的人的）連結；後台那一塊印一句要先跑哪一支，上面原本那幾格照常用。
 
 **對外（`/resources/`）**
 - 清單上每一筆是一張卡（封面、種類、標題、介紹），整張卡是一條連結，點下去是那一篇自己的頁：`/resources/?r=<資源的 id>`。同一個 `resources/index.html`，沒有多開資料夾。
