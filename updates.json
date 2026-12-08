@@ -11,6 +11,37 @@
   ],
   "updates": [
     {
+      "id": "2026-12-07-resource-article-layout",
+      "date": "2026-12-07",
+      "kind": "better",
+      "area": {
+        "zh": "官網",
+        "en": "Website"
+      },
+      "title": {
+        "zh": "資源的文章頁重新排過",
+        "en": "The resource article page has a new layout"
+      },
+      "body": {
+        "zh": "文章頁最上面是一大塊標題，右邊一張卡列出這一頁有哪幾段。每一段開頭是圖；還沒放圖的那一段，開頭是一張色塊加名字。小標寫成「名字：一句話」，畫面會自己拆開。",
+        "en": "The article page now opens with a large title, and a card on the right lists the sections on the page. Each section starts with its picture. A section without a picture starts with a colour block carrying its name. Write a heading as “Name: one line” and the page splits it for you."
+      },
+      "steps": {
+        "zh": [
+          "到「對外網站」的「資源」，在一筆資源上按「改」。",
+          "每一段的小標寫成「名字：一句話」，例如「Forage：做一次工作任務」。",
+          "按「看這一頁」，看右邊那張卡與每一段的開頭。"
+        ],
+        "en": [
+          "Go to Website, then Resources, and press Edit on a resource.",
+          "Write each section heading as “Name: one line”, for example “Forage: try a real work task”.",
+          "Press View the page and look at the card on the right and how each section starts."
+        ]
+      },
+      "link": "admin/site/#res",
+      "shot": "2026-12-07-resource-article-layout.jpg"
+    },
+    {
       "id": "2026-12-07-resource-articles",
       "date": "2026-12-07",
       "kind": "new",

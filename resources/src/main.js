@@ -35,11 +35,24 @@ function render() {
   // 看一篇的時候，最上面那一塊「我們整理過的東西」跟最下面那一塊「為什麼要登入」收起來：那一頁的主角是那一篇。
   document.documentElement.classList.toggle("is-article", !!RID);
   el.innerHTML = S.msg ? UI.errorPageHTML(S.msg)
-    : RID ? (S.article ? UI.articleHTML(S.article, S.signedIn, isEn()) : UI.goneHTML(isEn()))
+    : RID ? (S.article ? UI.articleHTML(S.article, S.signedIn, isEn(), S.items, S.cards) : UI.goneHTML(isEn()))
     : UI.pageHTML(S.items, S.sections, S.signedIn, isEn(), S.cards);
   if (RID && S.article && S.article.title) document.title = S.article.title + " | Beyond Taiwan";
+  if (RID && S.article) watchToc(el);
   // 捲動效果（shared/public.js）：新畫出來的那幾列也要浮上來。那一支沒載到就算了。
   if (window.btRise) window.btRise(el);
+}
+
+// 右邊那張卡的目錄：捲到哪一段，那一段的名字就亮起來。瀏覽器沒有 IntersectionObserver 就不亮，連結照樣能點。
+let tocWatch = null;
+function watchToc(el) {
+  if (tocWatch) { tocWatch.disconnect(); tocWatch = null; }
+  const links = new Map([...el.querySelectorAll(".a-toc a")].map(a => [a.getAttribute("href").slice(1), a]));
+  if (!links.size || typeof IntersectionObserver === "undefined") return;
+  tocWatch = new IntersectionObserver(es => {
+    for (const e of es) if (e.isIntersecting) for (const [id, a] of links) a.classList.toggle("on", id === e.target.id);
+  }, { rootMargin: "-25% 0px -60% 0px" });
+  for (const id of links.keys()) { const sec = el.querySelector("#" + id); if (sec) tocWatch.observe(sec); }
 }
 
 // 兩種身分兩種查詢，**欄位清單刻意不共用**。
@@ -118,6 +131,8 @@ async function boot() {
 
     if (RID) {
       S.article = await loadArticle(RID, S.signedIn);
+      // 文章最下面那一排「其他資源」：讀不到就不畫，不擋那一篇。
+      try { [S.items, S.cards] = await Promise.all([loadResources(S.signedIn), loadCards()]); } catch (e) { S.items = []; S.cards = {}; }
     } else {
       const [items, sections, cards] = await Promise.all([loadResources(S.signedIn), loadSections(), loadCards()]);
       S.items = items; S.sections = sections; S.cards = cards;

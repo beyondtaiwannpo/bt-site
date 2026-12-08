@@ -23,6 +23,10 @@ const T = {
   needIn:  ["這些東西是免費的，但要先有一個帳號。開帳號兩分鐘。",
             "These are free, but you need an account. It takes two minutes."],
   signin:  ["登入或註冊", "Sign in or sign up"],
+  onPage:  ["這一頁有什麼", "On this page"],
+  readTime:["讀完大約 {n} 分鐘。", "About {n} min to read."],
+  more:    ["其他資源", "More resources"],
+  parts:   ["{n} 段", "{n} sections"],
 };
 const t = (k, en) => T[k][en ? 1 : 0];
 const kindLabel = (k, en) => (KIND[k] || KIND.link)[en ? 1 : 0];
@@ -49,14 +53,15 @@ export function articleHref(id, en) {
 const NOIMG = "this.remove()";
 export function rowsHTML(items, signedIn, en, cards) {
   const c = cards || {};
-  return `<ul class="rcards">${items.map(r => { const cover = (c[r.id] || {}).cover_url; return `<li>
+  return `<ul class="rcards">${items.map((r, i) => { const cover = https((c[r.id] || {}).cover_url), n = Number((c[r.id] || {}).parts) || 0; return `<li>
       <a class="rcard" href="${esc(articleHref(r.id, en))}">
-        ${cover ? `<img class="rcover" src="${esc(cover)}" alt="" loading="lazy" onerror="${NOIMG}">` : ""}
+        ${cover ? `<img class="rcover" src="${esc(cover)}" alt="" loading="lazy" onerror="${NOIMG}">`
+          : `<span class="rtile a-${PLATES[i % PLATES.length]}"><h3>${esc(r.title)}</h3></span>`}
         <span class="rcard-t">
-          <span class="kind">${esc(kindLabel(r.kind, en))}</span>
-          <h3>${esc(r.title)}</h3>
+          <span class="kind">${esc(kindLabel(r.kind, en))}${n > 1 ? `<i>${esc(t("parts", en).replace("{n}", String(n)))}</i>` : ""}</span>
+          ${cover ? `<h3>${esc(r.title)}</h3>` : ""}
           ${r.blurb ? `<p>${esc(r.blurb)}</p>` : ""}
-          <span class="rgo">${esc(t("read", en))}<span aria-hidden="true"> →</span></span>
+          <span class="rgo">${esc(t("read", en))}</span>
         </span>
       </a>
     </li>`; }).join("")}</ul>`;
@@ -169,31 +174,78 @@ function linkHTML(url, hasLink, signedIn, en) {
   return "";
 }
 const imgHTML = (url, cls) => (https(url) ? `<img class="${cls}" src="${esc(https(url))}" alt="" loading="lazy" onerror="${NOIMG}">` : "");
-export function partHTML(p, signedIn, en) {
-  const heading = String(p.heading || "").trim();
-  return `<section class="art-part">
-      ${heading ? `<h2>${esc(heading)}</h2>` : ""}
-      ${imgHTML(p.image_url, "art-img")}
+// ── 那一篇的版面（2026-12-07 重排，Paul：「right now it looks like words and that's it」）──────────
+// 跟活動那一頁同一個骨架（events/index.html 的 .ev-grid）：桌機兩欄，左邊是文章，右邊一張卡往下捲的時候一直在畫面上；
+// 手機一欄，那張卡接在標題下面。最上面一整條淺橘色的底，標題靠左、很大；封面壓在那條底的下緣上。
+// 每一段開頭都有一塊看得到的東西：有圖就是圖；沒有圖、小標又是「名字：一句話」這種寫法，就是一張色塊，上面是那個名字的大字。
+// 所以一張圖都還沒放的時候，這一頁也不是一整面字。
+//
+// 小標「Forage：做一次真實公司出的工作任務」拆成名字（Forage）與後半句。冒號全形半形都收；名字最多 28 個字，太長就不拆。
+export function splitHeading(h) {
+  const s = String(h || "").trim();
+  const m = /^(.{1,28}?)[：:]\s*(.+)$/.exec(s);
+  return m ? { name: m[1].trim(), what: m[2].trim() } : { name: s, what: "" };
+}
+// 讀完大約幾分鐘：中文一分鐘 450 個字、英文一分鐘 220 個字，兩種加起來，至少 1。
+export function readMinutes(a) {
+  const text = [a.blurb, a.body].concat((a.parts || []).map(p => [p.heading, p.body].join(" "))).join(" ");
+  const han = (text.match(/[㐀-鿿]/g) || []).length;
+  const words = (text.replace(/[㐀-鿿]/g, " ").match(/[A-Za-z0-9]+/g) || []).length;
+  return Math.max(1, Math.round(han / 450 + words / 220));
+}
+// 色塊的四種顏色輪流用（都是品牌色）：深藍底橘字、淺橘底、霧藍底、主橘底。
+const PLATES = ["navy", "sand", "teal", "orange"];
+const HAN = /[㐀-鿿]/;
+export function partHTML(p, i, signedIn, en) {
+  const h = splitHeading(p.heading), img = https(p.image_url);
+  const plate = !img && h.name && h.what;
+  const head = !h.name ? ""
+    : plate ? `<h2><span class="vh">${esc(h.name)}：</span>${esc(h.what)}</h2>`
+    : `<h2>${esc(h.name)}${h.what ? `<span class="a-what">${esc(h.what)}</span>` : ""}</h2>`;
+  return `<section class="a-part" id="p-${i + 1}">
+      ${plate ? `<div class="a-plate a-${PLATES[i % PLATES.length]}${HAN.test(h.name) ? " is-han" : ""}${h.name.length > 14 ? " is-long" : ""}" aria-hidden="true"><span>${esc(h.name)}</span></div>` : ""}
+      ${head}
+      ${img ? `<img class="a-img" src="${esc(img)}" alt="" loading="lazy" onerror="${NOIMG}">` : ""}
       ${p.body ? `<div class="rt">${richText(p.body)}</div>` : ""}
       ${linkHTML(p.url, p.has_link, signedIn, en)}
     </section>`;
 }
-export function articleHTML(a, signedIn, en) {
+// 右邊那張卡：這一頁有哪幾段（點了跳過去）、讀完大約多久、沒登入而且有鎖著的連結就多一顆登入。
+function sideHTML(a, parts, signedIn, en, locked) {
+  const toc = parts.map((p, i) => ({ i, name: splitHeading(p.heading).name })).filter(x => x.name);
+  if (!toc.length && !locked) return "";
+  return `<aside class="a-side"><div class="a-card">
+      ${toc.length ? `<b class="a-card-h">${esc(t("onPage", en))}</b>
+      <ol class="a-toc">${toc.map(x => `<li><a href="#p-${x.i + 1}">${esc(x.name)}</a></li>`).join("")}</ol>` : ""}
+      <p class="a-time">${esc(t("readTime", en).replace("{n}", String(readMinutes(a))))}</p>
+      ${locked ? `<div class="a-lock"><p>${esc(t("needIn", en))}</p><button class="btn" data-act="signin">${esc(t("signin", en))}</button></div>` : ""}
+    </div></aside>`;
+}
+// more 是清單上的其他幾筆（最多三張卡），放在文章最下面；沒有就不畫。
+export function articleHTML(a, signedIn, en, more, cards) {
   const parts = Array.isArray(a.parts) ? a.parts : [];
   const locked = !signedIn && (a.has_link || parts.some(p => p.has_link));
-  return `<article class="art">
-    <p class="art-back"><a href="./?${langQ(en)}"><span aria-hidden="true">← </span>${esc(t("back", en))}</a></p>
-    ${a.status && a.status !== "published" ? `<div class="warn">${esc(t("draft", en))}</div>` : ""}
-    <header class="art-head">
-      <span class="kind">${esc(kindLabel(a.kind, en))}</span>
+  const cover = https(a.cover_url);
+  const others = (more || []).filter(r => r.id !== a.id).slice(0, 3);
+  const side = sideHTML(a, parts, signedIn, en, locked);
+  return `<article class="art${cover ? " has-cover" : ""}${side ? "" : " no-side"}">
+    <div class="a-prog" aria-hidden="true"></div>
+    <header class="a-top"><div class="a-top-in">
+      <p class="art-back"><a href="./?${langQ(en)}"><span aria-hidden="true">← </span>${esc(t("back", en))}</a></p>
+      ${a.status && a.status !== "published" ? `<div class="warn">${esc(t("draft", en))}</div>` : ""}
       <h1>${esc(a.title)}</h1>
       ${a.blurb ? `<p class="art-lead">${esc(a.blurb)}</p>` : ""}
-    </header>
-    ${imgHTML(a.cover_url, "art-cover")}
-    ${locked ? needInHTML(en) : ""}
-    ${a.body ? `<div class="rt">${richText(a.body)}</div>` : ""}
-    ${linkHTML(a.url, a.has_link, signedIn, en)}
-    ${parts.map(p => partHTML(p, signedIn, en)).join("\n")}
+    </div></header>
+    <div class="a-grid">
+      ${cover ? `<img class="a-cover" src="${esc(cover)}" alt="" onerror="${NOIMG}">` : ""}
+      <div class="a-main">
+        ${a.body ? `<div class="rt a-intro">${richText(a.body)}</div>` : ""}
+        ${linkHTML(a.url, a.has_link, signedIn, en)}
+        ${parts.map((p, i) => partHTML(p, i, signedIn, en)).join("\n")}
+      </div>
+      ${side}
+    </div>
+    ${others.length ? `<section class="a-more"><h2>${esc(t("more", en))}</h2>${rowsHTML(others, signedIn, en, cards)}</section>` : ""}
   </article>`;
 }
 // 找不到那一篇（id 不對、還沒發布、已經拿下來）。

@@ -36,7 +36,7 @@ test("那一篇：標題是 h1，每一段的小標是 h2，照給的順序排�
   assert.match(h, /<h1>探索科系<\/h1>/);
   assert.deepEqual([...h.matchAll(/<h2>(.*?)<\/h2>/g)].map(m => m[1]), ["Forage", "Springpod"]);
   assert.ok(h.indexOf("Forage") < h.indexOf("Springpod"));
-  assert.equal((h.match(/<img class="art-img"/g) || []).length, 1);
+  assert.equal((h.match(/<img class="a-img"/g) || []).length, 1);
   assert.match(h, /<h3>怎麼用這一頁<\/h3>/, "內文的 ## 是 h3（h2 留給每一段的小標）");
   assert.match(h, /<ul><li>試上一堂課<\/li><li>全英文<\/li><\/ul>/);
   assert.match(h, /href="\.\/\?lang=zh"/, "有一條回清單的連結，帶著語言");
@@ -73,11 +73,76 @@ test("★ 不是 https 開頭的連結與圖一律不畫（資料庫也擋，這
 
 test("封面：有就畫在標題底下；清單的卡片上也有", () => {
   const cover = "https://x.supabase.co/storage/v1/object/public/resources/a/c.jpg";
-  assert.match(R.articleHTML(article({ cover_url: cover }), false, false), /<img class="art-cover" src="https:\/\/x\.supabase\.co/);
+  assert.match(R.articleHTML(article({ cover_url: cover }), false, false), /<img class="a-cover" src="https:\/\/x\.supabase\.co/);
   const items = [{ id: ID, kind: "link", title: "探索科系", blurb: "b", ord: 1 }];
   assert.match(R.rowsHTML(items, false, false, { [ID]: { id: ID, cover_url: cover } }), /<img class="rcover" src="https:\/\/x\.supabase\.co/);
   assert.doesNotMatch(R.rowsHTML(items, false, false, {}), /<img/);
   assert.doesNotMatch(R.rowsHTML(items, false, false), /<img/, "封面讀不到（沒有那一份）卡片照畫");
+});
+
+// ── 2026-12-07 重排（Paul：「right now it looks like words and that's it」，看過示意圖回「Yes, build it」）──────────
+test("小標「名字：一句話」拆成兩半；沒有冒號、名字太長就不拆", () => {
+  assert.deepEqual(R.splitHeading("Forage：做一次真實公司出的工作任務"), { name: "Forage", what: "做一次真實公司出的工作任務" });
+  assert.deepEqual(R.splitHeading("BigFuture: College Board 的職業探索"), { name: "BigFuture", what: "College Board 的職業探索" }, "半形冒號也收");
+  assert.deepEqual(R.splitHeading("怎麼用這一頁"), { name: "怎麼用這一頁", what: "" });
+  assert.deepEqual(R.splitHeading(""), { name: "", what: "" });
+  const long = "這是一個" + "很長".repeat(14) + "的名字：後面";
+  assert.equal(R.splitHeading(long).what, "", "冒號前面超過 28 個字就不拆");
+});
+test("沒有圖、小標又拆得開的那一段：開頭是一張色塊加名字的大字；有圖就不畫色塊，小標在圖上面", () => {
+  const a = article({ parts: [
+    { id: "p1", heading: "Forage：做一次任務", body: "x", image_url: "https://x.supabase.co/a.jpg", has_link: false, url: null },
+    { id: "p2", heading: "Springpod Subject Spotlights：試上一堂課", body: "x", image_url: null, has_link: false, url: null },
+    { id: "p3", heading: "IOH 開放個人經驗平台：聽學長姐講", body: "x", image_url: null, has_link: false, url: null },
+    { id: "p4", heading: "怎麼挑", body: "x", image_url: null, has_link: false, url: null },
+  ] });
+  const h = R.articleHTML(a, false, false);
+  assert.equal((h.match(/class="a-plate /g) || []).length, 2, "只有沒圖又拆得開的那兩段有色塊");
+  assert.match(h, /<div class="a-plate a-sand is-long" aria-hidden="true"><span>Springpod Subject Spotlights<\/span>/, "名字長就用小一號的字");
+  assert.match(h, /<div class="a-plate a-teal is-han" aria-hidden="true"><span>IOH 開放個人經驗平台<\/span>/, "有中文就用中文的標題字");
+  assert.match(h, /<h2><span class="vh">Springpod Subject Spotlights：<\/span>試上一堂課<\/h2>/, "色塊是裝飾，名字還是在 h2 裡（給讀螢幕的人）");
+  assert.match(h, /<h2>Forage<span class="a-what">做一次任務<\/span><\/h2>\s*<img class="a-img"/, "有圖：名字、後半句、然後才是圖");
+  assert.match(h, /<h2>怎麼挑<\/h2>/);
+  assert.deepEqual([...h.matchAll(/<section class="a-part" id="(p-\d)"/g)].map(m => m[1]), ["p-1", "p-2", "p-3", "p-4"]);
+});
+test("右邊那張卡：這一頁有哪幾段、讀完大約多久；沒登入而且有鎖著的連結才多一顆登入", () => {
+  const h = R.articleHTML(article(), false, false);
+  assert.match(h, /<b class="a-card-h">這一頁有什麼<\/b>/);
+  assert.deepEqual([...h.matchAll(/<li><a href="#(p-\d)">(.*?)<\/a><\/li>/g)].map(m => m[1] + m[2]), ["p-1Forage", "p-2Springpod"], "沒有小標的那一段不在清單上");
+  assert.match(h, /<p class="a-time">讀完大約 1 分鐘。<\/p>/);
+  assert.match(h, /<div class="a-lock"><p>[^<]+<\/p><button class="btn" data-act="signin">/);
+  assert.doesNotMatch(R.articleHTML(article(), true, false), /a-lock/, "登入了就沒有那一塊");
+  assert.match(R.articleHTML(article(), false, true), /On this page/);
+  const bare = R.articleHTML(article({ parts: [] }), false, false);
+  assert.doesNotMatch(bare, /a-side/, "沒有段落也沒有鎖著的連結：整張卡不畫");
+  assert.match(bare, /class="art no-side"/);
+});
+test("讀完大約幾分鐘：中文 450 字、英文 220 個字一分鐘，至少 1", () => {
+  assert.equal(R.readMinutes({ parts: [] }), 1);
+  assert.equal(R.readMinutes({ body: "字".repeat(900), parts: [] }), 2);
+  assert.equal(R.readMinutes({ body: "", parts: [{ heading: "a", body: Array(661).fill("word").join(" ") }] }), 3);
+});
+test("文章最下面有「其他資源」：最多三張、不含自己；沒有別筆就不畫", () => {
+  const others = [1, 2, 3, 4].map(n => ({ id: "b" + n, kind: "pdf", title: "別的 " + n, blurb: "", ord: n }));
+  const h = R.articleHTML(article(), false, false, [{ id: ID, kind: "link", title: "探索科系" }].concat(others), {});
+  assert.match(h, /<section class="a-more"><h2>其他資源<\/h2>/);
+  assert.equal((h.match(/class="rcard"/g) || []).length, 3);
+  assert.doesNotMatch(h.slice(h.indexOf("a-more")), /探索科系/);
+  assert.doesNotMatch(R.articleHTML(article(), false, false, [{ id: ID, kind: "link", title: "探索科系" }], {}), /a-more/);
+  assert.doesNotMatch(R.articleHTML(article(), false, false), /a-more/, "清單讀不到，文章照畫");
+});
+test("清單的卡：沒有封面就是一張色塊，標題在色塊上而且只出現一次；有幾段寫在種類旁邊；連結字後面沒有箭頭", () => {
+  const items = [{ id: ID, kind: "link", title: "探索科系", blurb: "b", ord: 1 }];
+  const plain = R.rowsHTML(items, false, false, { [ID]: { parts: 7 } });
+  assert.match(plain, /<span class="rtile a-navy"><h3>探索科系<\/h3><\/span>/);
+  assert.equal((plain.match(/<h3>/g) || []).length, 1);
+  assert.match(plain, /<i>7 段<\/i>/);
+  assert.match(R.rowsHTML(items, false, true, { [ID]: { parts: 7 } }), /<i>7 sections<\/i>/);
+  assert.doesNotMatch(R.rowsHTML(items, false, false, { [ID]: { parts: 1 } }), /<i>/, "只有一段就不寫");
+  const cov = R.rowsHTML(items, false, false, { [ID]: { cover_url: "https://x.supabase.co/c.jpg" } });
+  assert.doesNotMatch(cov, /rtile/);
+  assert.equal((cov.match(/<h3>/g) || []).length, 1);
+  assert.doesNotMatch(plain + cov, /→/, "設計規矩：按鈕與連結的字後面不放箭頭");
 });
 
 test("草稿：最上面有一句「還沒發布」；找不到那一篇：一句話加回清單的連結", () => {
@@ -160,7 +225,7 @@ test("★ 登入完回到那一篇：鑰匙 resource:<uuid>，只收 uuid 的形
 test("對外頁的 HTML：看一篇的時候大標題收起來，卡片與文章的樣子都在", () => {
   const html = read("resources/index.html");
   assert.match(html, /\/\[\?&\]r=\/\.test\(location\.search\)\) document\.documentElement\.className \+= " is-article"/);
-  for (const cls of [".rcards", ".rcard", ".rcover", ".art-head h1", ".art-part h2", ".art-cover,.art-img", ".rt mark.hl2", ".rt blockquote"]) assert.ok(html.includes(cls), cls);
+  for (const cls of [".rcards", ".rcard", ".rcover", ".rtile", ".a-top h1", ".a-part h2", ".a-cover", ".a-img", ".a-plate", ".a-card", ".a-toc a.on", ".a-more", ".a-prog", ".rt mark.hl2", ".rt blockquote"]) assert.ok(html.includes(cls), cls);
   assert.match(html, /\.is-article \.hero,/);
 });
 
