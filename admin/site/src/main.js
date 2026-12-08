@@ -61,7 +61,7 @@ function render() {
   } else if (S.view === "stories") {
     body = UI.alumniStoriesHTML(S.stories, S.msg, S.busy);
   } else if (S.view === "res-edit") {
-    body = UI.resEditHTML(S.resEditing, S.msg, S.busy, resSecs());
+    body = UI.resEditHTML(S.resEditing, S.msg, S.busy, resSecs()) + UI.resArticleHTML(S.resEditing, S.resArt, S.busy, S.raUp);
   } else if (S.view === "island-map") {
     body = UI.islandMapListHTML(S.im, S.me, S.msg, S.busy);
   } else if (S.view === "island-map-edit") {
@@ -239,6 +239,117 @@ async function uploadIslandImage(postId, file) {
   } catch (e) { S.ipUp = null; S.busy = false; S.msg = T("err.ipImage") + D.says(e); render(); }
 }
 
+// ── 資源的每一篇（2027-02-16）：封面、開頭的說明、一段一段 ────────────────────────
+// 進「改一個資源」那一頁就讀那一篇的內容。讀不到不擋上面那幾格。
+async function openResEdit(r, msg) {
+  S.resEditing = r || null; S.view = "res-edit"; S.msg = msg || ""; S.resArt = null; S.raUp = null; render();
+  if (!r) return;
+  try { S.resArt = await D.loadResourceArticle(r.id); }
+  catch (e) { S.resArt = { missing: false, can_edit: false, body: "", cover_url: "", cover_ok: false, parts: [] }; S.msg = T("err.raLoad") + D.says(e); }
+  if (S.view === "res-edit" && S.resEditing && S.resEditing.id === r.id) render();
+}
+const raPart = id => ((S.resArt && S.resArt.parts) || []).find(p => p.id === id);
+const raPartPatch = v => ({ heading: v.heading || "", body: v.body || "", url: v.url || "" });
+const raSame = (p, v) => (p.heading || "") === (v.heading || "") && (p.body || "") === (v.body || "") && (p.url || "") === (v.url || "");
+// 要重畫之前（加一段、移動、刪、傳圖、勾同意）先把畫面上打到一半、還沒自動存的字存掉，不然一重畫就被洗掉。
+// 存不進去的那一格（例如連結不是 https）字照樣留在畫面上（寫回 S），錯誤丟出去給呼叫的人印。
+async function raFlush() {
+  if (!S.resArt || S.resArt.missing || !S.resEditing || !root()) return;
+  const now = UI.raRead(root()), rid = S.resEditing.id;
+  let bad = null;
+  if (now.body != null && now.body !== (S.resArt.body || "")) {
+    const body = now.body; S.resArt.body = body;
+    try { await D.saveResourceArticle(rid, { body }); dirty.mark("ra-save:" + rid, JSON.stringify({ body })); } catch (e) { bad = bad || e; }
+  }
+  for (const id of Object.keys(now.parts)) {
+    const p = raPart(id), v = now.parts[id]; if (!p || raSame(p, v)) continue;
+    Object.assign(p, raPartPatch(v));
+    try { await D.saveResourcePart(null, id, raPartPatch(v)); dirty.mark("ra-part-save:" + id, JSON.stringify(v)); } catch (e) { bad = bad || e; }
+  }
+  if (bad) throw bad;
+}
+// 傳一張圖：封面（kind = cover，id 是資源）或某一段的圖（kind = part，id 是那一段）。
+// 換了圖，資料庫會把同意變回沒勾；舊的那個檔從 Storage 刪掉。
+async function raUpload(kind, id, file) {
+  if (!S.resArt || !S.resEditing) return;
+  if (!UI.hiFileOk(file)) { S.msg = T("err.hiFile"); render(); return; }
+  const rid = S.resEditing.id;
+  try { await raFlush(); } catch (e) { S.msg = T("err.save") + D.says(e); render(); return; }
+  S.busy = true; S.msg = ""; S.raUp = { kind, id, pct: 10, name: file.name }; render();
+  let url = "";
+  try {
+    const blob = await shrinkImage(file); S.raUp = { kind, id, pct: 45, name: file.name }; render();
+    url = await D.uploadResourceImage(rid, blob); S.raUp = { kind, id, pct: 85, name: file.name }; render();
+    if (kind === "cover") {
+      const old = S.resArt.cover_url;
+      const a = await D.saveResourceArticle(rid, { cover_url: url });
+      S.resArt.cover_url = a.cover_url || url; S.resArt.cover_ok = !!a.cover_ok;
+      if (old) await D.removeResourceImage(old);
+    } else {
+      const p = raPart(id), old = p ? p.image_url : "";
+      const saved = await D.saveResourcePart(null, id, { image_url: url });
+      if (p) { p.image_url = saved.image_url || url; p.image_ok = !!saved.image_ok; }
+      if (old) await D.removeResourceImage(old);
+    }
+    S.msg = T("msg.raPic");
+  } catch (e) {
+    // 檔傳上去了但沒有記進那一篇：把剛傳的那個檔刪掉，不留一張沒有人指著的圖在 Storage 裡。
+    if (url) await D.removeResourceImage(url);
+    S.msg = T("err.save") + D.says(e);
+  }
+  S.raUp = null; S.busy = false; render();
+}
+// 封面與每一段的幾顆鈕。回 true 表示這個 act 是這裡的。
+async function raClick(act, b, id) {
+  if (!/^ra-/.test(act)) return false;
+  if (!S.resArt || S.resArt.missing || !S.resEditing) return true;
+  const rid = S.resEditing.id;
+  if ((act === "ra-part-del") && UI.needAsk(S, b, T("confirm.raDelPart"))) return true;
+  try { await raFlush(); } catch (e) { S.msg = T("err.save") + D.says(e); render(); return true; }
+  S.busy = true; S.msg = ""; render();
+  try {
+    if (act === "ra-part-add") {
+      const p = await D.saveResourcePart(rid, null, {});
+      S.resArt.parts.push(p); S.msg = T("msg.raPartAdded");
+    } else if (act === "ra-part-up" || act === "ra-part-down") {
+      const ids = UI.raMove(S.resArt.parts, id, act === "ra-part-up" ? "up" : "down");
+      if (ids) { await D.reorderResourceParts(rid, ids); S.resArt.parts = ids.map(x => raPart(x)); }
+    } else if (act === "ra-part-del") {
+      const p = raPart(id);
+      await D.deleteResourcePart(id);
+      if (p && p.image_url) await D.removeResourceImage(p.image_url);
+      S.resArt.parts = S.resArt.parts.filter(x => x.id !== id); dirty.forget("ra-part-save:" + id); S.msg = T("msg.raPartGone");
+    } else if (act === "ra-cover-del") {
+      const old = S.resArt.cover_url;
+      await D.saveResourceArticle(rid, { cover_url: "" });
+      S.resArt.cover_url = ""; S.resArt.cover_ok = false;
+      if (old) await D.removeResourceImage(old);
+      S.msg = T("msg.raPicGone");
+    } else if (act === "ra-img-del") {
+      const p = raPart(id), old = p ? p.image_url : "";
+      await D.saveResourcePart(null, id, { image_url: "" });
+      if (p) { p.image_url = ""; p.image_ok = false; }
+      if (old) await D.removeResourceImage(old);
+      S.msg = T("msg.raPicGone");
+    }
+  } catch (e) { S.msg = T("err.save") + D.says(e); }
+  S.busy = false; render();
+  return true;
+}
+// 勾「這張圖可以公開」：勾了就送（這一格是對外的門，不等自動儲存）。
+async function raConsent(el) {
+  if (!S.resArt || !S.resEditing) return;
+  const on = el.checked, cover = el.dataset.act === "ra-cover-ok", id = el.dataset.id;
+  try { await raFlush(); } catch (e) { S.msg = T("err.save") + D.says(e); render(); return; }
+  S.busy = true; S.msg = ""; render();
+  try {
+    if (cover) { const a = await D.saveResourceArticle(S.resEditing.id, { cover_ok: on }); S.resArt.cover_ok = !!a.cover_ok; }
+    else { const saved = await D.saveResourcePart(null, id, { image_ok: on }); const p = raPart(id); if (p) p.image_ok = !!saved.image_ok; }
+    S.msg = T(on ? "msg.raPicOn" : "msg.raPicOff");
+  } catch (e) { S.msg = T("err.save") + D.says(e); }
+  S.busy = false; render();
+}
+
 // ── 歷史之路（2026-11-06）────────────────────────────────────────────
 async function openHistory(sel) {
   S.busy = true; render();
@@ -387,6 +498,20 @@ async function onAutosave(act, box, field) {
       if (S.resEditing && S.resEditing.id === id) Object.assign(S.resEditing, patch);
       saved(T("msg.saved"));
     } catch (err) { autosaveFail(box, T("err.save") + D.says(err)); }
+    return;
+  }
+  // 每一篇的內容（2027-02-16）：開頭的說明（ra-save）與每一段的小標、字、連結（ra-part-save），改了就存。
+  if (act === "ra-save") {
+    UI.autosaveState(box, "saving");
+    try { await D.saveResourceArticle(id, { body: v.body || "" }); if (S.resArt) S.resArt.body = v.body || ""; saved(T("msg.saved")); }
+    catch (err) { autosaveFail(box, T("err.save") + D.says(err)); }
+    return;
+  }
+  if (act === "ra-part-save") {
+    if (v.url && !/^https:\/\//i.test(v.url)) { autosaveFail(box, T("err.raUrl")); return; }
+    UI.autosaveState(box, "saving");
+    try { await D.saveResourcePart(null, id, raPartPatch(v)); const p = raPart(id); if (p) Object.assign(p, raPartPatch(v)); saved(T("msg.saved")); }
+    catch (err) { autosaveFail(box, T("err.save") + D.says(err)); }
     return;
   }
   // 大標的一列（2027-01-13）：中文名、英文名、排序，改了就存。對外頁的大標跟著換。
@@ -690,11 +815,9 @@ document.addEventListener("click", async e => {
   }
 
   if (act === "res-back") { await openRes(); return; }
-  if (act === "res-new")  { S.resEditing = null; S.view = "res-edit"; S.msg = ""; render(); return; }
-  if (act === "res-edit") {
-    S.resEditing = S.res.find(r => r.id === id) || null;
-    S.view = "res-edit"; S.msg = ""; render(); return;
-  }
+  if (act === "res-new")  { await openResEdit(null); return; }
+  if (act === "res-edit") { await openResEdit(S.res.find(r => r.id === id) || null); return; }
+  if (await raClick(act, b, id)) return;
   // res-save 這顆鈕 2026-11-06 起只有新的一筆才有（還沒有 id）；建立之後留在編輯頁，接下來改了就存（onAutosave）。
   if (act === "res-save") {
     const val = i => { const el = document.getElementById(i); return el ? el.value.trim() : ""; };
@@ -708,8 +831,10 @@ document.addEventListener("click", async e => {
     try {
       const newId = await D.saveResource(null, patch);
       S.res = await D.loadResources();
-      S.resEditing = S.res.find(r => r.id === newId) || null;
-      S.busy = false; S.msg = T("msg.saved"); S.view = S.resEditing ? "res-edit" : "res"; render();
+      const made = S.res.find(r => r.id === newId) || null;
+      S.busy = false;
+      if (made) await openResEdit(made, T("msg.saved"));
+      else { S.resEditing = null; S.msg = T("msg.saved"); S.view = "res"; render(); }
     } catch (err) { S.busy = false; S.msg = T("err.save") + D.says(err); render(); }
     return;
   }
@@ -718,9 +843,11 @@ document.addEventListener("click", async e => {
   if (act === "res-status") {
     const box = b.closest("[data-autosave]"), v = box ? UI.formValues(box) : {}, to = b.dataset.to;
     const cur = S.res.find(r => r.id === id) || S.resEditing || {};
-    const patch = { title: v.title || cur.title, blurb: v.blurb != null ? v.blurb : cur.blurb, kind: v.kind || cur.kind, url: v.url || cur.url,
+    const patch = { title: v.title || cur.title, blurb: v.blurb != null ? v.blurb : cur.blurb, kind: v.kind || cur.kind, url: v.url != null ? v.url : cur.url,
       team: (v.team != null ? v.team : cur.team) || null, ord: Number(v.ord != null ? v.ord : cur.ord) || 100, status: to };
     if ("section_id" in v) patch.section_id = v.section_id || null;
+    // 下面那一塊（這一篇的內容）打到一半還沒存的字先存掉，等一下重畫才不會被洗掉。
+    try { await raFlush(); } catch (err) { S.msg = T("err.save") + D.says(err); render(); return; }
     S.busy = true; S.msg = ""; render();
     try {
       await D.saveResource(id, patch);
@@ -807,6 +934,11 @@ document.addEventListener("change", async e => {
     } catch (err) { S.busy = false; S.msg = T("err.save") + D.says(err); }
     render(); return;
   }
+  // 資源的每一篇（2027-02-16）：勾「這張圖可以公開」立刻送；選了檔就縮圖上傳。
+  const raOk = e.target.closest('[data-act="ra-cover-ok"],[data-act="ra-img-ok"]');
+  if (raOk && S.view === "res-edit") { await raConsent(raOk); return; }
+  const raFile = e.target.closest(".ra-file");
+  if (raFile && S.view === "res-edit") { const f = (raFile.files || [])[0]; if (f) await raUpload(raFile.dataset.kind, raFile.dataset.id, f); return; }
   // 歷史之路（2026-11-06）：勾同意立刻送（這一格是上架的門，不該等人按存）；選了檔就縮圖上傳。
   const consent = e.target.closest('[data-act="hi-ph-consent"]');
   if (consent && S.view === "history-edit") {

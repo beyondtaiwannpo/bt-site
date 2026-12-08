@@ -34,6 +34,9 @@ export function resolveKey(k) {
   const fb = /^feedback:([0-9a-f]{24})$/.exec(k);
   if (fb) return PUBLIC_NEXT.feedback + "?t=" + fb[1];
   // 2026-12-07 內部表單的分享連結：「team-form:<uuid>」回到那一份的填寫頁。一樣只收 uuid 的形狀，網址是寫死的。
+  // 2027-02-16 資源的每一篇有自己的頁：「resource:<uuid>」回到那一篇。一樣只收 uuid 的形狀，網址是寫死的。
+  const rs = /^resource:(.+)$/.exec(k);
+  if (rs && UUID.test(rs[1])) return PUBLIC_NEXT.resources + "?r=" + rs[1].toLowerCase();
   const tf = /^team-form:(.+)$/.exec(k);
   if (tf && UUID.test(tf[1])) return NEXT["admin-team-forms"] + "#fill/" + tf[1].toLowerCase();
   return null;

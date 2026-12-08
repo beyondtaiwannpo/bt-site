@@ -17,26 +17,47 @@ const items = [
 // 而那是外人找到 BT 最有效的一條路。
 const DAY = { "custom:calendar": "edit", "custom:meetings": "edit", "custom:projects": "edit", "custom:forms": "edit", "custom:my-passport": "edit", "custom:venues": "edit" };  // 2027-01-24：整個 BT 每天用的六樣
 
-test("★ 沒登入：標題與介紹看得到，連結沒有", () => {
-  const h = R.listHTML(items, false, false);
-  assert.match(h, /College Resource Book/);
+// 2027-02-16：清單變成一張一張的卡，點下去是那一篇自己的頁（/resources/?r=<id>）。連結搬到那一篇裡面，
+// 「標題公開、連結要登入」這條規矩沒有變。那一篇拿到的資料是資料庫 public_resource() 回的：沒登入的人 url 是空的、只有 has_link。
+const art = (o) => Object.assign({ id: "1", kind: "book", title: "College Resource Book", blurb: "從高一到送出申請的完整時程。",
+  status: "published", body: "", cover_url: null, has_link: true, url: null, parts: [] }, o || {});
+
+test("★ 清單：標題與介紹看得到，每一筆是一條連到那一篇的連結，清單上沒有任何外部連結", () => {
+  for (const signedIn of [false, true]) {
+    const h = R.listHTML(items, signedIn, false);
+    assert.match(h, /College Resource Book/);
+    assert.match(h, /從高一到送出申請的完整時程/);
+    assert.ok(!h.includes("drive.google.com"), "清單上不該出現連結");
+    assert.match(h, /<a class="rcard" href="\.\/\?r=1&amp;lang=zh">/);
+  }
+  assert.match(R.listHTML(items, false, true), /href="\.\/\?r=1&amp;lang=en"/, "英文版的卡帶著語言");
+});
+
+test("★ 那一篇，沒登入：標題、介紹、內文看得到，連結沒有，只有一顆「登入就拿得到」", () => {
+  const h = R.articleHTML(art({ body: "## 這本書怎麼用\n\n先看時程。" }), false, false);
+  assert.match(h, /<h1>College Resource Book<\/h1>/);
   assert.match(h, /從高一到送出申請的完整時程/);
+  assert.match(h, /<h3>這本書怎麼用<\/h3>/);
   assert.ok(!h.includes("drive.google.com"), "沒登入不該出現連結");
   assert.match(h, /登入就拿得到/);
   assert.match(h, /data-act="signin"/);
+  assert.match(h, /這些東西是免費的/, "有鎖著的連結才勸他登入");
 });
 
-test("登入了：連結變成真的可以點的按鈕，而且開新分頁", () => {
-  const h = R.listHTML(items, true, false);
+test("那一篇，登入了：連結變成真的可以點的按鈕，而且開新分頁", () => {
+  const h = R.articleHTML(art({ url: "https://drive.google.com/x" }), true, false);
   assert.match(h, /href="https:\/\/drive\.google\.com\/x"/);
   assert.match(h, /rel="noopener noreferrer"/, "開新分頁一定要有 noopener");
+  assert.match(h, /打開 drive\.google\.com/, "按鈕上寫要去哪裡");
   assert.doesNotMatch(h, /這些東西是免費的/, "已經登入就不要再勸他登入");
 });
 
-test("登入了但那一筆沒有連結，還是不畫一顆點不下去的按鈕", () => {
-  const h = R.listHTML([items[1]], true, false);
-  assert.match(h, /登入就拿得到/);
-  assert.doesNotMatch(h, /<a class="btn"/);
+test("那一篇沒有任何連結：不畫按鈕，也不勸人登入", () => {
+  for (const signedIn of [false, true]) {
+    const h = R.articleHTML(art({ has_link: false }), signedIn, false);
+    assert.doesNotMatch(h, /class="btn/);
+    assert.doesNotMatch(h, /這些東西是免費的/);
+  }
 });
 
 test("類型用文字不用圖示", () => {
@@ -50,10 +71,12 @@ test("什麼都沒有的時候說一句話", () => {
 });
 
 test("跳脫：標題與連結都要跳脫", () => {
-  const h = R.listHTML([{ id: "x", kind: "pdf", title: '<img src=x>',
-    blurb: "", url: 'https://a"onmouseover="alert(1)' }], true, false);
-  assert.ok(!h.includes("<img src=x"));
-  assert.ok(!h.includes('"onmouseover='));
+  const bad = { id: 'x"><script>', kind: "pdf", title: '<img src=x>', blurb: "", url: 'https://a"onmouseover="alert(1)' };
+  for (const h of [R.listHTML([bad], true, false), R.articleHTML(art(bad), true, false)]) {
+    assert.ok(!h.includes("<img src=x"));
+    assert.ok(!h.includes('"onmouseover='));
+    assert.ok(!h.includes("<script>"));
+  }
 });
 
 // ── 後台 ──────────────────────────────────────────────────────────────

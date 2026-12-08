@@ -53,7 +53,12 @@ export async function saveResource(id, patch) {
   for (const k of RES_FIELDS) if (k in patch) clean[k] = patch[k];
   if ("section_id" in clean) clean.section_id = clean.section_id || null;
   if (!clean.title) throw new Error(T("err.resName"));
-  if (!clean.url) throw new Error(T("err.resUrl"));
+  // 2027-02-16：連結可以空著。一筆資源現在可以是一篇文章，連結放在文章的每一段裡，最上面這一條不一定要有。
+  // 有填就要是 https 開頭（資料庫沒有擋這一欄，這裡擋）。空的送 null（那支遷移檔跑過之後這一欄才收 null）。
+  if ("url" in clean) {
+    clean.url = String(clean.url || "").trim() || null;
+    if (clean.url && !/^https:\/\//i.test(clean.url)) throw new Error(T("err.raUrl"));
+  }
   if (id) {
     const { error } = await supabase.from("resources").update(clean).eq("id", id);
     if (error) throw error;
@@ -62,6 +67,63 @@ export async function saveResource(id, patch) {
   const { data, error } = await supabase.from("resources").insert(clean).select("id").single();
   if (error) throw error;
   return data.id;
+}
+
+// ── 資源的每一篇：封面、內文、一段一段（2027-02-16-resource-articles.sql）──────────────
+// Paul 2026-12-07：「you click into it, we jump into another pages, and there's an article… a few pictures… introduction below」。
+// 那兩張表前端讀不到也寫不了，全部走資料庫的五支函式；改得動的人是那筆資源所屬 team 的「改」與「管」（跟改那一列同一個條件）。
+// 回 { can_edit, body, cover_url, cover_ok, parts: [{ id, heading, body, image_url, image_ok, url }] }；
+// 那一支還沒跑就回 { missing: true }，畫面印一句要先跑哪一支，上面那幾格照常用。
+export async function loadResourceArticle(id) {
+  need();
+  const { data, error } = await supabase.rpc("resource_article", { p_id: id });
+  if (error) {
+    if (String(error.code) === "PGRST202" || /Could not find the function/.test(String(error.message || ""))) return { missing: true };
+    throw error;
+  }
+  const a = data || {};
+  return { can_edit: !!a.can_edit, body: a.body || "", cover_url: a.cover_url || "", cover_ok: !!a.cover_ok, parts: Array.isArray(a.parts) ? a.parts : [] };
+}
+// patch 的鍵：body、cover_url（空字串是拿掉）、cover_ok。換了封面，資料庫會自己把同意變回沒勾。回存完的那一整份。
+export async function saveResourceArticle(id, patch) {
+  need();
+  const { data, error } = await supabase.rpc("save_resource_article", { p_id: id, p_patch: patch });
+  if (error) throw error;
+  return data || {};
+}
+// partId 是 null 就是在最後面加一段（要給 resourceId）；有 partId 就是改那一段。
+// patch 的鍵：heading、body、image_url（空字串是拿掉）、image_ok、url。回存完的那一段。
+export async function saveResourcePart(resourceId, partId, patch) {
+  need();
+  const { data, error } = await supabase.rpc("save_resource_part", { p_resource: resourceId || null, p_id: partId || null, p_patch: patch || {} });
+  if (error) throw error;
+  return data || {};
+}
+export async function deleteResourcePart(partId) {
+  need();
+  const { error } = await supabase.rpc("delete_resource_part", { p_id: partId });
+  if (error) throw error;
+}
+export async function reorderResourceParts(resourceId, ids) {
+  need();
+  const { error } = await supabase.rpc("reorder_resource_parts", { p_resource: resourceId, p_ids: ids });
+  if (error) throw error;
+}
+// 傳一張已經縮好的圖到 resources bucket，回公開網址。路徑 <資源 id>/<時間>-<亂數>.jpg，不用原檔名（原檔名可能有人名）。
+// ⚠ 傳上去不等於對外：資料庫只把勾了同意的那幾張交給對外那一頁。但檔案本身的網址猜得到就打得開，所以有人的圖沒有同意就不要傳。
+export async function uploadResourceImage(resourceId, blob) {
+  need();
+  const name = `${resourceId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+  const { error } = await supabase.storage.from("resources").upload(name, blob, { contentType: "image/jpeg", cacheControl: "31536000", upsert: false });
+  if (error) {
+    if (/Bucket not found/i.test(String(error.message || ""))) throw new Error(T("err.raBucket"));
+    throw error;
+  }
+  return supabase.storage.from("resources").getPublicUrl(name).data.publicUrl;
+}
+export async function removeResourceImage(url) {
+  const m = /\/object\/public\/resources\/(.+)$/.exec(String(url || ""));
+  if (m) { try { await supabase.storage.from("resources").remove([decodeURIComponent(m[1])]); } catch (e) { /* 檔留著，不擋 */ } }
 }
 
 // ── 資源的大標（2027-01-13-resource-sections.sql）────────────────────────
@@ -422,6 +484,15 @@ const SAYS = [
   ["term_locked", "已經建好的格子不能換屆。要搬到別屆就另外建一格，這一格停用。", "An existing box cannot move to another term. Create a new box there and disable this one."],
   ["has_stamps", "已經有人蓋過這一格，不能刪，只能停用。停用之後他的章還在，新的人不會再看到這一格。", "Someone has already stamped this box, so it can only be disabled, not deleted. Their stamp stays. New people will not see the box."],
   // 歷史之路（2026-11-06）
+  ["not_resource_editor", "你改不動這筆資源。要是它所屬 team 的「改」或「管」。", "You cannot edit this resource. It needs edit or manage on the team that owns it."],
+  ["body_too_long", "開頭的說明太長了，最多 20000 字。長的內容拆到下面一段一段裡。", "The introduction is too long (20,000 characters at most). Move the rest into sections."],
+  ["part_too_long", "這一段太長了，最多 6000 字。拆成兩段。", "This section is too long (6,000 characters at most). Split it in two."],
+  ["heading_too_long", "小標太長了，最多 120 字。", "The heading is too long (120 characters at most)."],
+  ["image_not_https", "圖的網址要以 https:// 開頭。", "The picture URL has to start with https://."],
+  ["link_not_https", "連結要以 https:// 開頭。", "The link has to start with https://."],
+  ["too_many_parts", "一篇最多 40 段。", "An article holds 40 sections at most."],
+  ["no_such_part", "找不到這一段，重新整理再試一次。", "Section not found. Refresh and try again."],
+  ["null value in column \"url\"", "連結現在還不能空著，要先在 Supabase 跑 2027-02-16-resource-articles.sql。", "The link cannot be left empty yet. Run 2027-02-16-resource-articles.sql in Supabase first."],
   ["consent_required", "有照片還沒勾「拍攝同意已確認」，勾了才上得去。", "A photo is still missing the consent tick; tick it before this can go live."],
   ["bad_program", "沒有選這一則掛在哪一棟。", "Pick which building this post hangs on."],
   ["bad_slug", "代號要是小寫英文、數字、連字號，2 到 40 字。", "The code has to be lowercase letters, digits and hyphens, 2 to 40 characters."],

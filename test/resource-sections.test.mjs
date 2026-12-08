@@ -65,17 +65,17 @@ test("★ 一個大標都沒有：整頁跟原本一樣，一塊「資源」，�
   for (const r of items) assert.ok(h.includes(r.title), r.title);
 });
 
-test("有大標：一個大標一塊，大標是 h2，每一塊有錨點；「要先登入」只出現一次，在第一塊", () => {
+test("有大標：一個大標一塊，大標是 h2，每一塊有錨點；清單上是一張一張的卡，沒有連結也沒有「要先登入」", () => {
   const h = R.pageHTML(items, secs, false, false);
   assert.equal((h.match(/<section class="sec"/g) || []).length, 3);
   assert.deepEqual([...h.matchAll(/<h2>(.*?)<\/h2>/g)].map(m => m[1]),
     ["大學介紹", "Mentee 與 Mentor 的故事", `<span class="zh">資源</span><span class="en">Resources</span>`]);
   assert.match(h, /<section class="sec" id="s-aaaaaaaa">/);
   assert.match(h, /<section class="sec" id="s-bbbbbbbb">/);
-  assert.equal((h.match(/這些東西是免費的/g) || []).length, 1);
-  assert.ok(h.indexOf("這些東西是免費的") < h.indexOf("Mentee 與 Mentor 的故事"), "在第一塊裡");
+  // 2027-02-16：清單上每一筆是一張卡，點下去是那一篇自己的頁。「要先登入」那一塊搬到那一篇裡面（有鎖著的連結才出現）。
+  assert.doesNotMatch(h, /這些東西是免費的/);
+  assert.equal((h.match(/class="rcard" href="\.\/\?r=/g) || []).length, 5, "五筆資源五張卡");
   assert.doesNotMatch(h, /還沒有東西的大標/, "底下沒有資源的大標不畫");
-  assert.doesNotMatch(R.pageHTML(items, secs, true, false), /這些東西是免費的/, "已經登入就不勸他登入");
 });
 
 test("英文版用英文名，沒填英文名就用中文名", () => {
@@ -88,7 +88,11 @@ test("英文版用英文名，沒填英文名就用中文名", () => {
 
 test("★ 沒登入：分了大標之後連結還是不在畫面上；登入了才有", () => {
   assert.ok(!R.pageHTML(items, secs, false, false).includes("drive.google.com"));
-  assert.match(R.pageHTML(items, secs, true, false), /href="https:\/\/drive\.google\.com\/x"/);
+  // 2027-02-16：清單上不管有沒有登入都沒有連結，連結在那一篇裡面。
+  assert.ok(!R.pageHTML(items, secs, true, false).includes("drive.google.com"));
+  const one = { id: "1", kind: "pdf", title: "Resources Book", status: "published", has_link: true, parts: [] };
+  assert.ok(!R.articleHTML(Object.assign({ url: null }, one), false, false).includes("drive.google.com"));
+  assert.match(R.articleHTML(Object.assign({ url: "https://drive.google.com/x" }, one), true, false), /href="https:\/\/drive\.google\.com\/x"/);
 });
 
 test("什麼都沒有：一塊「資源」加那一句話；連不上資料庫：一塊「資源」加錯誤那一句", () => {

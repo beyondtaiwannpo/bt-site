@@ -59,6 +59,8 @@
      而且這樣隱私政策一個字都不用改。代價是網址上會多一段 ?lang=，
      好處是把連結傳給別人時語言也跟著過去。
      連結上的參數是頁尾那段 keepLang() 補的。 */
+  /* 網址上有 ?r= 就是看某一篇（2027-02-16）：先記一筆，最上面那一塊大標題不要閃一下才收起來。 */
+  if (/[?&]r=/.test(location.search)) document.documentElement.className += " is-article";
   (function () {
     var q = new URLSearchParams(location.search).get("lang");
     document.documentElement.setAttribute("data-lang",
@@ -262,6 +264,54 @@ footer a:hover{text-decoration-color:var(--bt-orange);text-underline-offset:5px}
     background:rgba(255,196,108,.3);max-width:38em;margin:0 0 22px}
   .note{font-size:14px;line-height:1.7;color:rgba(16,42,134,.85);max-width:34em}
   .loading{padding:40px 0;color:rgba(16,42,134,.75)}
+
+  /* ---------- 清單：一筆一張卡（2027-02-16）。整張卡是一條連結，點下去是那一篇自己的頁。 ---------- */
+  .rcards{margin:0;padding:0;list-style:none;display:grid;gap:18px;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr))}
+  .rcards li{min-width:0}
+  .body a.rcard,.rcard{display:flex;flex-direction:column;height:100%;text-decoration:none;color:var(--ink);overflow:hidden;
+    border:1px solid rgba(16,42,134,.16);border-radius:18px;background:rgba(16,42,134,.03);
+    transition:border-color var(--dur-2) var(--ease),box-shadow var(--dur-2) var(--ease),transform var(--dur-2) var(--ease)}
+  .rcard:hover{border-color:rgba(16,42,134,.5);box-shadow:0 12px 28px rgba(16,42,134,.12);transform:translateY(-2px)}
+  .rcard:active{transform:translateY(0) scale(.99)}
+  .rcover{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-bottom:1px solid rgba(16,42,134,.12)}
+  .rcard-t{display:flex;flex-direction:column;align-items:flex-start;flex:1;padding:18px 18px 16px}
+  .rcard h3{margin:0 0 6px;font-family:var(--display);font-size:clamp(19px,1.7vw,22px);line-height:1.3;overflow-wrap:anywhere}
+  .rcard p{margin:0 0 14px;font-size:15px;line-height:1.6;color:rgba(16,42,134,.86);
+    display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .rgo{margin-top:auto;font-weight:600;font-size:14.5px;border-bottom:2px solid var(--bt-orange);padding-bottom:1px}
+
+  /* ---------- 一篇（/resources/?r=<id>）。上面那一塊大標題與最下面那一塊「為什麼要登入」收起來。 ---------- */
+  .is-article .hero,.is-article #rs-root ~ section.sec,.is-article section.sec ~ section.sec{display:none}
+  .art{max-width:44em;margin:0 auto;padding:clamp(28px,5vh,60px) var(--gut) clamp(40px,7vh,90px)}
+  .art-back{margin:0 0 22px;font-size:15px}
+  .art-back a{color:var(--ink);text-decoration:none;border-bottom:1px solid rgba(16,42,134,.35)}
+  .art-back a:hover{border-bottom-color:var(--bt-orange)}
+  .art-head h1{max-width:none;margin:4px 0 12px;font-family:var(--han);font-weight:900;font-size:clamp(30px,4.4vw,48px);line-height:1.2;letter-spacing:0;overflow-wrap:anywhere}
+  html[data-lang="en"] .art-head h1{font-family:var(--display);font-weight:700;line-height:1.1}
+  .art-lead{margin:0 0 26px;font-size:clamp(17px,1.5vw,19.5px);line-height:1.7;color:rgba(16,42,134,.86)}
+  .art-cover,.art-img{display:block;width:100%;height:auto;border-radius:16px;border:1px solid rgba(16,42,134,.14);margin:0 0 26px}
+  .art-part{margin:clamp(34px,5vh,54px) 0 0;padding:clamp(26px,4vh,40px) 0 0;border-top:1px solid rgba(16,42,134,.16)}
+  .art-part h2{margin:0 0 18px;font-family:var(--han);font-weight:900;font-size:clamp(23px,2.6vw,31px);line-height:1.3;letter-spacing:0;
+    padding:1px 0 1px 14px;border-left:6px solid var(--bt-orange);overflow-wrap:anywhere}
+  html[data-lang="en"] .art-part h2{font-family:var(--display);font-weight:700;line-height:1.15}
+  .art-link{margin:20px 0 0}
+  .art .warn{max-width:none}
+  /* 內文的排版，跟活動的說明同一套（events/index.html 的 .ev-text）。 */
+  .rt{line-height:1.8;font-size:16.5px;margin:0 0 6px;overflow-wrap:anywhere}
+  .rt p{margin:0 0 15px}
+  .rt h3{font-family:var(--han);font-weight:900;font-size:clamp(19px,1.8vw,23px);line-height:1.3;letter-spacing:0;margin:32px 0 12px}
+  html[data-lang="en"] .rt h3{font-family:var(--display);font-weight:700}
+  .rt h4{font-family:var(--body);font-weight:700;font-size:17.5px;line-height:1.4;margin:26px 0 9px;padding:0 0 3px;width:fit-content;max-width:100%;border-bottom:3px solid var(--bt-teal)}
+  .rt > :first-child{margin-top:0}
+  .rt > :last-child{margin-bottom:0}
+  .rt b{font-weight:700}
+  .rt mark{background:var(--bt-orange);color:var(--ink);padding:.05em .3em;border-radius:5px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+  .rt mark.hl2{background:var(--bt-teal)}
+  .rt .rt-c{background:var(--bt-navy);color:var(--bt-orange);font-weight:600;padding:.05em .4em;border-radius:5px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+  .rt ul{margin:0 0 15px;padding:0 0 0 1.25em}
+  .rt li{margin:0 0 6px}
+  .rt li::marker{color:rgba(16,42,134,.55)}
+  .rt blockquote{margin:0 0 15px;padding:14px 18px;border-left:5px solid var(--bt-teal);border-radius:0 14px 14px 0;background:rgba(16,42,134,.05)}
 
 /* ═════════ 點下去要有回饋（2026-09-08）═════════ */
 /* 這一段在每一頁都有一份（外殼各自一份的代價），check.sh 有一條在守誰漏了。

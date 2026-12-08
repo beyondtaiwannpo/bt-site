@@ -7,7 +7,15 @@ import { supabase } from "../../shared/supabase.js";
 import * as AUTH from "../../shared/auth.js";
 import * as UI from "./ui.js";
 
-let S = { items: [], sections: [], signedIn: false, ready: false, msg: "" };
+// 網址上有 ?r=<id> 就是看那一篇（2027-02-16），沒有就是清單。只收 uuid 的形狀，其他一律當成清單。
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export function articleId(search) {
+  const r = new URLSearchParams(search || "").get("r") || "";
+  return UUID.test(r) ? r.toLowerCase() : "";
+}
+const RID = typeof location !== "undefined" ? articleId(location.search) : "";
+
+let S = { items: [], sections: [], cards: {}, article: null, signedIn: false, ready: false, msg: "" };
 const root = () => document.getElementById("rs-root");
 const isEn = () => document.documentElement.getAttribute("data-lang") === "en";
 
@@ -24,7 +32,12 @@ function render() {
     host.replaceWith(box);
     el = box;
   }
-  el.innerHTML = S.msg ? UI.errorPageHTML(S.msg) : UI.pageHTML(S.items, S.sections, S.signedIn, isEn());
+  // 看一篇的時候，最上面那一塊「我們整理過的東西」跟最下面那一塊「為什麼要登入」收起來：那一頁的主角是那一篇。
+  document.documentElement.classList.toggle("is-article", !!RID);
+  el.innerHTML = S.msg ? UI.errorPageHTML(S.msg)
+    : RID ? (S.article ? UI.articleHTML(S.article, S.signedIn, isEn()) : UI.goneHTML(isEn()))
+    : UI.pageHTML(S.items, S.sections, S.signedIn, isEn(), S.cards);
+  if (RID && S.article && S.article.title) document.title = S.article.title + " | Beyond Taiwan";
   // 捲動效果（shared/public.js）：新畫出來的那幾列也要浮上來。那一支沒載到就算了。
   if (window.btRise) window.btRise(el);
 }
@@ -63,6 +76,39 @@ export async function loadSections(ask = listSections) {
   }
 }
 
+// 清單上每張卡的封面（2027-02-16-resource-articles.sql 的 public_resource_cards）。
+// 讀不到（那一支還沒在資料庫上跑、或一時連不上）就是沒有封面，卡片照畫。
+const askCards = () => supabase.rpc("public_resource_cards");
+export async function loadCards(ask = askCards) {
+  try {
+    const { data, error } = await ask();
+    if (error) throw error;
+    const out = {};
+    for (const c of (Array.isArray(data) ? data : [])) if (c && c.id) out[c.id] = c;
+    return out;
+  } catch (e) {
+    console.warn("/resources/ 讀不到封面，卡片照畫。", e);
+    return {};
+  }
+}
+
+// 一篇。先問 public_resource(id)：它回標題、介紹、內文、封面與一段一段；**連結只回給登入的人**，沒勾同意的圖不回。
+// 那一支還沒在資料庫上跑的時候（函式不存在）退回去直接讀那一列，這一頁就只有標題、介紹與（登入的人的）連結，
+// 跟 2027-02-16 之前拿得到的東西一樣多。**退回去的那一份一樣分兩種身分**，不會因為退路就多讀到 url。
+const askArticle = id => supabase.rpc("public_resource", { p_id: id });
+const askRow = (id, cols) => supabase.from("resources").select(cols).eq("id", id).eq("status", "published").maybeSingle();
+export async function loadArticle(id, signedIn, ask = askArticle, row = askRow) {
+  const first = await ask(id);
+  if (!first.error) return first.data || null;
+  const again = await row(id, signedIn ? MEMBER_COLS : PUBLIC_COLS);
+  if (again.error) throw again.error;
+  const r = again.data;
+  if (!r) return null;
+  // 沒登入的那一份沒有 url 這一欄，所以不知道有沒有連結：當成有，畫「登入就拿得到」（跟以前的清單一樣）。
+  return { id: r.id, title: r.title, blurb: r.blurb, kind: r.kind, status: "published",
+    has_link: signedIn ? !!r.url : true, url: signedIn ? (r.url || null) : null, body: "", cover_url: null, parts: [] };
+}
+
 async function boot() {
   try {
     try {
@@ -70,8 +116,12 @@ async function boot() {
       S.signedIn = !who.offline && !!who.user;
     } catch (e) { console.warn("讀不到登入狀態，當成沒登入。", e); }
 
-    const [items, sections] = await Promise.all([loadResources(S.signedIn), loadSections()]);
-    S.items = items; S.sections = sections;
+    if (RID) {
+      S.article = await loadArticle(RID, S.signedIn);
+    } else {
+      const [items, sections, cards] = await Promise.all([loadResources(S.signedIn), loadSections(), loadCards()]);
+      S.items = items; S.sections = sections; S.cards = cards;
+    }
   } catch (e) {
     console.error("/resources/ 載入失敗：", e);
     S.msg = isEn()
@@ -87,7 +137,8 @@ document.addEventListener("click", e => {
   const b = e.target.closest('[data-act="signin"]');
   if (!b) return;
   // 2026-11-09：鑰匙「resources」（app/src/nav.js），不送整條路徑（對不到表，登入完會停在 dashboard）。
-  location.href = "../app/?next=resources" + (isEn() ? "&lang=en" : "");
+  // 2027-02-16：在某一篇裡面按的，登入完回到那一篇（鑰匙「resource:<id>」）。
+  location.href = "../app/?next=" + (RID ? "resource:" + RID : "resources") + (isEn() ? "&lang=en" : "");
 });
 
 // 語言按鈕改 data-lang，這一區的字是 JavaScript 畫的，要自己跟著換。

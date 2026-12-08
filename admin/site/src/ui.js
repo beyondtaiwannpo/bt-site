@@ -747,7 +747,7 @@ export function resListHTML(items, canEdit, msg, isPresident, mpItems, secs, bus
       ${secOf(r) ? `<span class="tag">${esc(rsecName(secOf(r)))}</span>` : ""}
     </div>
     <div class="fmeta">${esc(r.blurb || T("res.noBlurb"))}</div>
-    <div class="fmeta"><a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.url)}</a></div>
+    ${r.url ? `<div class="fmeta"><a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.url)}</a></div>` : ""}
     ${canEdit ? `<div class="row">
       <button class="btn ghost sm" data-act="res-edit" data-id="${esc(r.id)}">${T("common.edit")}</button>
     </div>` : ""}
@@ -791,7 +791,7 @@ export function resEditHTML(r, msg, busy, secs) {
       <textarea id="rblurb" name="blurb" placeholder="${esc(T("res.blurbPh"))}">${esc(cur.blurb || "")}</textarea></label>
     <!-- 2026-11-23：連結排在介紹底下。一筆資源就是名字、一句介紹、一條連結，種類、順序、team 是後面才分的。 -->
     <label><i>${T("res.url")}</i>
-      <input id="rurl" name="url" value="${esc(cur.url)}" placeholder="https://..."></label>
+      <input id="rurl" name="url" value="${esc(cur.url || "")}" placeholder="https://..."></label>
     <!-- 這一句是人的流程，不是程式。Drive 的分享權限設錯，網站看不出來，
          而使用者看到的是一頁「你需要存取權」。 -->
     <div class="note">${T("res.urlNote")}</div>
@@ -813,6 +813,69 @@ export function resEditHTML(r, msg, busy, secs) {
   return pageHead(r ? T("res.editTitle") : T("res.newTitle"), "", [], { act: "res-back", label: T("res.back") })
     + msgHTML(msg)
     + sectionHTML("", isNew ? form : `<div data-autosave="res-save" data-id="${esc(r.id)}">${form}</div>`);
+}
+
+// ── 每一篇的內容：封面、開頭的說明、一段一段（2027-02-16）──────────────────────
+// 畫在「改一個資源」那一頁的下面（新的一筆還沒有 id，建立之後才有這一塊）。
+// art 是 data.js 的 loadResourceArticle 回的那一份；null 是還在讀，{ missing: true } 是那支遷移檔還沒跑。
+// 三個自動儲存的容器：開頭的說明（ra-save，data-id 是資源）、每一段（ra-part-save，data-id 是那一段）。
+// 圖與同意不走自動儲存（data-noauto）：選了檔就傳、勾了就送，main.js 的 change 接。
+function raPicHTML(o) {
+  const dis = o.dis;
+  return `<div class="ra-pic">
+      <i class="ra-lab">${esc(o.label)}</i>
+      ${o.url ? `<img src="${esc(o.url)}" alt="" loading="lazy">
+      <label class="check"><input type="checkbox" data-act="${o.okAct}" data-noauto="1" data-id="${esc(o.id)}"${o.ok ? " checked" : ""}${dis}><span>${T("ra.consent")}</span></label>` : ""}
+      ${o.up ? `<div class="hi-up"><progress value="${esc(String(o.up.pct || 0))}" max="100"></progress> <span class="mini">${esc(T("ra.uploading", { name: o.up.name || "" }))}</span></div>`
+        : `<label class="hi-upload"><i>${o.url ? T("ra.changePic") : T("ra.addPic")}</i><input type="file" class="ra-file" accept="image/*" data-noauto="1" data-kind="${o.kind}" data-id="${esc(o.id)}"${dis}></label>`}
+      ${o.url ? `<button class="btn quiet danger sm" data-act="${o.delAct}" data-id="${esc(o.id)}"${dis}>${T("ra.delPic")}</button>` : ""}
+    </div>`;
+}
+export function resArticleHTML(r, art, busy, up) {
+  if (!r) return "";
+  if (!art) return sectionHTML(T("ra.title"), `<div class="note">${T("ra.loading")}</div>`);
+  if (art.missing) return sectionHTML(T("ra.title"), `<div class="note">${T("ra.missing")}</div>`);
+  const dis = busy || !art.can_edit ? " disabled" : "", parts = art.parts || [];
+  const upFor = (kind, id) => (up && up.kind === kind && up.id === id ? up : null);
+  const view = `<div class="row ra-view"><a class="btn ghost sm" href="../../resources/?r=${esc(r.id)}" target="_blank" rel="noopener">${T("ra.view")}</a><span class="mini">${T("ra.viewNote")}</span></div>`;
+  const cover = raPicHTML({ label: T("ra.cover"), url: art.cover_url, ok: art.cover_ok, okAct: "ra-cover-ok", delAct: "ra-cover-del", kind: "cover", id: r.id, dis, up: upFor("cover", r.id) });
+  const intro = `<div data-autosave="ra-save" data-id="${esc(r.id)}">
+      <label><i>${T("ra.body")}</i><textarea name="body" style="min-height:150px"${dis}>${esc(art.body || "")}</textarea><span class="mini">${T("ra.marks")}</span></label>
+      <div class="form-foot">${autosaveHint("ra-save")}</div>
+    </div>`;
+  const part = (p, i) => `<li class="ra-part" data-autosave="ra-part-save" data-id="${esc(p.id)}">
+      <div class="row ra-part-h"><b>${esc(T("ra.partN", { n: i + 1 }))}</b><span class="sp"></span>
+        <button class="btn ghost sm" data-act="ra-part-up" data-id="${esc(p.id)}"${i === 0 ? " disabled" : dis}>${T("ra.up")}</button>
+        <button class="btn ghost sm" data-act="ra-part-down" data-id="${esc(p.id)}"${i === parts.length - 1 ? " disabled" : dis}>${T("ra.down")}</button>
+        <button class="btn quiet danger sm" data-act="ra-part-del" data-id="${esc(p.id)}"${dis}>${T("common.delete")}</button>
+      </div>
+      <label><i>${T("ra.heading")}</i><input name="heading" value="${esc(p.heading || "")}" placeholder="${esc(T("ra.headingPh"))}"${dis}></label>
+      ${raPicHTML({ label: T("ra.pic"), url: p.image_url, ok: p.image_ok, okAct: "ra-img-ok", delAct: "ra-img-del", kind: "part", id: p.id, dis, up: upFor("part", p.id) })}
+      <label><i>${T("ra.text")}</i><textarea name="body" style="min-height:110px"${dis}>${esc(p.body || "")}</textarea></label>
+      <label><i>${T("ra.link")}</i><input name="url" value="${esc(p.url || "")}" placeholder="https://..."${dis}></label>
+      <div class="form-foot">${autosaveHint("ra-part-save")}</div>
+    </li>`;
+  const list = `<div class="note">${T("ra.partsNote")}</div>
+    ${parts.length ? `<ol class="ra-parts">${parts.map(part).join("")}</ol>` : `<p class="mini">${T("ra.noParts")}</p>`}
+    <div class="row"><button class="btn" data-act="ra-part-add" data-id="${esc(r.id)}"${dis}>${T("ra.addPart")}</button></div>`;
+  return sectionHTML(T("ra.title"), view + cover + `<div class="note">${T("ra.consentNote")}</div>` + intro)
+    + sectionHTML(`${T("ra.parts")}<span class="hint">${parts.length}</span>`, list);
+}
+// 畫面上打到一半的字讀回來：{ body, parts: { 段的 id: { heading, body, url } } }。要重畫之前先叫，沒存的字才不會被洗掉。
+export function raRead(root) {
+  const out = { body: null, parts: {} };
+  if (!root || !root.querySelector) return out;
+  const b = root.querySelector('[data-autosave="ra-save"]');
+  if (b) out.body = formValues(b).body;
+  for (const box of root.querySelectorAll('[data-autosave="ra-part-save"]')) out.parts[box.dataset.id] = formValues(box);
+  return out;
+}
+// 把一段往上或往下移一格，回新的順序（id 的陣列）；動不了回 null。
+export function raMove(parts, id, dir) {
+  const ids = (parts || []).map(p => p.id), i = ids.indexOf(id), j = i + (dir === "up" ? -1 : 1);
+  if (i < 0 || j < 0 || j >= ids.length) return null;
+  [ids[i], ids[j]] = [ids[j], ids[i]];
+  return ids;
 }
 
 // ═══════════════════════════════════════════════════════════════════════

@@ -105,6 +105,12 @@ BT 這一屆的 term 是 2026-08 到 2027-07。
 - **不把資源檔案放進這個網站。** `/resources/` 只做目錄，檔案留在既有的 Google Drive 與 YouTube。
   放進 repo 等於「上傳檔案再改 JSON」，放 Supabase Storage 是另一個工程，
   而那些檔案本來就已經在 Drive 裡了。
+  （2026-12-07 更新：**這一條放開了一半。** Paul 的原話：「you click into it, we jump into another pages, and there's an
+  article talk about this free resources… there should be… a few pictures of the Notion pages that we built… It should feel
+  like a article instead of like a couple of the links just hanging around… later in the future we have stories, we can post it up there」。
+  理由：一排連結看不出每一樣東西是什麼，學生要先看得到長什麼樣子才會點。所以每一筆資源現在是一篇文章，**文章裡的圖**放進
+  Supabase Storage（`resources` bucket），在後台寫。**PDF、影片、簡報這些檔案本身照舊留在 Drive 與 YouTube**，那一半沒有變。
+  後台多的這一塊只管資源與故事的文章，對外那七頁的文案照舊只能改 HTML。見 README「免費資源每一筆變成一篇文章」。）
 - **不做站內通知中心。** 狀態變了就寄信。做一個使用者一個月才登入一次的站內通知等於沒有通知。
 - **不自己做電子報群發。** 用現成的工具，網站只做兩件事：註冊時的同意勾選、名單匯出。
   一次寄三千封跟一次寄一百封是完全不同的工程（退訂連結是法律要求、垃圾信、寄信網域信譽）。

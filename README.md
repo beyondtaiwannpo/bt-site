@@ -1592,6 +1592,42 @@ Paul 2026-11-14 說「do the new menu and merged home next」，這是後台重�
 
 **同一天順手改的**：人與權限 → 幹部名單，同一屆兼好幾個職位的人，職位照職級排（Co-President、Senior Adviser、Director、Adviser、Associate）。以前照輸入的順序，兩位 Co-President 一位的「Co-President」在第一行、另一位在第二行。`admin/people/src/ui.js` 的 `positionsFor()`；改一個人那一頁的職位列也是這個順序。
 
+## 免費資源每一筆變成一篇文章（2026-12-07，遷移檔 `2027-02-16-resource-articles.sql`）
+
+Paul 2026-12-07：「right now it feels like a link we can just click into, whereas I wanted it to be… you click into it, we jump into another pages, and there's an article… a few pictures of the Notion pages that we built. And there's like introduction below… It should feel like a article instead of like a couple of the links just hanging around… later in the future we have stories, we can post it up there」，聽完計畫回「Yes, build it」。
+
+**⚠ 這一支遷移檔 2026-12-07 寫完的時候還沒在正式 Supabase 上跑過。** 沒跑之前：對外頁的卡片照畫、點進去只有標題、介紹與（登入的人的）連結；後台那一塊印一句要先跑哪一支，上面原本那幾格照常用。跑完驗收表要全 PASS。網站可以先 push 再跑，反過來也可以。
+
+**對外（`/resources/`）**
+- 清單上每一筆是一張卡（封面、種類、標題、介紹），整張卡是一條連結，點下去是那一篇自己的頁：`/resources/?r=<資源的 id>`。同一個 `resources/index.html`，沒有多開資料夾。
+- 那一篇從上到下：回清單的連結、標題、介紹、封面、開頭的說明、一段一段。每一段可以有小標、一張圖、一段字、一條連結，四樣都可以空著。
+- **連結照舊要登入才拿得到**（2026-09-07 那個決定沒有變）。沒登入的人看到的是「登入就拿得到」，按下去登入完會回到同一篇（`app/src/nav.js` 的鑰匙 `resource:<id>`）。標題、介紹、說明、每一段的字與圖是公開的，Google 也讀得到。
+- **圖要勾了「可以公開」才會出現在對外頁。** 跟活動照片同一條規矩：裡面沒有人，或裡面每一個人都同意了。換一張圖，勾選自己變回沒勾。
+- 還沒上架的那一篇，外面的人打開是「找不到這一篇」；看得到那個 team 的資源的幹部打得開（後台的「看這一頁」），最上面有一句「還沒發布」。
+- 說明與每一段的字可以排版，記號跟活動的說明同一套：`## ` 大標題、`### ` 小標題、`- ` 清單、`> ` 引言、`**粗體**`、`==橘色螢光==`、`{{綠色螢光}}`。
+
+**後台（對外網站 → 資源 → 改某一筆）**
+- 原本那幾格（名稱、介紹、連結、大標、類型、排序、team、上架）照舊。**最上面那一條連結現在可以空著**：連結可以放在每一段裡。
+- 下面多一塊「這一篇的內容」：封面（選圖、勾可以公開、拿掉）、開頭的說明、「看這一頁」。再下面是「一段一段」：加一段、往上、往下、刪掉，每一段的小標、圖、字、連結。
+- 字是改了就存；圖是選了就傳（瀏覽器先縮到最長邊 1600）；勾選是勾了就送。一篇最多 40 段。
+- 誰改得了：跟改那一筆資源同一個條件，那筆資源所屬 team 的資源工作區的「改」或「管」，以及 Co-President、Senior Adviser。**所以 team 那一格不能空著**，空的話沒有人改得動。
+
+**之後要放學員或幹部的故事**：加一筆資源、選「Mentee 與 Mentor 的故事」這種大標、寫說明、一段一段加，就是一篇。不用動程式。有人的照片要先拿到同意再傳。
+
+**資料庫**
+- 兩張新表：`resource_articles`（一筆資源一列：開頭的說明、封面、封面的同意）與 `resource_parts`（一段一列：順序、小標、字、圖、圖的同意、連結）。**兩張表前端都讀不到也寫不了**（RLS 開著、沒有任何政策、權限全收），只能透過七支函式。`resources` 那張表的四條政策與欄位授權一個字都沒動，只有 `url` 改成可以是空的。
+- 對外兩支（沒登入也叫得到）：`public_resource(id)` 回一篇，**連結只回給登入的人、圖只回勾了同意的**，草稿只回給看得到那個 team 的資源的人；`public_resource_cards()` 回清單上每張卡的封面。
+- 後台五支（要登入，而且要改得動那一筆）：`resource_article`、`save_resource_article`、`save_resource_part`、`delete_resource_part`、`reorder_resource_parts`。
+- 圖放在 Supabase Storage 的 `resources` bucket（公開讀、一張最多 5 MB、只收圖），只有幹部傳得了。**傳上去的檔案本身的網址猜得到就打得開**，同意那個勾擋的是「網站會不會把它擺出來」，所以有人的圖還沒拿到同意就先不要傳。
+- 這一條放開了 GOALS.md「不把資源檔案放進這個網站」的一半：PDF、影片、簡報照舊留在 Drive 與 YouTube，只有文章裡的圖放進 Storage。理由寫在 GOALS.md 那一條底下。
+
+**一次性的搬家**：`supabase/snippets/2026-12-07-explore-majors-article.sql` 把「探索科系」底下那七筆草稿（七個外部網站）合成一篇，七段，Forage 在最上面。原本的名稱、介紹、連結原樣抄過去，抄完刪掉那七筆草稿（已經發布的不刪）。可以重跑。要先跑過上面那支遷移檔。
+
+**怎麼驗**
+- `test/resource-articles.test.mjs`（26 條）：那一篇怎麼畫、沒登入整篇找不到任何外部連結、不是 https 的連結與圖不畫、遷移檔還沒跑時的退路、排版跟活動那一份一模一樣、後台那一塊、遷移檔的幾道門。
+- `scripts/db/smoke.sh` 最後一段「免費資源變成文章」：誰讀得到草稿、誰改得動、連結與圖的兩道門、換圖同意歸零、排順序、40 段上限，還有兩個破壞測試（把圖的門或連結的門拿掉，驗收表要變紅）。
+- 抄了兩份的程式：`resources/src/ui.js` 的 `richInline` 與 `richText` 是從 `events/src/ui.js` 抄的（資料夾之間不互相 import），那邊改了這邊要跟著改，測試會比對。
+
 ## 側欄跟內容中間多一條直線（2026-12-07）
 
 Paul 貼了 Tally 的畫面：「can you add a line between side bar and the main screen like how tally does」。
@@ -8571,6 +8607,8 @@ Senior Adviser 看得到那一塊，開關與勾選是灰的。
 名單上的名字是後台 Internal 名單裡那個人的名字與那一屆的職位。名字打錯、職位不對，去 Internal 改，這裡跟著變。
 
 ### 免費資源的大標（`/resources/`）
+
+（2026-12-07 更新：清單上每一筆現在是一張卡，點進去是一篇文章，連結搬到文章裡面。見「免費資源每一筆變成一篇文章」。大標的用法沒有變。）
 
 原本 `/resources/` 只有一個大標「資源」，底下一整排。現在資源可以分在幾個大標底下（例如「大學介紹」「Mentee 與 Mentor 的故事」），大標叫什麼、排第幾個，在後台自己改，不用動程式。
 資料庫是 `supabase/migrations/2027-01-13-resource-sections.sql`。

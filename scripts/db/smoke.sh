@@ -6876,5 +6876,121 @@ if echo "${si2}" | grep -q "OVERALL.*PASS" && ! echo "${si2}" | grep -q "|FAIL";
 chk "重跑不會把開關洗掉（匿名那一份還開著）" "true|false" "select (select require_signin from public.rc_forms where id='${SIG}') || '|' || (select require_signin from public.rc_forms where id='${SIF}')"
 chk "重跑之後沒有任何一條 RLS 政策多出來或少掉" "${SIPOL}" "select count(*) from pg_policies where schemaname = 'public'"
 echo
+echo "── 免費資源變成文章：封面、內文、一段一段（2027-02-16-resource-articles.sql）──"
+# Paul 2026-12-07：「right now it feels like a link… I wanted it to be… an article… a few pictures… on top it's going to be forage」。
+# 自己建兩筆資源（一筆已發布、一筆草稿，都掛 Curriculum），不借前面的。ISTAFF 設成那個工作區的「看」：讀得到草稿、改不動
+#（MEMBER 在前面「結束這一屆」那一段變成校友了，校友的指派不算數；ISTAFF 是留下來的幹部）。
+ARM=supabase/migrations/2027-02-16-resource-articles.sql
+ARP=a47a0000-0000-4000-8000-000000000001
+ARD=a47a0000-0000-4000-8000-000000000002
+ARPOL=$(psql -d "${DB}" -X -A -t -q -c "select count(*) from pg_policies where schemaname = 'public'" | tr -d ' \n')
+ARWS=$(psql -d "${DB}" -X -A -t -q -c "select id from public.workspaces where kind = 'res' and id like 'res:Curriculum%' order by id limit 1" | tr -d '\n')
+ARTEAM=${ARWS#res:}
+psql -d "${DB}" -X -A -t -q -c "insert into public.resources (id, title, blurb, kind, url, team, status, ord) values
+  ('${ARP}', 'Article test, published (fake)', 'blurb', 'link', 'https://example.com/main', '${ARTEAM}', 'published', 900),
+  ('${ARD}', 'Article test, draft (fake)', 'blurb', 'link', 'https://example.com/draft', '${ARTEAM}', 'draft', 901) on conflict (id) do nothing;" \
+  -c "delete from public.assignments where user_id = '${ISTAFF}' and workspace_id = '${ARWS}';" \
+  -c "insert into public.assignments (user_id, workspace_id, level) values ('${ISTAFF}', '${ARWS}', 'view');" >/dev/null
+chk "那個 team 的資源工作區在" "t" "select '${ARWS}' like 'res:Curriculum%'"
+chkraise "（跑之前）連結不能是空的" "null value" "update public.resources set url = null where id = '${ARD}';"
+ar1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${ARM}" 2>&1 || true)
+if echo "${ar1}" | grep -q "OVERALL.*PASS" && ! echo "${ar1}" | grep -q "|FAIL"; then echo "  ok   文章那一支驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 文章那一支驗收表：${ar1}" | head -20; fail=$((fail+1)); fi
+chk "沒有任何一條 RLS 政策多出來或少掉" "${ARPOL}" "select count(*) from pg_policies where schemaname = 'public'"
+chk "連結可以是空的了（草稿那一筆拿掉連結）" "1" "with u as (update public.resources set url = null where id = '${ARD}' returning 1) select count(*) from u"
+ARPUB() { echo "select $1 from (select public.public_resource('$2') as j) x"; }
+# ── 還沒有任何內文的時候：對外讀得到標題與介紹，跟以前一樣 ──
+chkrole anon "" "沒登入讀得到已發布那一篇的標題，段落是空的" "Articletest,published(fake)|0" "$(ARPUB "(j->>'title') || '|' || jsonb_array_length(j->'parts')" "${ARP}")"
+chkrole anon "" "★ 沒登入拿不到那一條連結，只知道有" "true|true" "$(ARPUB "((j->>'url') is null) || '|' || (j->>'has_link')" "${ARP}")"
+chkrole authenticated "${STU}" "★ 登入的人（學員）拿得到連結" "https://example.com/main" "$(ARPUB "j->>'url'" "${ARP}")"
+chkrole anon "" "★ 草稿，沒登入讀不到" "t" "$(ARPUB "j is null" "${ARD}")"
+chkrole authenticated "${STU}" "★ 草稿，登入的學員也讀不到" "t" "$(ARPUB "j is null" "${ARD}")"
+chkrole authenticated "${ISTAFF}" "草稿，看得到那個 team 的資源的人讀得到（預覽用）" "draft" "$(ARPUB "j->>'status'" "${ARD}")"
+chkrole anon "" "不存在的 id 回空的，不是錯誤" "t" "$(ARPUB "j is null" "00000000-0000-4000-8000-000000000000")"
+# ── 誰叫得動後台那五支 ──
+chkraise "★ 沒登入叫不到後台讀一篇" "permission denied" "set local role anon; perform public.resource_article('${ARP}');"
+chkraise "★ 沒登入叫不到存內文" "permission denied" "set local role anon; perform public.save_resource_article('${ARP}', '{\"body\":\"x\"}'::jsonb);"
+chkraise "★ 沒登入叫不到加一段" "permission denied" "set local role anon; perform public.save_resource_part('${ARP}', null, '{}'::jsonb);"
+chkraise "★ 沒登入叫不到刪一段、排順序" "permission denied" "set local role anon; perform public.reorder_resource_parts('${ARP}', '{}'::uuid[]);"
+chkraise "★ 沒登入直接讀那兩張表被擋" "permission denied" "set local role anon; perform 1 from public.resource_parts;"
+chkraise "★ 登入的人直接讀那兩張表也被擋" "permission denied" "perform set_config('test.uid','${PAUL}',true); set local role authenticated; perform 1 from public.resource_articles;"
+chkraise "★ 登入的人直接寫也被擋" "permission denied" "perform set_config('test.uid','${PAUL}',true); set local role authenticated; insert into public.resource_parts (resource_id) values ('${ARP}');"
+chkraise "★ 學員存不了內文（not_resource_editor）" "not_resource_editor" "perform set_config('test.uid','${STU}',true); perform public.save_resource_article('${ARP}', '{\"body\":\"x\"}'::jsonb);"
+chkraise "★ 學員加不了一段" "not_resource_editor" "perform set_config('test.uid','${STU}',true); perform public.save_resource_part('${ARP}', null, '{\"heading\":\"x\"}'::jsonb);"
+chkraise "★ 學員讀不到後台那一份" "not_resource_editor" "perform set_config('test.uid','${STU}',true); perform public.resource_article('${ARP}');"
+chkrole authenticated "${ISTAFF}" "只有「看」的人讀得到後台那一份，上面寫他改不動" "false" "select public.resource_article('${ARP}')->>'can_edit'"
+chkraise "★ 只有「看」的人存不了" "not_resource_editor" "perform set_config('test.uid','${ISTAFF}',true); perform public.save_resource_article('${ARP}', '{\"body\":\"x\"}'::jsonb);"
+# ── 內文與封面 ──
+chkrole authenticated "${PAUL}" "Co-President 存內文與封面，封面的同意從沒勾開始" "false|https://example.com/c1.jpg" "select (j->>'cover_ok') || '|' || (j->>'cover_url') from (select public.save_resource_article('${ARP}', '{\"body\":\"## Hello\\n\\nintro\",\"cover_url\":\"https://example.com/c1.jpg\"}'::jsonb) as j) x"
+chkrole anon "" "對外讀得到內文" "##Hellointro" "$(ARPUB "replace(j->>'body', E'\\n', '')" "${ARP}")"
+chkrole anon "" "★ 沒勾同意的封面不對外" "t" "$(ARPUB "(j->>'cover_url') is null" "${ARP}")"
+chkrole authenticated "${PAUL}" "勾同意" "true" "select public.save_resource_article('${ARP}', '{\"cover_ok\":true}'::jsonb)->>'cover_ok'"
+chkrole anon "" "★ 勾了同意，封面對外" "https://example.com/c1.jpg" "$(ARPUB "j->>'cover_url'" "${ARP}")"
+chkrole authenticated "${PAUL}" "只改內文，封面與同意不動" "true|https://example.com/c1.jpg" "select (j->>'cover_ok') || '|' || (j->>'cover_url') from (select public.save_resource_article('${ARP}', '{\"body\":\"new body\"}'::jsonb) as j) x"
+chkrole authenticated "${PAUL}" "★ 換一張封面，同意自己變回沒勾（就算同時送了勾）" "false" "select public.save_resource_article('${ARP}', '{\"cover_url\":\"https://example.com/c2.jpg\",\"cover_ok\":true}'::jsonb)->>'cover_ok'"
+chkrole anon "" "★ 換了之後又不對外了" "t" "$(ARPUB "(j->>'cover_url') is null" "${ARP}")"
+chkraise "封面只收 https（image_not_https）" "image_not_https" "perform set_config('test.uid','${PAUL}',true); perform public.save_resource_article('${ARP}', '{\"cover_url\":\"http://example.com/c.jpg\"}'::jsonb);"
+chkrole authenticated "${PAUL}" "把封面拿掉，同意跟著沒有" "true|false" "select ((j->>'cover_url') is null) || '|' || (j->>'cover_ok') from (select public.save_resource_article('${ARP}', '{\"cover_url\":\"\",\"cover_ok\":true}'::jsonb) as j) x"
+# ── 一段一段 ──
+ARADD() { psql -d "${DB}" -X -A -t -q -c "select set_config('test.uid','${PAUL}',false);" -c "select public.save_resource_part('${ARP}', null, '$1'::jsonb)->>'id'" 2>&1 | tail -1 | tr -d ' \n'; }
+AR1=$(ARADD '{"heading":"Forage","body":"first","url":"https://example.com/forage","image_url":"https://example.com/p1.jpg"}')
+AR2=$(ARADD '{"heading":"Springpod","body":"second","url":"https://example.com/springpod"}')
+AR3=$(ARADD '{"heading":"ColleGo","body":"third"}')
+chk "加了三段，照加的順序排" "Forage,Springpod,ColleGo" "select string_agg(heading, ',' order by sort) from public.resource_parts where resource_id = '${ARP}'"
+chk "圖的同意從沒勾開始" "f" "select image_ok from public.resource_parts where id = '${AR1}'"
+chkrole anon "" "對外讀得到三段的小標，照順序" "Forage,Springpod,ColleGo" "select string_agg(e->>'heading', ',' order by o) from (select public.public_resource('${ARP}') as j) x, jsonb_array_elements(j->'parts') with ordinality as t(e, o)"
+chkrole anon "" "★ 沒登入：每一段的連結都是空的，只知道哪幾段有連結" "0|true,true,false" "select count(*) filter (where (e->>'url') is not null) || '|' || string_agg(e->>'has_link', ',' order by o) from (select public.public_resource('${ARP}') as j) x, jsonb_array_elements(j->'parts') with ordinality as t(e, o)"
+chkrole anon "" "★ 沒登入：整份回來的東西裡找不到任何一條連結" "f" "select public.public_resource('${ARP}')::text like '%example.com/forage%' or public.public_resource('${ARP}')::text like '%example.com/main%'"
+chkrole authenticated "${STU}" "★ 登入的人拿得到每一段的連結" "https://example.com/forage,https://example.com/springpod" "select string_agg(e->>'url', ',' order by o) from (select public.public_resource('${ARP}') as j) x, jsonb_array_elements(j->'parts') with ordinality as t(e, o) where (e->>'url') is not null"
+chkrole anon "" "★ 沒勾同意的圖不對外" "0" "select count(*) from (select public.public_resource('${ARP}') as j) x, jsonb_array_elements(j->'parts') e where (e->>'image_url') is not null"
+chkrole authenticated "${PAUL}" "勾那一張圖的同意" "true" "select public.save_resource_part(null, '${AR1}', '{\"image_ok\":true}'::jsonb)->>'image_ok'"
+chkrole anon "" "★ 勾了同意，那一張圖對外" "https://example.com/p1.jpg" "select e->>'image_url' from (select public.public_resource('${ARP}') as j) x, jsonb_array_elements(j->'parts') e where (e->>'id') = '${AR1}'"
+chkrole authenticated "${PAUL}" "只改字，圖與同意不動" "true|secondhalf" "select (j->>'image_ok') || '|' || (j->>'body') from (select public.save_resource_part(null, '${AR1}', '{\"body\":\"second half\"}'::jsonb) as j) x"
+chkrole authenticated "${PAUL}" "★ 換一張圖，同意自己變回沒勾" "false" "select public.save_resource_part(null, '${AR1}', '{\"image_url\":\"https://example.com/p2.jpg\"}'::jsonb)->>'image_ok'"
+chkraise "段落的連結只收 https（link_not_https）" "link_not_https" "perform set_config('test.uid','${PAUL}',true); perform public.save_resource_part(null, '${AR2}', '{\"url\":\"http://example.com\"}'::jsonb);"
+chkraise "段落的圖只收 https" "image_not_https" "perform set_config('test.uid','${PAUL}',true); perform public.save_resource_part(null, '${AR2}', '{\"image_url\":\"javascript:alert(1)\"}'::jsonb);"
+chkraise "小標太長被擋（heading_too_long）" "heading_too_long" "perform set_config('test.uid','${PAUL}',true); perform public.save_resource_part(null, '${AR2}', jsonb_build_object('heading', repeat('x', 121)));"
+chkraise "不存在的那一段（no_such_part）" "no_such_part" "perform set_config('test.uid','${PAUL}',true); perform public.save_resource_part(null, '00000000-0000-4000-8000-000000000000', '{}'::jsonb);"
+chkraise "★ 學員改不了別人的一段" "not_resource_editor" "perform set_config('test.uid','${STU}',true); perform public.save_resource_part(null, '${AR1}', '{\"heading\":\"hacked\"}'::jsonb);"
+chkraise "★ 學員刪不了一段" "not_resource_editor" "perform set_config('test.uid','${STU}',true); perform public.delete_resource_part('${AR1}');"
+chkraise "★ 學員排不了順序" "not_resource_editor" "perform set_config('test.uid','${STU}',true); perform public.reorder_resource_parts('${ARP}', array['${AR3}']::uuid[]);"
+chk "被擋的都沒有改到" "Forage" "select heading from public.resource_parts where id = '${AR1}'"
+# ── 排順序、刪 ──
+chkrole authenticated "${PAUL}" "把第三段排到最前面" "3" "select public.reorder_resource_parts('${ARP}', array['${AR3}','${AR1}','${AR2}']::uuid[])"
+chkrole anon "" "對外的順序跟著換" "ColleGo,Forage,Springpod" "select string_agg(e->>'heading', ',' order by o) from (select public.public_resource('${ARP}') as j) x, jsonb_array_elements(j->'parts') with ordinality as t(e, o)"
+ARX=$(psql -d "${DB}" -X -A -t -q -c "select set_config('test.uid','${PAUL}',false);" -c "select public.save_resource_part('${ARD}', null, '{\"heading\":\"draft part\"}'::jsonb)->>'id'" 2>&1 | tail -1 | tr -d ' \n')
+chkrole authenticated "${PAUL}" "別篇的段落混進來排，不理它" "2" "select public.reorder_resource_parts('${ARP}', array['${ARX}','${AR2}','${AR1}']::uuid[])"
+chk "別篇那一段沒有被動到" "1" "select sort from public.resource_parts where id = '${ARX}'"
+chkrole authenticated "${PAUL}" "刪一段" "t" "select public.delete_resource_part('${AR2}')"
+chkrole authenticated "${PAUL}" "再刪一次同一段：已經不在，回 false" "f" "select public.delete_resource_part('${AR2}')"
+chk "剩兩段" "2" "select count(*) from public.resource_parts where resource_id = '${ARP}'"
+# ── 清單的卡片 ──
+chkrole anon "" "卡片只有已發布的那一篇，寫著兩段" "1|2" "select count(*) || '|' || max(e->>'parts') from jsonb_array_elements(public.public_resource_cards()) e where (e->>'id') in ('${ARP}', '${ARD}')"
+chkrole anon "" "★ 卡片裡沒有任何連結，也沒有沒勾同意的封面" "false|true" "select (public.public_resource_cards()::text like '%example.com/main%') || '|' || ((select e->>'cover_url' from jsonb_array_elements(public.public_resource_cards()) e where (e->>'id') = '${ARP}') is null)"
+# ── 一篇最多 40 段 ──
+chkrole authenticated "${PAUL}" "加到 40 段" "38" "select count(*) from generate_series(1, 38) g, lateral (select public.save_resource_part('${ARP}', null, jsonb_build_object('heading', 'n' || g))) x"
+chkraise "第 41 段被擋（too_many_parts）" "too_many_parts" "perform set_config('test.uid','${PAUL}',true); perform public.save_resource_part('${ARP}', null, '{}'::jsonb);"
+# ── 破壞測試：把圖的門拿掉，驗收表要變紅 ──
+psql -d "${DB}" -X -A -t -q -c "select set_config('test.uid','${PAUL}',false);" -c "select public.save_resource_part(null, '${AR3}', '{\"image_url\":\"https://example.com/unconsented.jpg\"}'::jsonb);" >/dev/null 2>&1
+BROKEN=$(mktemp)
+sed "s/'image_url', case when p.image_ok then p.image_url end,/'image_url', p.image_url,/" "${ARM}" > "${BROKEN}"
+if cmp -s "${BROKEN}" "${ARM}"; then echo "  FAIL 破壞測試沒有改到檔（那一行的字變了）"; fail=$((fail+1)); fi
+bk=$(psql -d "${DB}" -X -A -t -q -f "${BROKEN}" 2>&1 || true)
+if echo "${bk}" | grep -q "OVERALL.*FAIL" && echo "${bk}" | grep -q "^6|.*|FAIL" && echo "${bk}" | grep -q "^12|.*|FAIL"; then echo "  ok   ★ 破壞測試：圖的門拿掉，驗收表第 6、12 列變紅"; pass=$((pass+1)); else echo "  FAIL 破壞測試驗收表沒有變紅：$(echo "${bk}" | head -16)"; fail=$((fail+1)); fi
+rm -f "${BROKEN}"
+BROKEN=$(mktemp)
+sed "s/'url', case when v_in then p.url end)/'url', p.url)/" "${ARM}" > "${BROKEN}"
+if cmp -s "${BROKEN}" "${ARM}"; then echo "  FAIL 破壞測試沒有改到檔（連結那一行的字變了）"; fail=$((fail+1)); fi
+bk=$(psql -d "${DB}" -X -A -t -q -f "${BROKEN}" 2>&1 || true)
+if echo "${bk}" | grep -q "OVERALL.*FAIL" && echo "${bk}" | grep -q "^7|.*|FAIL"; then echo "  ok   ★ 破壞測試：連結的門拿掉，驗收表第 7 列變紅"; pass=$((pass+1)); else echo "  FAIL 破壞測試（連結）驗收表沒有變紅：$(echo "${bk}" | head -16)"; fail=$((fail+1)); fi
+rm -f "${BROKEN}"
+ar2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${ARM}" 2>&1 || true)
+if echo "${ar2}" | grep -q "OVERALL.*PASS" && ! echo "${ar2}" | grep -q "|FAIL"; then echo "  ok   ★ 裝回去、重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後驗收表沒有全 PASS"; echo "${ar2}" | head -16; fail=$((fail+1)); fi
+chk "重跑不會洗掉內文與段落" "newbody|40" "select (select replace(body, ' ', '') from public.resource_articles where resource_id = '${ARP}') || '|' || (select count(*) from public.resource_parts where resource_id = '${ARP}')"
+chkrole anon "" "★ 重跑之後沒勾同意的那一張圖照舊不對外" "t" "select (e->>'image_url') is null from (select public.public_resource('${ARP}') as j) x, jsonb_array_elements(j->'parts') e where (e->>'id') = '${AR3}'"
+# ── 資源刪掉，內文與段落跟著刪 ──
+psql -d "${DB}" -X -A -t -q -c "delete from public.resources where id in ('${ARP}', '${ARD}');" -c "delete from public.assignments where user_id = '${ISTAFF}' and workspace_id = '${ARWS}';" >/dev/null
+chk "資源刪掉，內文與段落跟著刪" "0|0" "select (select count(*) from public.resource_articles where resource_id in ('${ARP}', '${ARD}')) || '|' || (select count(*) from public.resource_parts where resource_id in ('${ARP}', '${ARD}'))"
+chk "最後沒有任何一條 RLS 政策多出來或少掉" "${ARPOL}" "select count(*) from pg_policies where schemaname = 'public'"
+echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi
 exit "$fail"

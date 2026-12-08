@@ -11,6 +11,38 @@
   ],
   "updates": [
     {
+      "id": "2026-12-07-resource-articles",
+      "date": "2026-12-07",
+      "kind": "new",
+      "area": {
+        "zh": "官網",
+        "en": "Website"
+      },
+      "title": {
+        "zh": "免費資源每一筆變成一篇文章",
+        "en": "Each free resource is now an article page"
+      },
+      "body": {
+        "zh": "對外的免費資源頁，每一筆現在是一張卡，點進去是它自己的一頁：封面、開頭的說明，下面一段一段，每一段可以有小標、圖、字、連結。連結照舊要登入才拿得到。圖要勾了「可以公開」外面才看得到。",
+        "en": "On the public Resources page each item is now a card that opens its own page: a cover, an introduction, then sections, each with a heading, a picture, text and a link. Links still need sign-in. A picture shows on the public page only after you tick that it can go public."
+      },
+      "steps": {
+        "zh": [
+          "到「對外網站」的「資源」，在一筆資源上按「改」。",
+          "在「這一篇的內容」選封面、寫開頭的說明。",
+          "按「加一段」，填小標、字、連結，要圖就選一張。",
+          "按「看這一頁」看外面的樣子，沒問題再上架。"
+        ],
+        "en": [
+          "Go to Website, then Resources, and press Edit on a resource.",
+          "Under The article, choose a cover and write the introduction.",
+          "Press Add a section and fill in the heading, text and link. Choose a picture if you want one.",
+          "Press View the page to see how it looks outside, then publish."
+        ]
+      },
+      "link": "admin/site/#res"
+    },
+    {
       "id": "2026-12-07-rail-divider",
       "date": "2026-12-07",
       "kind": "better",
