@@ -1554,7 +1554,7 @@ leakOut=$(node -e '
     // 2026-09-07 新增的四個對外內容頁。四頁共用同一個外殼，
     // 所以 mustHide 取的是同一句（那段檔頭註解的最後一句）。
     "about/index.html": {
-      mustShow: ["跳到主要內容", "我們相信，人人都有選擇自己教育的權利。", "我們在處理的是資訊落差。", "免費是刻意的", "回 Beyond Taiwan 首頁",
+      mustShow: ["跳到主要內容", "我們相信，人人都有選擇自己教育的權利。", "我們在處理的是資訊落差。", "免費是刻意的", "© Beyond Taiwan",
                  "main@beyondtaiwannpo.com"],
       mustHide: ["維護者要講的話寫在 README"]
     },
@@ -1565,18 +1565,18 @@ leakOut=$(node -e '
     },
     // /year/ 這一年（2026-11-22）。時間軸是 JavaScript 畫的，錨點取靜態的那幾句。
     "year/index.html": {
-      mustShow: ["跳到主要內容", "活動與計畫。", "這一屆的行程還在排。", "回 Beyond Taiwan 首頁",
+      mustShow: ["跳到主要內容", "活動與計畫。", "這一屆的行程還在排。", "© Beyond Taiwan",
                  "main@beyondtaiwannpo.com"],
       mustHide: ["維護者要講的話寫在 README"]
     },
     "team/index.html": {
-      mustShow: ["跳到主要內容", "探索營 College Bootcamp", "回 Beyond Taiwan 首頁",
+      mustShow: ["跳到主要內容", "探索營 College Bootcamp", "© Beyond Taiwan",
                  "main@beyondtaiwannpo.com"],
       mustHide: ["維護者要講的話寫在 README"]
     },
     // 2026-11-01 活動頁。本文是 JavaScript 畫的（public_events()），錨點只取靜態的那幾句。
     "events/index.html": {
-      mustShow: ["跳到主要內容", "探索營、說明會、校友之夜。", "回 Beyond Taiwan 首頁",
+      mustShow: ["跳到主要內容", "探索營、說明會、校友之夜。", "© Beyond Taiwan",
                  "main@beyondtaiwannpo.com"],
       mustHide: ["check.sh 守著金鑰不准寫在別的地方"]
     },
@@ -1584,12 +1584,12 @@ leakOut=$(node -e '
     // 所以錨點只能取靜態的那幾句（標題、頁首、頁尾）——
     // 那也正好夠：註解吞掉任何一段，這三句一定會少一句。
     "apply/index.html": {
-      mustShow: ["跳到主要內容", "現正開放", "回 Beyond Taiwan 首頁",
+      mustShow: ["跳到主要內容", "現正開放", "© Beyond Taiwan",
                  "main@beyondtaiwannpo.com"],
       mustHide: ["維護者要講的話寫在 README"]
     },
     "resources/index.html": {
-      mustShow: ["跳到主要內容", "我們整理過的東西", "回 Beyond Taiwan 首頁",
+      mustShow: ["跳到主要內容", "我們整理過的東西", "© Beyond Taiwan",
                  "main@beyondtaiwannpo.com"],
       mustHide: ["維護者要講的話寫在 README"]
     },
@@ -1599,7 +1599,7 @@ leakOut=$(node -e '
       mustHide: ["漏一個的表現是「有時候會跳到別頁」"]
     },
     "partner/index.html": {
-      mustShow: ["跳到主要內容", "加入我們。", "回 Beyond Taiwan 首頁",
+      mustShow: ["跳到主要內容", "加入我們。", "© Beyond Taiwan",
                  "main@beyondtaiwannpo.com"],
       mustHide: ["維護者要講的話寫在 README"]
     },
@@ -2103,7 +2103,7 @@ fi
 # Paul 2026-11-20：「too many, and they serve almost the same thing」。2026-11-21 再收一次，2026-11-22 定成六個連結。
 # 2026-11-25 Paul 與幹部討論完的定案：「活動與計畫」從頂欄拿掉，計畫改放首頁（全部 team 的）與團隊頁（每個 team 自己的）；
 # 「團隊」變成下拉，底下三個連結：現在的團隊、前兩屆（/team/?term=哪一屆）。所以現在是五項：
-# 現在開放（/apply/）、團隊（下拉）、免費資源、關於我們、合作。/year/ 那一頁還在，從首頁與頁尾連過去。
+# 現在開放（/apply/）、團隊（下拉）、免費資源、關於我們、合作。/year/ 那一頁還在，但 2026-12-09 起站上沒有連結連過去（Paul：「全站的連結都拿掉」）。
 # 「現在開放」怎麼標出來試過三次：橘色藥丸寫「報名」（像要註冊帳號）、橘色藥丸寫「活動與計畫」（Paul：out of place）、
 # 一顆小火（Paul：ugly）。2026-11-22 定案：不標，直接多一個連結叫「現在開放」，字粗一點而已。
 # 頂欄是每頁各一份（外殼各自一份的代價），所以最容易壞的方式是「改了九頁漏一頁」：

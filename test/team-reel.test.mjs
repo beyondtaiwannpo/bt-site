@@ -50,7 +50,8 @@ test("★ Paul 2026-11-24 拿掉的三樣不要回來：三十個人的大標、
     assert.ok(!page.includes(s), "又出現了：" + s);
   // 2026-12-08 起「校友去了哪」那一段也不在這一頁了（Paul：「這個先拿掉」，整塊深藍連同三張卡）。校友航線圖從頁尾連過去。
   assert.doesNotMatch(part("zh"), /<h2>校友去了哪<\/h2>/); assert.doesNotMatch(part("en"), /<h2>Where they went<\/h2>/);
-  assert.match(page.slice(page.indexOf("<footer")), /<a href="\.\.\/alumni\/">/, "頁尾還連得到校友航線圖");
+  // 2026-12-09：頁尾也不連校友航線圖了（Paul：五頁「全站的連結都拿掉」）。那一頁還在，只是站上沒有入口。
+  assert.doesNotMatch(page, /href="\.\.\/alumni\//, "這一頁不該再連到校友航線圖");
 });
 
 test("★ 人分兩個地方：六個 team 的進那個 team，Co-President 與沒填 team 的進 Leadership 那一張", () => {

@@ -419,7 +419,8 @@ test("★ /apply/：活動卡片上已經有的表單不再列一次；沒掛在
   assert.match(main, /if \(sec\) sec\.hidden = false;\s+if \(S\.view === "done"\)/, "填表、送出、出錯的時候那一段一定要在");
   assert.match(main, /S\.upcoming = split\(evs \|\| \[\]\)\.upcoming;/, "跟上面那一段用同一條規則挑近期活動");
   assert.match(page, /<section class="sec" id="ap-sec">/);
-  assert.match(page, /<a href="\.\.\/year\/"><span class="zh">活動與計畫<\/span><span class="en">Programmes<\/span><\/a>/);
+  // 2026-12-09 Paul：/year/ 與 /alumni/「全站的連結都拿掉」，「更多資源」只剩免費資源與認識團隊，上面「看這一年的行程」那顆也拿掉。
+  assert.doesNotMatch(page, /href="\.\.\/(year|alumni)\//, "/apply/ 不該再連到活動與計畫或校友航線圖");
   assert.match(page, /<h2><span class="zh">開放時程<\/span><span class="en">When things open<\/span><\/h2>/);
   // 2026-12-08 Paul 的示意圖：報名流程是三個圓加虛線（第一步連到註冊）。
   assert.equal((page.match(/<span class="flow-c c[123]"><svg /g) || []).length, 3, "三個圓各一個圖示");

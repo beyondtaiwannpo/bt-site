@@ -193,10 +193,11 @@ test("★ 首頁只剩兩個畫面（2026-12-08）：信念、從哪裡開始；
   assert.match(body, /<a class="pcard main" href="\.\/apply\/">/, "最重的那一顆是給高中生的");
   // 拿掉的東西不在首頁，但都還在自己的那一頁
   for (const gone of ["isle-block", "pstrip", "photo-lead", "vals-stage", "走進 BT 島", "Step onto BT Island"]) assert.ok(!h.includes(gone), "首頁不該再有 " + gone);
-  assert.match(h, /<a href="\.\/island\/">/, "BT 島在頁尾還有連結");
+  // 2026-12-09 Paul：/year/、/alumni/、/island/、/history/、/impact/「全站的連結都拿掉」。五頁都還在，首頁不再連過去。
+  for (const gone of ["./year/", "./alumni/", "./island/", "./history/", "./impact/"]) assert.ok(!h.includes(`href="${gone}`), "首頁不該再連到 " + gone);
   assert.ok(readFileSync("about/index.html", "utf8").includes("你無法選擇你從未看見的東西。"), "三個價值在 /about/");
-  // 拿掉的段落各自的去處還在：頁尾有連到 /year/、/apply/ 的連結（/impact/ 2026-12-09 拿掉了）
-  for (const to of ["./year/", "./apply/"]) assert.ok(h.slice(h.indexOf("<footer")).includes(`<a href="${to}">`), "頁尾少了 " + to);
+  // 頁尾還連得到 /apply/（/impact/ 2026-12-09 拿掉了；/year/ 同一天從頁尾拿掉）
+  for (const to of ["./apply/"]) assert.ok(h.slice(h.indexOf("<footer")).includes(`<a href="${to}">`), "頁尾少了 " + to);
 });
 
 test("★ shared/public.js：募資橫條預設關著、日期含頭含尾、開了減少動態效果就不動", () => {
