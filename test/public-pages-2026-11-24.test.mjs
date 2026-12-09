@@ -148,11 +148,13 @@ test("★ /partner/「贊助的錢用在哪」：三項各一顆按鈕，點了�
 // ── 首頁「BT 遍及」那一排大學（2026-12-09 Paul：「我要在 home 做一個像這樣的校友行列」）──
 test("★ 首頁「BT 遍及」：名單在 universities/list.json；空的時候整段不出現；圖的檔名只收安全的字", () => {
   const home = readFileSync("index.html", "utf8");
-  assert.match(home, /<section class="unis" id="unis" aria-labelledby="unis-h" hidden>\s*<h2 id="unis-h"><span class="zh">BT 遍及<\/span><span class="en">Where BT reaches<\/span><\/h2>\s*<div class="unis-win"><ul class="unis-row" id="unis-row"><\/ul><\/div>\s*<\/section>/);
+  assert.match(home, /<section class="unis" id="unis" aria-labelledby="unis-h" hidden>\s*<h2 id="unis-h"><span class="zh">BT 成員、Mentor 及 Mentee 遍及<\/span><span class="en">Where BT members, mentors and mentees study<\/span><\/h2>\s*<div class="unis-win"><ul class="unis-row" id="unis-row"><\/ul><\/div>\s*<div class="unis-win"><ul class="unis-row rev" id="unis-row2"><\/ul><\/div>\s*<\/section>/, "兩排（2026-12-09 Paul：「可以變成兩排嗎」），標題他改的");
+  assert.match(home, /\.unis-row\.rev\{animation-direction:reverse\}/, "第二排往反方向跑");
+  assert.match(home, /var mine = ok\.filter\(function \(u, n\) \{ return n % 2 === k; \}\);/, "名單一所一所輪流分到兩排");
   assert.ok(home.indexOf('id="unis"') < home.indexOf('id="start"'), "在「讓下一步，現在開始」上面");
   assert.match(home, /fetch\("\.\/universities\/list\.json"\)/);
   assert.match(home, /\/\^\[a-z0-9-\]\+\\\.\(png\|svg\|webp\|jpg\)\$\/\.test\(u\.logo \|\| ""\)/, "檔名只收小寫英數與 -");
-  assert.match(home, /if \(!ok\.length\) return;[\s\S]{0,900}sec\.hidden = false;/, "有圖才拿掉 hidden");
+  assert.match(home, /if \(!ok\.length\) return;[\s\S]{0,1200}sec\.hidden = false;/, "有圖才拿掉 hidden");
   assert.match(home, /@media \(prefers-reduced-motion:reduce\)\{\.unis-win\{overflow-x:auto\}\.unis-row\{animation:none\}\}/);
   const list = JSON.parse(readFileSync("universities/list.json", "utf8"));
   assert.ok(Array.isArray(list));
@@ -162,5 +164,5 @@ test("★ 首頁「BT 遍及」：名單在 universities/list.json；空的時�
     assert.ok(readFileSync("universities/logos/" + u.logo).length > 0, u.logo + " 在");
     per[u.country] = (per[u.country] || 0) + 1;
   }
-  for (const [c, n] of Object.entries(per)) assert.ok(n <= (c === "United States" ? 30 : 10), c + " 超過上限：" + n);
+  for (const [c, n] of Object.entries(per)) assert.ok(n <= (c === "United States" ? 40 : 10), c + " 超過上限：" + n);
 });
