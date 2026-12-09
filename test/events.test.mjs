@@ -33,7 +33,9 @@ test("★ 側欄四份都有「活動」（幹部都看得到）；工作區那�
 });
 
 test("清單：照狀態分段（準備好了、草稿、在對外頁上、過去的與撤下的）；能開活動的人才有「開一場活動」", () => {
-  const h = F.eventsListHTML(EVS, PRES, [], null, "", false, ["Marketing Team", "Curriculum Team"]);
+  // 2026-12-09 深夜起預設開「即將到來」那一頁，這裡看全部。
+  const h = F.eventsListHTML(EVS, PRES, [], null, "", false, ["Marketing Team", "Curriculum Team"], { st: "all" });
+  assert.doesNotMatch(F.eventsListHTML(EVS, PRES, [], null, "", false, ["Marketing Team", "Curriculum Team"]), /<h2>過去的與撤下的/, "預設那一頁沒有過去的");
   for (const g of ["準備好了，等上線", "草稿", "在對外頁上", "過去的與撤下的"]) assert.match(h, new RegExp(`<h2>${g}<span class="hint">`));
   assert.match(h, /<h2>過去的與撤下的<span class="hint">2</, "過去的 published 與 archived 都算這一段");
   assert.match(h, /data-act="ev-open" data-slug="winter-camp-2027"/);
@@ -157,14 +159,28 @@ test("活動清單：搜尋、狀態與 team 篩選，開活動收在最上面",
   assert.ok(eventMatches(evs[1], { q: "台大" }), "地點也找得到");
   assert.ok(eventMatches(evs[0], { q: "winter camp" }), "空白不算");
   assert.ok(!eventMatches(evs[0], { st: "past" }));
-  assert.ok(eventMatches(evs[2], { st: "prep", team: "Curriculum Team" }));
+  assert.ok(eventMatches(evs[2], { st: "upcoming", team: "Curriculum Team" }));
+  assert.ok(eventMatches(evs[0], { st: "upcoming" }) && !eventMatches(evs[1], { st: "upcoming" }), "即將到來：還沒結束的與草稿");
+  assert.ok(eventMatches(evs[1], { st: "past" }) && eventMatches(evs[3], { st: "past" }), "過去的：結束的，加上只在紀錄裡的舊活動");
   assert.ok(!eventMatches(evs[1], { team: "Curriculum Team" }));
   const h = eventsListHTML(evs, {}, [], null, "", false, ["Curriculum Team"], { q: "", st: "all", team: "" }, false);
   assert.ok(h.indexOf('id="ev-new"') < h.indexOf('id="ev-q"'), "開活動在搜尋上面");
   assert.match(h, /<details class="fold rc-fold" id="ev-new"><summary>/, "預設收著");
-  assert.match(h, /data-act="ev-fst" data-v="all" aria-pressed="true">全部 3</, "只在紀錄裡的不算在這裡（2026-11-13）");
-  assert.doesNotMatch(h, /舊營隊/, "只在紀錄裡的舊活動不列");
-  assert.match(h, /另外有 1 場舊活動只在紀錄裡.*href="\/admin\/records\/#overview"/, "一行說它們在 Records");
+  // 2026-12-09 深夜（Paul：「I want all events to live in events」）：只在紀錄裡的舊活動回到清單，三頁是即將到來、過去的、全部。
+  assert.match(h, /data-act="ev-fst" data-v="upcoming" aria-pressed="false">即將到來 2<\/button><button class="chip" data-act="ev-fst" data-v="past" aria-pressed="false">過去的 2<\/button><button class="chip on" data-act="ev-fst" data-v="all" aria-pressed="true">全部 4</);
+  assert.match(h, /<h2>只在紀錄裡的舊活動（從沒上過網站）<span class="hint">1<[\s\S]*舊營隊<\/a><\/b> <span class="tag">紀錄<\/span>/, "舊活動列在全部與過去的");
+  assert.doesNotMatch(h, /另外有 1 場舊活動只在紀錄裡/, "不再另外寫一行");
+  const dflt = eventsListHTML(evs, {}, [], null, "", false, ["Curriculum Team"], undefined, false);
+  assert.match(dflt, /data-v="upcoming" aria-pressed="true">即將到來 2</, "預設開即將到來");
+  assert.match((await import("node:fs")).readFileSync("admin/src/main.js", "utf8"), /evF: \{ q: "", st: "upcoming", team: "" \}/, "後台一打開就是即將到來那一頁");
+  assert.match(dflt, />冬令營</); assert.match(dflt, />草稿活動</); assert.doesNotMatch(dflt, />舊營隊<|>講座</, "預設那一頁沒有過去的");
+  const past = eventsListHTML(evs, {}, [], null, "", false, ["Curriculum Team"], { st: "past" }, false);
+  assert.match(past, />舊營隊</); assert.match(past, />講座</); assert.doesNotMatch(past, />冬令營<|>草稿活動</);
+  assert.match(eventsListHTML([evs[1]], {}, [], null, "", false, [], undefined, false), /現在沒有即將到來的活動/, "即將到來是空的就講一句，不說「還沒有活動」");
+  // 已經搬成專案的舊「計畫」那一筆不列（計畫現在是專案）；還沒搬的照舊列。
+  const prog = { slug: "bootcamp", title_zh: "探索營", team: "Curriculum Team", status: "published", recurring: true };
+  assert.doesNotMatch(eventsListHTML([...evs, prog], {}, [], null, "", false, [], { st: "all" }, false, [{ id: "project:bootcamp", events: [] }]), />探索營</);
+  assert.match(eventsListHTML([...evs, prog], {}, [], null, "", false, [], { st: "all" }, false, []), />探索營</);
   // 2026-11-25：team 篩選收在搜尋框右邊那一顆裡。兩個以上的 team 才有那一顆；按開才看得到下拉；選了之後搜尋框底下多一顆可以按掉的 chip。
   assert.match(h, /<input id="ev-q" type="search"[^>]*><button type="button" class="fbx-btn" data-act="ev-filters" aria-expanded="false" aria-controls="ev-filters">/, "兩個以上的 team 才有篩選那一顆");
   assert.doesNotMatch(h, /<select id="ev-fteam"/, "收著的時候不印下拉");

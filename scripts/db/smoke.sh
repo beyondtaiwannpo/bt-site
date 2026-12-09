@@ -7154,6 +7154,90 @@ chk "★ 沒有圖的那一段不會被當成「有一張已同意的圖」" "f"
 pg2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${PGM}" 2>&1 || true)
 if echo "${pg2}" | grep -q "OVERALL.*PASS" && ! echo "${pg2}" | grep -q "|FAIL"; then echo "  ok   重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後："; echo "${pg2}" | tail -8; fail=$((fail+1)); fi
 echo
+echo "── 「計畫」併進「專案」：專案有對外介紹，活動與 records 的舊活動列在專案底下（2027-02-21-projects-are-programmes.sql）──"
+# Paul 2026-12-09 深夜：「instead of naming a program, I wanted it to be just a project… project can now add events into, or past events that live in records」。
+# 這一段在守：沒勾對外的專案對外看不到、列進專案不給任何權限也不等於對外、誰改得了介紹與誰勾得了對外、舊的計畫活動一對一換成專案、資料沒有刪。
+PJM=supabase/migrations/2027-02-21-projects-are-programmes.sql
+PJPOL=$(psql -d "${DB}" -X -A -t -q -c "select count(*) from pg_policies where schemaname = 'public'" | tr -d ' \n')
+PJPUB=$(psql -d "${DB}" -X -A -t -q -c "select count(*) from public.public_events()" | tr -d ' \n')
+PJPID=$(psql -d "${DB}" -X -A -t -q -c "select coalesce(md5(string_agg(id::text || coalesce(project_id, '-'), ',' order by id)), '') from public.events" | tr -d ' \n')
+PJEV=$(psql -d "${DB}" -X -A -t -q -c "select count(*) from public.events" | tr -d ' \n')
+pj1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${PJM}" 2>&1 || true)
+if echo "${pj1}" | grep -q "OVERALL.*PASS" && ! echo "${pj1}" | grep -q "|FAIL"; then echo "  ok   計畫併進專案那一支驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 計畫併進專案那一支驗收表：${pj1}" | head -30; fail=$((fail+1)); fi
+chk "沒有任何一條 RLS 政策多出來或少掉" "${PJPOL}" "select count(*) from pg_policies where schemaname = 'public'"
+chk "★ 沒有任何一場活動的 project_id 被動到（權限照舊）" "${PJPID}" "select coalesce(md5(string_agg(id::text || coalesce(project_id, '-'), ',' order by id)), '') from public.events"
+chk "★ 沒有刪任何一場活動" "${PJEV}" "select count(*) from public.events"
+chkrole anon "" "★ 對外清單的列數沒有變：舊的計畫活動一對一換成專案" "${PJPUB}" "select count(*) from public.public_events()"
+chk "專案開出來了：project:bootcamp，team 與名稱照舊" "project|CurriculumTeam|探索營" "select kind||'|'||team||'|'||title_zh from public.workspaces where id = 'project:bootcamp'"
+chk "舊的那一筆「探索營」活動還在，沒有刪也沒有改" "true|published" "select recurring||'|'||status from public.events where slug = 'bootcamp'"
+chkrole anon "" "★ 探索營現在是專案那一列：名稱照舊、是計畫、沒有日期" "探索營|true|true|false" "select title_zh||'|'||recurring||'|'||(starts_at is null)||'|'||records from public.public_event('bootcamp')"
+chkrole anon "" "★ Overseas Unpacked 照舊掛在探索營底下" "bootcamp" "select programme from public.public_event('overseas-unpacked')"
+chk "★ Overseas Unpacked 只是列進去：project_id 沒有動" "t" "select project_id is null and shown_in_project = 'project:bootcamp' from public.events where slug = 'overseas-unpacked'"
+chk "★ 名字認得出來的舊活動列進探索營（old-camp-2024），而且沒有因此對外" "project:bootcamp|false" "select shown_in_project||'|'||show_public from public.events where slug = 'old-camp-2024'"
+chkrole anon "" "★ 列進專案的舊活動沒勾對外，照舊查不到" "0" "select count(*) from public.public_event('old-camp-2024')"
+# ── 誰讀得到、誰改得了 ──
+chkraise "★ 沒登入讀不到 project_pages" "permission denied" "set local role anon; perform 1 from public.project_pages;"
+chkraise "★ 登入的人也不能直接讀 project_pages" "permission denied" "perform set_config('test.uid','${STU}',true); set local role authenticated; perform 1 from public.project_pages;"
+chkraise "★ 學員叫不到專案介紹清單（not_cadre）" "not_cadre" "perform set_config('test.uid','${STU}',true); perform public.project_pages_list();"
+chkraise "★ 學員改不了專案介紹（not_ws_edit）" "not_ws_edit" "perform set_config('test.uid','${STU}',true); perform public.set_project_page('project:bootcamp', true, 'x', null, null, null, null);"
+chkraise "★ 沒登入叫不到存介紹那一支" "permission denied" "set local role anon; perform public.set_project_page('project:bootcamp', true, 'x', null, null, null, null);"
+chkraise "不存在的專案被擋（no_such_project）" "no_such_project" "perform set_config('test.uid','${PAUL}',true); perform public.set_project_page('project:nope', true, 'x', null, null, null, null);"
+chkraise "月份亂填被擋（bad_month）" "bad_month" "perform set_config('test.uid','${PAUL}',true); perform public.set_project_page('project:bootcamp', true, 'x', null, null, null, 13);"
+chkrole authenticated "${PAUL}" "Co-President 寫介紹" "t" "select public.set_project_page('project:bootcamp', true, ' 一天的探索營 ', 'One day', '說明', null, 1)"
+chkrole anon "" "★ 對外那一列帶著介紹與通常在幾月（頭尾空白拿掉）" "一天的探索營|Oneday|說明|1" "select summary_zh||'|'||summary_en||'|'||body_zh||'|'||usual_month from public.public_event('bootcamp')"
+chkrole authenticated "${PAUL}" "後台讀得到每個專案的介紹" "true|一天的探索營|bootcamp" "select (x->>'is_public')||'|'||(x->>'summary_zh')||'|'||(x->>'slug') from jsonb_array_elements(public.project_pages_list()) x where x->>'id' = 'project:bootcamp'"
+# 專案是「改」的人：改得了字，勾不了對外。
+psql -d "${DB}" -X -A -t -q -c "insert into public.workspaces (id, kind, team, title_zh, title_en) values ('project:pj-inner', 'project', 'Curriculum Team', '內部專案', 'Inner') on conflict (id) do nothing;" \
+  -c "insert into public.assignments (user_id, workspace_id, level, granted_by) values ('${AMX}', 'project:pj-inner', 'edit', '${PAUL}') on conflict (user_id, workspace_id) do update set level = 'edit';" >/dev/null
+chkrole authenticated "${AMX}" "專案是「改」的人改得了介紹文字" "f" "select public.set_project_page('project:pj-inner', null, '只給內部看', null, null, null, null)"
+chkraise "★ 專案是「改」的人勾不了對外（要「管」）" "not_ws_manage" "perform set_config('test.uid','${AMX}',true); perform public.set_project_page('project:pj-inner', true, '只給內部看', null, null, null, null);"
+chkrole anon "" "★ 沒勾對外的專案對外查不到，介紹也讀不到" "0|true" "select (select count(*) from public.public_event('pj-inner'))||'|'||(public.public_project_extras('pj-inner') is null)"
+# ── 把活動列進專案 ──
+PJOLD=$(psql -d "${DB}" -X -A -t -q -c "select id from public.events where slug = 'old-camp-2024'" | tr -d ' \n')
+chkraise "★ 學員不能把活動列進專案" "not_event_editor" "perform set_config('test.uid','${STU}',true); perform public.set_event_programme('${PJOLD}', 'bootcamp');"
+chkraise "不存在的專案被擋（no_such_programme）" "no_such_programme" "perform set_config('test.uid','${PAUL}',true); perform public.set_event_programme('${PJOLD}', 'overseas-unpacked');"
+chkrole authenticated "${PAUL}" "拿出專案（空的）" "-" "select coalesce(public.set_event_programme('${PJOLD}', ''), '-')"
+chkrole authenticated "${PAUL}" "用代號列進去" "bootcamp" "select public.set_event_programme('${PJOLD}', ' Bootcamp ')"
+chkrole authenticated "${PAUL}" "用完整的 id 也可以" "pj-inner" "select public.set_event_programme('${PJOLD}', 'project:pj-inner')"
+chkrole authenticated "${PAUL}" "Records 那一塊讀得到現在列在哪個專案" "pj-inner" "select j->>'programme' from public.rc_event_public('${PJOLD}') j"
+chkrole authenticated "${PAUL}" "下拉列的是專案：有探索營、有內部專案（標沒對外）、沒有活動" "true|false|0" \
+  "select (select (o->>'published') from jsonb_array_elements(public.event_programme_options()) o where o->>'id' = 'project:bootcamp')||'|'||(select (o->>'published') from jsonb_array_elements(public.event_programme_options()) o where o->>'id' = 'project:pj-inner')||'|'||(select count(*) from jsonb_array_elements(public.event_programme_options()) o where o->>'slug' = 'old-camp-2024')"
+chkrole authenticated "${PAUL}" "（準備）那場舊活動勾對外" "t" "select public.rc_set_event_public('${PJOLD}', true)"
+chkrole anon "" "★ 列在沒對外的專案底下：那一場看得到，但不帶專案的代號（不會連到找不到的頁）" "-" "select coalesce(programme, '-') from public.public_event('old-camp-2024')"
+chkrole authenticated "${PAUL}" "改列進探索營" "bootcamp" "select public.set_event_programme('${PJOLD}', 'bootcamp')"
+chkrole anon "" "★ 對外那一列帶著專案的代號" "bootcamp" "select programme from public.public_event('old-camp-2024')"
+chk "★ 列進專案沒有給專案的人任何權限：records 舊活動的 project_id 還是空的" "t" "select project_id is null from public.events where id = '${PJOLD}'"
+# ── 專案介紹頁的照片：只從對外看得到的活動拿 ──
+PJN=$(psql -d "${DB}" -X -A -t -q -c "select count(*) from public.event_photos p join public.events e on e.id = p.event_id where p.consent and e.slug in ('old-camp-2024', 'overseas-unpacked')" | tr -d ' \n')
+chkrole anon "" "★ 專案的照片來自底下對外看得到的活動" "${PJN}" "select jsonb_array_length(public.public_project_extras('bootcamp')->'photos')"
+chkrole authenticated "${PAUL}" "（準備）那場舊活動的對外勾拿掉" "f" "select public.rc_set_event_public('${PJOLD}', false)"
+PJN2=$(psql -d "${DB}" -X -A -t -q -c "select count(*) from public.event_photos p join public.events e on e.id = p.event_id where p.consent and e.slug = 'overseas-unpacked'" | tr -d ' \n')
+chk "（準備）那場舊活動自己有照片可以測" "t" "select ${PJN} > ${PJN2}"
+chkrole anon "" "★ 舊活動的勾拿掉，它的照片就不在專案頁上" "${PJN2}" "select jsonb_array_length(public.public_project_extras('bootcamp')->'photos')"
+# ── 代號撞到 ──
+psql -d "${DB}" -X -A -t -q -c "insert into public.workspaces (id, kind, team, title_zh, title_en) values ('project:overseas-unpacked', 'project', 'Curriculum Team', '撞代號', 'Clash') on conflict (id) do nothing;" >/dev/null
+chkraise "★ 代號跟一場對外的活動一樣的專案不能對外（slug_in_use）" "slug_in_use" "perform set_config('test.uid','${PAUL}',true); perform public.set_project_page('project:overseas-unpacked', true, null, null, null, null, null);"
+psql -d "${DB}" -X -A -t -q -c "delete from public.workspaces where id = 'project:overseas-unpacked';" >/dev/null
+# ── 取消對外 ──
+chkrole authenticated "${PAUL}" "探索營取消對外" "f" "select public.set_project_page('project:bootcamp', false, '一天的探索營', 'One day', '說明', null, 1)"
+chkrole anon "" "★ 取消對外：專案那一列不見，舊的那一筆活動也不會自己跑回來，底下那一場不再帶代號" "0|-" "select (select count(*) from public.public_event('bootcamp'))||'|'||(select coalesce(programme, '-') from public.public_event('overseas-unpacked'))"
+chkrole authenticated "${PAUL}" "探索營再勾回對外" "t" "select public.set_project_page('project:bootcamp', true, '一天的探索營', 'One day', '說明', null, 1)"
+# ── 破壞測試：把「要勾了對外」那個條件拿掉，驗收表要變紅 ──
+PJBROKEN=$(mktemp)
+sed "s/^     where w\.kind = 'project' and w\.active and pp\.is_public$/     where w.kind = 'project' and w.active/" "${PJM}" > "${PJBROKEN}"
+if cmp -s "${PJBROKEN}" "${PJM}"; then echo "  FAIL 破壞測試沒有改到檔（那一行的字變了）"; fail=$((fail+1)); fi
+pjb=$(psql -d "${DB}" -X -A -t -q -f "${PJBROKEN}" 2>&1 || true)
+if echo "${pjb}" | grep -q "OVERALL.*FAIL" && echo "${pjb}" | grep -q "^4|.*|FAIL"; then echo "  ok   ★ 破壞測試：沒勾對外的專案也對外，驗收表第 4 列變紅"; pass=$((pass+1)); else echo "  FAIL 破壞測試：沒勾對外的專案漏出去，驗收表沒有變紅：${pjb}" | head -12; fail=$((fail+1)); fi
+rm -f "${PJBROKEN}"
+# ── 重跑 ──
+chkrole authenticated "${PAUL}" "（準備）把那場舊活動拿出專案" "-" "select coalesce(public.set_event_programme('${PJOLD}', ''), '-')"
+pj2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${PJM}" 2>&1 || true)
+if echo "${pj2}" | grep -q "OVERALL.*PASS" && ! echo "${pj2}" | grep -q "|FAIL"; then echo "  ok   ★ 裝回去、重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後驗收表：${pj2}" | head -30; fail=$((fail+1)); fi
+chk "★ 重跑不會蓋掉後台改過的介紹，也不會再照名字認一次舊活動" "一天的探索營|true|true" "select (select summary_zh||'|'||is_public from public.project_pages where project_id = 'project:bootcamp')||'|'||(select shown_in_project is null from public.events where id = '${PJOLD}')"
+chk "重跑不會多開專案" "1" "select count(*) from public.workspaces where id = 'project:bootcamp'"
+chk "★ 重跑之後還是沒有任何一場活動的 project_id 被動到" "${PJPID}" "select coalesce(md5(string_agg(id::text || coalesce(project_id, '-'), ',' order by id)), '') from public.events"
+chk "最後沒有任何一條 RLS 政策多出來或少掉" "${PJPOL}" "select count(*) from pg_policies where schemaname = 'public'"
+echo
 echo "── 團隊頁：沒有帳號大頭照的人用名單裡的照片（2027-02-22-team-roster-photos.sql）──"
 # Paul 2026-12-09：「upload their photos into their designated people, and then show their picture in our Teams page」，兩張都有的時候帳號那一張優先。
 TPM=supabase/migrations/2027-02-22-team-roster-photos.sql

@@ -32,7 +32,11 @@ async function loadExtras(slug) {
   let x = null;
   // Records 裡勾了對外顯示的舊活動（records）走另一支，只回照片（2027-02-18-programme-pages.sql）。
   const old = (cache || []).some(v => v.slug === slug && v.records === true);
-  try { x = await rpc(old ? "public_past_event_extras" : "public_event_extras", { p_slug: slug }, 2500); } catch (e) { x = null; }
+  // 計畫介紹頁（recurring）現在是後台的一個專案，照片從它底下的活動拿（2027-02-21-projects-are-programmes.sql）。
+  // 那一支還沒跑，或這一筆是還沒搬成專案的舊計畫：回 null，退回原本那一支。
+  const prog = (cache || []).some(v => v.slug === slug && v.recurring === true);
+  if (prog) { try { x = await rpc("public_project_extras", { p_slug: slug }, 2500); } catch (e) { x = null; } }
+  if (!x) { try { x = await rpc(old ? "public_past_event_extras" : "public_event_extras", { p_slug: slug }, 2500); } catch (e) { x = null; } }
   extras.set(slug, x);
   return x;
 }

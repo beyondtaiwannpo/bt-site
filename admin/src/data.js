@@ -380,6 +380,9 @@ const SAYS = [
   // 活動上架（2026-11-01）
   ["not_team_manager", "開活動要在那個 team 是「改」以上，或是 Senior 裡的人。請那個 team 的 Director 把你加進去。", "Creating an event needs Edit or higher on that team, or someone in Senior. Ask that team's Director to add you."],
   ["slug_taken", "這個代號已經有人用了，換一個。", "That slug is already taken. Pick another."],
+  ["slug_in_use", "這個專案的代號跟一場對外的活動（或另一個對外的專案）一樣，兩個會搶同一個網址，所以不能對外。", "This project's slug is the same as a public event (or another public project). They would share one link, so it cannot go public."],
+  ["set_project_page", "專案的對外介紹還不在資料庫裡，要先跑 2027-02-21-projects-are-programmes.sql。", "Project pages are not in the database yet. Run 2027-02-21-projects-are-programmes.sql first."],
+  ["no_such_programme", "找不到那個專案，或它已經收起來了。", "That project was not found, or it is archived."],
   // 專案（2026-12-26）
   ["not_team_editor", "開專案要在那個 team 是「改」以上，或是 Senior 裡的人。請那個 team 的 Director 把你加進去。", "Creating a project needs Edit or higher on that team, or someone in Senior. Ask that team's Director to add you."],
   ["not_senior", "整個 BT 的專案只有 Senior 裡的人開得了。", "Only people in Senior can create a Whole BT project."],
@@ -580,10 +583,14 @@ export const EV_MAP_COLS = "map_url";
 // 屬於哪個計畫、舊活動要不要對外顯示（2027-02-18-programme-pages.sql）。那一支還沒跑一樣退一步不帶它讀；
 // 回來的列沒有 programme_id 這個鍵，畫面看到就不畫那一格（UI.evHasPages）。
 export const EV_PAGES_COLS = "programme_id, show_public";
+// 列在哪個專案底下（2027-02-21-projects-are-programmes.sql，只管顯示、不給權限）。那一支還沒跑一樣退一步不帶它讀；
+// 回來的列沒有 shown_in_project 這個鍵，專案頁看到就不畫「把紀錄裡的舊活動列進來」（UI.evHasShown）。
+export const EV_SHOWN_COLS = "shown_in_project";
 export async function loadEvents() {
   need();
   const q = cols => supabase.from("events").select(cols).order("starts_at", { ascending: true, nullsFirst: false });
-  let { data, error } = await q(EV_COLS + ", " + EV_PROGRAMME_COLS + ", " + EV_MAP_COLS + ", " + EV_PAGES_COLS);
+  let { data, error } = await q(EV_COLS + ", " + EV_PROGRAMME_COLS + ", " + EV_MAP_COLS + ", " + EV_PAGES_COLS + ", " + EV_SHOWN_COLS);
+  if (error && String(error.code) === "42703") ({ data, error } = await q(EV_COLS + ", " + EV_PROGRAMME_COLS + ", " + EV_MAP_COLS + ", " + EV_PAGES_COLS));
   if (error && String(error.code) === "42703") ({ data, error } = await q(EV_COLS + ", " + EV_PROGRAMME_COLS + ", " + EV_MAP_COLS));
   if (error && String(error.code) === "42703") ({ data, error } = await q(EV_COLS + ", " + EV_PROGRAMME_COLS));
   if (error && String(error.code) === "42703") ({ data, error } = await q(EV_COLS));
@@ -628,7 +635,21 @@ export const setEventProgramme = (eventId, slug) => rpcV("set_event_programme", 
 // ── 專案（2026-12-26）──────────────────────────────────────────────────
 // 工作區（team 或整個 BT）→ 專案 → 活動與報名表。專案是 workspaces 的一列（kind = project），所以成員與三級權限跟別的地方一樣。
 // 清單一律走 projects_list()：每一位幹部看得到有哪些專案，表單只回看得到的。遷移檔還沒跑的時候回 null（畫面說要先跑）。
-export const loadProjects     = () => rpcV("projects_list", {}).catch(e => { if (/projects_list|Could not find|does not exist/.test(String(e && e.message))) return null; throw e; });
+// 2026-12-09 深夜（Paul：「project and program they're basically the same thing」）：每個專案多帶一個 page，是它對外的介紹
+// （2027-02-21-projects-are-programmes.sql 的 project_pages_list）。那一支還沒跑，page 是 null，專案頁印一句要先跑哪一支，其他照舊。
+const missingFn = (e, name) => new RegExp(name + "|Could not find|does not exist").test(String(e && e.message));
+export const loadProjectPages = () => rpcV("project_pages_list", {}).catch(e => { if (missingFn(e, "project_pages_list")) return null; throw e; });
+export const pjWithPages = (projects, pages) => !projects ? projects : projects.map(p => Object.assign({}, p, {
+  page: pages === null || pages === undefined ? null : (pages.find(x => x.id === p.id) || { id: p.id, slug: String(p.id).split(":")[1] || "", is_public: false }) }));
+export const loadProjects     = async () => {
+  const [ps, pg] = await Promise.all([
+    rpcV("projects_list", {}).catch(e => { if (missingFn(e, "projects_list")) return null; throw e; }),
+    loadProjectPages().catch(() => null)]);
+  return pjWithPages(ps, pg);
+};
+// 存一個專案的對外介紹。d = { is_public, summary_zh, summary_en, body_zh, body_en, usual_month }。
+export const setProjectPage = (id, d) => rpcV("set_project_page", { p_id: id, p_public: d.is_public === true, p_summary_zh: d.summary_zh || "", p_summary_en: d.summary_en || "",
+  p_body_zh: d.body_zh || "", p_body_en: d.body_en || "", p_usual_month: d.usual_month || null });
 export const createProject    = (team, slug, zh, en) => rpcV("create_project", { p_team: team || null, p_slug: slug, p_title_zh: zh, p_title_en: en });
 export const updateProject    = (id, zh, en, active) => rpcV("update_project", { p_id: id, p_title_zh: zh, p_title_en: en, p_active: active });
 export const setEventProject  = (eventId, projectId) => rpcV("set_event_project", { p_event: eventId, p_project: projectId || null });

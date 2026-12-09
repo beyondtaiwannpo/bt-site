@@ -87,6 +87,9 @@ BT 這一屆的 term 是 2026-08 到 2027-07。
   所以限定範圍：**後台的存在理由是承接申請與資源目錄，不是內容管理。**
   對外那七頁的文案仍然只能改 HTML，不從後台改。
   完整訪談紀錄在 `~/Anson/brainstorms/2026-09-07-bt-site-對外功能盤點.md`。）
+  （2026-12-09 更新：**後台改得到的對外文字多了一種：專案的對外介紹。** Paul 的原話：「project and program they're basically the same thing…
+  we can add wording into that project, and that project is gonna show in the apply page」。理由：計畫（探索營、Mentor 配對這些）每年由不同的人接手，
+  它的介紹跟活動的介紹是同一種東西，活動的介紹本來就在後台寫。範圍只到專案的簡介與說明；對外那七頁自己的文案照舊只能改 HTML。見 README「計畫併進專案」。）
 - **不合併 BT-Scheduler，不給它加登入。** 它刻意不需登入，因為要約海外校友、講者、合作單位。
 - **不動 `/passport/` 的隱私界線。** 心得與照片只有本人看得到，公開的只有姓名、團隊、大頭照與進度。
   README 說這是整個系統唯一真正重要的安全需求，也是幹部願意誠實寫東西的原因。

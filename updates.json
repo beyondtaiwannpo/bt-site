@@ -11,31 +11,33 @@
   ],
   "updates": [
     {
-      "id": "2026-12-09-programme-pages",
+      "id": "2026-12-09-projects-public",
       "date": "2026-12-09",
       "kind": "new",
       "area": {
-        "zh": "活動",
-        "en": "Events"
+        "zh": "專案與活動",
+        "en": "Projects and events"
       },
       "title": {
-        "zh": "計畫介紹頁，舊活動可以勾出來對外",
-        "en": "Programme pages, and past events you can show publicly"
+        "zh": "專案可以對外，活動清單分三頁",
+        "en": "Projects can go public, and the events list has three tabs"
       },
       "body": {
-        "zh": "勾了「多數年份都會辦」的那一筆活動，現在是那個計畫的介紹頁，對外的現正開放頁與團隊頁會連到它。某一場可以選它屬於哪個計畫。紀錄裡的舊活動多一個「對外顯示」的勾，預設沒勾。",
-        "en": "An event ticked Runs most years is now that programme's public page. The public Open now and Teams pages link to it. Any event can be set as part of a programme. Past events in Records get a Show on the public site box, unticked by default."
+        "zh": "計畫現在就是專案。專案頁多一塊「對外介紹」，勾了對外顯示，網站的現正開放頁與團隊頁會連到它。紀錄裡的舊活動可以列進專案，另外勾了才對外。活動清單分成即將到來、過去的、全部。",
+        "en": "A programme is now a project. Each project has a Public introduction section. Tick it to show the project on the public Open now and Teams pages. Past events in Records can be listed under a project, and only go public once ticked. The events list has three tabs: Upcoming, Past and All."
       },
       "steps": {
         "zh": [
-          "寫介紹：到「網站上的活動」打開那一筆計畫，改名稱、簡介、說明與照片。",
-          "掛一場：打開那一場活動的「設定」分頁，「屬於哪個固定計畫」選那個計畫。",
-          "舊活動對外：到紀錄打開那一場，「設定」分頁勾「對外顯示」，再按「放介紹與照片」。"
+          "寫介紹：到「專案」打開一個專案，在「對外介紹」寫簡介與說明，勾「這個專案對外顯示」再存。",
+          "列舊活動：同一頁「活動」底下按「把紀錄裡的舊活動列進來」，選一場。",
+          "舊活動對外：到紀錄打開那一場，「設定」分頁勾「對外顯示」，再按「放介紹與照片」。",
+          "找以前的活動：到「活動」按上面的「過去的」。"
         ],
         "en": [
-          "Write the page: open the programme under Events on the site and edit its title, summary, description and photos.",
-          "Attach an edition: open that event, go to Settings and choose the programme under Part of which programme.",
-          "Show a past event: open it in Records, tick the box under Settings, then press Add description and photos."
+          "Write the page: open a project under Projects, fill in Public introduction, tick Show this project on the public site, then save.",
+          "List a past event: on the same page, under Events, press List a past event from Records and choose one.",
+          "Show a past event: open it in Records, tick the box under Settings, then press Add description and photos.",
+          "Find older events: open Events and press Past at the top."
         ]
       },
       "link": "admin/"

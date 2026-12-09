@@ -50,7 +50,7 @@ let S = {
   // 場地（2026-11-10）：venues 是 venues_list() 回的 { can_edit, venues }；venue 是打開的那一個（venue_get）；vnQ 清單的搜尋字；vnOpen 哪個收起來的表單開著。
   venues: null, venue: null, vnSel: null, vnQ: "", vnOpen: {},
   // 2026-11-11：活動清單的篩選（搜尋字、狀態、team）與會議清單的搜尋字。收起來的表單開著沒一樣記在 vnOpen（ev-new、mt-new）。
-  evF: { q: "", st: "all", team: "" }, mtQ: "",
+  evF: { q: "", st: "upcoming", team: "" }, mtQ: "",
   // 會議（2026-11-02）：meetings 是 loadMeetings() 回的；mtSel 打開的那一場；mtDraft 表單填到一半（含勾人的 pk）。
   meetings: null, mtSel: null, mtDraft: null, mtNew: false,
   // 會議範本（2026-11-13）：mtpl 是 loadMeetingTemplates() 回的（null 是資料表還沒建）；mtplEd 範本頁上正在改的那一份。
@@ -124,7 +124,7 @@ function render() {
     body = UI.projectsListHTML(S.projects, pjTeams(), S.pjDraft, S.msg, S.busy, !!S.vnOpen["pj-new"]);
   } else if (S.view === "project" && S.pjSel) {
     const pj = (S.projects || []).find(p => p.id === S.pjSel);
-    body = pj ? UI.projectHTML(pj, S.projects, S.events || [], S.me, S.msg, S.busy, { evTeams: evTeams(), evDraft: S.pjEvDraft, newOpen: !!S.vnOpen["pj-ev-new"], addOpen: !!S.vnOpen["pj-ev-add"] })
+    body = pj ? UI.projectHTML(pj, S.projects, S.events || [], S.me, S.msg, S.busy, { evTeams: evTeams(), evDraft: S.pjEvDraft, newOpen: !!S.vnOpen["pj-ev-new"], addOpen: !!S.vnOpen["pj-ev-add"], showOpen: !!S.vnOpen["pj-ev-show"] })
               : S.projects === undefined ? UI.skeletonHTML() : UI.emptyHTML(T("pj.none"), "", { act: "pj-back", label: T("pj.back") });
   } else if (S.view === "events") {
     body = UI.unsentMailHTML(S.me, S.forms, S.pendingAll, S.todo, canEdit(), S.busy)
@@ -1169,6 +1169,33 @@ document.addEventListener("click", async e => {
     } catch (err) { S.busy = false; S.msg = T("err.pjSave") + D.says(err); }
     render(); return;
   }
+  // 把一場活動「列在」這個專案底下，或拿出去（2027-02-21-projects-are-programmes.sql）。只管顯示，不動誰改得了那一場。
+  // Records 的舊活動走這一條（它們不能正式放進專案：那樣會把整個 Records 交給專案的人）。
+  if (act === "pj-ev-show" || act === "pj-ev-unshow") {
+    keepPjDraft();
+    const evId = act === "pj-ev-show" ? ((document.getElementById("pj-ev-show-pick") || {}).value || "") : id;
+    const one = (S.events || []).find(x => x.id === evId); if (!one) return;
+    const pjNow = (S.projects || []).find(p => p.id === S.pjSel);
+    S.busy = true; S.msg = ""; render();
+    try {
+      await D.setEventProgramme(evId, act === "pj-ev-show" ? id : "");
+      S.busy = false; S.vnOpen["pj-ev-show"] = false;
+      S.msg = T("msg.pjEvMoved", { e: UI.evTitle(one), p: act === "pj-ev-show" ? T("msg.pjEvIn", { p: UI.pjTitle(pjNow) }) : T("msg.pjEvOut") });
+      await reloadEvents();
+    } catch (err) { S.busy = false; S.msg = T("err.pjSave") + D.says(err); }
+    render(); return;
+  }
+  // 專案的對外介紹：簡介、說明、通常在幾月、要不要對外顯示。
+  if (act === "pj-page-save") {
+    keepPjDraft();
+    const el = k => document.getElementById(k), val = k => (el(k) ? el(k).value.trim() : "");
+    const d = { is_public: !!(el("pj-pg-public") && el("pj-pg-public").checked), summary_zh: val("pj-pg-szh"), summary_en: val("pj-pg-sen"),
+                body_zh: val("pj-pg-bzh"), body_en: val("pj-pg-ben"), usual_month: UI.evMonth(val("pj-pg-month")) };
+    S.busy = true; S.msg = ""; render();
+    try { await D.setProjectPage(id, d); S.busy = false; S.msg = T("msg.pjPageSaved"); await reloadProjects(); }
+    catch (err) { S.busy = false; S.msg = T("err.pjSave") + D.says(err); }
+    render(); return;
+  }
   if (act === "pj-ev-create") {
     const val = k => { const el = document.getElementById(k); return el ? el.value.trim() : ""; };
     const d = { team: val("pj-ev-team"), slug: val("pj-ev-slug") || UI.evSlug(val("pj-ev-ten")), title_zh: val("pj-ev-tzh"), title_en: val("pj-ev-ten"), with_form: !!(document.getElementById("pj-ev-withform") || {}).checked };
@@ -1471,7 +1498,7 @@ document.addEventListener("click", async e => {
   }
   if (act === "ev-fst" || act === "ev-fclear") {
     keepEvDraft();
-    S.evF = act === "ev-fclear" ? { q: "", st: "all", team: "" } : Object.assign({}, S.evF, { st: b.dataset.v });
+    S.evF = act === "ev-fclear" ? { q: "", st: (S.evF || {}).st || "upcoming", team: "" } : Object.assign({}, S.evF, { st: b.dataset.v });
     render(); return;
   }
   if (act === "ev-open") { e.preventDefault(); history.pushState(null, "", "#events/" + b.dataset.slug); await openTab("events/" + b.dataset.slug); return; }
@@ -2033,7 +2060,7 @@ boot();
 // 瀏覽器上一頁、或自己在網址列改 #分頁：跟著換分頁（2026-10-23 盤點 F3）。側欄點分頁是 pushState，所以上一頁回得去。
 // 場地頁兩個收起來的表單開著沒（重畫之後照舊）。活動編輯頁說明底下那兩格預覽（ev-bzh-fold、ev-ben-fold）也記在這裡：
 // 只記在記憶體裡，同一頁重畫之後還開著，重新整理就回到收著。
-document.addEventListener("toggle", e => { const t = e.target; if (t && ["vn-add", "vnc-add", "ev-new", "mt-new", "pj-new", "pj-ev-new", "pj-ev-add", "ev-cover-link", "ev-sp-new", "ev-tk-new", "ev-bzh-fold", "ev-ben-fold"].includes(t.id)) S.vnOpen[t.id] = t.open; if (t && t.dataset && t.dataset.spFold) S.evSpOpenIds[t.dataset.spFold] = t.open; }, true);
+document.addEventListener("toggle", e => { const t = e.target; if (t && ["vn-add", "vnc-add", "ev-new", "mt-new", "pj-new", "pj-ev-new", "pj-ev-add", "pj-ev-show", "ev-cover-link", "ev-sp-new", "ev-tk-new", "ev-bzh-fold", "ev-ben-fold"].includes(t.id)) S.vnOpen[t.id] = t.open; if (t && t.dataset && t.dataset.spFold) S.evSpOpenIds[t.dataset.spFold] = t.open; }, true);
 window.addEventListener("popstate", () => { if (S.me) { S.msg = ""; openTab(location.hash.slice(1)); } });
 
 // 成員分頁的等級下拉（2026-10-23 批 3）：改了就送，toast 帶復原（送回原等級）。
@@ -2087,15 +2114,6 @@ document.addEventListener("change", async e => {
     S.busy = true; S.msg = ""; render();
     try { await D.setEventVenue(evId, vid); S.busy = false; await reloadEvents(S.evSel); S.msg = T("vn.saved"); render(); }
     catch (x) { S.busy = false; S.msg = T("err.vnSave") + D.says(x); render(); }
-    return;
-  }
-  // 這一場屬於哪個固定計畫（2027-02-18-programme-pages.sql）：選了就存。
-  if (S.view === "event" && e.target && e.target.id === "ev-programme") {
-    const evId = e.target.dataset.id, slug = e.target.value || "";
-    keepPanelsTyped();
-    S.busy = true; S.msg = ""; render();
-    try { await D.setEventProgramme(evId, slug); S.busy = false; await reloadEvents(S.evSel); S.msg = T("ev.parentSaved"); render(); }
-    catch (x) { S.busy = false; S.msg = T("err.evSave") + D.says(x); render(); }
     return;
   }
   // 行銷需求單：換了負責人的 team，人那一格要換成那個 team 的人，所以重畫。

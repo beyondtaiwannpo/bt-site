@@ -1476,6 +1476,8 @@ export function evWhenLabel(e) {
   if (m) return T("ev.usualIn", { m, name: EV_MONTH_EN[m - 1] });
   return e.recurring === true ? T("ev.recurringTag") : "";
 }
+// 2026-12-09 深夜：計畫併進專案之後，「多數年份都會辦」那個勾不再給新的活動勾（要開計畫就到「專案」開一個、勾對外顯示）。
+// 只有本來就勾著的舊計畫還看得到這個勾，可以把它拿掉。那一格照舊在畫面裡（存的時候照 id 讀整頁），沒勾的只是藏起來。
 // 編輯頁「對外的活動與計畫頁、團隊頁上怎麼列」那一塊裡面的四格。ro／dis 跟內容那幾格同一套（唯讀的人看得到值、改不了）。
 // 遷移檔還沒跑就只印一句要先跑哪一支。標題不在這裡畫（那一段的 h2 就是標題，見 eventEditHTML）。
 // 2026-11-23：每一格的說明放在那一格底下（.ev-help）。以前「通常在幾月」的說明接在下拉的右邊，一換行就很亂。
@@ -1487,7 +1489,7 @@ export function eventProgrammeHTML(e, canEdit, busy) {
     + EV_MONTH_EN.map((_, i) => `<option value="${i + 1}"${m === i + 1 ? " selected" : ""}>${esc(evMonthName(i + 1))}</option>`).join("");
   return `<div class="two">
         <label><i>${T("ev.month")}</i><select id="ev-month" name="usual_month"${off}${dis}>${opts}</select><span class="ev-help">${T("ev.monthHelp")}</span></label>
-        <div class="ev-chk"><label class="check"><input type="checkbox" id="ev-recurring" name="recurring"${e.recurring ? " checked" : ""}${off}${dis}><span>${T("ev.recurring")}</span></label><span class="ev-help">${T("ev.recurringHelp")}</span></div>
+        <div class="ev-chk"${e.recurring ? "" : " hidden"}><label class="check"><input type="checkbox" id="ev-recurring" name="recurring"${e.recurring ? " checked" : ""}${off}${dis}><span>${T("ev.recurring")}</span></label><span class="ev-help">${T("ev.recurringHelp")}</span></div>
         <label><i>${T("ev.editionZh")}</i><input id="ev-edzh" name="edition_zh" value="${esc(e.edition_zh || "")}"${ro}${dis}></label>
         <label><i>${T("ev.editionEn")}</i><input id="ev-eden" name="edition_en" value="${esc(e.edition_en || "")}"${ro}${dis}></label>
         <span class="ev-help">${T("ev.editionHelp")}</span>
@@ -1502,21 +1504,25 @@ export function eventProgrammeHTML(e, canEdit, busy) {
 // 清單 all 是這個人讀得到的全部活動（RLS 決定），所以別的 team 的計畫他可能看不到，下拉裡就沒有。
 // 資料庫有沒有那兩欄（遷移檔跑過沒）。沒跑過的時候 loadEvents() 回來的列沒有 programme_id 這個鍵。
 export const evHasPages = e => !!e && "programme_id" in e;
-export function eventParentHTML(e, all, canEdit, busy) {
+// 資料庫有沒有 shown_in_project 那一欄（2027-02-21-projects-are-programmes.sql 跑過沒）。
+export const evHasShown = e => !!e && "shown_in_project" in e;
+// 2026-12-09 深夜（Paul：「project and program they're basically the same thing」）：計畫併進專案，這一塊不再有下拉。
+//   這一筆是已經搬成專案的舊計畫 → 一句話說介紹現在在專案頁改，附連結。
+//   這一筆是還沒搬的舊計畫       → 照舊列出掛在它底下的各屆。
+//   這一筆只是「列在」某個專案底下（沒有正式放進去）→ 一句話講列在哪，附連結。正式放進專案的在下面「專案」那一塊。
+export function eventParentHTML(e, all, canEdit, busy, projects) {
   if (!evHasProgramme(e)) return "";
-  if (!evHasPages(e)) return `<div class="note">${T("ev.pagesNeedsSql")}</div>`;
+  const pj = id => (projects || []).find(p => p.id === id) || null;
   const list = all || [];
+  const moved = e.recurring ? pj("project:" + e.slug) : null;
+  if (moved) return evPanel(esc(T("ev.movedToProject")), `<p class="ev-line">${esc(T("ev.movedToProjectNote", { p: pjTitle(moved) }))} <a href="${esc(pjHref(moved.id))}">${T("ev.openProject")}</a></p>`, 'id="ev-parent-box"');
   if (e.recurring) {
     const kids = list.filter(x => x.programme_id === e.id).sort((a, b) => String(b.starts_at || "").localeCompare(String(a.starts_at || "")));
     const rows = kids.map(x => `<li><a href="${x.source === "import" && !x.show_public ? "/admin/records/#overview/" + esc(x.id) : "#events/" + esc(x.slug)}">${esc(evTitle(x))}</a>${x.starts_at ? `<span class="mini">・${esc(evDate(x.starts_at))}</span>` : ""}${x.source === "import" ? `<span class="mini">・${T(x.show_public ? "ev.kidShown" : "ev.kidHidden")}</span>` : ""}</li>`).join("");
     return evPanel(esc(T("ev.isProgramme")), `<p class="ev-line">${T("ev.isProgrammeNote")}</p>${kids.length ? `<ul class="ev-kids">${rows}</ul>` : `<div class="ev-help">${T("ev.noKids")}</div>`}`, 'id="ev-parent-box"');
   }
-  const opts = list.filter(x => x.recurring === true && x.source !== "import" && x.status !== "archived" && x.id !== e.id);
-  const cur = list.find(x => x.id === e.programme_id);
-  if (cur && !opts.includes(cur)) opts.unshift(cur);
-  const pick = `<label><i>${T("ev.parent")}</i><select id="ev-programme" data-id="${esc(e.id)}"${canEdit && !busy ? "" : " disabled"}><option value="">${T("ev.parentNone")}</option>${
-    opts.map(x => `<option value="${esc(x.slug)}"${x.id === e.programme_id ? " selected" : ""}>${esc(x.title_zh || x.title_en || x.slug)}${x.team ? "・" + esc(x.team) : ""}</option>`).join("")}</select></label>`;
-  return evPanel("", `${pick}<div class="ev-help">${T("ev.parentHelp")}</div>`, 'id="ev-parent-box"');
+  const shown = e.shown_in_project && !pjOf(projects, e.id) ? pj(e.shown_in_project) : null;
+  return shown ? evPanel("", `<p class="ev-line">${esc(T("ev.shownIn", { p: pjTitle(shown) }))} <a href="${esc(pjHref(shown.id))}">${T("ev.openProject")}</a></p><div class="ev-help">${T("ev.shownInHelp")}</div>`, 'id="ev-parent-box"') : "";
 }
 // 一場活動在清單上屬於哪一段。紀錄那邊倒進來的舊活動（source import）另成一組，它們從來沒上過網站。
 export function evGroup(e) {
@@ -1527,10 +1533,14 @@ export function evGroup(e) {
   return "past";
 }
 // 清單的篩選（2026-11-11 Paul：活動一多就找不到，要像名錄那樣能篩）。f = { q, st, team }。
-// st：all 全部、live 在對外頁上、prep 草稿與準備好了、past 過去與撤下。純函式，test/events.test.mjs 有測。
-// 2026-11-13：只在紀錄裡的舊活動（source import）不列在這裡了，它們沒有對外頁、報名、簽到，在這裡點進去是空的；去 Records 看。
-export const EV_FILTERS = ["all", "live", "prep", "past"];
-const EV_FILTER_GROUPS = { live: ["published"], prep: ["ready", "draft"], past: ["past"], records: ["records"] };
+// st：upcoming 即將到來、past 過去的（含只在紀錄裡的）、all 全部。純函式，test/events.test.mjs 有測。
+// 2026-12-09 深夜（Paul：「I want all events to live in events… default in any of the future, like ongoing and future event. And then
+// there's this maybe past and then all」）：三頁，預設「即將到來」（草稿、準備好了、在對外頁上還沒結束的）；「過去的」是結束的、撤下的，
+// 加上只在紀錄裡的舊活動（2026-11-13 拿掉過，現在回到清單，點了照舊到它在 Records 的那一頁）；「全部」。
+export const EV_FILTERS = ["upcoming", "past", "all"];
+const EV_FILTER_GROUPS = { upcoming: ["ready", "draft", "published"], past: ["past", "records"] };
+// 已經搬成專案的舊「計畫」那一筆不列在活動清單裡（計畫現在是專案，在「專案」那一頁）。
+export const evMovedToProject = (e, projects) => !!e && e.recurring === true && (projects || []).some(p => p.id === "project:" + e.slug);
 export function eventMatches(e, f) {
   const x = f || {};
   if (x.st && x.st !== "all" && !(EV_FILTER_GROUPS[x.st] || []).includes(evGroup(e))) return false;
@@ -1546,12 +1556,11 @@ const EV_FUNNEL = `<svg class="fbx-ic" viewBox="0 0 20 20" width="16" height="16
 export function eventsListHTML(events, me, teams, draft, msg, busy, canCreateTeams, f, newOpen, projects) {
   const dis = busy ? " disabled" : "";
   const d = draft || {};
-  const ev = (events || []).filter(e => e.source !== "import");
-  const nRec = (events || []).length - ev.length;
-  const fx = Object.assign({ q: "", st: "all", team: "" }, f || {});
+  const ev = (events || []).filter(e => !evMovedToProject(e, projects));
+  const fx = Object.assign({ q: "", st: "upcoming", team: "" }, f || {});
   const shown = ev.filter(e => eventMatches(e, fx));
-  const groups = ["ready", "draft", "published", "past"].map(k => [k, shown.filter(e => evGroup(e) === k)]).filter(g => g[1].length);
-  const row = e => `<li><div class="fhead"><b><a href="#events/${esc(e.slug)}" data-act="ev-open" data-slug="${esc(e.slug)}">${esc(evTitle(e))}</a></b> <span class="tag${e.status === "published" ? " open" : e.status === "ready" ? " warn" : e.status === "archived" ? "" : " draft"}">${esc(e.source === "import" ? T("ev.st.records") : T("ev.st." + e.status))}</span></div>
+  const groups = ["ready", "draft", "published", "past", "records"].map(k => [k, shown.filter(e => evGroup(e) === k)]).filter(g => g[1].length);
+  const row = e => `<li><div class="fhead"><b><a href="#events/${esc(e.slug)}" data-act="ev-open" data-slug="${esc(e.slug)}">${esc(evTitle(e))}</a></b> <span class="tag${e.status === "published" ? " open" : e.status === "ready" ? " warn" : e.status === "archived" ? "" : " draft"}">${esc(e.source === "import" ? T(e.show_public ? "ev.st.recordsShown" : "ev.st.records") : T("ev.st." + e.status))}</span></div>
       <div class="fmeta">${esc(String(e.team || "").replace(/\s*Team$/i, ""))}${pjOf(projects, e.id) ? `・${esc(T("pj.inProject", { p: pjTitle(pjOf(projects, e.id)) }))}` : ""}${evWhenLabel(e) ? `・${esc(evWhenLabel(e))}` : ""}${e.place ? `・${esc(e.place)}` : ""}${e.form_id ? "" : `・${T("ev.noForm")}`}</div></li>`;
   // 開一場活動：收成一行放在最上面（2026-11-11 Paul：以前一直開著放在最底下，清單長了根本看不到）。填到一半或剛打開過，重畫後還開著。
   const create = (canCreateTeams || []).length ? foldHTML("ev-new", T("ev.new"), `<div class="note">${T("ev.newWhat")}</div><div class="two">
@@ -1564,7 +1573,7 @@ export function eventsListHTML(events, me, teams, draft, msg, busy, canCreateTea
     <div class="row"><button class="btn" data-act="ev-create"${dis}>${busy ? T("common.saving") : T("ev.createGo")}</button></div>`, newOpen || !!draft) : "";
   const cnt = k => k === "all" ? ev.length : ev.filter(e => (EV_FILTER_GROUPS[k] || []).includes(evGroup(e))).length;
   const teamsHere = [...new Set(ev.map(e => e.team || "").filter(Boolean))].sort();
-  const filters = ev.length ? `<div class="chips" style="margin-bottom:10px">${EV_FILTERS.filter(k => k === "all" || cnt(k)).map(k => fchip("ev-fst", k, `${T("ev.f." + k)} ${cnt(k)}`, fx.st === k)).join("")}</div>
+  const filters = ev.length ? `<div class="chips" style="margin-bottom:10px">${EV_FILTERS.map(k => fchip("ev-fst", k, `${T("ev.f." + k)} ${cnt(k)}`, fx.st === k)).join("")}</div>
       <div class="fbx ev-fbx">
         <div class="fbx-row"><input id="ev-q" type="search" value="${esc(fx.q)}" placeholder="${esc(T("ev.findPh"))}" aria-label="${esc(T("ev.findPh"))}" autocomplete="off">${
           teamsHere.length > 1 ? `<button type="button" class="fbx-btn${fx.team ? " on" : ""}" data-act="ev-filters" aria-expanded="${fx.open ? "true" : "false"}" aria-controls="ev-filters">${EV_FUNNEL}<span>${T("ev.filters")}</span>${fx.team ? `<b class="fbx-n">1</b>` : ""}</button>` : ""}</div>
@@ -1572,16 +1581,15 @@ export function eventsListHTML(events, me, teams, draft, msg, busy, canCreateTea
         ${fx.open && teamsHere.length > 1 ? `<div class="fbx-panel" id="ev-filters"><div class="fbx-grid"><label><i>${T("ev.team")}</i><select id="ev-fteam" aria-label="${esc(T("ev.team"))}"><option value="">${T("ev.fAllTeams")}</option>${teamsHere.map(t => `<option value="${esc(t)}"${fx.team === t ? " selected" : ""}>${esc(t.replace(/\s*Team$/i, ""))}</option>`).join("")}</select></label></div>
           <div class="fbx-foot"><button type="button" class="btn ghost sm" data-act="ev-filters">${T("ev.filtersDone")}</button></div></div>` : ""}
       </div>` : "";
-  const filtered = fx.q || fx.team || fx.st !== "all";
-  const recLine = nRec ? `<div class="note ev-recline">${T("ev.recOnly", { n: nRec })} <a href="/admin/records/#overview">${T("ev.recGo")}</a></div>` : "";
+  const filtered = fx.q || fx.team;
   return pageHead(T("ev.title"), "")
     + msgHTML(msg)
     + create
     + filters
     + (groups.length ? groups.map(([k, es]) => sectionHTML(`${esc(T("ev.g." + k))}<span class="hint">${es.length}</span>`, `<ul class="flist">${es.map(row).join("")}</ul>`)).join("")
         : ev.length && filtered ? emptyHTML(T("ev.noMatch"), T("ev.noMatchHint"), { act: "ev-fclear", label: T("ev.fClear") })
-        : emptyHTML(T("ev.none"), (canCreateTeams || []).length ? T("ev.noneHint") : T("ev.noneHintNo")))
-    + recLine;
+        : ev.length ? emptyHTML(T(fx.st === "past" ? "ev.nonePast" : "ev.noneUpcoming"), fx.st === "past" ? "" : T("ev.noneUpcomingHint"))
+        : emptyHTML(T("ev.none"), (canCreateTeams || []).length ? T("ev.noneHint") : T("ev.noneHintNo")));
 }
 // ── 活動編輯頁的照片與下半（2026-11-23，Paul：封面要選檔案上傳、要能放好幾張、報名與回饋不要只是一排連結）──
 // 下面這幾支都是純函式，test/event-editor.test.mjs 有測。
@@ -2216,7 +2224,7 @@ export function eventEditHTML(e, form, signed, me, msg, busy, venues, terms, evL
       </div>${evSaveFoot(e, canEdit)}`, evSaveAttr(e, canEdit)) + eventVenueHTML(e, venues, canEdit, busy), { id: "ev-when" });
   // 3. 對外的兩頁上怎麼列。遷移檔還沒跑的時候裡面只有一句話，不用框。
   const listing = sectionHTML(T("ev.pg"), evPanel("", eventProgrammeHTML(e, canEdit, busy) + (evHasProgramme(e) ? evSaveFoot(e, canEdit) : ""),
-    evHasProgramme(e) ? evSaveAttr(e, canEdit) : "") + eventParentHTML(e, o.events, canEdit, busy), { id: "ev-listing", hint: T("ev.pgHint") });
+    evHasProgramme(e) ? evSaveAttr(e, canEdit) : "") + eventParentHTML(e, o.events, canEdit, busy, projects), { id: "ev-listing", hint: T("ev.pgHint") });
   // 4. 照片：封面，再來是活動照片（只有「看」的人沒有活動照片那一塊）。
   const pics = sectionHTML(T("ev.picsSec"), eventCoverHTML(e, canEdit, busy, o) + eventPhotosHTML(e, o.photos, canEdit, busy, o), { id: "ev-pics" });
   // 7. 上線。準備好了、退回、放上、撤下都會改狀態與畫面結構，所以是按鈕，不是改了就存。
@@ -2370,6 +2378,40 @@ export function pjAddable(events, projects, p, me) {
   return (events || []).filter(e => e.source !== "import" && !taken.has(e.id) && (!p.team || e.team === p.team) && canEditWs(me, e.workspace_id));
 }
 
+// 只是「列在」這個專案底下的活動（events.shown_in_project，只管顯示、不給權限）：Records 的舊活動，與搬資料時列進來的網站活動。
+// 正式放進專案的（p.events）不算在這裡。
+export function pjShownOnly(events, projects, p) {
+  return (events || []).filter(e => e.shown_in_project === p.id && !(p.events || []).includes(e.id) && !pjOf(projects, e.id));
+}
+// 可以列進來的舊活動：Records 倒進來的、還沒列在任何專案底下、我改得動（Records 的管理者與 Co-President）。新的在前面。
+export function pjShowable(events, me) {
+  return (events || []).filter(e => e.source === "import" && evHasShown(e) && !e.shown_in_project && canEditWs(me, e.workspace_id))
+    .sort((a, b) => String(b.starts_at || "").localeCompare(String(a.starts_at || "")));
+}
+// 專案的「對外介紹」那一塊（2027-02-21-projects-are-programmes.sql）。p.page：undefined 不畫；null 是那一支還沒跑；物件是現在的值。
+// 改字要專案「改」以上，勾對外要「管」（Co-President 的 level 一律是 manage）。照片不在這裡傳：介紹頁用底下各場活動的照片。
+export function projectPageHTML(p, busy) {
+  const pg = p.page;
+  if (pg === undefined) return "";
+  if (pg === null) return sectionHTML(T("pj.page"), `<div class="note">${T("pj.pageNeedsSql")}</div>`, { id: "pj-page" });
+  const edit = pjCanEdit(p), manage = p.level === "manage", dis = busy ? " disabled" : "", ro = edit ? "" : " readonly", off = edit ? "" : " disabled";
+  const m = evMonth(pg.usual_month);
+  const opts = `<option value=""${m ? "" : " selected"}>${esc(T("ev.monthNone"))}</option>`
+    + EV_MONTH_EN.map((_, i) => `<option value="${i + 1}"${m === i + 1 ? " selected" : ""}>${esc(evMonthName(i + 1))}</option>`).join("");
+  return sectionHTML(T("pj.page"), `<div class="mini">${T("pj.pageNote")}</div>
+    <label class="check"><input type="checkbox" id="pj-pg-public"${pg.is_public ? " checked" : ""}${manage ? "" : " disabled"}${dis}><span>${T("pj.pagePublic")}</span></label>
+    <div class="mini">${T(manage ? "pj.pagePublicHelp" : "pj.pagePublicNo")}</div>
+    <div class="two">
+      <label><i>${T("ev.sumZh")}</i><input id="pj-pg-szh" value="${esc(pg.summary_zh || "")}" maxlength="200"${ro}${dis}></label>
+      <label><i>${T("ev.sumEn")}</i><input id="pj-pg-sen" value="${esc(pg.summary_en || "")}" maxlength="200"${ro}${dis}></label>
+      <label class="wide"><i>${T("ev.bodyZh")}</i><textarea id="pj-pg-bzh" style="min-height:150px"${ro}${dis}>${esc(pg.body_zh || "")}</textarea></label>
+      <label class="wide"><i>${T("ev.bodyEn")}</i><textarea id="pj-pg-ben" style="min-height:150px"${ro}${dis}>${esc(pg.body_en || "")}</textarea></label>
+      <label><i>${T("ev.month")}</i><select id="pj-pg-month"${off}${dis}>${opts}</select></label>
+    </div>
+    ${edit ? `<div class="row"><button class="btn" data-act="pj-page-save" data-id="${esc(p.id)}"${dis}>${busy ? T("common.saving") : T("pj.pageSave")}</button>${
+      pg.is_public ? `<a class="btn ghost" href="/events/?e=${esc(encodeURIComponent(pg.slug || ""))}" target="_blank" rel="noopener">${T("pj.pageSee")}</a>` : ""}</div>` : ""}`, { id: "pj-page" });
+}
+
 // 專案清單。canCreate 是開得了專案的工作區（"" 是整個 BT，只有 senior）。
 export function projectsListHTML(projects, canCreate, draft, msg, busy, newOpen) {
   if (projects === null) return pageHead(T("pj.title"), "") + emptyHTML(T("pj.notReady"), T("pj.notReadyHint"));
@@ -2396,9 +2438,18 @@ export function projectsListHTML(projects, canCreate, draft, msg, busy, newOpen)
 export function projectHTML(p, projects, events, me, msg, busy, o) {
   const x = o || {}, dis = busy ? " disabled" : "", edit = pjCanEdit(p), manage = p.level === "manage";
   const byId = new Map((events || []).map(e => [e.id, e]));
-  const evs = (p.events || []).map(id => byId.get(id)).filter(Boolean);
-  const evRow = e => `<li><div class="fhead"><b><a href="#events/${esc(e.slug)}" data-act="ev-open" data-slug="${esc(e.slug)}">${esc(evTitle(e))}</a></b> <span class="tag${e.status === "published" ? " open" : e.status === "ready" ? " warn" : e.status === "archived" ? "" : " draft"}">${esc(T("ev.st." + e.status))}</span></div>
-      <div class="fmeta">${esc(String(e.team || "").replace(/\s*Team$/i, ""))}${evWhenLabel(e) ? `・${esc(evWhenLabel(e))}` : ""}${e.form_id ? "" : `・${T("ev.noForm")}`}・<a href="/admin/records/#overview/${esc(e.id)}">${T("pj.scorecard")}</a>${edit && canEditWs(me, e.workspace_id) ? `・<button class="lnk" data-act="pj-ev-out" data-id="${esc(e.id)}"${dis}>${T("pj.evOut")}</button>` : ""}</div></li>`;
+  const inside = (p.events || []).map(id => byId.get(id)).filter(Boolean);
+  // 2026-12-09 深夜：只是列在這裡的（Records 的舊活動等）也一起列，後面標「列在這裡」；拿出去走另一顆（不動權限那一條）。
+  const listed = pjShownOnly(events, projects, p);
+  const evs = inside.concat(listed);
+  const evRow = e => {
+    const only = listed.includes(e), old = e.source === "import";
+    return `<li><div class="fhead"><b><a href="#events/${esc(e.slug)}" data-act="ev-open" data-slug="${esc(e.slug)}">${esc(evTitle(e))}</a></b> <span class="tag${e.status === "published" ? " open" : e.status === "ready" ? " warn" : e.status === "archived" ? "" : " draft"}">${esc(old ? T(e.show_public ? "ev.st.recordsShown" : "ev.st.records") : T("ev.st." + e.status))}</span></div>
+      <div class="fmeta">${esc(String(e.team || "").replace(/\s*Team$/i, ""))}${evWhenLabel(e) ? `・${esc(evWhenLabel(e))}` : ""}${old || e.form_id ? "" : `・${T("ev.noForm")}`}${only ? `・${T("pj.listedOnly")}` : ""}・<a href="/admin/records/#overview/${esc(e.id)}">${T("pj.scorecard")}</a>${edit && canEditWs(me, e.workspace_id) ? `・<button class="lnk" data-act="${only ? "pj-ev-unshow" : "pj-ev-out"}" data-id="${esc(e.id)}"${dis}>${T("pj.evOut")}</button>` : ""}</div></li>`;
+  };
+  const showable = edit ? pjShowable(events, me) : [];
+  const addRec = showable.length ? foldHTML("pj-ev-show", T("pj.evShow"), `<div class="mini">${T("pj.evShowNote")}</div><div class="row"><select id="pj-ev-show-pick" aria-label="${esc(T("pj.evShow"))}"${dis}>${showable.map(e => `<option value="${esc(e.id)}">${esc(evTitle(e))}${e.starts_at ? pjParen(esc(evDate(e.starts_at).slice(0, 10))) : ""}${e.team ? "・" + esc(String(e.team).replace(/\s*Team$/i, "")) : ""}</option>`).join("")}</select>
+      <button class="btn" data-act="pj-ev-show" data-id="${esc(p.id)}"${dis}>${T("pj.evAddGo")}</button></div>`, !!x.showOpen) : "";
   const addable = edit ? pjAddable(events, projects, p, me) : [];
   const addOld = addable.length ? foldHTML("pj-ev-add", T("pj.evAdd"), `<div class="row"><select id="pj-ev-pick" aria-label="${esc(T("pj.evAdd"))}"${dis}>${addable.map(e => `<option value="${esc(e.id)}">${esc(evTitle(e))}${e.starts_at ? pjParen(esc(evDate(e.starts_at).slice(0, 10))) : ""}</option>`).join("")}</select>
       <button class="btn" data-act="pj-ev-add" data-id="${esc(p.id)}"${dis}>${T("pj.evAddGo")}</button></div>`, !!x.addOpen) : "";
@@ -2413,7 +2464,7 @@ export function projectHTML(p, projects, events, me, msg, busy, o) {
     <label class="check"><input type="checkbox" id="pj-ev-withform"${d.with_form === false ? "" : " checked"}${dis}><span>${T("ev.withForm")}</span></label>
     <div class="row"><button class="btn" data-act="pj-ev-create" data-id="${esc(p.id)}"${dis}>${busy ? T("common.saving") : T("ev.createGo")}</button></div>`, !!x.newOpen) : "";
   const evSec = sectionHTML(`${esc(T("pj.events"))}<span class="hint">${evs.length}</span>`,
-    (evs.length ? `<ul class="flist">${evs.map(evRow).join("")}</ul>` : `<div class="mini">${T("pj.noEvents")}</div>`) + addNew + addOld);
+    (evs.length ? `<ul class="flist">${evs.map(evRow).join("")}</ul>` : `<div class="mini">${T("pj.noEvents")}</div>`) + addNew + addOld + addRec);
   const fRow = f => `<li><div class="fhead"><b><a href="#forms/${esc(f.id)}" data-act="open-apps" data-id="${esc(f.id)}">${esc(f.title || "")}</a></b> <span class="tag ${statusOf(f.status).tag}">${esc(T(statusOf(f.status).label))}</span></div>
       <div class="fmeta">${esc(T("pj.formCounts", { r: f.received || 0, n: f.total || 0 }))}${edit ? `・<a href="#" data-act="open-form" data-id="${esc(f.id)}">${T("pj.formEdit")}</a>` : ""}</div></li>`;
   const newForm = edit ? `<div class="row" style="margin-top:10px"><input id="pj-form-title" placeholder="${esc(T("pj.formPh"))}" aria-label="${esc(T("pj.formNew"))}" autocomplete="off"${dis}>
@@ -2430,7 +2481,7 @@ export function projectHTML(p, projects, events, me, msg, busy, o) {
     <div class="mini">${T("pj.archiveNote")}</div>`) : "";
   const lede = `${esc(T("pj.inWs", { ws: pjWsName(p.team) }))}${p.active === false ? `・${T("pj.archived")}` : ""}${edit ? "" : `・${T("pj.readOnly")}`}`;
   return pageHead(esc(pjTitle(p)), lede, [], { act: "pj-back", label: T("pj.back") })
-    + msgHTML(msg) + evSec + fSec + settings;
+    + msgHTML(msg) + evSec + fSec + projectPageHTML(p, busy) + settings;
 }
 
 // 活動頁上的「專案」那一塊：在哪個專案、換一個或拿出來（那場活動與那個專案都要「改」以上）。

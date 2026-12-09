@@ -1995,6 +1995,52 @@ Paul 2026-12-08 貼了 `/partner/` 合作過的單位名單下面那一句：「
 
 驗證：`./check.sh` 全過，測試全過。
 
+## 計畫併進專案：專案有對外介紹，活動清單分三頁（2026-12-09 深夜，遷移檔 `2027-02-21-projects-are-programmes.sql`）
+
+Paul 測了下面那一節的「計畫」之後：「where is program… It should not be in the events because they're not the same thing」，接著「instead of naming a program, I wanted it to be just a project… project and program they're basically the same thing… project can now add events into, or past events that live in records and events into this projects. So both front page and back page, we can see this.」同一則還講了活動清單：「I want all events to live in events… default in any of the future, like ongoing and future event. And then there's this maybe past and then all」。
+
+**下面那一節講的「勾了多數年份都會辦的那一筆活動就是計畫介紹頁」被這一節取代了。** 對外的三頁（現正開放、活動、團隊）長相與程式都沒有變，變的是內容從哪裡來。
+
+⚠ **程式已經 commit，資料庫那一支要 Paul 在 Supabase 上跑過才會生效。** 還沒跑的時候：對外照舊；後台專案頁的「對外介紹」印一句要先跑哪一支。
+
+### 現在怎麼用
+
+- **一個計畫就是後台的一個專案**（後台「專案」那一頁，本來就有的）。專案頁多一塊「對外介紹」：簡介、說明（中英）、通常在幾月，加一個勾「這個專案對外顯示」。
+- 勾了對外，這個專案就出現在網站「現正開放」的卡片與「團隊」頁「固定在做的」，點進去是 `/events/#<專案代號>` 那一頁，右邊「這一屆」、下面「歷屆」是專案底下的活動。沒勾的專案對外完全看不到。
+- 照片不用另外傳：介紹頁的照片與封面用它底下對外看得到的活動的。
+- **把活動放進專案有兩種**，畫面上都列在專案頁的「活動」底下：
+  - 網站上的活動：照舊用「把已經開好的活動放進來」。這是正式放進去，專案的人會因此改得動那一場（2026-12-26 就有的規則）。
+  - Records 的舊活動：新的那一顆「把紀錄裡的舊活動列進來」，或到 Records 那一場的「設定」選專案。這只是**列在**專案底下（那一列後面寫「列在這裡」），專案的人不會因此看得到 Records。
+- 列進專案不等於對外。舊活動要對外，照舊到 Records 那一場的「設定」勾「對外顯示」。
+- 要新增一個計畫：到「專案」開一個專案、寫對外介紹、勾對外顯示。`/apply/` 的卡片要連到它，專案名稱要有卡片上那個關鍵字（`apply/index.html` 每張卡的 `data-name`），team 要一樣。
+- 活動編輯頁「設定」裡的「屬於哪個固定計畫」下拉拿掉了；「多數年份都會辦」的勾只有本來就勾著的舊計畫還看得到。
+
+### 活動清單分三頁
+
+後台「活動」最上面是三顆：**即將到來**（預設：草稿、準備好了、在對外頁上還沒結束的）、**過去的**（結束的、撤下的，加上只在紀錄裡的舊活動）、**全部**。只在紀錄裡的舊活動 2026-11-13 從這張清單拿掉過，現在回來了；點下去照舊到它在 Records 的那一頁（勾了對外顯示的到編輯頁放介紹與照片）。已經搬成專案的那幾筆舊「計畫」不列在這裡。
+
+### 為什麼「列進專案」跟「放進專案」是兩件事
+
+權限是從專案往下傳到活動的。Records 的舊活動全部共用一個工作區，正式放進專案等於把所有人的出席與回饋交給那個專案的人，所以 2026-12-26 就擋了。網站上的活動正式放進專案也會改掉誰改得動它（team 是「改」的人不再跟著進去）。所以資料庫多一欄 `events.shown_in_project`，只管顯示、不傳權限；對外算一場活動在哪個專案，`project_id` 有值用它，沒有才看這一欄。搬資料的時候一律只寫這一欄，沒有動任何人的權限（Overseas Unpacked 也是，所以它的編輯頁會寫一句「對外列在專案探索營底下」）。
+
+### 資料庫那一支做了什麼
+
+- 新表 `project_pages`（一個專案一列對外介紹）。開了 RLS、沒有任何政策，只有函式讀寫得到。
+- `events` 多一欄 `shown_in_project`。
+- `public_events()` 照舊 26 欄。勾了對外的專案各回一列（計畫那一種）；被專案取代的舊「計畫」活動不再回；`programme` 那一欄回專案的代號。
+- 新的 `public_project_extras()`（專案介紹頁的照片）、`project_pages_list()` 與 `set_project_page()`（後台專案頁用）。改介紹要專案「改」以上，勾對外要「管」或 Co-President。
+- `set_event_programme()`、`event_programme_options()`、`rc_event_public()` 名字不變，裡面改成讀寫專案（所以 Records 那一塊的程式不用改）。
+- 沒有動任何 RLS 政策、`ws_my_level`、`set_event_project`、`public_event_extras()`。沒有刪任何資料。
+- 最後一段搬資料：每一筆舊「計畫」活動開一個同代號的專案（探索營、Mentor 配對、Coffee chat、Essay ecosystem、高中生實習招募），介紹抄過去，原本在對外頁上的就勾對外；Overseas Unpacked 改列在探索營專案底下。第一次跑的時候另外照名字把認得出來的 Records 舊活動列進對應的專案（只是列進去，沒有替任何一場勾對外），結果印在驗收表最下面。
+- 舊的那幾筆「計畫」活動還在 `events` 裡，沒有刪也沒有改，只是對外不再回、後台清單不再列。
+- 本機試跑在 `scripts/db/smoke.sh` 最後一段；前端的測試在 `test/programme-pages.test.mjs` 與 `test/events.test.mjs`。
+
+### 還沒做的
+
+- 專案自己不能傳照片與封面（用底下活動的）。要的話是下一步。
+- 團隊頁的「過往活動」照舊只有 Curriculum 有（`team/src/programmes.js` 的 `HISTORY_TEAMS`）。
+- 後台這幾個新畫面只有自動測試守著，沒有登入實測過。
+
 ## 計畫介紹頁；這一場屬於哪個計畫；Records 的舊活動可以勾出來對外（2026-12-09 晚，遷移檔 `2027-02-18-programme-pages.sql`）
 
 Paul：「开放时程是一个 in general 这些类型活动的介绍。For example, Bootcamp 我们已经 host 了可能5届了……今年的活动叫做 Overseas Unpacked……它不是真正的 event pages，它是介绍的。那这个介绍的 pages 我要在后台也可以更新。」同一則訊息還問：records 裡 Curriculum 以前辦的活動，怎麼出現在 Curriculum 的團隊頁。問了他三件事，答案是：舊活動「要每場都可以勾」而且有照片要能放；介紹頁誰能改「跟網站上的活動一樣」；Mentorship 的三個計畫「三個各一頁」。
