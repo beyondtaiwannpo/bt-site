@@ -552,6 +552,19 @@ small{font-family:var(--display);font-weight:700;font-size:13px;letter-spacing:.
    2026-12-08 Paul：「highlight 拿掉」。這一段原本是一整塊深藍的色塊，現在沒有自己的底色、沒有圓角的框，
    直接排在頁面的底色上，字全部深藍，跟上面的第一屏是同一個畫面延續下來的。不要再給它另外一塊底。
    第一條（高中生）的連結是橘色實心的，另外兩條是底線：三條路不一樣重，這一頁最想讓人按的是第一條。 */
+/* BT 遍及（2026-12-09 Paul：「我要在 home 做一個像這樣的校友行列」，標題他定的「BT遍及」）：一排大學的 logo 慢慢往左跑。
+   名單在 universities/list.json，圖在 universities/logos/。**加一所大學 = 在那個 JSON 加一行、放一張圖**，這裡不用改。
+   名單是空的、載不到、沒有 JavaScript：這一整段不出現（HTML 上寫著 hidden，下面那段 script 放好圖才拿掉）。
+   關掉動態效果的人：不跑，變成一排可以自己左右滑的。滑鼠移上去或鍵盤走到這一排會停。 */
+.unis{margin:clamp(40px,7vh,96px) 0 0;color:var(--bt-navy)}
+.unis h2{padding:0 var(--gut);font-size:clamp(26px,3.2vw,44px);margin:0 0 clamp(16px,3vh,30px)}
+.unis-win{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,rgba(255,255,255,1) 7%,rgba(255,255,255,1) 93%,transparent);mask-image:linear-gradient(90deg,transparent,rgba(255,255,255,1) 7%,rgba(255,255,255,1) 93%,transparent)}
+.unis-row{display:flex;align-items:center;width:max-content;margin:0;padding:10px 0;list-style:none;animation:unis-go var(--unis-s,60s) linear infinite}
+.unis-row li{flex:none;padding:0 clamp(22px,3.4vw,52px)}
+.unis-row img{display:block;width:auto;height:clamp(34px,4.2vw,54px);max-width:clamp(120px,15vw,200px);object-fit:contain}
+.unis-win:hover .unis-row,.unis-win:focus-within .unis-row{animation-play-state:paused}
+@keyframes unis-go{to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.unis-win{overflow-x:auto}.unis-row{animation:none}}
 .paths{margin:clamp(52px,8.5vh,124px) 0 0;color:var(--bt-navy);padding:0 var(--gut)}
 .paths small{color:var(--bt-navy);font-size:clamp(15px,1.5vw,20px)}
 .paths h2{color:var(--bt-navy);font-size:clamp(34px,4.8vw,68px);margin:8px 0 clamp(20px,3.6vh,40px)}
@@ -722,6 +735,12 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
   </div>
 </section>
 </div>
+
+<!-- BT 遍及：一排大學的 logo。名單與圖在 universities/，見上面樣式那一段的說明與 universities/README.md。 -->
+<section class="unis" id="unis" aria-labelledby="unis-h" hidden>
+  <h2 id="unis-h"><span class="zh">BT 遍及</span><span class="en">Where BT reaches</span></h2>
+  <div class="unis-win"><ul class="unis-row" id="unis-row"></ul></div>
+</section>
 
 <!-- 讓下一步，現在開始（2026-12-08 Paul 改的標題，之前是小字「下一步」加標題「從哪裡開始」）：三種人各一條路，一條路一個連結。這一頁到這裡結束。
      2026-12-08 Paul：「過去合作過的單位包括…」那一行拿掉了。合作過的單位在 /partner/ 與 /impact/ 還有。 -->
@@ -966,6 +985,28 @@ var VIDEO_ID = "";
 </script>
 
 <!-- 捲動效果與募資橫條：每一個對外頁都載同一支，說明在那個檔的檔頭。沒載到也不影響這一頁的任何內容。 -->
+<script>
+/* BT 遍及：讀 universities/list.json，一所大學一張圖排成一排，再抄一份接在後面，跑到一半剛好接回開頭。
+   一行是 { "name": 校名, "country": 國家, "logo": 檔名 }。沒有 logo 的那一行跳過。校名是圖的說明文字（讀螢幕的人聽得到）；抄的那一份不念。 */
+(function () {
+  var sec = document.getElementById("unis"), row = document.getElementById("unis-row");
+  if (!sec || !row || !window.fetch) return;
+  fetch("./universities/list.json").then(function (r) { return r.ok ? r.json() : []; }).then(function (list) {
+    var ok = (Array.isArray(list) ? list : []).filter(function (u) { return u && u.name && /^[a-z0-9-]+\.(png|svg|webp|jpg)$/.test(u.logo || ""); });
+    if (!ok.length) return;
+    [false, true].forEach(function (copy) {
+      ok.forEach(function (u) {
+        var li = document.createElement("li"), img = document.createElement("img");
+        img.src = "./universities/logos/" + u.logo; img.alt = copy ? "" : u.name; img.loading = "lazy"; img.decoding = "async";
+        if (copy) li.setAttribute("aria-hidden", "true");
+        li.appendChild(img); row.appendChild(li);
+      });
+    });
+    row.style.setProperty("--unis-s", Math.max(30, ok.length * 3) + "s");
+    sec.hidden = false;
+  }).catch(function () {});
+})();
+</script>
 <script src="./shared/public.js" defer></script>
 <script>
 /* ═══════════ 第一屏的地球與航線 ═══════════
