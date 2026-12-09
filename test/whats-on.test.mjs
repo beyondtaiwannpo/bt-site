@@ -166,8 +166,14 @@ test("★ 首頁搬走的六段長文與原本 /programs/ 的字，每一句都�
   for (const t of ["<p class=\"tm-q-1\">我們不是老師，也不是顧問。</p>", "<span>多數人只比你早走一兩步，</span><span>有些人剛申請完不久，還記得那種不知道從哪裡開始的感覺。</span>",
     "<p class=\"tm-q-1\">We are not teachers and we are not consultants.</p>", "Some finished their own applications recently enough to still remember not knowing where to start.</p>"]) assert.ok(teamPage.includes(t), "找不到：" + t);
   assert.match(teamPage, /\.tm-quote\{[^}]*background:var\(--bt-navy\)/);
-  for (const c of [".tm-q-mark", ".tm-q-1", ".tm-q-2"]) assert.ok(teamPage.includes(c + "{") && new RegExp(c.replace(".", "\\.") + "\\{[^}]*font-family:var\\(--body\\)").test(teamPage), c + " 要用 Inter");
+  for (const c of [".tm-q-1", ".tm-q-2"]) assert.ok(teamPage.includes(c + "{") && new RegExp(c.replace(".", "\\.") + "\\{[^}]*font-family:var\\(--body\\)").test(teamPage), c + " 要用 Inter");
   assert.doesNotMatch(teamPage, /願意具名的幹部/, "名單下面那一句說明沒有放回來");
+  // 同一天再晚一點（Paul 第二張示意圖：「做成這樣」）：下面三段收進深藍裡，變成三張淺藍的圓角卡，第三張一整排、按鈕在右邊。引號換成一小張 SVG（圓的那種）。
+  assert.equal((teamPage.match(/<svg class="tm-q-mark" viewBox="0 0 106 80" aria-hidden="true">/g) || []).length, 2);
+  assert.equal((teamPage.match(/<div class="tm-cards">/g) || []).length, 2); assert.equal((teamPage.match(/<section class="tm-card">\n/g) || []).length, 4); assert.equal((teamPage.match(/<section class="tm-card wide">/g) || []).length, 2);
+  assert.match(teamPage, /<section class="tm-quote">[^]*?<div class="tm-cards">[^]*?<h2>每年換一批人<\/h2>[^]*?<h2>校友去了哪<\/h2>[^]*?<section class="tm-card wide">\s*<h2>想一起做這件事<\/h2>[^]*?<p class="body tm-card-go"><a class="cta" href="\.\.\/partner\/">一起做這件事<\/a><\/p>\s*<\/section>\s*<\/div>\s*<\/section>/, "三張卡在深藍那一塊裡面");
+  assert.match(teamPage, /\.tm-card\{background:rgba\(255,255,255,\.7\);/, "淺藍是深藍上蓋一層白，沒有多一個色碼");
+  assert.match(teamPage, /@media \(max-width:720px\)\{\.tm-cards\{grid-template-columns:1fr\}/, "手機一排一張");
 });
 
 test("★ 首頁的動畫：沒有任何一段會把捲動停住；module 只發訊號不碰動畫", () => {
