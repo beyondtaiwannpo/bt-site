@@ -191,7 +191,8 @@ test("★ 首頁只剩兩個畫面（2026-12-08）：信念、從哪裡開始；
   for (const gone of ['id="what"', 'id="now"', 'id="numbers"', 'class="wrow"', 'class="fig"', "nums-src", "<picture"]) assert.ok(!body.includes(gone), "首頁不該再有 " + gone);
   // 從哪裡開始：三條路，第一條是高中生
   assert.deepEqual([...body.matchAll(/<a class="pcard(?: main)?" href="([^"]+)">/g)].map(m => m[1]), ["./apply/", "./team/", "./partner/"]);
-  assert.match(body, /<a class="pcard main" href="\.\/apply\/">/, "最重的那一顆是給高中生的");
+  assert.match(body, /<a class="pcard" href="\.\/apply\/">/, "高中生那一張排第一");
+  assert.doesNotMatch(h, /pcard main|\.pcard\.main/, "2026-12-09 Paul：三顆都是底線連結，沒有哪一顆是藥丸");
   // 拿掉的東西不在首頁，但都還在自己的那一頁
   for (const gone of ["isle-block", "pstrip", "photo-lead", "vals-stage", "走進 BT 島", "Step onto BT Island"]) assert.ok(!h.includes(gone), "首頁不該再有 " + gone);
   // 2026-12-09 Paul：/year/、/alumni/、/island/、/history/、/impact/「全站的連結都拿掉」。五頁都還在，首頁不再連過去。

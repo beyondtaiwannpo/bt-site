@@ -586,9 +586,8 @@ small{font-family:var(--display);font-weight:700;font-size:13px;letter-spacing:.
 .pcard h3 .zh{font-family:var(--han);font-weight:900;font-size:.86em;line-height:1.25}
 .pcard p{margin:0;flex:1;font-size:15.5px;line-height:1.6;color:rgba(16,42,134,.82)}
 .pcard .go{align-self:flex-start;margin-top:10px;font-weight:600;font-size:15.5px;padding-bottom:3px;border-bottom:2px solid var(--bt-orange);transition:background var(--dur-2) var(--ease),color var(--dur-2) var(--ease)}
-.pcard.main .go{border:1.5px solid var(--bt-navy);background:var(--bt-orange);color:var(--bt-navy);border-radius:999px;padding:11px 20px}
-.pcard.main:hover .go{background:var(--bt-navy);color:var(--bt-cream)}
-.pcard:not(.main):hover .go{border-bottom-color:var(--bt-navy)}
+/* 2026-12-09 Paul：三顆原本不一樣（高中生那顆是橘色藥丸，另外兩顆是底線），他問「這些 Button 怎麼長不一樣？」，選了「都改成底線連結」。 */
+.pcard:hover .go{border-bottom-color:var(--bt-navy)}
 .pcard:focus-visible{outline:2px solid var(--bt-navy);outline-offset:4px}
 @media (max-width:820px){
   .path-cards{grid-template-columns:1fr}
@@ -760,7 +759,7 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
 <section class="paths" id="start" aria-labelledby="paths-h">
   <h2 id="paths-h"><span class="zh">讓下一步，現在開始</span><span class="en">Your next step starts now</span></h2>
   <div class="path-cards">
-    <a class="pcard main" href="./apply/">
+    <a class="pcard" href="./apply/">
       <h3><span class="zh">我是高中生</span><span class="en">I'm a high school student</span></h3>
       <p><span class="zh">導生配對計畫、探索營、講座，都不收費。</span><span class="en">Mentorship, bootcamps and talks are all free.</span></p>
       <span class="go"><span class="zh">現正開放</span><span class="en">See what's open</span></span>
