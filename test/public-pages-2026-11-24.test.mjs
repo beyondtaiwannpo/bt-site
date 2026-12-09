@@ -197,10 +197,10 @@ test("★ /partner/ 最上面是邀請函卡片，中英各一張，沒有照片
   const h = readFileSync("partner/index.html", "utf8");
   assert.equal((h.match(/<div class="p-card">/g) || []).length, 2);
   assert.match(h, /<b><em>謹邀<\/em>下一位合作夥伴<\/b>/); assert.match(h, /<b><em>TO<\/em>Our next partner<\/b>/);
-  assert.equal((h.match(/<span class="p-logo"><img src="\.\.\/shared\/logo\.png" alt="Beyond Taiwan"/g) || []).length, 2, "卡片上是 BT 的 Logo，不是印章");
-  assert.doesNotMatch(h, /p-seal|場地 · 講者 · 學校 · 贊助|Venue · Speaking/, "印章與四種合作方式那一行 Paul 2026-12-09 拿掉了");
+  assert.equal((h.match(/<p>Beyond Taiwan 2026-2027<\/p><\/div>/g) || []).length, 2, "卡片最下面是 Beyond Taiwan 與屆別");
+  assert.doesNotMatch(h, /p-seal|p-logo|場地 · 講者 · 學校 · 贊助|Venue · Speaking/, "印章、Logo 與四種合作方式那一行 Paul 2026-12-09 都拿掉了");
   assert.doesNotMatch(h, /\.p-card::after\{[^}]*dashed/, "卡片中間那條虛線 Paul 2026-12-09 要拿掉");
-  for (const m of h.matchAll(/<header class="p-hero">[\s\S]*?<\/header>/g)) assert.doesNotMatch(m[0].replace(/<span class="p-logo">.*?<\/span>/, ""), /<img|<picture/, "最上面不該再有照片（卡片上的 Logo 不算）");
+  for (const m of h.matchAll(/<header class="p-hero">[\s\S]*?<\/header>/g)) assert.doesNotMatch(m[0], /<img|<picture/, "最上面不該再有照片");
   assert.match(h, /@media \(prefers-reduced-motion:reduce\)\{\.p-card\{transform:none;transition:none\}\}/);
   assert.match(h, /@media \(max-width:820px\)\{[\s\S]*?\.p-card\{transform:none/);
   assert.match(h, /matchMedia\("\(hover:hover\) and \(min-width:821px\)"\)\.matches \|\| matchMedia\("\(prefers-reduced-motion:reduce\)"\)\.matches\) return;/, "沒有滑鼠或開了減少動態效果就不傾斜");
