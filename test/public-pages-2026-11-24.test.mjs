@@ -19,7 +19,11 @@ test("★ /partner/ 的用語紅線：只有贊助與支持", () => {
     "學員不收費是刻意的設計，不是還沒開始收。", "我們是學生組織，幹部都在上學，回信可能不會太快，但每一封都會看。", "Support us so the programmes keep running."])
     assert.ok(partner.includes(s), "原本的字不見了：" + s);
   assert.equal((partner.match(/href="mailto:main@beyondtaiwannpo\.com"/g) || []).length, 4, "中英各兩個寫信的地方：最上面那顆、表單旁邊那一句（大字的信箱 2026-12-08 換成聯絡表單了）");
-  assert.ok(!/<img[^>]*logo(?!\.png)/.test(body(partner)), "合作單位的 logo 要對方同意才放");
+  // 2026-12-09 Paul：「這個 logo 可以幫我直接去找丟上去嗎」。AIT、EducationUSA、北一女是各自官方網站上的；TRÈS BON 的是 Paul 給的圖。
+  assert.deepEqual([...body(partner).matchAll(/<li><img(?: class="sq")? src="logos\/([a-z]+)\.png" alt="" width="\d+" height="\d+" loading="lazy">/g)].map(m => m[1]),
+    ["ait", "educationusa", "tresbon", "tfg", "ait", "educationusa", "tresbon", "tfg"], "中英各四張，檔名與順序一樣");
+  for (const f of ["ait", "educationusa", "tresbon", "tfg"]) assert.ok(readFileSync("partner/logos/" + f + ".png").subarray(1, 4).toString() === "PNG", f + ".png 在，而且是 PNG");
+  assert.equal((body(partner).match(/<li><img[^>]*>(TRÈS BON 好伴 café|TRÈS BON café)<\/li>/g) || []).length, 2, "圖後面名字的字還在（圖的 alt 是空的，名字靠字）");
 });
 
 test("★ /about/ 換版面不換字：每一段原本的字都在，照片還是站上本來就有的那兩張", () => {
@@ -125,4 +129,18 @@ test("★ 聯絡表單那張表：前端誰都讀不到，沒登入的人只叫�
   assert.match(sql, /if btrim\(coalesce\(p->>'website', ''\)\) <> '' then return true; end if;/);
   assert.match(sql, /v_to\s+constant text := 'main@beyondtaiwannpo\.com';/);
   assert.ok(readFileSync("scripts/db/smoke.sh", "utf8").includes("PIM=supabase/migrations/2027-02-17-partner-inquiries.sql"), "本機資料庫測試有跑這一支");
+});
+
+// ── 「贊助的錢用在哪」三項是按鈕（2026-12-09 Paul：「那邊要改成 Button 每點一個 button 都回跑出一個 event 或 team」）──
+test("★ /partner/「贊助的錢用在哪」：三項各一顆按鈕，點了出現那一項的 team 與連結；沒有新的數字", () => {
+  for (const cls of ["zh", "en"]) {
+    const band = partner.slice(partner.indexOf('<section class="p-band">', cls === "en" ? partner.indexOf("Where sponsorship goes") - 60 : 0)).split("</section>")[0];
+    assert.deepEqual([...band.matchAll(/<li><button type="button" class="p-pick" data-pick="([a-z]+)" aria-expanded="false">[^<]+<\/button><\/li>/g)].map(m => m[1]), ["ops", "camp", "mentor"], cls);
+    assert.deepEqual([...band.matchAll(/<div class="p-shown" data-shown="([a-z]+)" hidden><p>[^<]+<\/p><a class="cta warm" href="([^"]+)">[^<]+<\/a><\/div>/g)].map(m => m[1] + " " + m[2]),
+      ["ops ../team/", "camp ../team/#curriculum", "mentor ../team/#mentorship"], cls + "：三格一開始都收著，各連到對的地方");
+  }
+  const team = readFileSync("team/index.html", "utf8"), imp = readFileSync("impact/index.html", "utf8");
+  for (const s of ["每年寒暑假各一場，兩天，免費。", "一學期配對一次，免費。", "Twice a year, winter and summer. Two days. Free.", "One matching round per semester. Free."]) { assert.ok(partner.includes(s)); assert.ok(team.includes(s), "這一句是 /team/ 上本來就有的：" + s); }
+  assert.ok(imp.includes("Close to thirty organisers, all students, across seven countries.") && partner.includes("Close to thirty organisers, all students, across seven countries."));
+  assert.match(partner, /picks\.forEach\(function \(o\) \{ o\.setAttribute\("aria-expanded", String\(open && o === b\)\); \}\);/, "一次只開一個，再點一次收起來");
 });

@@ -350,14 +350,18 @@ footer:has(.foot-links) > .foot-links{grid-column:2;grid-row:1 / span 8;display:
 
 /* 合作過誰：四個名字用大字排，不放 logo（logo 要對方同意）。 */
 /* 合作過誰（2026-12-08 Paul：「合作對象 改成 Logo 然後小字」）：一排四格，每一格上面是 logo、下面是小字的單位名稱。
-   ⚠ **logo 還沒有放**：repo 與 logo 庫裡都沒有這四個單位的 logo 檔，而且放別人的 logo 要先有對方同意（首頁原本那一行註解就是這個理由）。
-   現在每一格只有小字的名稱。Paul 給了檔案、確認可以用之後：把檔案放進 partner/logos/，在那一格的 <li> 最前面加
-   <img src="logos/檔名.png" alt="">（中英兩版各加一次），圖會自己排在名稱上面，不用改樣式。 */
+   logo（2026-12-09 Paul：「這個 logo 可以幫我直接去找丟上去嗎」）：AIT、EducationUSA、北一女三個是從各自的官方網站抓的，放在 partner/logos/。
+   來源：ait.org.tw 頁首那一張、educationusa.state.gov 頁首那一張、fg.tp.edu.tw 頁首那一張。原圖沒有改色、沒有裁。
+   TRÈS BON 好伴 café 的那一張是 Paul 2026-12-09 給的（一張粉紅底的方形圖，四邊的白邊裁掉了），所以它有圓角（.sq）。
+   之後要再加一家：檔案放進 partner/logos/，在那一格的 <li> 最前面加
+   <img src="logos/檔名.png" alt="" width="原圖寬" height="原圖高" loading="lazy">（中英兩版各加一次）。
+   ⚠ 這些是別人的商標。哪一家說不要放，把那一格的 <img> 拿掉就好，字留著。 */
 .p-names{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,1.4vw,20px)}
 .p-names li{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:clamp(96px,10vw,140px);
   padding:clamp(14px,1.6vw,22px) clamp(10px,1.2vw,18px);border-radius:18px;background:rgba(255,255,255,.6);
   font-size:clamp(13.5px,1.05vw,15px);font-weight:600;line-height:1.4;color:var(--bt-navy);overflow-wrap:anywhere}
 .p-names li img{display:block;height:clamp(40px,4.6vw,64px);width:auto;max-width:86%;object-fit:contain;margin:0 auto 12px}
+.p-names li img.sq{border-radius:10px}
 @media (max-width:900px){.p-names{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* 可以怎麼合作：四格。最後一格（贊助）是深藍底，是這一頁要人看到的那一格。 */
@@ -386,6 +390,19 @@ footer:has(.foot-links) > .foot-links{grid-column:2;grid-row:1 / span 8;display:
 .en .p-three li{font-family:var(--display);font-weight:700;letter-spacing:0;font-size:clamp(26px,3.6vw,54px);line-height:1}
 .p-band p{color:rgba(237,229,216,.92);font-size:clamp(16.5px,1.3vw,19px);max-width:38em}
 @media (max-width:700px){.p-three{grid-template-columns:1fr;gap:16px}}
+/* 2026-12-09 Paul：「贊助的錢用哪裡 那邊要改成 Button 每點一個 button 都回跑出一個 event 或 team」。
+   三項各是一顆按鈕，點了下面出現那一項是哪個 team 在做、一顆連過去的按鈕；再點一次收起來，一次只開一個。
+   那幾句話都是站上本來就有的（/team/ 與 /impact/），這裡沒有新的數字。沒有 JavaScript 的時候按鈕點了沒反應，三項的名字照樣看得到。 */
+.p-pick{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.p-pick::after{content:"+";flex:none;font-family:var(--body);font-weight:400;font-size:.6em;line-height:1.2;opacity:.8}
+.p-pick[aria-expanded="true"]::after{content:"\2212"}
+.p-pick:hover,.p-pick[aria-expanded="true"]{color:var(--bt-cream)}
+.p-pick:focus-visible{outline:2px solid var(--bt-orange);outline-offset:6px}
+.p-shown{margin:0 0 clamp(24px,4vh,44px);padding:clamp(18px,2.4vw,30px);border-radius:18px;background:rgba(255,255,255,.1);
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 28px}
+.p-shown[hidden]{display:none}
+.p-shown p{margin:0;max-width:34em;font-size:clamp(16px,1.3vw,19px)}
+.p-shown .cta{margin-top:0;white-space:nowrap}
 
 /* 怎麼開始：一張聯絡表單（2026-12-08 Paul：「這邊改成一個 build in 一個 contact form」）。原本這裡是一個很大的 email。
    桌機左邊是說明與 email，右邊是表單；手機上下疊。送出的事在這一頁最下面那一段腳本，資料庫那一半在
@@ -486,10 +503,10 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
     <h2>合作過誰</h2>
     <div class="body">
       <ul class="p-names">
-        <li>美國在臺協會 AIT</li>
-        <li>EducationUSA</li>
-        <li>TRÈS BON 好伴 café</li>
-        <li>臺北市立第一女子高級中學</li>
+        <li><img src="logos/ait.png" alt="" width="100" height="100" loading="lazy">美國在臺協會 AIT</li>
+        <li><img src="logos/educationusa.png" alt="" width="850" height="170" loading="lazy">EducationUSA</li>
+        <li><img class="sq" src="logos/tresbon.png" alt="" width="392" height="392" loading="lazy">TRÈS BON 好伴 café</li>
+        <li><img src="logos/tfg.png" alt="" width="581" height="100" loading="lazy">臺北市立第一女子高級中學</li>
       </ul>
     </div>
   </div>
@@ -511,10 +528,13 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
   <h2>贊助的錢用在哪</h2>
   <p class="p-count">三件事：</p>
   <ul class="p-three">
-    <li>日常營運</li>
-    <li>暑期探索營</li>
-    <li>導生配對計畫</li>
+    <li><button type="button" class="p-pick" data-pick="ops" aria-expanded="false">日常營運</button></li>
+    <li><button type="button" class="p-pick" data-pick="camp" aria-expanded="false">暑期探索營</button></li>
+    <li><button type="button" class="p-pick" data-pick="mentor" aria-expanded="false">導生配對計畫</button></li>
   </ul>
+  <div class="p-shown" data-shown="ops" hidden><p>接近三十位幹部，全部是學生，分布在七個國家。</p><a class="cta warm" href="../team/">看六個 team</a></div>
+  <div class="p-shown" data-shown="camp" hidden><p>每年寒暑假各一場，兩天，免費。Curriculum team 排每一堂課。</p><a class="cta warm" href="../team/#curriculum">看探索營與 Curriculum team</a></div>
+  <div class="p-shown" data-shown="mentor" hidden><p>一學期配對一次，免費。你會有一位走過同一條路的學長姐。</p><a class="cta warm" href="../team/#mentorship">看導生配對與 Mentorship team</a></div>
   <p>學員不收費是刻意的設計，不是還沒開始收。我們處理的是資訊落差，把資訊放在付費牆後面就變成我們原本要解決的那個問題。所以這些活動能不能辦下去，靠的是願意支持的人。</p>
 </section>
 
@@ -563,10 +583,10 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
     <h2>Who we have worked with</h2>
     <div class="body">
       <ul class="p-names">
-        <li>The American Institute in Taiwan</li>
-        <li>EducationUSA</li>
-        <li>TRÈS BON café</li>
-        <li>Taipei First Girls' High School</li>
+        <li><img src="logos/ait.png" alt="" width="100" height="100" loading="lazy">The American Institute in Taiwan</li>
+        <li><img src="logos/educationusa.png" alt="" width="850" height="170" loading="lazy">EducationUSA</li>
+        <li><img class="sq" src="logos/tresbon.png" alt="" width="392" height="392" loading="lazy">TRÈS BON café</li>
+        <li><img src="logos/tfg.png" alt="" width="581" height="100" loading="lazy">Taipei First Girls' High School</li>
       </ul>
     </div>
   </div>
@@ -588,10 +608,13 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
   <h2>Where sponsorship goes</h2>
   <p class="p-count">Three things:</p>
   <ul class="p-three">
-    <li>Day to day operations</li>
-    <li>The summer College Bootcamp</li>
-    <li>The mentorship programme</li>
+    <li><button type="button" class="p-pick" data-pick="ops" aria-expanded="false">Day to day operations</button></li>
+    <li><button type="button" class="p-pick" data-pick="camp" aria-expanded="false">The summer College Bootcamp</button></li>
+    <li><button type="button" class="p-pick" data-pick="mentor" aria-expanded="false">The mentorship programme</button></li>
   </ul>
+  <div class="p-shown" data-shown="ops" hidden><p>Close to thirty organisers, all students, across seven countries.</p><a class="cta warm" href="../team/">Meet the six teams</a></div>
+  <div class="p-shown" data-shown="camp" hidden><p>Twice a year, winter and summer. Two days. Free. The Curriculum team plans every session.</p><a class="cta warm" href="../team/#curriculum">See the bootcamp and the Curriculum team</a></div>
+  <div class="p-shown" data-shown="mentor" hidden><p>One matching round per semester. Free. You are paired with someone who has been down the same road.</p><a class="cta warm" href="../team/#mentorship">See mentorship and the Mentorship team</a></div>
   <p>Students pay nothing, and that is deliberate. We work on an information gap, and putting information behind a paywall would recreate the very problem we set out to solve. So whether these programmes keep running depends on people willing to support them.</p>
 </section>
 
@@ -729,6 +752,19 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
 })();
 </script>
 <script>
+/* 「贊助的錢用在哪」三顆按鈕：點一顆，出現它那一格，其他的收起來；再點一次收起來。中英兩版各管各的。 */
+(function () {
+  document.querySelectorAll(".p-band").forEach(function (band) {
+    var picks = band.querySelectorAll(".p-pick");
+    picks.forEach(function (b) {
+      b.addEventListener("click", function () {
+        var open = b.getAttribute("aria-expanded") !== "true";
+        picks.forEach(function (o) { o.setAttribute("aria-expanded", String(open && o === b)); });
+        band.querySelectorAll(".p-shown").forEach(function (box) { box.hidden = !(open && box.getAttribute("data-shown") === b.getAttribute("data-pick")); });
+      });
+    });
+  });
+})();
 /* 聯絡表單送出（2026-12-08 Paul：「這邊改成一個 build in 一個 contact form」，送出之後選「存後台，並寄通知信」）。
    按「送出」之後：先在這裡看三格必填有沒有填，再把內容送到資料庫的 send_partner_inquiry()。那一支會存一份，並寄一封通知到 main@。
    真正的門在資料庫（supabase/migrations/2027-02-17-partner-inquiries.sql）：必填、email 格式、同一個 email 一天 3 則、全部一小時 30 則。這裡的檢查只是讓人早一點看到哪一格沒填。

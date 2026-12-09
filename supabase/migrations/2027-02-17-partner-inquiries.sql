@@ -14,10 +14,15 @@
 --      擋濫填：同一個 email 一天最多 3 則；所有人加起來一小時最多 30 則。超過回 too_many，畫面會請他改寄 email。
 --      還有一格人看不到的欄位（website）。真人不會填，亂填表單的程式會填；那一格有東西就假裝收下，其實什麼都不存、不寄。
 --      存好之後排一封信給 main@beyondtaiwannpo.com 並馬上試著寄。信寄不出去、排不進去都不擋這一則：它已經存在表裡了。
+--   4. 寄信那一支（send_pending_mail）的門多開一條縫（2026-12-09 補）。它原本第一行是「不是登入的幹部就不寄」，
+--      而填這張表的人沒有登入，所以第一版信排進去了卻寄不出去，要等到有幹部打開後台才會被順便寄出（Paul 測試那一封就是這樣沒收到）。
+--      現在：是幹部，**或是**資料庫裡面自己人叫的（先立一個只在這一筆交易裡有效的記號 bt.mail_internal），都寄。
+--      做法是把線上現在那一支讀出來、只換那一行、再裝回去；其他一個字都不動，所以不會把別支遷移檔後來改過的東西蓋掉。
+--      那個記號從網站上立不了（前端只叫得到 public 裡開放的函式，叫不到 set_config），而且就算立了，能做的也只是「把排好的信寄出去」。
 --   3. mail_outbox 的種類多一種 partner_new。**原本有哪幾種就留哪幾種**：讀現在的清單再加一個，不是整份重寫。
 --
 -- 沒有動的：
---   - 沒有動任何既有的表、既有的 RLS 政策、寄信那幾支函式。
+--   - 沒有動任何既有的表、既有的 RLS 政策。寄信那幾支只動了 send_pending_mail 開頭那一行（見上面第 4 點）。
 --   - 沒有後台的收件匣頁。這一版是「信進 main@ 的信箱，資料庫留一份底」。要在後台看得到是下一步。
 --   - 沒有刪除、沒有自動清掉舊的。裡面是外面的人的名字與 email，要刪進 Table Editor 刪。
 --
@@ -54,6 +59,18 @@ begin
   execute format('alter table public.mail_outbox drop constraint %I', v_name);
   execute 'alter table public.mail_outbox add constraint mail_outbox_kind_check check (kind in ('
     || (select string_agg(quote_literal(k), ', ' order by k) from unnest(v_kinds || array['partner_new']) k) || '))';
+end $$;
+
+-- ---------- 2b. 寄信那一支的門：幹部，或是資料庫裡面自己人叫的 ----------
+do $$
+declare v_def text; v_old constant text := 'if not public.is_cadre() then raise exception ''not_cadre''';
+begin
+  select pg_get_functiondef(p.oid) into v_def from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and p.proname = 'send_pending_mail' limit 1;
+  if v_def is null then raise exception 'send_pending_mail 不在，先跑前面那幾支遷移檔'; end if;
+  if v_def like '%bt.mail_internal%' then return; end if;
+  if position(v_old in v_def) = 0 then raise exception 'send_pending_mail 開頭那一行跟預期的不一樣，沒有改。把這一段貼給寫程式的人看'; end if;
+  execute replace(v_def, v_old, 'if not public.is_cadre() and coalesce(current_setting(''bt.mail_internal'', true), '''') <> ''1'' then raise exception ''not_cadre''');
 end $$;
 
 -- ---------- 3. 送一則 ----------
@@ -99,7 +116,13 @@ begin
       || E'\n\n' || v_msg
       || public.mail_tail('partner_new');
     insert into mail_outbox (to_email, subject, body, kind) values (v_to, v_sub, v_mail, 'partner_new');
-    begin perform public.send_pending_mail(5); exception when others then null; end;
+    -- 填表的人沒有登入，寄信那一支平常只認幹部：立一個只在這一筆交易裡有效的記號，寄完收掉。
+    begin
+      perform set_config('bt.mail_internal', '1', true);
+      perform public.send_pending_mail(20);
+    exception when others then null;
+    end;
+    perform set_config('bt.mail_internal', '', true);
   exception when others then
     raise notice 'partner mail not queued: %', sqlerrm;
   end;
@@ -126,10 +149,16 @@ select * from (
            coalesce((select pg_get_constraintdef(oid) like '%''partner_new''%' from pg_constraint
                       where conrelid = 'public.mail_outbox'::regclass and contype = 'c' and pg_get_constraintdef(oid) like '%kind%' limit 1), false) as has_kind,
            coalesce((select pg_get_constraintdef(oid) like '%''feedback_new''%' and pg_get_constraintdef(oid) like '%''invite''%' from pg_constraint
-                      where conrelid = 'public.mail_outbox'::regclass and contype = 'c' and pg_get_constraintdef(oid) like '%kind%' limit 1), false) as old_kinds
+                      where conrelid = 'public.mail_outbox'::regclass and contype = 'c' and pg_get_constraintdef(oid) like '%kind%' limit 1), false) as old_kinds,
+           coalesce((select prosrc like '%not public.is_cadre() and coalesce(current_setting(''bt.mail_internal'', true), '''') <> ''1''%'
+                       from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'send_pending_mail'), false) as gate_ok,
+           coalesce((select not has_function_privilege('anon', p.oid, 'execute') from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+                      where n.nspname = 'public' and p.proname = 'send_pending_mail'), false) as send_closed,
+           coalesce((select prosrc like '%set_config(''bt.mail_internal'', ''1'', true)%' and prosrc like '%set_config(''bt.mail_internal'', '''', true)%'
+                       from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'send_partner_inquiry'), false) as flag_ok
   )
   select 0 ord, 'OVERALL' as 項目, null::text as 應該是, null::text as 實際是,
-    case when has_table and rls_on and pols = 0 and not table_open and anon_x and gates and has_kind and old_kinds then 'PASS' else 'FAIL' end as 結果 from t
+    case when has_table and rls_on and pols = 0 and not table_open and anon_x and gates and has_kind and old_kinds and gate_ok and send_closed and flag_ok then 'PASS' else 'FAIL' end as 結果 from t
   union all select 1, '★ partner_inquiries 表在', 'true', has_table::text, case when has_table then 'PASS' else 'FAIL' end from t
   union all select 2, '★ 那張表開了 RLS、沒有任何政策（前端一列都讀不到）', 'true|0', rls_on::text || '|' || pols::text, case when rls_on and pols = 0 then 'PASS' else 'FAIL' end from t
   union all select 3, '★ 沒登入與登入的人都不能直接讀寫那張表', 'false', table_open::text, case when not table_open then 'PASS' else 'FAIL' end from t
@@ -137,4 +166,7 @@ select * from (
   union all select 5, '★ 門都在（必填、email 格式、一天 3 則、一小時 30 則、看不到的那一格）', 'true', gates::text, case when gates then 'PASS' else 'FAIL' end from t
   union all select 6, '信的種類多了 partner_new', 'true', has_kind::text, case when has_kind then 'PASS' else 'FAIL' end from t
   union all select 7, '★ 原本的種類都還在（看 feedback_new 與 invite）', 'true', old_kinds::text, case when old_kinds then 'PASS' else 'FAIL' end from t
+  union all select 8, '★ 寄信那一支：幹部或資料庫裡面自己人叫的才寄（門還在，只多一條縫）', 'true', gate_ok::text, case when gate_ok then 'PASS' else 'FAIL' end from t
+  union all select 9, '★ 沒登入的人照舊叫不到寄信那一支', 'true', send_closed::text, case when send_closed then 'PASS' else 'FAIL' end from t
+  union all select 10, '送出那一支會立記號、寄完收掉', 'true', flag_ok::text, case when flag_ok then 'PASS' else 'FAIL' end from t
 ) x order by ord;
