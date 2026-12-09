@@ -2391,32 +2391,84 @@ export function pjShowable(events, me) {
   return (events || []).filter(e => e.source === "import" && evHasShown(e) && !e.shown_in_project && canEditWs(me, e.workspace_id))
     .sort((a, b) => String(b.starts_at || "").localeCompare(String(a.starts_at || "")));
 }
-// 專案的「對外介紹」那一塊（2027-02-21-projects-are-programmes.sql）。p.page：undefined 不畫；null 是那一支還沒跑；物件是現在的值。
-// 改字要專案「改」以上，勾對外要「管」（Co-President 的 level 一律是 manage）。照片不在這裡傳：介紹頁用底下各場活動的照片。
-export function projectPageHTML(p, busy) {
-  const pg = p.page;
+// ── 專案頁的幾個小判斷（2026-12-09，2027-02-24-project-photos-months-delete.sql）──
+// 月份的清單：只留 1 到 12、不重複、照數字排。
+export function pjMonths(v) {
+  const out = [];
+  for (const x of Array.isArray(v) ? v : []) { const m = evMonth(x); if (m && !out.includes(m)) out.push(m); }
+  return out.sort((x, y) => x - y);
+}
+// 資料庫有沒有「好幾個月」與「照片」那兩格（02-24 那一支跑過沒）。
+export const pjHasExtras = pg => !!pg && "usual_months" in pg;
+// 這個專案記著哪幾個月：新的 usual_months；資料庫還沒有那一欄就看舊的 usual_month。
+export const pjPageMonths = pg => !pg ? [] : pjHasExtras(pg) ? pjMonths(pg.usual_months) : pjMonths([pg.usual_month]);
+// 照片的清單：只留 https 的、不重複，順序不動（第一張是封面）。
+export function pjPhotos(v) {
+  const out = [];
+  for (const x of Array.isArray(v) ? v : []) { const u = String(x || "").trim(); if (/^https:\/\//.test(u) && !out.includes(u)) out.push(u); }
+  return out;
+}
+export const PJ_PHOTO_MAX = 24;
+// 把一張照片拿掉，或移到最前面當封面。回新的清單，原本的不動。
+export function pjPhotosAfter(list, url, what) {
+  const cur = pjPhotos(list), rest = cur.filter(u => u !== url);
+  return what === "first" && cur.includes(url) ? [url].concat(rest) : rest;
+}
+// 專案頁「活動」的順序（Paul 2026-12-09：「list these events from now… all the way to the past」）：
+// 日期還沒定的在最上面，接著從最新的排到最舊的。
+export function pjEventsSorted(list) {
+  const t = e => (e && e.starts_at ? new Date(e.starts_at).getTime() : null);
+  return (list || []).slice().sort((x, y) => {
+    const tx = t(x), ty = t(y);
+    if (tx === null || ty === null) return tx === ty ? String(x.slug || "").localeCompare(String(y.slug || "")) : tx === null ? -1 : 1;
+    return ty - tx || String(x.slug || "").localeCompare(String(y.slug || ""));
+  });
+}
+// 這個專案底下有幾場活動：正式放進來的，加上只是列在這裡的。
+export const pjEventCount = (p, events) => (p.events || []).length + pjShownOnly(events, null, p).length;
+// 空的專案才刪得掉：沒有任何活動（放進來的或列在這裡的），也沒有報名表。
+export const pjIsEmpty = (p, events) => pjEventCount(p, events) === 0 && (p.forms || []).length === 0;
+
+// 專案的「對外介紹」那一塊。p.page：undefined 不畫；null 是 02-21 那一支還沒跑；物件是現在的值。
+// 2026-12-09 起整塊「改了就存」（跟活動編輯頁一樣，沒有存的鈕）：main.js 的 onAutosave("pj-page-save")。
+// 改字要專案「改」以上，勾對外要「管」（Co-President 的 level 一律是 manage）。
+// 照片可以好幾張，第一張是封面；x.photoUp 是上傳進度 { pct, name, i, n }。月份可以勾好幾個。
+export function projectPageHTML(p, busy, x) {
+  const pg = p.page, o = x || {};
   if (pg === undefined) return "";
   if (pg === null) return sectionHTML(T("pj.page"), `<div class="note">${T("pj.pageNeedsSql")}</div>`, { id: "pj-page" });
   const edit = pjCanEdit(p), manage = p.level === "manage", dis = busy ? " disabled" : "", ro = edit ? "" : " readonly", off = edit ? "" : " disabled";
-  const m = evMonth(pg.usual_month);
-  const opts = `<option value=""${m ? "" : " selected"}>${esc(T("ev.monthNone"))}</option>`
-    + EV_MONTH_EN.map((_, i) => `<option value="${i + 1}"${m === i + 1 ? " selected" : ""}>${esc(evMonthName(i + 1))}</option>`).join("");
-  return sectionHTML(T("pj.page"), `<div class="mini">${T("pj.pageNote")}</div>
-    <label class="check"><input type="checkbox" id="pj-pg-public"${pg.is_public ? " checked" : ""}${manage ? "" : " disabled"}${dis}><span>${T("pj.pagePublic")}</span></label>
+  const extras = pjHasExtras(pg), months = pjPageMonths(pg), photos = pjPhotos(pg.photos), up = o.photoUp, n = photos.length;
+  const card = (u, i) => `<li class="ev-thumb"><img src="${esc(u)}" alt="" loading="lazy">
+      ${i === 0 ? `<span class="tag open ev-thumb-tag">${T("pj.photoCover")}</span>` : ""}
+      ${edit ? `<div class="pj-ph-acts">${i === 0 ? "" : `<button type="button" class="lnk" data-act="pj-photo-first" data-id="${esc(p.id)}" data-url="${esc(u)}"${dis}>${T("pj.photoFirst")}</button>`}<button type="button" class="lnk danger" data-act="pj-photo-del" data-id="${esc(p.id)}" data-url="${esc(u)}"${dis}>${T("pj.photoDel")}</button></div>` : ""}</li>`;
+  const pick = !edit || n >= PJ_PHOTO_MAX ? "" : up
+    ? `<div class="hi-up"><progress value="${esc(String(up.pct || 0))}" max="100"></progress> <span class="mini">${esc(up.n > 1 ? T("ev.uploadingN", { name: up.name || "", i: up.i || 1, n: up.n }) : T("ev.uploading", { name: up.name || "" }))}</span></div>`
+    : `<label class="hi-upload"><i>${T("pj.photoAdd")}</i><input type="file" id="pj-photo-files" accept="image/*" multiple data-noauto="1" data-id="${esc(p.id)}"${dis}></label>`;
+  const photoBox = !extras ? "" : `<div class="pj-field" id="pj-photos"><i class="pj-lab">${T("pj.photos")}${n ? ` <span class="hint">${n}</span>` : ""}</i>
+      ${n ? `<ul class="ev-thumbs">${photos.map(card).join("")}</ul>` : `<p class="ev-line">${T("pj.photosNone")}</p>`}
+      ${pick}${edit ? `<span class="ev-help">${T("pj.photosNote")}</span>` : ""}</div>`;
+  const monthBox = `<div class="pj-field"><i class="pj-lab">${T("pj.months")}</i>
+      <div class="pj-months" role="group" aria-label="${esc(T("pj.months"))}">${EV_MONTH_EN.map((name, i) => `<label class="check"><input type="checkbox" name="month-${i + 1}" data-month="${i + 1}"${months.includes(i + 1) ? " checked" : ""}${off}${dis}><span>${esc(lang() === "zh" ? `${i + 1} 月` : name.slice(0, 3))}</span></label>`).join("")}</div>
+      <span class="ev-help">${T(extras ? "pj.monthsHelp" : "pj.monthsOne")}</span></div>`;
+  return sectionHTML(T("pj.page"), `<div${edit ? ` data-autosave="pj-page-save" data-id="${esc(p.id)}"` : ""}>
+    <label class="check"><input type="checkbox" id="pj-pg-public" name="is_public"${pg.is_public ? " checked" : ""}${manage ? "" : " disabled"}${dis}><span>${T("pj.pagePublic")}</span></label>
     <div class="mini">${T(manage ? "pj.pagePublicHelp" : "pj.pagePublicNo")}</div>
+    ${extras ? "" : `<div class="note">${T("pj.needsSql2")}</div>`}
+    ${photoBox}
     <div class="two">
-      <label><i>${T("ev.sumZh")}</i><input id="pj-pg-szh" value="${esc(pg.summary_zh || "")}" maxlength="200"${ro}${dis}></label>
-      <label><i>${T("ev.sumEn")}</i><input id="pj-pg-sen" value="${esc(pg.summary_en || "")}" maxlength="200"${ro}${dis}></label>
-      <label class="wide"><i>${T("ev.bodyZh")}</i><textarea id="pj-pg-bzh" style="min-height:150px"${ro}${dis}>${esc(pg.body_zh || "")}</textarea></label>
-      <label class="wide"><i>${T("ev.bodyEn")}</i><textarea id="pj-pg-ben" style="min-height:150px"${ro}${dis}>${esc(pg.body_en || "")}</textarea></label>
-      <label><i>${T("ev.month")}</i><select id="pj-pg-month"${off}${dis}>${opts}</select></label>
+      <label><i>${T("ev.sumZh")}</i><input id="pj-pg-szh" name="summary_zh" value="${esc(pg.summary_zh || "")}" maxlength="200"${ro}${dis}></label>
+      <label><i>${T("ev.sumEn")}</i><input id="pj-pg-sen" name="summary_en" value="${esc(pg.summary_en || "")}" maxlength="200"${ro}${dis}></label>
+      <label class="wide"><i>${T("ev.bodyZh")}</i><textarea id="pj-pg-bzh" name="body_zh" style="min-height:150px"${ro}${dis}>${esc(pg.body_zh || "")}</textarea></label>
+      <label class="wide"><i>${T("ev.bodyEn")}</i><textarea id="pj-pg-ben" name="body_en" style="min-height:150px"${ro}${dis}>${esc(pg.body_en || "")}</textarea></label>
     </div>
-    ${edit ? `<div class="row"><button class="btn" data-act="pj-page-save" data-id="${esc(p.id)}"${dis}>${busy ? T("common.saving") : T("pj.pageSave")}</button>${
-      pg.is_public ? `<a class="btn ghost" href="/events/?e=${esc(encodeURIComponent(pg.slug || ""))}" target="_blank" rel="noopener">${T("pj.pageSee")}</a>` : ""}</div>` : ""}`, { id: "pj-page" });
+    ${monthBox}
+    <div class="form-foot">${edit ? autosaveHint("pj-page-save") : ""}${pg.is_public ? `<a class="btn ghost sm" href="/events/?e=${esc(encodeURIComponent(pg.slug || ""))}" target="_blank" rel="noopener">${T("pj.pageSee")}</a>` : ""}</div>
+  </div>`, { id: "pj-page" });
 }
 
 // 專案清單。canCreate 是開得了專案的工作區（"" 是整個 BT，只有 senior）。
-export function projectsListHTML(projects, canCreate, draft, msg, busy, newOpen) {
+export function projectsListHTML(projects, canCreate, draft, msg, busy, newOpen, events) {
   if (projects === null) return pageHead(T("pj.title"), "") + emptyHTML(T("pj.notReady"), T("pj.notReadyHint"));
   const dis = busy ? " disabled" : "", d = draft || {};
   const create = (canCreate || []).length ? foldHTML("pj-new", T("pj.new"), `<div class="two">
@@ -2427,7 +2479,7 @@ export function projectsListHTML(projects, canCreate, draft, msg, busy, newOpen)
     </div>
     <div class="row"><button class="btn" data-act="pj-create"${dis}>${busy ? T("common.saving") : T("pj.createGo")}</button><span class="mini">${T("pj.createNote")}</span></div>`, newOpen || !!draft) : "";
   const row = p => `<li><div class="fhead"><b><a href="${esc(pjHref(p.id))}" data-act="pj-open" data-id="${esc(p.id)}">${esc(pjTitle(p))}</a></b>${p.active === false ? ` <span class="tag">${T("pj.archived")}</span>` : ""}</div>
-      <div class="fmeta">${esc(T("pj.counts", { e: (p.events || []).length, f: (p.forms || []).length }))}</div></li>`;
+      <div class="fmeta">${esc(T("pj.counts", { e: pjEventCount(p, events), f: (p.forms || []).length }))}${p.page && p.page.is_public ? `・${T("pj.isPublic")}` : ""}</div></li>`;
   const groups = pjGroups(projects);
   return pageHead(T("pj.title"), "")
     + msgHTML(msg)
@@ -2436,30 +2488,37 @@ export function projectsListHTML(projects, canCreate, draft, msg, busy, newOpen)
         : emptyHTML(T("pj.none"), (canCreate || []).length ? T("pj.noneHint") : T("pj.noneHintNo")));
 }
 
-// 一個專案：底下的活動、報名表、誰在這裡、設定。
-// events 是 loadEvents() 的全部活動；evTeams 是我開得了活動的 team（「在這個專案開一場活動」用）。
+// 一個專案。2026-12-09 重排（Paul：「project setting. The title is going to be on the top」「make project editable and efficient and looks clean」）：
+//   名稱（改了就存）→ 對外介紹（改了就存）→ 活動（新的在上面）→ 報名表 → 專案設定（收起來、誰在這裡、刪掉）。
+// events 是 loadEvents() 的全部活動；o.evTeams 是我開得了活動的 team（「在這個專案開一場活動」用）；o.photoUp 是照片上傳進度。
 export function projectHTML(p, projects, events, me, msg, busy, o) {
   const x = o || {}, dis = busy ? " disabled" : "", edit = pjCanEdit(p), manage = p.level === "manage";
   const byId = new Map((events || []).map(e => [e.id, e]));
   const inside = (p.events || []).map(id => byId.get(id)).filter(Boolean);
-  // 2026-12-09 深夜：只是列在這裡的（Records 的舊活動等）也一起列，後面標「列在這裡」；拿出去走另一顆（不動權限那一條）。
+  // 只是列在這裡的（Records 的舊活動等）也一起列；拿出去走另一顆（不動權限那一條）。
   const listed = pjShownOnly(events, projects, p);
-  const evs = inside.concat(listed);
+  const evs = pjEventsSorted(inside.concat(listed));
+  const short = t => String(t || "").replace(/\s*Team$/i, "");
   const evRow = e => {
     const only = listed.includes(e), old = e.source === "import";
+    // 一行只留用得到的：日期（舊活動只寫哪一天）、跟專案不同 team 才寫 team、沒有報名表、不是舊活動卻只是列在這裡。
+    const when = old ? (e.starts_at ? evDate(e.starts_at).slice(0, 10) : "") : evWhenLabel(e);
+    const bits = [esc(when || T("pj.noDate")), e.team && e.team !== p.team ? esc(short(e.team)) : "", old || e.form_id ? "" : T("ev.noForm"), only && !old ? T("pj.listedOnly") : ""].filter(Boolean);
     return `<li><div class="fhead"><b><a href="#events/${esc(e.slug)}" data-act="ev-open" data-slug="${esc(e.slug)}">${esc(evTitle(e))}</a></b> <span class="tag${e.status === "published" ? " open" : e.status === "ready" ? " warn" : e.status === "archived" ? "" : " draft"}">${esc(old ? T(e.show_public ? "ev.st.recordsShown" : "ev.st.records") : T("ev.st." + e.status))}</span></div>
-      <div class="fmeta">${esc(String(e.team || "").replace(/\s*Team$/i, ""))}${evWhenLabel(e) ? `・${esc(evWhenLabel(e))}` : ""}${old || e.form_id ? "" : `・${T("ev.noForm")}`}${only ? `・${T("pj.listedOnly")}` : ""}・<a href="/admin/records/#overview/${esc(e.id)}">${T("pj.scorecard")}</a>${edit && canEditWs(me, e.workspace_id) ? `・<button class="lnk" data-act="${only ? "pj-ev-unshow" : "pj-ev-out"}" data-id="${esc(e.id)}"${dis}>${T("pj.evOut")}</button>` : ""}</div></li>`;
+      <div class="fmeta">${bits.join("・")}・<a href="/admin/records/#overview/${esc(e.id)}">${T("pj.scorecard")}</a>${edit && canEditWs(me, e.workspace_id) ? `・<button class="lnk" data-act="${only ? "pj-ev-unshow" : "pj-ev-out"}" data-id="${esc(e.id)}"${dis}>${T("pj.evOut")}</button>` : ""}</div></li>`;
   };
+  // 加一場已經有的活動：網站上的活動（正式放進來）與紀錄裡的舊活動（只是列在這裡）收在同一格，main.js 看選到的是哪一種。
+  const addable = edit ? pjEventsSorted(pjAddable(events, projects, p, me)) : [];
   const showable = edit ? pjShowable(events, me) : [];
-  const addRec = showable.length ? foldHTML("pj-ev-show", T("pj.evShow"), `<div class="mini">${T("pj.evShowNote")}</div><div class="row"><select id="pj-ev-show-pick" aria-label="${esc(T("pj.evShow"))}"${dis}>${showable.map(e => `<option value="${esc(e.id)}">${esc(evTitle(e))}${e.starts_at ? pjParen(esc(evDate(e.starts_at).slice(0, 10))) : ""}${e.team ? "・" + esc(String(e.team).replace(/\s*Team$/i, "")) : ""}</option>`).join("")}</select>
-      <button class="btn" data-act="pj-ev-show" data-id="${esc(p.id)}"${dis}>${T("pj.evAddGo")}</button></div>`, !!x.showOpen) : "";
-  const addable = edit ? pjAddable(events, projects, p, me) : [];
-  const addOld = addable.length ? foldHTML("pj-ev-add", T("pj.evAdd"), `<div class="row"><select id="pj-ev-pick" aria-label="${esc(T("pj.evAdd"))}"${dis}>${addable.map(e => `<option value="${esc(e.id)}">${esc(evTitle(e))}${e.starts_at ? pjParen(esc(evDate(e.starts_at).slice(0, 10))) : ""}</option>`).join("")}</select>
+  const opt = e => `<option value="${esc(e.id)}">${esc(evTitle(e))}${e.starts_at ? pjParen(esc(evDate(e.starts_at).slice(0, 10))) : ""}${e.team && e.team !== p.team ? "・" + esc(short(e.team)) : ""}</option>`;
+  const addOld = addable.length || showable.length ? foldHTML("pj-ev-add", T("pj.evAdd"), `<div class="mini">${T("pj.evAddNote")}</div><div class="row"><select id="pj-ev-pick" aria-label="${esc(T("pj.evAdd"))}"${dis}>${
+      addable.length ? `<optgroup label="${esc(T("pj.grpSite"))}">${addable.map(opt).join("")}</optgroup>` : ""}${
+      showable.length ? `<optgroup label="${esc(T("pj.grpRec"))}">${showable.map(opt).join("")}</optgroup>` : ""}</select>
       <button class="btn" data-act="pj-ev-add" data-id="${esc(p.id)}"${dis}>${T("pj.evAddGo")}</button></div>`, !!x.addOpen) : "";
   const teams = p.team ? (x.evTeams || []).filter(t => t === p.team) : (x.evTeams || []);
   const d = x.evDraft || {};
   const addNew = edit && teams.length ? foldHTML("pj-ev-new", T("pj.evNew"), `<div class="two">
-      <label><i>${T("ev.team")}</i><select id="pj-ev-team"${dis}>${teams.map(t => `<option value="${esc(t)}"${d.team === t ? " selected" : ""}>${esc(t.replace(/\s*Team$/i, ""))}</option>`).join("")}</select></label>
+      <label><i>${T("ev.team")}</i><select id="pj-ev-team"${dis}>${teams.map(t => `<option value="${esc(t)}"${d.team === t ? " selected" : ""}>${esc(short(t))}</option>`).join("")}</select></label>
       <label><i>${T("ev.slug")}</i><input id="pj-ev-slug" value="${esc(d.slug || "")}" placeholder="winter-camp-2027-day1" autocomplete="off"${dis}></label>
       <label><i>${T("ev.titleZh")}</i><input id="pj-ev-tzh" value="${esc(d.title_zh || "")}"${dis}></label>
       <label><i>${T("ev.titleEn")}</i><input id="pj-ev-ten" value="${esc(d.title_en || "")}"${dis}></label>
@@ -2467,24 +2526,30 @@ export function projectHTML(p, projects, events, me, msg, busy, o) {
     <label class="check"><input type="checkbox" id="pj-ev-withform"${d.with_form === false ? "" : " checked"}${dis}><span>${T("ev.withForm")}</span></label>
     <div class="row"><button class="btn" data-act="pj-ev-create" data-id="${esc(p.id)}"${dis}>${busy ? T("common.saving") : T("ev.createGo")}</button></div>`, !!x.newOpen) : "";
   const evSec = sectionHTML(`${esc(T("pj.events"))}<span class="hint">${evs.length}</span>`,
-    (evs.length ? `<ul class="flist">${evs.map(evRow).join("")}</ul>` : `<div class="mini">${T("pj.noEvents")}</div>`) + addNew + addOld + addRec);
+    (evs.length ? `<ul class="flist">${evs.map(evRow).join("")}</ul>` : `<div class="mini">${T("pj.noEvents")}</div>`) + addNew + addOld, { id: "pj-events" });
   const fRow = f => `<li><div class="fhead"><b><a href="#forms/${esc(f.id)}" data-act="open-apps" data-id="${esc(f.id)}">${esc(f.title || "")}</a></b> <span class="tag ${statusOf(f.status).tag}">${esc(T(statusOf(f.status).label))}</span></div>
       <div class="fmeta">${esc(T("pj.formCounts", { r: f.received || 0, n: f.total || 0 }))}${edit ? `・<a href="#" data-act="open-form" data-id="${esc(f.id)}">${T("pj.formEdit")}</a>` : ""}</div></li>`;
   const newForm = edit ? `<div class="row" style="margin-top:10px"><input id="pj-form-title" placeholder="${esc(T("pj.formPh"))}" aria-label="${esc(T("pj.formNew"))}" autocomplete="off"${dis}>
       <button class="btn ghost" data-act="pj-form-new" data-id="${esc(p.id)}"${dis}>${T("pj.formNew")}</button></div>` : "";
   const fSec = sectionHTML(`${esc(T("pj.forms"))}<span class="hint">${(p.forms || []).length}</span>`,
-    ((p.forms || []).length ? `<ul class="flist">${p.forms.map(fRow).join("")}</ul>` : `<div class="mini">${T("pj.noForms")}</div>`) + newForm);
+    ((p.forms || []).length ? `<ul class="flist">${p.forms.map(fRow).join("")}</ul>` : `<div class="mini">${T("pj.noForms")}</div>`) + newForm, { id: "pj-forms" });
+  // 名稱：最上面，改了就存（main.js 的 onAutosave("pj-save")），沒有存的鈕。只有「管」的人改得了。
+  const nameSec = manage ? sectionHTML(T("pj.name"), `<div data-autosave="pj-save" data-id="${esc(p.id)}"><div class="two">
+      <label><i>${T("ev.titleZh")}</i><input id="pj-e-tzh" name="title_zh" value="${esc(p.title_zh || "")}"${dis}></label>
+      <label><i>${T("ev.titleEn")}</i><input id="pj-e-ten" name="title_en" value="${esc(p.title_en || "")}"${dis}></label></div>
+      <div class="form-foot">${autosaveHint("pj-save")}</div></div>`, { id: "pj-name" }) : "";
   // 2026-11-25：Co-President 與 Senior Adviser 不畫這一顆，他們在「人與權限 → 工作區」管得到每一個專案的人（RAIL.showPeopleHere 同一條）。
   const people = manage && !senior(me) ? `<button class="btn ghost sm" data-act="members-open" data-ws="${esc(p.id)}" data-name="${esc(pjTitle(p))}">${T("pj.members")}</button>` : "";
-  const settings = manage ? sectionHTML(T("pj.settings"), `<div class="two">
-      <label><i>${T("ev.titleZh")}</i><input id="pj-e-tzh" value="${esc(p.title_zh || "")}"${dis}></label>
-      <label><i>${T("ev.titleEn")}</i><input id="pj-e-ten" value="${esc(p.title_en || "")}"${dis}></label></div>
-    <div class="row"><button class="btn" data-act="pj-save" data-id="${esc(p.id)}"${dis}>${T("pj.save")}</button>
+  // 刪掉：只有空的專案有這一顆（資料庫也只讓空的刪）。不是空的就講為什麼沒有。
+  const empty = pjIsEmpty(p, events);
+  const settings = manage ? sectionHTML(T("pj.settings"), `<div class="row">
       <button class="btn ghost" data-act="pj-archive" data-id="${esc(p.id)}" data-on="${p.active === false ? "1" : "0"}"${dis}>${p.active === false ? T("pj.unarchive") : T("pj.archive")}</button>${people}</div>
-    <div class="mini">${T("pj.archiveNote")}</div>`) : "";
+    <div class="mini">${T("pj.archiveNote")}</div>
+    ${empty ? `<div class="row" style="margin-top:14px"><button class="btn quiet danger" data-act="pj-delete" data-id="${esc(p.id)}"${dis}>${T("pj.delete")}</button></div>` : ""}
+    <div class="mini">${T(empty ? "pj.deleteNote" : "pj.deleteNo")}</div>`, { id: "pj-settings" }) : "";
   const lede = `${esc(T("pj.inWs", { ws: pjWsName(p.team) }))}${p.active === false ? `・${T("pj.archived")}` : ""}${edit ? "" : `・${T("pj.readOnly")}`}`;
   return pageHead(esc(pjTitle(p)), lede, [], { act: "pj-back", label: T("pj.back") })
-    + msgHTML(msg) + evSec + fSec + projectPageHTML(p, busy) + settings;
+    + msgHTML(msg) + nameSec + projectPageHTML(p, busy, { photoUp: x.photoUp }) + evSec + fSec + settings;
 }
 
 // 活動頁上的「專案」那一塊：在哪個專案、換一個或拿出來（那場活動與那個專案都要「改」以上）。

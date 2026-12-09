@@ -12,7 +12,7 @@ const T = {
         starts: "開始", noTime: "時間還沒定", tw: "台灣時間", view: "看這場活動", opensShort: d => `${d} 開放報名`,
         spMore: "看他的經歷", spClose: "關上", spStory: "他的故事",
         tkDate: "日期", tkTime: "時間", seats: "名額", more: n => `還有 ${n} 場活動，看全部`,
-        prog: "計畫介紹", thisYear: "這一屆", pastEd: "歷屆", seeEdition: "看這一場", edTbc: "這一屆的時間還沒定。", usually: m => `通常在 ${m} 月`, partOf: n => `這是「${n}」的其中一屆，看計畫介紹` },
+        prog: "計畫介紹", progWhen: "什麼時候", progNow: "這一屆的活動", thisYear: "這一屆", pastEd: "歷屆", seeEdition: "看這一場", edTbc: "這一屆的時間還沒定。", usually: m => `通常在 ${m} 月`, partOf: n => `這是「${n}」的其中一屆，看計畫介紹` },
   en: { past: "Past events", upcoming: "Upcoming", none: "No public events right now.", signup: "Sign up", full: "Full", closed: "Sign-up closed", ended: "Ended",
         opens: d => `Sign-up opens ${d}`, cap: (n, c) => c ? `${n} / ${c} signed up` : `${n} signed up`, login: "Signing up takes a one-minute login.", back: "Open now", notFound: "Event not found.", place: "Place", map: "Open in Google Maps", when: "When", around: m => `Around ${["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][m - 1]}`, tbc: "Date to be confirmed", by: t => `Hosted by ${t.replace(/\s*Team$/i, "")}`,
         speakers: "Speakers", types: "Sign-up types", left: n => `${n} ${n === 1 ? "place" : "places"} left`,
@@ -21,7 +21,7 @@ const T = {
         starts: "Starts", noTime: "Time to be confirmed", tw: "Taiwan time", view: "View event", opensShort: d => `Opens ${d}`,
         spMore: "Read their story", spClose: "Close", spStory: "Their story",
         tkDate: "Date", tkTime: "Time", seats: "Seats", more: n => `${n} more ${n === 1 ? "event" : "events"} coming up. See all`,
-        prog: "Programme", thisYear: "This year", pastEd: "Past editions", seeEdition: "View this edition", edTbc: "This year's date is not set yet.", usually: (m, around) => `Usually ${around.charAt(0).toLowerCase()}${around.slice(1)}`, partOf: n => `One edition of ${n}. About the programme` },
+        prog: "Programme", progWhen: "When", progNow: "Events this year", thisYear: "This year", pastEd: "Past editions", seeEdition: "View this edition", edTbc: "This year's date is not set yet.", usually: (m, around) => `Usually ${around.charAt(0).toLowerCase()}${around.slice(1)}`, partOf: n => `One edition of ${n}. About the programme` },
 };
 export const pick = (e, k, l) => (l === "zh" ? (e[k + "_zh"] || e[k + "_en"]) : (e[k + "_en"] || e[k + "_zh"])) || "";
 // 日期印成「2027-01-20（三）10:00」這種，兩個語言一樣（數字最不會翻錯）。
@@ -54,8 +54,25 @@ export function names(e, l) {
 // 什麼時候：有日期照舊；沒有日期的計畫寫「大約幾月」，連月份都沒有就說還沒定，不留一格空的。
 export function whenText(e, l) {
   const w = fmtWhen(e.starts_at, e.ends_at, l); if (w) return w;
-  const m = Number(e.usual_month);
-  return m >= 1 && m <= 12 ? T[l].around(m) : T[l].tbc;
+  return aroundText(usualMonths(e), l) || T[l].tbc;
+}
+// 通常在哪幾個月（2027-02-24-project-photos-months-delete.sql：專案可以勾好幾個）。只留 1 到 12、不重複，照一屆的順序排（八月到隔年七月）。
+// 資料庫還沒回 usual_months 的時候看舊的 usual_month。跟 team/src/logic.js 的 usualMonths 同一個算法（這一頁不 import 那一支）。
+const TERM_ORDER = [8, 9, 10, 11, 12, 1, 2, 3, 4, 5, 6, 7];
+export function usualMonths(e) {
+  const raw = e && Array.isArray(e.usual_months) && e.usual_months.length ? e.usual_months : [e && e.usual_month];
+  const out = [];
+  for (const x of raw) { const m = Number(x); if (m >= 1 && m <= 12 && !out.includes(m)) out.push(m); }
+  return out.sort((a, b) => TERM_ORDER.indexOf(a) - TERM_ORDER.indexOf(b));
+}
+// 「大約 1 月、6 月」／「Around January and June」。沒有月份回空字串。
+export function aroundText(months, l) {
+  const ms = months || [];
+  if (!ms.length) return "";
+  if (ms.length === 1) return T[l].around(ms[0]);
+  if (l === "zh") return `大約 ${ms.join("、")} 月`;
+  const names = ms.map(m => T.en.around(m).replace(/^Around /, ""));
+  return `Around ${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
 export function split(events) {
   const now = new Date(), yearAgo = new Date(now.getTime() - 365 * 86400000);
@@ -424,39 +441,41 @@ export function detailHTML(e, l, x, o) {
 // ── 計畫介紹頁（2026-12-09，2027-02-18-programme-pages.sql）──────────────────────────────
 // Paul：「开放时程是一个 in general 这些类型活动的介绍……它不是真正的 event pages，它是介绍的」。
 // 後台勾了「多數年份都會辦」的那一筆（recurring）用這個版面，不用上面活動那一個：沒有「加入行事曆」、沒有地圖，講的是這一類活動，不是某一場。
-// 版面跟活動頁同一個格子（.ev-grid）。左邊：封面、一行「計畫介紹・哪個 team」、名稱、簡介、照片、說明、歷屆。
-// 右邊一張卡「這一屆」：掛在這個計畫底下、還沒結束的那幾場（名字、時間、報名的現況、一顆「看這一場」到那一場的活動頁，報名在那裡）。
-// 這一屆還沒開成一場活動：計畫自己有報名表就放報名（有些計畫直接在這一筆收報名），沒有就一句「通常在幾月」或「時間還沒定」。
-// 歷屆是掛在這個計畫底下、已經結束的活動，包括 Records 裡勾了對外顯示的舊活動；一行一場，點了到那一場的頁。
-// o.editions 是 { current, past }（team/src/logic.js 的 editionsOf，main.js 算好傳進來）。內容都是後台那一筆的欄位，這裡不寫任何介紹的字。
+// 2026-12-09 晚重排（Paul 看了連過來的頁：「right now, they still show up as the events… it should link to the project page that has
+// a description of the general project we do, which can then have events that we decided to publish」）。原本這一頁最上面的大圖是底下那一場活動的海報、
+// 右邊是那一場的報名卡，專案自己沒寫介紹的時候整頁看起來就是那一場活動。現在：
+//   上面只放專案自己的東西：一行「計畫介紹・哪個 team」、名稱、簡介、專案自己的封面（借用底下活動海報的那一張不放）、說明、照片。
+//   右邊一張小卡「什麼時候」：通常在哪幾個月（或這一屆的時間還沒定）。專案自己有報名表就放報名（有些計畫直接在這一筆收報名）。
+//   下面「這一屆的活動」：掛在這個專案底下、還沒結束的活動，一場一張卡（跟活動清單同一種卡，點了到那一場的頁，報名在那裡）。
+//   再下面「歷屆」：已經結束的，包括 Records 裡勾了對外顯示的舊活動；一行一場。
+// o.editions 是 { current, past }（team/src/logic.js 的 editionsOf，main.js 算好傳進來）。內容都是後台專案頁「對外介紹」的欄位，這裡不寫任何介紹的字。
 export function programmeHTML(e, l, x, o) {
   const s = T[l], opt = o || {}, ed = opt.editions || { current: [], past: [] };
   const title = pick(e, "title", l), sum = pick(e, "summary", l), body = pick(e, "body", l), photos = galleryHTML(x, l);
-  const m = Number(e.usual_month), by = [s.prog, e.team].filter(Boolean).join("・");
-  const one = c => { const n = names(c, l), st = signupState(c);
-    return `<div class="ev-ed"><p class="ev-ed-t">${esc(n.main)}</p>${n.sub ? `<p class="ev-note">${esc(n.sub)}</p>` : ""}
-        <ul class="rows"><li><b>${s.when}</b><span>${esc(whenLong(c, l))}</span></li>${c.place ? `<li><b>${s.place}</b><span>${esc(c.place)}</span></li>` : ""}</ul>
-        <a class="cta ev-go" href="./?lang=${l}#${esc(c.slug)}">${st === "open" ? s.register : s.seeEdition}</a></div>`; };
-  const side = ed.current.length ? ed.current.slice(0, 3).map(one).join("")
-    : signupHTML(e, x, l) || `<p class="ev-note">${m >= 1 && m <= 12 ? s.usually(m, s.around(m)) : s.edTbc}</p>`;
+  const ms = usualMonths(e), by = [s.prog, e.team].filter(Boolean).join("・");
+  // 專案沒有自己的照片時，資料庫會借底下最新一場活動的封面給清單上的卡片用。這一頁不放借來的：放了就像那一場活動的頁。
+  const borrowed = !!e.cover_url && ed.current.concat(ed.past).some(c => c.cover_url === e.cover_url);
+  const cover = e.cover_url && !borrowed ? `<img class="ev-cover" src="${esc(e.cover_url)}" alt="" onerror="this.remove()">` : "";
+  const when = ms.length ? esc(s.usually(ms.join("、"), aroundText(ms, l))) : ed.current.length ? "" : s.edTbc;
+  const own = signupHTML(e, x, l);
+  const side = when || own ? `<aside class="ev-side"><div class="ev-card2"><p class="ev-ed-by">${s.progWhen}</p>${when ? `<p class="ev-ed-t">${when}</p>` : ""}${own}</div></aside>` : "";
+  const now = ed.current.length ? `<div class="ev-now"><h3>${s.progNow}</h3><div class="ev-cards">${ed.current.map(c => cardHTML(c, l, `./?lang=${l}`)).join("")}</div></div>` : "";
   const past = ed.past.length ? `<h3>${s.pastEd}</h3><ul class="ev-past">${ed.past.map(c => { const n = names(c, l);
     return `<li><a href="./?lang=${l}#${esc(c.slug)}"><small>${esc(stampText(c.starts_at, l, true) || whenText(c, l))}</small><b>${esc(n.main)}</b>${n.sub ? `<span>${esc(n.sub)}</span>` : ""}${c.place ? `<span>${esc(c.place)}</span>` : ""}</a></li>`; }).join("")}</ul>` : "";
   return `<article class="ev-page ev-prog body">
     <p class="ev-back"><a href="../apply/?lang=${l}">← ${s.back}</a></p>
-    <div class="ev-grid">
+    <div class="ev-grid${side ? "" : " solo"}">
       <header class="ev-head">
-        ${e.cover_url ? `<img class="ev-cover" src="${esc(e.cover_url)}" alt="" onerror="this.remove()">` : ""}
         <p class="ev-by">${esc(by)}</p><h1>${esc(title)}</h1>${sum ? `<p class="lead">${esc(sum)}</p>` : ""}
+        ${cover}
       </header>
-      <aside class="ev-side"><div class="ev-card2">
-        <p class="ev-ed-by">${s.thisYear}</p>
-        ${side}
-      </div></aside>
+      ${side}
       <div class="ev-rest">
-        ${photos ? `<div class="ev-photos">${photos}</div>` : ""}
         ${body ? `<div class="ev-text">${richText(body)}</div>` : ""}
+        ${photos ? `<div class="ev-photos">${photos}</div>` : ""}
+        ${now}
         ${past ? `<div class="ev-editions">${past}</div>` : ""}
-        ${body || photos || past ? `<p class="ev-back"><a href="../apply/?lang=${l}">← ${s.back}</a></p>` : ""}
+        ${body || photos || now || past ? `<p class="ev-back"><a href="../apply/?lang=${l}">← ${s.back}</a></p>` : ""}
       </div>
     </div>
   </article>`;

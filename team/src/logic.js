@@ -2,6 +2,8 @@
 //
 // 資料只有一份：後台「網站上的活動」那張表（events）。一筆可以是一場有日期的活動，也可以是一個「計畫」：
 //   usual_month  通常在幾月（沒有確定日期的時候用）
+//   usual_months 通常在哪幾個月，可以好幾個（2027-02-24-project-photos-months-delete.sql；專案才會有好幾個）。
+//                資料庫還沒回這一格的時候，下面的 usualMonths() 會退回去看 usual_month，不會壞。
 //   recurring    多數年份都會辦（會出現在團隊頁那個 team 的固定計畫裡）
 //   edition_zh / edition_en  這一屆叫什麼（例如寒假探索營這一屆叫 Overseas Unpacked）
 // 這四格是 2026-12-31-programmes.sql 加的。那支還沒跑的資料庫不會回這四格，下面每一支都當它們是空的，不會壞。
@@ -38,10 +40,18 @@ export const termIndex = m => TERM.indexOf(Number(m));                       // 
 export function termStart(now) { const t = taipei(now || new Date()); return t.m >= 8 ? t.y : t.y - 1; }   // 這一屆八月的那一年
 export const monthName = (m, en) => en ? MON[m - 1] : `${m} 月`;
 
-// 這一筆排在哪個月：有日期看日期，沒有日期看「通常在幾月」，兩個都沒有回 0（日期還沒定）。
+// 這一筆「通常在哪幾個月」：只留 1 到 12、不重複，照一屆的順序排（八月到隔年七月）。
+// 新的資料有 usual_months（可以好幾個）；沒有那一格就看舊的 usual_month。
+export function usualMonths(e) {
+  const raw = e && Array.isArray(e.usual_months) && e.usual_months.length ? e.usual_months : [e && e.usual_month];
+  const out = [];
+  for (const x of raw) { const m = Number(x); if (m >= 1 && m <= 12 && !out.includes(m)) out.push(m); }
+  return out.sort((a, b) => termIndex(a) - termIndex(b));
+}
+// 這一筆排在哪個月：有日期看日期，沒有日期看「通常在幾月」（好幾個月的話是這一屆裡最早的那一個），都沒有回 0（日期還沒定）。
 export function monthOf(e) {
   if (e && e.starts_at) { const t = taipei(e.starts_at); if (t) return t.m; }
-  const u = Number(e && e.usual_month); return u >= 1 && u <= 12 ? u : 0;
+  return usualMonths(e)[0] || 0;
 }
 // 這一筆算不算這一屆的：有日期的要落在這一屆的八月一日到隔年七月底；沒有日期的計畫每一屆都算。
 export function inTerm(e, now) {
@@ -54,13 +64,21 @@ export function inTerm(e, now) {
 export function stateOf(e, now) {
   if (e && e.signup_open && !e.is_full) return "open";
   if (e && e.starts_at) return e.is_past ? "past" : "upcoming";
-  const m = monthOf(e); if (!m) return "upcoming";
-  return termIndex(m) < termIndex(taipei(now || new Date()).m) ? "past" : "upcoming";
+  // 好幾個月的：最後一個月也過了才算過。
+  const ms = usualMonths(e); if (!ms.length) return "upcoming";
+  return termIndex(ms[ms.length - 1]) < termIndex(taipei(now || new Date()).m) ? "past" : "upcoming";
 }
 // 什麼時候，寫給人看的：有日期寫日期，只有月份寫「大約幾月」，都沒有回空字串。
 export function whenLabel(e, en) {
   if (e && e.starts_at) return fmtDay(e.starts_at, en);
-  const m = monthOf(e); return !m ? "" : en ? `Around ${MONTH[m - 1]}` : `大約 ${m} 月`;
+  return aroundLabel(usualMonths(e), en);
+}
+// 「大約 1 月、6 月」。一個月的時候跟原本一樣（英文寫全名）；好幾個月英文用縮寫，一行才放得下。
+export function aroundLabel(months, en) {
+  const ms = months || [];
+  if (!ms.length) return "";
+  if (ms.length === 1) return en ? `Around ${MONTH[ms[0] - 1]}` : `大約 ${ms[0]} 月`;
+  return en ? `Around ${ms.map(m => MON[m - 1]).join(", ")}` : `大約 ${ms.join("、")} 月`;
 }
 // 名字：這一屆有自己的名字就用它，計畫本來的名字放在後面當說明。
 export function nameOf(e, l) {
@@ -106,8 +124,14 @@ export function yearPlan(events, now) {
   for (const e of (events || []).filter(e => e && inTerm(e, now))) {
     const key = teamKey(e.team); if (!key) continue;
     if (e.recurring && !monthOf(e) && hasEdition.has(e.slug)) continue;
-    const it = { ...e, team_key: key, month: monthOf(e), state: stateOf(e, now) };
     count++;
+    // 沒有日期、勾了好幾個月的計畫：每個月各排一筆（同一個計畫，連到同一頁），每一筆只帶自己那個月，過了沒有各算各的。
+    const ms = e.starts_at ? [] : usualMonths(e);
+    if (ms.length > 1) {
+      for (const m of ms) { const one = { ...e, usual_month: m, usual_months: [m] }; const it = { ...one, team_key: key, month: m, state: stateOf(one, now) }; teams[key].placed.push(it); months[m].push(it); }
+      continue;
+    }
+    const it = { ...e, team_key: key, month: monthOf(e), state: stateOf(e, now) };
     if (it.month) { teams[key].placed.push(it); months[it.month].push(it); } else { teams[key].loose.push(it); loose.push(it); }
   }
   const byWhen = (a, b) => termIndex(a.month) - termIndex(b.month) || day(a) - day(b);
@@ -124,10 +148,12 @@ export function teamProgrammes(events, now) {
     if (!e || !e.recurring) continue;
     const key = teamKey(e.team); if (!key || !inTerm(e, now)) continue;
     // 2026-12-09：計畫底下有還沒結束的一屆，「這一屆」那一行就用那一場的名字、日期與報名狀態；代號還是計畫自己的（連到介紹頁）。
-    const cur = editionsOf(events, e.slug).current[0];
+    const curs = editionsOf(events, e.slug).current, cur = curs[0];
     const v = cur ? { ...e, edition_zh: cur.edition_zh || cur.title_zh || "", edition_en: cur.edition_en || cur.title_en || "", starts_at: cur.starts_at, ends_at: cur.ends_at,
-                      usual_month: cur.usual_month, form_id: cur.form_id, signup_open: cur.signup_open, is_past: cur.is_past, is_full: cur.is_full, edition_slug: cur.slug } : e;
-    out[key].push({ ...v, team_key: key, month: monthOf(v), state: stateOf(v, now) });
+                      usual_month: cur.usual_month, usual_months: cur.usual_months, form_id: cur.form_id, signup_open: cur.signup_open, is_past: cur.is_past, is_full: cur.is_full, edition_slug: cur.slug } : e;
+    // 2026-12-09 晚：底下還沒結束的活動整串帶著（editions），團隊頁一場一行列出來、各自連到那一場的頁
+    // （Paul：「these events… should be shown on their team pages as well」）。最早的排前面，每一場各算自己的狀態。
+    out[key].push({ ...v, team_key: key, month: monthOf(v), state: stateOf(v, now), editions: curs.map(c => ({ ...c, state: stateOf(c, now) })) });
   }
   const pos = x => (x.month ? termIndex(x.month) : 99);
   for (const k of TEAMS) out[k].sort((a, b) => pos(a) - pos(b));

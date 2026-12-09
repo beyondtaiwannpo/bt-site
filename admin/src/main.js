@@ -121,10 +121,10 @@ function render() {
     body = m ? UI.meetingHTML(m, S.me, S.cadres, scopes.includes(m.scope), scopes, S.mtDraft, S.msg, S.busy, S.mtpl)
              : UI.emptyHTML(T("mt.notFound"), "", { act: "mt-back", label: T("mt.back") });
   } else if (S.view === "projects") {
-    body = UI.projectsListHTML(S.projects, pjTeams(), S.pjDraft, S.msg, S.busy, !!S.vnOpen["pj-new"]);
+    body = UI.projectsListHTML(S.projects, pjTeams(), S.pjDraft, S.msg, S.busy, !!S.vnOpen["pj-new"], S.events || []);
   } else if (S.view === "project" && S.pjSel) {
     const pj = (S.projects || []).find(p => p.id === S.pjSel);
-    body = pj ? UI.projectHTML(pj, S.projects, S.events || [], S.me, S.msg, S.busy, { evTeams: evTeams(), evDraft: S.pjEvDraft, newOpen: !!S.vnOpen["pj-ev-new"], addOpen: !!S.vnOpen["pj-ev-add"], showOpen: !!S.vnOpen["pj-ev-show"] })
+    body = pj ? UI.projectHTML(pj, S.projects, S.events || [], S.me, S.msg, S.busy, { evTeams: evTeams(), evDraft: S.pjEvDraft, newOpen: !!S.vnOpen["pj-ev-new"], addOpen: !!S.vnOpen["pj-ev-add"], photoUp: S.pjUp })
               : S.projects === undefined ? UI.skeletonHTML() : UI.emptyHTML(T("pj.none"), "", { act: "pj-back", label: T("pj.back") });
   } else if (S.view === "events") {
     body = UI.unsentMailHTML(S.me, S.forms, S.pendingAll, S.todo, canEdit(), S.busy)
@@ -356,6 +356,48 @@ let bootEventsAt = 0, bootProjects = null;
 async function reloadProjects() {
   const pre = bootProjects && Date.now() - bootProjects.at < 3000 ? bootProjects.p : null; bootProjects = null;
   try { S.projects = await (pre || D.loadProjects()); } catch (e) { S.projects = S.projects || []; S.msg = T("err.pjLoad") + D.says(e); }
+}
+// 專案的對外介紹：把畫面上那一塊讀成資料層要的樣子。那一塊不在畫面上（不該發生）就用 S 裡現在的值。
+// 資料庫還沒有「好幾個月」那一格（02-24 那一支沒跑）就只送最前面那一個月，走原本那一支。照片這裡不帶（undefined = 不動）。
+function pjPageRead(pj) {
+  const pg = pj.page || {}, box = document.querySelector('[data-autosave="pj-page-save"]');
+  const v = box ? UI.formValues(box) : {};
+  const months = box ? UI.pjMonths(Array.from(box.querySelectorAll("input[data-month]")).filter(i => i.checked).map(i => i.dataset.month)) : UI.pjPageMonths(pg);
+  const d = { is_public: box ? v.is_public === true : pg.is_public === true,
+    summary_zh: box ? v.summary_zh || "" : pg.summary_zh || "", summary_en: box ? v.summary_en || "" : pg.summary_en || "",
+    body_zh: box ? v.body_zh || "" : pg.body_zh || "", body_en: box ? v.body_en || "" : pg.body_en || "" };
+  if (UI.pjHasExtras(pg)) d.usual_months = months; else d.usual_month = months[0] || null;
+  return d;
+}
+// 存成功之後 S 裡那一筆要變成什麼樣（跟資料庫存的同一個樣子：空的是 null）。
+function pjPageSaved(d) {
+  const out = { is_public: d.is_public, summary_zh: d.summary_zh || null, summary_en: d.summary_en || null, body_zh: d.body_zh || null, body_en: d.body_en || null };
+  if (Array.isArray(d.usual_months)) { out.usual_months = d.usual_months; out.usual_month = d.usual_months[0] || null; } else out.usual_month = d.usual_month || null;
+  if (Array.isArray(d.photos)) out.photos = d.photos;
+  return out;
+}
+// 專案的照片：一次可以選好幾張，一張一張縮小、傳上去，最後一次存進清單。壞掉的那幾張記下來，其他照傳。
+// 超過 24 張的不傳。存清單沒成功的話，把剛傳的檔刪掉，不留沒人用的檔。
+async function uploadProjectPhotos(projectId, files) {
+  const pj = (S.projects || []).find(x => x.id === projectId); if (!pj || !pj.page) return;
+  const d = pjPageRead(pj), cur = UI.pjPhotos(pj.page.photos), room = UI.PJ_PHOTO_MAX - cur.length;
+  if (room <= 0) { S.msg = T("err.pjPhotoMax"); render(); return; }
+  const bad = files.filter(f => !UI.evFileOk(f)).map(f => f.name);
+  const ok = files.filter(f => UI.evFileOk(f)).slice(0, room), added = [];
+  if (!ok.length) { S.msg = T("err.evFile"); render(); return; }
+  S.busy = true; S.msg = "";
+  for (let i = 0; i < ok.length; i++) {
+    S.pjUp = { pct: Math.round((i / ok.length) * 100) + 5, name: ok[i].name, i: i + 1, n: ok.length }; render();
+    try { added.push(await D.uploadProjectImage(projectId, await shrinkImage(ok[i]))); } catch (e) { bad.push(ok[i].name); }
+  }
+  try {
+    if (added.length) { d.photos = cur.concat(added); await D.setProjectPage(projectId, d); Object.assign(pj.page, pjPageSaved(d)); }
+    S.msg = !added.length ? T("err.pjPhoto") + bad.join("、") : bad.length ? T("msg.pjPhotosSome", { ok: added.length, bad: bad.join("、") }) : T("msg.pjPhotos");
+  } catch (e) {
+    for (const u of added) await D.removeEventFile(UI.evStoragePath(u));
+    S.msg = T("err.pjPhoto") + D.says(e);
+  }
+  S.pjUp = null; S.busy = false; render();
 }
 function keepPjDraft() {
   const val = id => { const el = document.getElementById(id); return el ? el.value.trim() : ""; };
@@ -843,6 +885,30 @@ async function onAutosave(act, box, field) {
       dirty.mark(key, val); UI.autosaveState(box, "saved"); UI.toast(T("msg.rqSaved"));
       return;
     }
+    // 專案的名稱（2026-12-09：名稱移到專案頁最上面，改了就存）。存完順手把頁面最上面的大標題換掉，不重畫。
+    if (act === "pj-save") {
+      const pj = (S.projects || []).find(x => x.id === id); if (!pj) return;
+      const v = UI.formValues(box), zh = v.title_zh || "", en = v.title_en || "";
+      if (!zh && !en) return fail(T("err.pjTitle"));
+      // 先把 S 裡那一筆換掉再送：存到一半別的按鈕重畫了，畫面上還是剛打的字。沒存成功就換回來。
+      const before = { title_zh: pj.title_zh, title_en: pj.title_en };
+      Object.assign(pj, { title_zh: zh || null, title_en: en || null });
+      try { await D.updateProject(id, zh, en, pj.active !== false); } catch (e) { Object.assign(pj, before); throw e; }
+      dirty.mark(key, val); UI.autosaveState(box, "saved"); UI.toast(T("msg.pjSaved"));
+      const h1 = document.querySelector("#bt-root .page-head h1"); if (h1) h1.textContent = UI.pjTitle(pj);
+      return;
+    }
+    // 專案的對外介紹：簡介、說明、通常在哪幾個月、要不要對外顯示。照片不在這裡存（傳完、拿掉的時候各自存）。
+    // 勾或取消「對外顯示」存完要重畫一次（「看對外的頁」那顆鈕跟著出現或消失）；其他的不重畫。
+    if (act === "pj-page-save") {
+      const pj = (S.projects || []).find(x => x.id === id); if (!pj || !pj.page) return;
+      const d = pjPageRead(pj), was = pj.page.is_public === true, before = Object.assign({}, pj.page);
+      Object.assign(pj.page, pjPageSaved(d));
+      try { await D.setProjectPage(id, d); } catch (e) { Object.assign(pj.page, before); if (was !== d.is_public) render(); throw e; }
+      dirty.mark(key, val); UI.autosaveState(box, "saved"); UI.toast(T("msg.pjPageSaved"));
+      if (was !== d.is_public) render();
+      return;
+    }
     if (act === "ev-save") {
       const ev = (S.events || []).find(x => x.id === id); if (!ev) return;
       const patch = readEvent();
@@ -1162,39 +1228,56 @@ document.addEventListener("click", async e => {
     const pjNow = (S.projects || []).find(p => p.id === S.pjSel);
     S.busy = true; S.msg = ""; render();
     try {
-      await D.setEventProject(evId, pid);
+      // 2026-12-09：兩種活動收在同一格。紀錄裡的舊活動不能正式放進專案（那樣會把整個 Records 交給專案的人），只是列在這裡。
+      if (pid && one.source === "import") await D.setEventProgramme(evId, pid); else await D.setEventProject(evId, pid);
       S.busy = false; S.vnOpen["pj-ev-add"] = false;
       S.msg = T("msg.pjEvMoved", { e: UI.evTitle(one), p: pid ? T("msg.pjEvIn", { p: UI.pjTitle(pjNow) }) : T("msg.pjEvOut") });
-      await reloadProjects();
+      await Promise.all([reloadProjects(), reloadEvents()]);
     } catch (err) { S.busy = false; S.msg = T("err.pjSave") + D.says(err); }
     render(); return;
   }
   // 把一場活動「列在」這個專案底下，或拿出去（2027-02-21-projects-are-programmes.sql）。只管顯示，不動誰改得了那一場。
-  // Records 的舊活動走這一條（它們不能正式放進專案：那樣會把整個 Records 交給專案的人）。
-  if (act === "pj-ev-show" || act === "pj-ev-unshow") {
+  // 只是列在專案底下的活動（Records 的舊活動等）拿出去走這一條；列進來在上面 "pj-ev-add" 那一段。
+  if (act === "pj-ev-unshow") {
     keepPjDraft();
-    const evId = act === "pj-ev-show" ? ((document.getElementById("pj-ev-show-pick") || {}).value || "") : id;
-    const one = (S.events || []).find(x => x.id === evId); if (!one) return;
-    const pjNow = (S.projects || []).find(p => p.id === S.pjSel);
+    const one = (S.events || []).find(x => x.id === id); if (!one) return;
     S.busy = true; S.msg = ""; render();
     try {
-      await D.setEventProgramme(evId, act === "pj-ev-show" ? id : "");
-      S.busy = false; S.vnOpen["pj-ev-show"] = false;
-      S.msg = T("msg.pjEvMoved", { e: UI.evTitle(one), p: act === "pj-ev-show" ? T("msg.pjEvIn", { p: UI.pjTitle(pjNow) }) : T("msg.pjEvOut") });
+      await D.setEventProgramme(id, "");
+      S.busy = false;
+      S.msg = T("msg.pjEvMoved", { e: UI.evTitle(one), p: T("msg.pjEvOut") });
       await reloadEvents();
     } catch (err) { S.busy = false; S.msg = T("err.pjSave") + D.says(err); }
     render(); return;
   }
-  // 專案的對外介紹：簡介、說明、通常在幾月、要不要對外顯示。
-  if (act === "pj-page-save") {
-    keepPjDraft();
-    const el = k => document.getElementById(k), val = k => (el(k) ? el(k).value.trim() : "");
-    const d = { is_public: !!(el("pj-pg-public") && el("pj-pg-public").checked), summary_zh: val("pj-pg-szh"), summary_en: val("pj-pg-sen"),
-                body_zh: val("pj-pg-bzh"), body_en: val("pj-pg-ben"), usual_month: UI.evMonth(val("pj-pg-month")) };
+  // 專案的照片：拿掉一張，或把一張移到最前面當封面（2027-02-24-project-photos-months-delete.sql）。檔案留在 Storage 裡的那一份一起刪。
+  if (act === "pj-photo-del" || act === "pj-photo-first") {
+    const pj = (S.projects || []).find(x => x.id === id); if (!pj || !pj.page) return;
+    const url = b.dataset.url || "";
+    if (act === "pj-photo-del" && UI.needAsk(S, b, T("confirm.pjPhotoDel"))) return;
+    const d = pjPageRead(pj); d.photos = UI.pjPhotosAfter(pj.page.photos, url, act === "pj-photo-first" ? "first" : "del");
     S.busy = true; S.msg = ""; render();
-    try { await D.setProjectPage(id, d); S.busy = false; S.msg = T("msg.pjPageSaved"); await reloadProjects(); }
-    catch (err) { S.busy = false; S.msg = T("err.pjSave") + D.says(err); }
-    render(); return;
+    try {
+      await D.setProjectPage(id, d); Object.assign(pj.page, pjPageSaved(d));
+      if (act === "pj-photo-del") await D.removeEventFile(UI.evStoragePath(url));
+      S.msg = T(act === "pj-photo-del" ? "msg.pjPhotoDel" : "msg.pjPhotoFirst");
+    } catch (err) { S.msg = T("err.pjSave") + D.says(err); }
+    S.busy = false; render(); return;
+  }
+  // 刪掉一個空的專案。資料庫只讓空的刪，畫面也只有空的才有這一顆。
+  if (act === "pj-delete") {
+    const pj = (S.projects || []).find(x => x.id === id); if (!pj) return;
+    const t = UI.pjTitle(pj);
+    if (UI.needAsk(S, b, T("confirm.pjDelete", { t }))) return;
+    S.busy = true; S.msg = ""; render();
+    try {
+      const photos = UI.pjPhotos((pj.page || {}).photos);
+      await D.deleteProject(id);
+      for (const u of photos) await D.removeEventFile(UI.evStoragePath(u));
+      S.busy = false; history.pushState(null, "", "#projects"); await openTab("projects");
+      S.msg = T("msg.pjDeleted", { t }); render();
+    } catch (err) { S.busy = false; S.msg = T("err.delete") + D.says(err); render(); }
+    return;
   }
   if (act === "pj-ev-create") {
     const val = k => { const el = document.getElementById(k); return el ? el.value.trim() : ""; };
@@ -1226,15 +1309,13 @@ document.addEventListener("click", async e => {
     } catch (err) { S.busy = false; S.msg = T("err.pjSave") + D.says(err); render(); }
     return;
   }
-  if (act === "pj-save" || act === "pj-archive") {
+  // 收起來／拿出來。名稱不在這裡存了：名稱那兩格改了就存（onAutosave 的 "pj-save"）。
+  if (act === "pj-archive") {
     keepPjDraft();
     const p = (S.projects || []).find(x => x.id === id); if (!p) return;
-    const val = k => { const el = document.getElementById(k); return el ? el.value.trim() : ""; };
-    const zh = act === "pj-save" ? val("pj-e-tzh") : (p.title_zh || ""), en = act === "pj-save" ? val("pj-e-ten") : (p.title_en || "");
-    if (!zh && !en) { S.msg = T("err.pjTitle"); render(); return; }
     S.busy = true; S.msg = ""; render();
     try {
-      await D.updateProject(id, zh, en, act === "pj-archive" ? b.dataset.on === "1" : p.active !== false);
+      await D.updateProject(id, p.title_zh || "", p.title_en || "", b.dataset.on === "1");
       S.busy = false; S.msg = T("msg.pjSaved"); await reloadProjects();
     } catch (err) { S.busy = false; S.msg = T("err.pjSave") + D.says(err); }
     render(); return;
@@ -2060,7 +2141,7 @@ boot();
 // 瀏覽器上一頁、或自己在網址列改 #分頁：跟著換分頁（2026-10-23 盤點 F3）。側欄點分頁是 pushState，所以上一頁回得去。
 // 場地頁兩個收起來的表單開著沒（重畫之後照舊）。活動編輯頁說明底下那兩格預覽（ev-bzh-fold、ev-ben-fold）也記在這裡：
 // 只記在記憶體裡，同一頁重畫之後還開著，重新整理就回到收著。
-document.addEventListener("toggle", e => { const t = e.target; if (t && ["vn-add", "vnc-add", "ev-new", "mt-new", "pj-new", "pj-ev-new", "pj-ev-add", "pj-ev-show", "ev-cover-link", "ev-sp-new", "ev-tk-new", "ev-bzh-fold", "ev-ben-fold"].includes(t.id)) S.vnOpen[t.id] = t.open; if (t && t.dataset && t.dataset.spFold) S.evSpOpenIds[t.dataset.spFold] = t.open; }, true);
+document.addEventListener("toggle", e => { const t = e.target; if (t && ["vn-add", "vnc-add", "ev-new", "mt-new", "pj-new", "pj-ev-new", "pj-ev-add", "ev-cover-link", "ev-sp-new", "ev-tk-new", "ev-bzh-fold", "ev-ben-fold"].includes(t.id)) S.vnOpen[t.id] = t.open; if (t && t.dataset && t.dataset.spFold) S.evSpOpenIds[t.dataset.spFold] = t.open; }, true);
 window.addEventListener("popstate", () => { if (S.me) { S.msg = ""; openTab(location.hash.slice(1)); } });
 
 // 成員分頁的等級下拉（2026-10-23 批 3）：改了就送，toast 帶復原（送回原等級）。
@@ -2068,6 +2149,7 @@ document.addEventListener("change", async e => {
   // 幹部招募那幾格（2026-11-26）：改了就記在 S.rc，重畫之後還在；不用存，按「錄取」或「寄邀請」的時候才用。
   if (S.view === "apps" && e.target && e.target.dataset && e.target.dataset.rc && S.rc) { S.rc = Object.assign({}, S.rc, { [e.target.dataset.rc]: e.target.value }); return; }
   // 活動頁的照片（2026-11-23）：選了檔案就傳。
+  if (S.view === "project" && e.target && e.target.id === "pj-photo-files") { const fs = Array.from(e.target.files || []); if (fs.length) await uploadProjectPhotos(e.target.dataset.id, fs); return; }
   if (S.view === "event" && e.target && e.target.id === "ev-cover-file") { const f = (e.target.files || [])[0]; if (f) await uploadEventCover(e.target.dataset.id, f); return; }
   if (S.view === "event" && e.target && e.target.id === "ev-photo-files") { const fs = Array.from(e.target.files || []); if (fs.length) await uploadEventPhotos(e.target.dataset.id, fs); return; }
   // 講者（2027-01-02）：選了照片就傳。

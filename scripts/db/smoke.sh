@@ -7283,6 +7283,60 @@ if echo "${sf2}" | grep -q "OVERALL.*PASS" && ! echo "${sf2}" | grep -q "|FAIL";
 chk "重跑之後還是列在探索營底下、放在原本那個專案裡" "project:sf-edition|project:bootcamp" "select project_id||'|'||shown_in_project from public.events where slug = 'overseas-unpacked'"
 chk "沒有任何一條 RLS 政策多出來或少掉" "${SFPOL}" "select count(*) from pg_policies where schemaname = 'public'"
 echo
+echo "── 專案：照片、好幾個月份、空的專案可以刪（2027-02-24-project-photos-months-delete.sql）──"
+# Paul 2026-12-09：「I need multiple pictures」「usual month. There could be multiple months」「I'll need to be able to delete projects if there's no event in it」。
+# 這一段在守：只有空的專案刪得掉而且只有管的人刪得了、刪專案不刪任何活動、照片與月份怎麼存、對外多一欄而前面 26 欄不變、沒對外的專案照片不外流。
+PPM=supabase/migrations/2027-02-24-project-photos-months-delete.sql
+PPPOL=$(psql -d "${DB}" -X -A -t -q -c "select count(*) from pg_policies where schemaname = 'public'" | tr -d ' \n')
+PPEV=$(psql -d "${DB}" -X -A -t -q -c "select count(*) from public.events" | tr -d ' \n')
+PPFM=$(psql -d "${DB}" -X -A -t -q -c "select count(*) from public.forms" | tr -d ' \n')
+PPPUB=$(psql -d "${DB}" -X -A -t -q -c "select md5(string_agg(slug || coalesce(programme, '-') || recurring::text || records::text || coalesce(usual_month::text, '-'), ',' order by slug)) from public.public_events()" | tr -d ' \n')
+# Paul 要刪的那個專案：擺一個空的、收起來的，跑完應該不見。再擺一個有活動的同類，確認那一句不會刪到有東西的。
+psql -d "${DB}" -X -A -t -q -c "insert into public.workspaces (id, kind, team, title_zh, title_en, active) values ('project:winterbootcamp2026', 'project', 'Curriculum Team', '留學探索營', 'Bootcamps', false) on conflict (id) do nothing; update public.project_pages set usual_month = 1 where project_id = 'project:bootcamp';" >/dev/null
+pp1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${PPM}" 2>&1 || true)
+if echo "${pp1}" | grep -q "OVERALL.*PASS" && ! echo "${pp1}" | grep -q "|FAIL"; then echo "  ok   專案照片與月份那一支驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 專案照片與月份那一支驗收表：${pp1}" | head -30; fail=$((fail+1)); fi
+chk "★ 空的「留學探索營」刪掉了" "0" "select count(*) from public.workspaces where id = 'project:winterbootcamp2026'"
+chk "★ 沒有刪任何一場活動、任何一份表單" "${PPEV}|${PPFM}" "select (select count(*) from public.events)||'|'||(select count(*) from public.forms)"
+chk "沒有任何一條 RLS 政策多出來或少掉" "${PPPOL}" "select count(*) from pg_policies where schemaname = 'public'"
+chkrole anon "" "★ 對外清單前面的欄位一個都沒變（同樣的列、同樣的值）" "${PPPUB}" "select md5(string_agg(slug || coalesce(programme, '-') || recurring::text || records::text || coalesce(usual_month::text, '-'), ',' order by slug)) from public.public_events()"
+chk "原本只選一個月的搬成一個月的清單" "{1}|1" "select usual_months::text||'|'||usual_month from public.project_pages where project_id = 'project:bootcamp'"
+# ── 存：好幾個月、好幾張照片 ──
+chkrole authenticated "${PAUL}" "★ 存好幾個月與三張照片（月份自己排好、去掉重複；照片照順序、去掉重複與空白）" "t" "select public.set_project_page('project:bootcamp', null, '一天的探索營', 'One day', '說明', null, array[6,1,6], array['https://x.test/p/b.jpg', ' https://x.test/p/a.jpg ', '', 'https://x.test/p/b.jpg', 'https://x.test/p/c.jpg'])"
+chk "存進去的樣子：月份 1 與 6，舊的那一欄是第一個月，照片三張照順序" "{1,6}|1|{https://x.test/p/b.jpg,https://x.test/p/a.jpg,https://x.test/p/c.jpg}" "select usual_months::text||'|'||usual_month||'|'||photos::text from public.project_pages where project_id = 'project:bootcamp'"
+chkrole anon "" "★ 對外：封面是專案的第一張，月份兩個都回" "https://x.test/p/b.jpg|{1,6}|1" "select cover_url||'|'||usual_months::text||'|'||usual_month from public.public_event('bootcamp')"
+chkrole anon "" "★ 對外介紹頁的照片：專案自己的三張排最前面" "https://x.test/p/b.jpg|https://x.test/p/a.jpg|https://x.test/p/c.jpg" "select (public.public_project_extras('bootcamp')->'photos'->0->>'url')||'|'||(public.public_project_extras('bootcamp')->'photos'->1->>'url')||'|'||(public.public_project_extras('bootcamp')->'photos'->2->>'url')"
+chkrole anon "" "照片合起來最多 24 張" "t" "select jsonb_array_length(public.public_project_extras('bootcamp')->'photos') <= 24"
+chkrole anon "" "一般的活動也有那一欄：沒有月份就是空的清單" "{}" "select usual_months::text from public.public_event('overseas-unpacked')"
+chkrole authenticated "${PAUL}" "月份與照片傳 null：兩個都不動" "t" "select public.set_project_page('project:bootcamp', null, '一天的探索營', 'One day', '說明', null, null::int[], null::text[])"
+chk "沒動到" "{1,6}|3" "select usual_months::text||'|'||cardinality(photos) from public.project_pages where project_id = 'project:bootcamp'"
+chkrole authenticated "${PAUL}" "★ 舊的那一支（只收一個月）還存得進去，而且不會清掉照片" "t" "select public.set_project_page('project:bootcamp', null, '一天的探索營', 'One day', '說明', null, 3)"
+chk "舊的那一支存完：月份變成那一個，照片還在" "{3}|3|3" "select usual_months::text||'|'||usual_month||'|'||cardinality(photos) from public.project_pages where project_id = 'project:bootcamp'"
+chkraise "★ 月份不是 1 到 12：擋" "bad_month" "perform set_config('test.uid','${PAUL}',true); perform public.set_project_page('project:bootcamp', null, null, null, null, null, array[0,13], null::text[]);"
+chkraise "★ 照片不是 https 的網址：擋" "bad_photo" "perform set_config('test.uid','${PAUL}',true); perform public.set_project_page('project:bootcamp', null, null, null, null, null, null::int[], array['javascript:alert(1)']);"
+chkraise "★ 超過 24 張：擋" "too_many_photos" "perform set_config('test.uid','${PAUL}',true); perform public.set_project_page('project:bootcamp', null, null, null, null, null, null::int[], (select array_agg('https://x.test/p/' || g || '.jpg') from generate_series(1, 25) g));"
+chkraise "★ 沒登入：存不了" "permission denied" "set local role anon; perform public.set_project_page('project:bootcamp', null, null, null, null, null, null::int[], null::text[]);"
+# 沒對外的專案：照片不外流
+psql -d "${DB}" -X -A -t -q -c "insert into public.project_pages (project_id, is_public, photos) values ('project:sf-edition', false, array['https://x.test/p/secret.jpg']) on conflict (project_id) do update set is_public = false, photos = excluded.photos;" >/dev/null
+chkrole anon "" "★ 沒勾對外的專案：照片對外拿不到" "t" "select public.public_project_extras('sf-edition') is null"
+chkrole anon "" "★ 沒勾對外的專案的照片不在對外清單的任何一欄裡" "0" "select count(*) from public.public_events() v where v::text like '%secret.jpg%'"
+# ── 刪專案 ──
+psql -d "${DB}" -X -A -t -q -c "insert into public.workspaces (id, kind, team, title_zh, title_en) values ('project:pp-empty', 'project', 'Curriculum Team', '空的', 'Empty'), ('project:pp-form', 'project', 'Curriculum Team', '有表單的', 'Has form') on conflict (id) do nothing; insert into public.project_pages (project_id, is_public) values ('project:pp-empty', false) on conflict do nothing; update public.forms set project_id = 'project:pp-form' where id = (select id from public.forms where project_id is null order by created_at limit 1);" >/dev/null
+chkraise "★ 裡面有活動的專案：不給刪" "project_has_events" "perform set_config('test.uid','${PAUL}',true); perform public.delete_project('project:sf-edition');"
+chkraise "★ 只是有活動列在底下的專案：也不給刪" "project_has_events" "perform set_config('test.uid','${PAUL}',true); perform public.delete_project('project:bootcamp');"
+chkraise "★ 有報名表的專案：不給刪" "project_has_forms" "perform set_config('test.uid','${PAUL}',true); perform public.delete_project('project:pp-form');"
+chkraise "★ 不是「管」的人：刪不了空的專案" "not_ws_manage" "perform set_config('test.uid','${AMX}',true); perform public.delete_project('project:pp-empty');"
+chkraise "★ 沒登入：刪不了" "permission denied" "set local role anon; perform public.delete_project('project:pp-empty');"
+chkraise "不是專案的工作區：刪不了" "no_such_project" "perform set_config('test.uid','${PAUL}',true); perform public.delete_project('custom:records');"
+chkrole authenticated "${PAUL}" "★ 空的專案：Co-President 刪得掉" "t" "select public.delete_project('project:pp-empty')"
+chk "刪掉之後：專案與它的對外介紹都不在了" "0|0" "select (select count(*) from public.workspaces where id = 'project:pp-empty')||'|'||(select count(*) from public.project_pages where project_id = 'project:pp-empty')"
+chk "★ 刪專案沒有刪任何一場活動、任何一份表單" "${PPEV}|${PPFM}" "select (select count(*) from public.events)||'|'||(select count(*) from public.forms)"
+psql -d "${DB}" -X -A -t -q -c "update public.forms set project_id = null where project_id = 'project:pp-form'; delete from public.workspaces where id = 'project:pp-form';" >/dev/null
+# ── 重跑 ──
+pp2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${PPM}" 2>&1 || true)
+if echo "${pp2}" | grep -q "OVERALL.*PASS" && ! echo "${pp2}" | grep -q "|FAIL"; then echo "  ok   重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後：${pp2}" | head -30; fail=$((fail+1)); fi
+chk "★ 重跑不會蓋掉存過的月份與照片" "{3}|3" "select usual_months::text||'|'||cardinality(photos) from public.project_pages where project_id = 'project:bootcamp'"
+chk "最後沒有任何一條 RLS 政策多出來或少掉" "${PPPOL}" "select count(*) from pg_policies where schemaname = 'public'"
+echo
 echo "── 有帳號的人，「現在還在念高中」那一格也取消得了（2027-02-23-untick-high-school-with-account.sql）──"
 # Paul 2026-12-09：「why cant i untick this」。以前有帳號的人那一格一律不改；現在學員與來賓可以互換，成員照舊不動，取消而有職位的記成成員。
 HSM=supabase/migrations/2027-02-23-untick-high-school-with-account.sql

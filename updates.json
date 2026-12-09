@@ -11,6 +11,38 @@
   ],
   "updates": [
     {
+      "id": "2026-12-09-project-page-tidy",
+      "date": "2026-12-09",
+      "kind": "better",
+      "area": {
+        "zh": "專案",
+        "en": "Projects"
+      },
+      "title": {
+        "zh": "專案頁重排：照片、好幾個月份、可以刪",
+        "en": "Project page tidied: photos, several months, delete"
+      },
+      "body": {
+        "zh": "專案頁的名稱移到最上面，名稱與對外介紹改了就自動存。對外介紹可以放好幾張照片，第一張是封面；通常在幾月可以勾好幾個。活動從最新的排到最舊的。空的專案可以在專案設定刪掉。",
+        "en": "The project name is now at the top, and the name and public introduction save on their own. The introduction can hold several photos, with the first as the cover, and you can tick more than one usual month. Events run from newest to oldest. An empty project can be deleted under Project settings."
+      },
+      "steps": {
+        "zh": [
+          "放照片：到「專案」打開一個專案，在「對外介紹」的「照片」按「加照片」，可以一次選好幾張。",
+          "換封面：在想當封面的那一張底下按「設成封面」。",
+          "勾月份：同一塊的「通常在幾月」勾一個或好幾個，勾了就存。",
+          "刪專案：專案裡沒有活動也沒有報名表的時候，最下面「專案設定」會有「刪掉這個專案」。"
+        ],
+        "en": [
+          "Add photos: open a project under Projects and press Add photos under Public introduction. You can pick several at once.",
+          "Change the cover: press Make cover under the photo you want.",
+          "Tick months: under Usual months, tick one or more. It saves as you tick.",
+          "Delete a project: when it has no events and no forms, Project settings at the bottom shows Delete this project."
+        ]
+      },
+      "link": "admin/#projects"
+    },
+    {
       "id": "2026-12-09-projects-public",
       "date": "2026-12-09",
       "kind": "new",
@@ -28,14 +60,14 @@
       },
       "steps": {
         "zh": [
-          "寫介紹：到「專案」打開一個專案，在「對外介紹」寫簡介與說明，勾「這個專案對外顯示」再存。",
-          "列舊活動：同一頁「活動」底下按「把紀錄裡的舊活動列進來」，選一場。",
+          "寫介紹：到「專案」打開一個專案，在「對外介紹」寫簡介與說明，勾「這個專案對外顯示」，改了就自動存。",
+          "列舊活動：同一頁「活動」底下按「加一場已經有的活動」，選一場紀錄裡的舊活動。",
           "舊活動對外：到紀錄打開那一場，「設定」分頁勾「對外顯示」，再按「放介紹與照片」。",
           "找以前的活動：到「活動」按上面的「過去的」。"
         ],
         "en": [
-          "Write the page: open a project under Projects, fill in Public introduction, tick Show this project on the public site, then save.",
-          "List a past event: on the same page, under Events, press List a past event from Records and choose one.",
+          "Write the page: open a project, fill in Public introduction and tick Show this project on the public site. It saves on its own.",
+          "List a past event: on the same page, under Events, press Add an existing event and choose a past event from Records.",
           "Show a past event: open it in Records, tick the box under Settings, then press Add description and photos.",
           "Find older events: open Events and press Past at the top."
         ]

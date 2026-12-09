@@ -381,8 +381,14 @@ const SAYS = [
   ["not_team_manager", "開活動要在那個 team 是「改」以上，或是 Senior 裡的人。請那個 team 的 Director 把你加進去。", "Creating an event needs Edit or higher on that team, or someone in Senior. Ask that team's Director to add you."],
   ["slug_taken", "這個代號已經有人用了，換一個。", "That slug is already taken. Pick another."],
   ["slug_in_use", "這個專案的代號跟一場對外的活動（或另一個對外的專案）一樣，兩個會搶同一個網址，所以不能對外。", "This project's slug is the same as a public event (or another public project). They would share one link, so it cannot go public."],
+  ["p_usual_months", "照片與好幾個月份還不在資料庫裡，要先跑 2027-02-24-project-photos-months-delete.sql。", "Photos and several months are not in the database yet. Run 2027-02-24-project-photos-months-delete.sql first."],
   ["set_project_page", "專案的對外介紹還不在資料庫裡，要先跑 2027-02-21-projects-are-programmes.sql。", "Project pages are not in the database yet. Run 2027-02-21-projects-are-programmes.sql first."],
   ["no_such_programme", "找不到那個專案，或它已經收起來了。", "That project was not found, or it is archived."],
+  ["project_has_events", "這個專案裡還有活動（放進來的或列在這裡的），所以不能刪。先把它們拿出專案。", "This project still has events in it or listed under it, so it cannot be deleted. Remove them first."],
+  ["project_has_forms", "這個專案還有報名表，所以不能刪。", "This project still has sign-up forms, so it cannot be deleted."],
+  ["too_many_photos", "一個專案最多 24 張照片。", "A project can have up to 24 photos."],
+  ["bad_photo", "照片的網址不對。", "That photo link is not valid."],
+  ["delete_project", "刪專案的功能還不在資料庫裡，要先跑 2027-02-24-project-photos-months-delete.sql。", "Deleting projects is not in the database yet. Run 2027-02-24-project-photos-months-delete.sql first."],
   // 專案（2026-12-26）
   ["not_team_editor", "開專案要在那個 team 是「改」以上，或是 Senior 裡的人。請那個 team 的 Director 把你加進去。", "Creating a project needs Edit or higher on that team, or someone in Senior. Ask that team's Director to add you."],
   ["not_senior", "整個 BT 的專案只有 Senior 裡的人開得了。", "Only people in Senior can create a Whole BT project."],
@@ -647,9 +653,18 @@ export const loadProjects     = async () => {
     loadProjectPages().catch(() => null)]);
   return pjWithPages(ps, pg);
 };
-// 存一個專案的對外介紹。d = { is_public, summary_zh, summary_en, body_zh, body_en, usual_month }。
-export const setProjectPage = (id, d) => rpcV("set_project_page", { p_id: id, p_public: d.is_public === true, p_summary_zh: d.summary_zh || "", p_summary_en: d.summary_en || "",
-  p_body_zh: d.body_zh || "", p_body_en: d.body_en || "", p_usual_month: d.usual_month || null });
+// 存一個專案的對外介紹。d = { is_public, summary_zh, summary_en, body_zh, body_en, usual_months, photos }。
+// d.usual_months 是陣列就走新的那一支（2027-02-24-project-photos-months-delete.sql：好幾個月、照片）；d.photos 沒給（undefined）= 照片不動。
+// 那一支還沒跑的時候（畫面看 UI.pjHasExtras），呼叫的人給 d.usual_month，走原本只收一個月的那一支。
+export const setProjectPage = (id, d) => Array.isArray(d.usual_months)
+  ? rpcV("set_project_page", { p_id: id, p_public: d.is_public === true, p_summary_zh: d.summary_zh || "", p_summary_en: d.summary_en || "",
+      p_body_zh: d.body_zh || "", p_body_en: d.body_en || "", p_usual_months: d.usual_months, p_photos: Array.isArray(d.photos) ? d.photos : null })
+  : rpcV("set_project_page", { p_id: id, p_public: d.is_public === true, p_summary_zh: d.summary_zh || "", p_summary_en: d.summary_en || "",
+      p_body_zh: d.body_zh || "", p_body_en: d.body_en || "", p_usual_month: d.usual_month || null });
+// 刪一個專案。資料庫只讓空的刪（沒有活動、沒有報名表），而且要「管」或 Co-President。
+export const deleteProject    = id => rpcV("delete_project", { p_id: id });
+// 專案的照片傳到跟活動同一個 Storage bucket（events），放在 project-<代號>/ 底下；網址存進 project_pages.photos（上面那一支）。
+export const uploadProjectImage = (projectId, blob) => uploadEventImage("project-" + (String(projectId).split(":")[1] || "x"), blob);
 export const createProject    = (team, slug, zh, en) => rpcV("create_project", { p_team: team || null, p_slug: slug, p_title_zh: zh, p_title_en: en });
 export const updateProject    = (id, zh, en, active) => rpcV("update_project", { p_id: id, p_title_zh: zh, p_title_en: en, p_active: active });
 export const setEventProject  = (eventId, projectId) => rpcV("set_event_project", { p_event: eventId, p_project: projectId || null });

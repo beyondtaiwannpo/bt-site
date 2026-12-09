@@ -41,12 +41,18 @@ test("★ 一個專案：好幾場活動、好幾份報名表；只列得出能�
   assert.match(h, /data-act="pj-form-new" data-id="project:camp-27"/);
   // 能加進來的：同 team、網站上開的、還沒在別的專案、改得動。info 可以；camp-day1 已經在裡面；mkt-fair 別隊；old 是紀錄倒進來的。
   assert.deepEqual(F.pjAddable(EVENTS, PROJECTS, P1, ME).map(e => e.id), ["e2"]);
-  assert.match(h, /<select id="pj-ev-pick"[^>]*><option value="e2">/);
+  assert.match(h, /<select id="pj-ev-pick"[^>]*><optgroup label="網站上的活動"><option value="e2">/);
   assert.match(h, /data-act="pj-ev-create" data-id="project:camp-27"/, "在專案裡開一場活動");
-  assert.doesNotMatch(h, /pj-save|誰在這個專案/, "只是「改」看不到設定與成員");
+  assert.doesNotMatch(h, /"pj-save"|pj-archive|pj-delete|誰在這個專案/, "只是「改」看不到名稱、設定與成員");
   const mgr = F.projectHTML({ ...P1, level: "manage" }, PROJECTS, EVENTS, ME, "", false, {});
   assert.match(mgr, /data-act="members-open" data-ws="project:camp-27"/);
   assert.match(mgr, /data-act="pj-archive" data-id="project:camp-27" data-on="0">收起來/);
+  // 2026-12-09：名稱在最上面、改了就存（沒有存的鈕）；專案設定在最下面。
+  assert.match(mgr, /<section class="section" id="pj-name"><h2>名稱<\/h2><div data-autosave="pj-save" data-id="project:camp-27">[\s\S]*<input id="pj-e-tzh" name="title_zh"/);
+  assert.doesNotMatch(mgr, /data-act="pj-save"/, "名稱沒有存的鈕");
+  assert.ok(mgr.indexOf('id="pj-name"') < mgr.indexOf('id="pj-events"') && mgr.indexOf('id="pj-events"') < mgr.indexOf('id="pj-forms"') && mgr.indexOf('id="pj-forms"') < mgr.indexOf('id="pj-settings"'), "名稱 → 活動 → 報名表 → 專案設定");
+  // 裡面還有活動或報名表：沒有刪的那一顆，講為什麼。
+  assert.doesNotMatch(mgr, /pj-delete/); assert.match(mgr, /專案裡還有活動或報名表，所以不能刪/);
   const ro = F.projectHTML({ ...P1, level: null }, PROJECTS, EVENTS, ME, "", false, { evTeams: ["Curriculum Team"] });
   assert.doesNotMatch(ro, /pj-form-new|pj-ev-pick|pj-ev-create|pj-ev-out/, "看得到、改不了的人沒有任何按鈕");
   assert.match(ro, /你只看得到，改不了/);

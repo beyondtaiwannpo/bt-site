@@ -478,6 +478,17 @@ div.ev-help,p.ev-help{margin:0 0 10px}
 .ev-thumb-tag{position:absolute;top:6px;left:6px;pointer-events:none;background:var(--bt-cream)}
 .ev-thumb-mv{display:flex;gap:4px;margin-top:5px}
 .ev-thumb-mv .ev-arrow{flex:1;min-width:0;height:30px}
+/* 專案頁的對外介紹（2026-12-09）：照片與月份兩格不是 label（裡面有好幾個可以按的東西），標題的字跟 label i 一樣。
+   照片的小圖沿用上面 .ev-thumbs；每一張底下是「設成封面／拿掉」。月份是十二個勾，一排放得下就一排。 */
+.pj-field{margin:18px 0 0}
+.pj-lab{display:block;font-style:normal;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);opacity:.72;margin:0 0 8px}
+.pj-lab .hint{letter-spacing:0}
+#pj-photos .ev-thumb>img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border:1px solid rgba(16,42,134,.18);border-radius:10px;background:rgba(16,42,134,.08)}
+.pj-ph-acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:5px}
+.pj-months{display:flex;flex-wrap:wrap;gap:2px 18px}
+.pj-months .check{margin:0;align-items:center}
+.pj-months .check input[type="checkbox"]{margin:0}
+#pj-page .two{margin-top:18px}
 /* 放大的那一格：畫面中間一張卡，後面整頁變暗。它掛在 <body> 底下（不在 #bt-root 裡），所以字體與按鈕的底要自己寫一次。 */
 .ev-lb{border:0;padding:0;margin:auto;width:min(1080px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);border-radius:18px;
   background:var(--paper);color:var(--ink);font-family:var(--body);line-height:1.55;box-shadow:0 24px 80px rgba(16,42,134,.35);overflow:hidden}

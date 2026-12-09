@@ -443,6 +443,14 @@ html[data-lang="zh"] .ev-ed-by{font-family:var(--body);letter-spacing:.06em}
 .ev-ed .ev-go{margin-bottom:0}
 .ev-part{margin:14px 0 0;font-size:15px;max-width:none}
 .ev-editions{margin:clamp(26px,4vh,44px) 0 30px}
+/* 2026-12-09 晚：專案介紹頁重排。封面在名稱與簡介下面（只放專案自己的照片）；「這一屆的活動」是一排活動卡（跟活動清單同一種卡）；
+   右邊那張小卡只講什麼時候。右邊沒有東西的時候（.solo）整頁一欄。 */
+.ev-prog .ev-cover{margin:22px 0 0}
+.ev-prog .ev-card2 .ev-ed-t{margin:0}
+.ev-prog .ev-card2 .ev-ed-t + *{margin-top:14px}
+.ev-now{margin:clamp(26px,4vh,44px) 0 0}
+.ev-now .ev-cards{margin-top:14px}
+.ev-prog .ev-text{margin-top:clamp(18px,3vh,30px)}
 .ev-past{list-style:none;margin:12px 0 0;padding:0;max-width:44em;border-top:1px solid rgba(16,42,134,.16)}
 .ev-past a{display:grid;grid-template-columns:minmax(7.5em,auto) 1fr;column-gap:18px;row-gap:2px;padding:14px 0;border-bottom:1px solid rgba(16,42,134,.16);text-decoration:none;color:var(--ink)}
 .ev-past small{grid-row:1 / span 3;font-size:14px;color:rgba(16,42,134,.78);padding-top:2px}
@@ -492,6 +500,7 @@ button.cta{border:0;font-family:var(--body);line-height:inherit;cursor:pointer}
   .ev-rest{grid-area:rest}
   .ev-side{grid-area:side;align-self:stretch}
   .ev-card2{position:sticky;top:92px;max-height:calc(100vh - 108px);overflow-y:auto}
+  .ev-grid.solo{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "rest"}
 }
 /* 說明的排版（events/src/ui.js 的 richText）。大標題左邊一道橘色的邊、小標題底下一道綠色的線，看起來是一段一段的，不是一整面字。
    螢光是橘底或綠底配深藍字；「不同顏色的字」是深藍底配橘字（橘色與綠色在米白底上當字色讀不清楚，所以只當底色）。

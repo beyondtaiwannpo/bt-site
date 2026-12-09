@@ -2003,6 +2003,58 @@ Paul 2026-12-08 貼了 `/partner/` 合作過的單位名單下面那一句：「
 
 驗證：`./check.sh` 全過，測試全過。
 
+## 專案頁重排：名稱在最上面、照片、好幾個月份、空的專案可以刪（2026-12-09，遷移檔 `2027-02-24-project-photos-months-delete.sql`）
+
+Paul 看了後台的專案頁：「list these events from now… all the way to the past」「right now it looks like a mess… make project editable and efficient and looks clean」「I'll need to be able to delete projects if there's no event in it」「I need to add photo into the public introduction… usual month. There could be multiple months」「project setting. The title is going to be on the top」，接著補一句「I need multiple pictures」。
+
+⚠ **程式已經 commit，資料庫那一支要 Paul 在 Supabase 上跑過才會生效。** 還沒跑的時候：專案頁照樣用得了，月份只存得了一個（勾了好幾個會存最前面那一個），沒有照片那一格，按刪除會講要先跑哪一支。對外的頁面照舊。
+
+**後台專案頁（`admin/src/ui.js` 的 `projectHTML` 與 `projectPageHTML`）現在從上到下是：**
+
+1. **名稱**：中英兩格，改了就存，沒有存的鈕（跟活動編輯頁同一套自動儲存：`data-autosave="pj-save"`，`admin/src/main.js` 的 `onAutosave`）。只有專案是「管」的人看得到。
+2. **對外介紹**：整塊改了就存（`data-autosave="pj-page-save"`）。要不要對外、照片、簡介、說明、通常在幾月。
+   - **照片可以好幾張，最多 24 張，第一張是封面。** 每一張底下有「設成封面」「拿掉」。一次可以選好幾張，傳之前先在瀏覽器裡縮小（跟活動照片同一支 `shrinkImage`）。
+   - 檔案放在跟活動同一個 Storage bucket（`events`），路徑是 `project-<代號>/`；網址的清單存在 `project_pages.photos`。
+   - **專案有勾對外的話，照片傳了就對外看得到**，跟活動封面同一條規矩（GOALS.md 2026-12-09 那一段）。後台那一格底下有一行字提醒只放拍到的人都同意的照片。
+   - **通常在幾月是十二個勾**，可以勾好幾個，存在 `project_pages.usual_months`。舊的 `usual_month` 欄位留著，永遠等於清單裡最小的那個月，讓還沒更新的前端照舊讀得到。
+3. **活動**：日期還沒定的在最上面，接著從最新的排到最舊的（`pjEventsSorted`）。每一行只留用得到的：日期、跟專案不同 team 才寫 team、沒有報名表、記分卡、拿出專案。
+   - 「開一場活動」與「加一場已經有的活動」兩個折疊。後面那一個把原本分開的兩格收成一格：網站上的活動選了是正式放進專案（專案的人改得動它），紀錄裡的舊活動選了只是列在這裡（專案的人不會因此看得到 Records）。哪一種由 `main.js` 看那一場的 `source` 決定。
+4. **報名表**：沒有變。
+5. **專案設定**（最下面，只有「管」的人）：收起來、誰在這個專案、**刪掉這個專案**。
+
+**刪專案的規矩：**
+
+- 只有空的專案刪得掉：沒有任何活動（正式放進來的、只是列在底下的都算），也沒有報名表。畫面上不是空的就沒有那一顆，底下一行字講為什麼。
+- 資料庫自己也擋（`delete_project()`）：要專案是「管」的人或 Co-President；有活動回 `project_has_events`，有報名表回 `project_has_forms`。所以就算有人繞過畫面也刪不掉有東西的專案。
+- **刪專案不會刪任何一場活動、任何一份報名表。** 會一起消失的只有這個專案自己的東西：對外介紹、照片清單、誰在這個專案。刪了不能復原，所以按下去會先問一次。
+- 這一支遷移檔順手刪掉 Paul 指定的那個空專案「留學探索營 / Bootcamps」（`project:winterbootcamp2026`，已經被 College Bootcamp 取代）。那一句有守門：它裡面只要有任何活動或報名表就不刪。
+
+**對外的頁面跟著變的：**
+
+- `public_events()` 與 `public_event()` 最後多一欄 `usual_months`（第 27 欄），前面 26 欄的順序與內容不變，所以還沒更新的瀏覽器照舊讀得到。
+- 專案那一筆的封面：它自己的第一張照片，沒有才用底下最新一場活動的封面。
+- 介紹頁的照片（`public_project_extras()`）：專案自己的照片排最前面，接著才是底下活動的照片，合起來最多 24 張。
+- 月份有好幾個的時候：`/apply/` 的行事曆每個月各排一筆（同一個專案、連到同一頁）；卡片與團隊頁寫「大約 1、6 月」；介紹頁寫「通常在 1、6 月」。算法在 `team/src/logic.js` 的 `usualMonths()` 與 `aroundLabel()`，`events/src/ui.js` 有一份同樣的（那一頁不 import 前者）。
+
+**對外的專案介紹頁與團隊頁（同一天晚上，Paul 貼了「開放時程」的卡片與團隊頁）：**
+
+Paul：「right now, they still show up as the events… it should link to the project page that has a description of the general project we do, which can then have events that we decided to publish, and also these events… should be shown on their team pages as well」。
+
+- 查到的原因：「開放時程」的卡片本來就連到專案的介紹頁（`/events/#bootcamp`），但那一頁最上面的大圖是底下那一場活動的海報、右邊是那一場的報名卡，而專案自己的介紹是空的，所以整頁看起來就是那一場活動。連結沒有錯，是版面讓活動蓋過了專案。
+- 介紹頁（`events/src/ui.js` 的 `programmeHTML`）現在的順序：一行「計畫介紹・哪個 team」、專案的名稱、簡介、專案自己的封面、說明、照片，接著「這一屆的活動」（一場一張卡，跟活動清單同一種卡，點了到那一場的頁，報名在那裡），最後「歷屆」。
+- **借來的封面不放**：專案沒有自己的照片時，資料庫會借底下最新一場活動的封面給清單上的卡片用。介紹頁認得出那一張是借的（跟底下某一場的封面一樣），就不拿它當大圖。
+- 右邊那張小卡只講「什麼時候」（通常在哪幾個月）。專案自己掛著報名表才有報名的鈕。沒有月份也沒有報名表的時候右邊不畫，整頁一欄。
+- **專案的介紹要有人到後台寫才有內容。** 現在五個對外的專案簡介與說明都是空的，所以介紹頁是名稱加活動。到後台「專案」打開那一個，在「對外介紹」寫字、放照片，這一頁就有東西。
+- 團隊頁「固定在做的」（`team/src/programmes.js` 的 `rowHTML`）：專案的名字照舊連到介紹頁；底下還沒結束的活動一場一行列在名字下面，各自連到那一場的頁。底下沒有活動的專案照原本那一行（這一屆：大約幾月）。已經結束的活動在介紹頁的「歷屆」，Curriculum 另外有「過往活動」那一排卡片。
+- 「開放時程」的七張卡裡，「講座」與「幹部招募」還是不能點：後台沒有對應的對外專案。開一個專案、勾對外，名字裡有「講座」，那張卡就會自己連過去（規則在 `team/src/logic.js` 的 `programmeFor`）。
+
+**還沒做、要知道的：**
+
+- 後台這一頁我沒有用登入的帳號實際點過，只有自動測試與本機資料庫試跑。Paul 第一次用的時候留意：打字打到一半有沒有被洗掉、照片傳完有沒有出現、勾月份之後對外頁有沒有跟著變。
+- 專案的照片沒有個別的說明文字與「對外不顯示」的開關（活動照片有）。要的話再加。
+
+驗證：`node --test test/*.test.mjs`（`test/programme-pages.test.mjs` 最後兩條與 `test/projects.test.mjs`）；資料庫那一半在 `scripts/db/smoke.sh` 最後一段實際跑過，守的是：只有空的專案刪得掉、不是「管」的人刪不了、刪專案不刪活動、月份與照片怎麼存、沒對外的專案照片不外流、重跑不會蓋掉存過的東西。
+
 ## 計畫併進專案：專案有對外介紹，活動清單分三頁（2026-12-09 深夜，遷移檔 `2027-02-21-projects-are-programmes.sql` 與 `2027-02-23-shown-in-project-first.sql`）
 
 Paul 測了下面那一節的「計畫」之後：「where is program… It should not be in the events because they're not the same thing」，接著「instead of naming a program, I wanted it to be just a project… project and program they're basically the same thing… project can now add events into, or past events that live in records and events into this projects. So both front page and back page, we can see this.」同一則還講了活動清單：「I want all events to live in events… default in any of the future, like ongoing and future event. And then there's this maybe past and then all」。
