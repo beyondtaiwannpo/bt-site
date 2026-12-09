@@ -57,7 +57,7 @@ test("一場活動：主辦、時間、地點、說明保留換行、報名按�
   assert.match(U.detailHTML(EVS[1], "zh"), /<b>額滿<\/b>・12 \/ 40 人/);
   assert.match(U.detailHTML(EVS[2], "en"), /Sign-up opens \d{4}-\d{2}-\d{2}/);
   assert.match(U.detailHTML(EVS[3], "en"), /<b>Ended<\/b>/);
-  assert.doesNotMatch(U.detailHTML(EVS[5], "zh"), /apply\//, "沒有表單就沒有報名");
+  assert.doesNotMatch(U.detailHTML(EVS[5], "zh"), /apply\/\?f=/, "沒有表單就沒有報名（最上面「← 現正開放」那顆連到 /apply/ 是對的）");
   assert.match(U.notFoundHTML("zh"), /找不到這場活動/);
   assert.equal(U.esc("<b>"), "&lt;b&gt;");
 });

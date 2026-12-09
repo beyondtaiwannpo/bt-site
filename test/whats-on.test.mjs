@@ -93,7 +93,7 @@ test("活動卡：只知道日期的不印 00:00；沒有日期的計畫不排�
 test("★ 頂欄：十一個檔同一份，現在開放、團隊（下拉）、免費資源、關於我們、合作；沒有藥丸也沒有圖示", () => {
   const want = ["apply|現正開放|Open now", "team|現在的團隊|Current team", "team?term=2025-26|2025-26 那一屆|2025-26 alumni", "team?term=2024-25|2024-25 那一屆|2024-25 alumni",
     "resources|免費資源|Resources", "about|關於我們|About", "partner|合作|Partner"];
-  for (const p of ["index.html", "about/index.html", "alumni/index.html", "apply/index.html", "events/index.html", "impact/index.html", "year/index.html", "partner/index.html", "resources/index.html", "team/index.html", "island/index.html"]) {
+  for (const p of ["index.html", "about/index.html", "alumni/index.html", "apply/index.html", "events/index.html", "year/index.html", "partner/index.html", "resources/index.html", "team/index.html", "island/index.html"]) {
     const h = readFileSync(p, "utf8"), a = h.indexOf('<div class="navlinks" id="navlinks">'), nav = h.slice(a, h.indexOf('<button class="lang"', a));
     const got = [...nav.matchAll(/href="\.\.?\/([a-z]+)\/(\?term=[\d-]+)?"[^>]*><span class="zh">([^<]*)<\/span><span class="en">([^<]*)<\/span>/g)].map(m => m[1] + (m[2] || "") + "|" + m[3] + "|" + m[4]);
     assert.deepEqual(got, want, p); assert.doesNotMatch(nav, /<svg|flame/, p);
@@ -113,7 +113,7 @@ test("★ 頂欄：十一個檔同一份，現在開放、團隊（下拉）、�
 
 test("★ 每一頁只做一件事：現在開放、這一年、團隊、關於我們、數字；/programs/ 只剩轉址", () => {
   const ap = readFileSync("apply/index.html", "utf8"), yr = readFileSync("year/index.html", "utf8"), tm = readFileSync("team/index.html", "utf8");
-  const ab = readFileSync("about/index.html", "utf8"), im = readFileSync("impact/index.html", "utf8"), pr = readFileSync("programs/index.html", "utf8"), home = readFileSync("index.html", "utf8");
+  const ab = readFileSync("about/index.html", "utf8"), im = readFileSync("test/fixtures/impact-2026-12-09.html", "utf8"), pr = readFileSync("programs/index.html", "utf8"), home = readFileSync("index.html", "utf8");
   assert.match(ap, /<title>現正開放 \/ Beyond Taiwan<\/title>/); assert.match(ap, /<h2><span class="zh">開放時程<\/span>/, "什麼都沒開的時候還是有下一步");
   assert.match(yr, /<div id="yr-zh">\s*<p>這一屆的行程還在排。/, "沒有資料的時候是幾句話，不是一張空表"); assert.match(yr, /<script type="module" src="\.\/src\/main\.js"><\/script>/);
   for (const k of L.TEAMS) assert.equal((tm.match(new RegExp(`<article class="tm" data-team="${k}">`, "g")) || []).length, 2, k + " 中英各一塊");
@@ -123,9 +123,13 @@ test("★ 每一頁只做一件事：現在開放、這一年、團隊、關於�
   // 2026-11-25：/about/ 改成捲動的故事，中英文在每一格裡各一塊（不再是整頁兩份），所以標題從每一個中文那一塊裡撈。
   // 五年的時間軸 Paul 同一天同意放回來一份（跟 /impact/ 一字不差，test/public-pages-2026-11-24.test.mjs 守著）；數字還是只在 /impact/。
   const abZh = [...ab.matchAll(/<div class="zh" lang="zh-Hant">([\s\S]*?)<\/div>/g)].map(m => m[1]).join("\n");
-  assert.deepEqual([...abZh.matchAll(/<h2(?: class="big")?>([^<]*)<\/h2>/g)].map(m => m[1]), ["五年走過來", "我們在處理的是資訊落差。", "使命", "願景", "價值", "免費是刻意的", "五年下來"], "/about/ 的順序");
+  assert.deepEqual([...abZh.matchAll(/<h2(?: class="big")?>([^<]*)<\/h2>/g)].map(m => m[1]), ["五年走過來", "我們在處理的是資訊落差。", "使命", "願景", "價值", "免費是刻意的"], "/about/ 的順序（「五年下來」那一格 2026-12-09 跟 /impact/ 一起拿掉）");
   assert.doesNotMatch(ab, /class="nums"/, "數字不在 /about/");
-  for (const s of ["五年，這些是真的發生過的事。", "這些數字怎麼來的", "收到超過 150 份申請"]) assert.ok(im.includes(s), "/impact/ 少了：" + s);
+  for (const s of ["五年，這些是真的發生過的事。", "這些數字怎麼來的", "收到超過 150 份申請"]) assert.ok(im.includes(s), "/impact/ 拿掉前的定稿少了：" + s);
+  // 2026-12-09 Paul：「/impact/ 數字 也拿掉」。網址留著轉址到 /about/，三個地方都要對。
+  const ip = readFileSync("impact/index.html", "utf8");
+  assert.match(ip, /<meta http-equiv="refresh" content="0; url=\.\.\/about\/">/); assert.match(ip, /location\.replace\("\.\.\/about\/" \+ location\.search\)/); assert.match(ip, /<a href="\.\.\/about\/">/);
+  assert.doesNotMatch(home + ap + tm + ab + yr + readFileSync("partner/index.html", "utf8"), /href="\.\.?\/impact\//, "沒有連結還指到拿掉的 /impact/");
   assert.match(pr, /<meta http-equiv="refresh" content="0; url=\.\.\/year\/">/); assert.match(pr, /location\.replace\("\.\.\/year\/" \+ location\.search\)/); assert.match(pr, /<a href="\.\.\/year\/">/);
   assert.ok(!existsSync("programs/src"), "/programs/ 底下沒有程式了，判斷搬到 year/src/logic.js");
   assert.equal((home.match(/<p class="hero-act"><a class="cta warm" href="\.\/apply\/">/g) || []).length, 2, "首頁第一屏的按鈕到現在開放");
@@ -153,7 +157,7 @@ test("★ 信念、使命、願景、價值：Paul 2026-11-21 的定稿，首頁
 });
 
 test("★ 首頁搬走的六段長文與原本 /programs/ 的字，每一句都還在某一頁上", () => {
-  const pages = ["about", "team", "partner", "apply", "impact"].map(d => readFileSync(d + "/index.html", "utf8")).join("\n") + readFileSync("index.html", "utf8");
+  const pages = ["about", "team", "partner", "apply"].map(d => readFileSync(d + "/index.html", "utf8")).join("\n") + readFileSync("index.html", "utf8");
   for (const s of ["這不完全是錯覺。留學代辦的費用不低", "於是很多人在還沒認真了解之前，就先把這個選項刪掉了。", "Beyond Taiwan 處理的就是這一段落差。",
     "我們會事先問你想讀什麼，再去找對應背景的人回來。", "有些配對從申請季開始，到現在超過兩年還在聯絡。", "第一屆在 2023 年六月，超過 80 位高中生參加。", "導生制度從 2020 年九月開始，第一批 36 人。",
     "不定期舉辦，也不收費。場次同樣會在 Instagram 公布。", "實習生進 BT 的各個 team 做真的事，有自己的實習護照記錄做過什麼。",
@@ -191,8 +195,8 @@ test("★ 首頁只剩兩個畫面（2026-12-08）：信念、從哪裡開始；
   for (const gone of ["isle-block", "pstrip", "photo-lead", "vals-stage", "走進 BT 島", "Step onto BT Island"]) assert.ok(!h.includes(gone), "首頁不該再有 " + gone);
   assert.match(h, /<a href="\.\/island\/">/, "BT 島在頁尾還有連結");
   assert.ok(readFileSync("about/index.html", "utf8").includes("你無法選擇你從未看見的東西。"), "三個價值在 /about/");
-  // 拿掉的三段各自的去處還在：頁尾有連到 /year/、/apply/、/impact/ 的連結
-  for (const to of ["./year/", "./apply/", "./impact/"]) assert.ok(h.slice(h.indexOf("<footer")).includes(`<a href="${to}">`), "頁尾少了 " + to);
+  // 拿掉的段落各自的去處還在：頁尾有連到 /year/、/apply/ 的連結（/impact/ 2026-12-09 拿掉了）
+  for (const to of ["./year/", "./apply/"]) assert.ok(h.slice(h.indexOf("<footer")).includes(`<a href="${to}">`), "頁尾少了 " + to);
 });
 
 test("★ shared/public.js：募資橫條預設關著、日期含頭含尾、開了減少動態效果就不動", () => {
@@ -266,8 +270,8 @@ test("★ /team/ 的活動歷史：只收已經結束、有日期的活動，照
 });
 
 // ── 大數字跑動（2026-12-08 Paul：「這個數字可以跑動嗎 就是跑跑跑跑 然後停在這裡」）──
-test("★ /partner/ 與 /impact/ 的大數字會跑動，但 HTML 裡寫的還是最後那個數字", () => {
-  for (const f of ["partner/index.html", "impact/index.html"]) {
+test("★ /partner/ 的大數字會跑動，但 HTML 裡寫的還是最後那個數字（/impact/ 2026-12-09 拿掉了）", () => {
+  for (const f of ["partner/index.html"]) {
     const h = readFileSync(f, "utf8");
     assert.ok((h.match(/<li><b>250\+<\/b>/g) || []).length === 2, f + "：中英兩版的 250+ 都還寫在 HTML 裡");
     assert.match(h, /document\.querySelectorAll\("\.p-nums b, \.nums b"\)\.forEach/, f + "：有那一段腳本");

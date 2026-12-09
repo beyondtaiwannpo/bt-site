@@ -3,14 +3,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const partner = readFileSync("partner/index.html", "utf8"), about = readFileSync("about/index.html", "utf8"), impact = readFileSync("impact/index.html", "utf8");
+const partner = readFileSync("partner/index.html", "utf8"), about = readFileSync("about/index.html", "utf8"), impact = readFileSync("test/fixtures/impact-2026-12-09.html", "utf8"); // /impact/ 2026-12-09 拿掉了（Paul：「/impact/ 數字 也拿掉」），拿掉前那一版存在這裡當數字的定稿
 const body = h => h.slice(h.indexOf("<main"), h.indexOf("</main>"));
 
 test("★ /partner/ 上的數字每一格都跟 /impact/ 一字不差（不在這一頁另外寫一份會走鐘的數字）", () => {
   const nums = [...body(partner).matchAll(/<li><b>[^<]*<\/b><i>[^<]*<\/i><span>[^<]*<\/span><\/li>/g)].map(m => m[0]);
   assert.equal(nums.length, 8, "中英各四格");
   for (const n of nums) assert.ok(impact.includes(n), "這一格 /impact/ 上沒有：" + n);
-  assert.equal((body(partner).match(/<a href="\.\.\/impact\/">(這些數字怎麼來的|Where these numbers come from)<\/a>/g) || []).length, 2, "數字底下要連到怎麼算的那一頁");
+  assert.doesNotMatch(partner, /href="\.\.\/impact\//, "/impact/ 拿掉了，數字底下不再連過去");
 });
 
 test("★ /partner/ 的用語紅線：只有贊助與支持", () => {
@@ -56,13 +56,13 @@ test("★ /about/ 的時間軸七格跟 /impact/ 一字不差（兩頁各一份�
 });
 
 test("★ /about/ 每一格都是中文一塊、英文一塊，字在 HTML 裡不在程式裡", () => {
-  assert.equal(beats.length, 16);
+  assert.equal(beats.length, 15, "2026-12-09 最後那一格「五年下來」跟 /impact/ 一起拿掉了");
   for (const b of beats) {
     assert.equal((b.html.match(/<div class="zh" lang="zh-Hant">/g) || []).length, 1, "這一格少了中文那一塊：" + b.html.slice(0, 60));
     assert.equal((b.html.match(/<div class="en" lang="en">/g) || []).length, 1, "這一格少了英文那一塊：" + b.html.slice(0, 60));
     assert.equal(!!attr(b, "data-ch-zh"), !!attr(b, "data-ch-en"), "章名要中英都寫");
   }
-  assert.deepEqual(beats.map(b => attr(b, "data-ch-zh")).filter(Boolean), ["關於我們", "五年走過來", "我們在處理的是資訊落差。", "使命", "願景", "價值", "免費是刻意的", "五年下來"], "右邊那一排的章名都是頁面上本來就有的字");
+  assert.deepEqual(beats.map(b => attr(b, "data-ch-zh")).filter(Boolean), ["關於我們", "五年走過來", "我們在處理的是資訊落差。", "使命", "願景", "價值", "免費是刻意的"], "右邊那一排的章名都是頁面上本來就有的字");
   const js = about.slice(about.lastIndexOf("<script>"));
   assert.doesNotMatch(js, /textContent = "[^"]*[\u4e00-\u9fffA-Za-z]{2,}/, "程式裡不寫給人看的字");
   assert.doesNotMatch(body(about), /\[[^\]]*\]|Play the story|See what's open|→/, "原型的佔位文字、播放鈕、箭頭都沒有拿過來");
@@ -139,7 +139,7 @@ test("★ /partner/「贊助的錢用在哪」：三項各一顆按鈕，點了�
     assert.deepEqual([...band.matchAll(/<div class="p-shown" data-shown="([a-z]+)" hidden><p>[^<]+<\/p><a class="cta warm" href="([^"]+)">[^<]+<\/a><\/div>/g)].map(m => m[1] + " " + m[2]),
       ["ops ../team/", "camp ../team/#curriculum", "mentor ../team/#mentorship"], cls + "：三格一開始都收著，各連到對的地方");
   }
-  const team = readFileSync("team/index.html", "utf8"), imp = readFileSync("impact/index.html", "utf8");
+  const team = readFileSync("team/index.html", "utf8"), imp = impact;
   for (const s of ["每年寒暑假各一場，兩天，免費。", "一學期配對一次，免費。", "Twice a year, winter and summer. Two days. Free.", "One matching round per semester. Free."]) { assert.ok(partner.includes(s)); assert.ok(team.includes(s), "這一句是 /team/ 上本來就有的：" + s); }
   assert.ok(imp.includes("Close to thirty organisers, all students, across seven countries.") && partner.includes("Close to thirty organisers, all students, across seven countries."));
   assert.match(partner, /picks\.forEach\(function \(o\) \{ o\.setAttribute\("aria-expanded", String\(open && o === b\)\); \}\);/, "一次只開一個，再點一次收起來");

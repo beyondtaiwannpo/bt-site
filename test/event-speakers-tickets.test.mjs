@@ -309,7 +309,7 @@ const AQS = [{ id: "q1", label: "你為什麼想參加", type: "long", required:
 test("★ /apply/：活動有分類型，還沒選就只畫「先選一種」，沒有表單也沒有登入按鈕；滿了的沒有按鈕", () => {
   const h = A.formHTML(AFORM, AQS, "needIn", "", false, false, "", "", { tickets: TICKETS, picked: null });
   assert.match(h, /<div class="warn">這場活動分成幾種報名，先選一種。<\/div>/);
-  assert.match(h, /<b>學生<\/b><span>高中生本人<\/span><span class="when">還有 17 個名額<\/span>/);
+  assert.match(h, /<b>學生<\/b><span>高中生本人<\/span><span class="tk-left">還有 17 個名額<\/span>/);
   assert.match(h, /<button class="btn sm" data-act="ticket-pick" data-id="11111111-1111-4111-8111-111111111111">選這一種<\/button>/);
   assert.equal(count(h, /data-act="ticket-pick"/g), 2); assert.match(h, /<b>老師<\/b><\/span>\s*<span class="tagline">額滿<\/span>/);
   assert.doesNotMatch(h, /你為什麼想參加|data-act="signin"|fx-run/, "還沒選之前不畫題目、不畫登入");

@@ -133,7 +133,7 @@ export function ticketsHTML(tickets, picked, en) {
   const allFull = ts.every(ticketIsFull);
   return `<div class="warn">${esc(T(allFull ? "ticketAllFull" : "ticketPick", en))}</div>
     <ul class="tklist">${ts.map(t => `<li>
-      <span class="tk-t"><b>${esc(tkName(t, en))}</b>${tkNote(t, en) ? `<span>${esc(tkNote(t, en))}</span>` : ""}${!ticketIsFull(t) && ticketLeft(t, en) ? `<span>${esc(ticketLeft(t, en))}</span>` : ""}</span>
+      <span class="tk-t"><b>${esc(tkName(t, en))}</b>${tkNote(t, en) ? `<span>${esc(tkNote(t, en))}</span>` : ""}${!ticketIsFull(t) && ticketLeft(t, en) ? `<span class="tk-left">${esc(ticketLeft(t, en))}</span>` : ""}</span>
       ${ticketIsFull(t) ? `<span class="tagline">${esc(T("ticketFullTag", en))}</span>` : `<button class="btn sm" data-act="ticket-pick" data-id="${esc(t.id)}">${esc(T("ticketChoose", en))}</button>`}
     </li>`).join("")}</ul>`;
 }

@@ -5,7 +5,7 @@ export const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "
 
 const T = {
   zh: { past: "過去的活動", upcoming: "近期活動", none: "現在沒有公開的活動。", signup: "報名", full: "額滿", closed: "報名已截止", ended: "已結束",
-        opens: d => `${d} 開放報名`, cap: (n, c) => c ? `${n} / ${c} 人` : `${n} 人報名`, login: "報名要先登入，一分鐘。", back: "所有活動", notFound: "找不到這場活動。", place: "地點", map: "在 Google 地圖上看", when: "時間", around: m => `大約 ${m} 月`, tbc: "日期還沒定", by: t => `${t.replace(/\s*Team$/i, "")} 主辦`,
+        opens: d => `${d} 開放報名`, cap: (n, c) => c ? `${n} / ${c} 人` : `${n} 人報名`, login: "報名要先登入，一分鐘。", back: "現正開放", notFound: "找不到這場活動。", place: "地點", map: "在 Google 地圖上看", when: "時間", around: m => `大約 ${m} 月`, tbc: "日期還沒定", by: t => `${t.replace(/\s*Team$/i, "")} 主辦`,
         speakers: "講者", types: "報名類型", left: n => `還有 ${n} 個名額`,
         register: "立即報名", deadline: d => `報名到 ${d} 截止`, cal: "加入行事曆", gcal: "Google 日曆", apple: "Apple 行事曆", outlook: "Outlook", gmap: "Google 地圖",
         photos: "活動照片", prev: "看前面的照片", next: "看後面的照片",
@@ -13,7 +13,7 @@ const T = {
         spMore: "看他的經歷", spClose: "關上", spStory: "他的故事",
         tkDate: "日期", tkTime: "時間", seats: "名額", more: n => `還有 ${n} 場活動，看全部` },
   en: { past: "Past events", upcoming: "Upcoming", none: "No public events right now.", signup: "Sign up", full: "Full", closed: "Sign-up closed", ended: "Ended",
-        opens: d => `Sign-up opens ${d}`, cap: (n, c) => c ? `${n} / ${c} signed up` : `${n} signed up`, login: "Signing up takes a one-minute login.", back: "All events", notFound: "Event not found.", place: "Place", map: "Open in Google Maps", when: "When", around: m => `Around ${["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][m - 1]}`, tbc: "Date to be confirmed", by: t => `Hosted by ${t.replace(/\s*Team$/i, "")}`,
+        opens: d => `Sign-up opens ${d}`, cap: (n, c) => c ? `${n} / ${c} signed up` : `${n} signed up`, login: "Signing up takes a one-minute login.", back: "Open now", notFound: "Event not found.", place: "Place", map: "Open in Google Maps", when: "When", around: m => `Around ${["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][m - 1]}`, tbc: "Date to be confirmed", by: t => `Hosted by ${t.replace(/\s*Team$/i, "")}`,
         speakers: "Speakers", types: "Sign-up types", left: n => `${n} ${n === 1 ? "place" : "places"} left`,
         register: "Register now", deadline: d => `Sign-up closes ${d}`, cal: "Add to calendar", gcal: "Google Calendar", apple: "Apple Calendar", outlook: "Outlook", gmap: "Google Maps",
         photos: "Photos", prev: "Previous photos", next: "Next photos",
@@ -395,7 +395,7 @@ export function detailHTML(e, l, x, o) {
   const bar = st !== "open" ? "" : `<div class="ev-bar"><span class="ev-bar-t"><b>${esc(n.main)}</b><span>${esc(whenLong(e, l))}</span></span>${
     types ? `<button type="button" class="cta" data-act="to-signup">${s.register}</button>` : `<a class="cta" href="../apply/?f=${esc(e.form_id)}">${s.register}</a>`}</div>`;
   return `<article class="ev-page body${bar ? " has-bar" : ""}">
-    <p class="ev-back"><a href="./">← ${s.back}</a></p>
+    <p class="ev-back"><a href="../apply/?lang=${l}">← ${s.back}</a></p>
     <div class="ev-grid">
       <header class="ev-head">
         ${e.cover_url ? `<img class="ev-cover" src="${esc(e.cover_url)}" alt="" onerror="this.remove()">` : ""}
@@ -412,7 +412,7 @@ export function detailHTML(e, l, x, o) {
         ${photos ? `<div class="ev-photos">${photos}</div>` : ""}
         ${body ? `<div class="ev-text">${richText(body)}</div>` : ""}
         ${speakers ? `<div class="ev-speakers">${speakers}</div>` : ""}
-        ${body || speakers || photos ? `<p class="ev-back"><a href="./">← ${s.back}</a></p>` : ""}
+        ${body || speakers || photos ? `<p class="ev-back"><a href="../apply/?lang=${l}">← ${s.back}</a></p>` : ""}
       </div>
     </div>
     ${bar}

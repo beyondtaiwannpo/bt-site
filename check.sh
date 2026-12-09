@@ -1593,11 +1593,10 @@ leakOut=$(node -e '
                  "main@beyondtaiwannpo.com"],
       mustHide: ["維護者要講的話寫在 README"]
     },
-    // impact/ 2026-11-20 併進過 /about/，2026-11-22 Paul 要 /about/ 瘦身，數字與五年搬回這一頁（當時那一版原樣還原）。
+    // impact/ 2026-12-09 Paul 拿掉了（「/impact/ 數字 也拿掉」），跟 join/ 一樣只剩轉址到 /about/。
     "impact/index.html": {
-      mustShow: ["跳到主要內容", "五年，這些是真的發生過的事。", "這些數字怎麼來的", "回 Beyond Taiwan 首頁",
-                 "main@beyondtaiwannpo.com"],
-      mustHide: ["維護者要講的話寫在 README"]
+      mustShow: ["這一頁搬家了。", "前往「關於我們」"],
+      mustHide: ["漏一個的表現是「有時候會跳到別頁」"]
     },
     "partner/index.html": {
       mustShow: ["跳到主要內容", "加入我們。", "回 Beyond Taiwan 首頁",
@@ -2114,7 +2113,7 @@ fi
 # 換屆的時候下拉裡那兩屆要換（十一頁各一份），這一條會確認十一頁換成一樣的，而且每一個都是 /team/?term=年份 的樣子。
 navOut=$(node -e '
   const fs = require("fs");
-  const pages = ["index.html","about/index.html","alumni/index.html","apply/index.html","events/index.html","impact/index.html","year/index.html","partner/index.html","resources/index.html","team/index.html","island/index.html"];
+  const pages = ["index.html","about/index.html","alumni/index.html","apply/index.html","events/index.html","year/index.html","partner/index.html","resources/index.html","team/index.html","island/index.html"];
   const block = f => { const s = fs.readFileSync(f, "utf8"), a = s.indexOf("<div class=\"navlinks\" id=\"navlinks\">"), b = s.indexOf("<button class=\"lang\"", a);
     return a < 0 || b < 0 ? null : s.slice(a, b); };
   const norm = f => { const m = block(f);
@@ -2161,7 +2160,7 @@ pubOut=$(node -e '
   if (stop < 0) bad.push("shared/public.js 找不到「開了減少動態效果就整段不做」那一行");
   else if ((raf >= 0 && raf < stop) || (io >= 0 && io < stop)) bad.push("shared/public.js 有會動的東西排在「減少動態效果就不做」那一行前面");
   if (!/url: ""/.test(code) && !/url: "https:\/\/(www\.)?zeczec\.com\//.test(code)) bad.push("shared/public.js 募資橫條的 url 只准是空的或嘖嘖（zeczec.com）的網址");
-  for (const f of ["index.html","about/index.html","alumni/index.html","apply/index.html","events/index.html","impact/index.html","year/index.html","partner/index.html","resources/index.html","team/index.html"]) {
+  for (const f of ["index.html","about/index.html","alumni/index.html","apply/index.html","events/index.html","year/index.html","partner/index.html","resources/index.html","team/index.html"]) {
     const h = fs.readFileSync(f, "utf8"), p = f === "index.html" ? "./" : "../";
     // 2026-11-24：/team/ 的檔案帶版本號（?v=…，見 scripts/bump-version.sh），比對之前先剝掉。
     if (!h.replace(/(shared\/public\.js)\?v=[\w-]+/, "$1").includes("<script src=\"" + p + "shared/public.js\" defer></script>")) bad.push(f + " 沒有載 shared/public.js");

@@ -576,7 +576,7 @@ test("★ 對外：沒有照片的時候那一頁沒有照片那一塊；清單�
   const h = PUB.detailHTML(e, "zh", { photos: [{ url: "https://x/a.jpg" }] });
   assert.equal(count(h, /<div class="ev-photos">/g), 1);
   // 2026-11-25 Paul：「we need a better places for picture. Like right now, it's sitting at the bottom of the pages」。照片搬到說明上面。
-  assert.ok(h.indexOf('<div class="ev-rest">') < h.indexOf('class="ev-photos"') && h.indexOf('class="ev-photos"') < h.indexOf('class="ev-text"') && h.indexOf('class="ev-text"') < h.lastIndexOf("所有活動"), "照片在說明上面");
+  assert.ok(h.indexOf('<div class="ev-rest">') < h.indexOf('class="ev-photos"') && h.indexOf('class="ev-photos"') < h.indexOf('class="ev-text"') && h.indexOf('class="ev-text"') < h.lastIndexOf("現正開放"), "照片在說明上面");
   assert.doesNotMatch(PUB.cardHTML(e, "zh", "./"), /ev-photos/); assert.doesNotMatch(PUB.listHTML([e], "zh"), /ev-photos/);
 });
 

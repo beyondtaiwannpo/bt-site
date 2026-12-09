@@ -203,7 +203,7 @@ test("★ 卡片上的「加入行事曆」：有日期才有；Google 是開新
 // ── 4. 那一頁的骨架 ────────────────────────────────────────────────────
 test("★ 一場活動那一頁：最上面一行回清單、左邊標題與內容、右邊一張卡；順序是 標題 → 卡 → 內容（手機上卡就在活動名稱下面）", () => {
   const h = PUB.detailHTML(E, "zh", X, { url: URL_ });
-  assert.match(h, /^<article class="ev-page body has-bar">\s*<p class="ev-back"><a href="\.\/">← 所有活動<\/a><\/p>\s*<div class="ev-grid">/);
+  assert.match(h, /^<article class="ev-page body has-bar">\s*<p class="ev-back"><a href="\.\.\/apply\/\?lang=zh">← 現正開放<\/a><\/p>\s*<div class="ev-grid">/);
   assert.doesNotMatch(h, /class="hero|class="sec|sec-in/, "不是清單那種一段一段的版面，也沒有大標題那一塊");
   const at = s => { const i = h.indexOf(s); assert.ok(i >= 0, `找不到 ${s}`); return i; };
   assert.ok(at('<header class="ev-head">') < at('<aside class="ev-side">') && at('<aside class="ev-side">') < at('<div class="ev-rest">'), "DOM 的順序：標題、卡、其他");
@@ -214,7 +214,7 @@ test("★ 一場活動那一頁：最上面一行回清單、左邊標題與內�
   assert.match(h, /<li><b>時間<\/b><span>2027\.01\.03（日）09:00 - 17:00（台灣時間）<\/span><\/li><li><b>地點<\/b><span>台北市大安區<\/span><\/li>/);
   assert.ok(at("data-ev-card") < at("data-ev-signup") && at("data-ev-signup") < at('class="ev-cal"') && at('class="ev-cal"') < at('<div class="ev-rest">'), "卡裡：時間地點、報名、加入行事曆");
   // 其他
-  assert.ok(at('class="ev-photos"') < at('class="ev-text"') && at('class="ev-text"') < at('class="ev-speakers"') && at('class="ev-speakers"') < h.lastIndexOf("所有活動"), "照片、說明、講者、回清單（2026-11-25 照片搬到說明上面）");
+  assert.ok(at('class="ev-photos"') < at('class="ev-text"') && at('class="ev-text"') < at('class="ev-speakers"') && at('class="ev-speakers"') < h.lastIndexOf("現正開放"), "照片、說明、講者、回清單（2026-11-25 照片搬到說明上面）");
   assert.match(h, /<div class="ev-text"><h3>活動資訊<\/h3><p>內容<\/p><\/div>/);
   assert.match(PUB.detailHTML(E, "en", X, { url: URL_ }), /<p class="ev-card-t">Overseas Unpacked<\/p>[\s\S]*<li><b>When<\/b><span>2027\.01\.03 \(Sun\) 09:00 - 17:00 \(Taiwan time, GMT\+8\)<\/span><\/li>/);
 });
