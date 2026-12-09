@@ -1975,6 +1975,15 @@ Paul 2026-12-08 貼了 `/partner/` 合作過的單位名單下面那一句：「
 
 驗證：`./check.sh` 全過，測試全過。
 
+## 頁尾那句「不使用任何追蹤或廣告工具」拿掉了（2026-12-09）
+
+Paul 2026-12-09：「頁尾那句拿掉」。起因是團隊頁的 Marketing 放了 Instagram 的嵌入框之後，那一句不完全成立（見下面那一節）。
+
+- 十二頁的頁尾都拿掉了：首頁、`/about/`、`/alumni/`、`/apply/`、`/events/`、`/feedback/`、`/impact/`、`/partner/`、`/profile/`、`/resources/`、`/team/`、`/year/`。中文那句與英文那句一起拿。這兩句是 2026-09-03 放的。
+- **隱私政策（`/privacy/`）裡那一句還在**：「本網站不使用任何追蹤或廣告工具，包含 Google Analytics、Facebook Pixel 及行為追蹤 cookie。」這次沒有動，因為隱私政策的字要 Paul 說了才改。⚠ 它跟團隊頁的 Instagram 嵌入框有出入，還沒處理。
+- `check.sh` 原本拿那一句當「頁尾還在」的記號，現在改用信箱 `main@beyondtaiwannpo.com`。
+- 頁尾接下來要整個重新設計，示意圖在 `~/Anson/outputs/beyond-taiwan/website/2026-12-09-footer-redesign/`，等 Paul 選。
+
 ## 團隊頁：Marketing 往前排，每個 team 名單下面各有一塊（2026-12-09）
 
 Paul 2026-12-09：「我 team page 要改 首先 marketing 一到 internship 前面 然後每一個 team 在 team people 下面 footer 上面 都要有不同區域功能 Curriculum 下面要有 past event 過往活動 Mentorship 下面要有 mentor mentee story Marketing 下面 可不可以 API 三個 most recent posts Internship 下面是 Past intern project CR 下面是 Current services」。
@@ -1998,7 +2007,7 @@ Paul 2026-12-09：「我 team page 要改 首先 marketing 一到 internship 前
   - **打開 Marketing 才載入**：其他 team 開著的時候那一塊是藏起來的，iframe 不會放進來，所以沒點 Marketing 的人不會連到 Instagram。沒有 JavaScript 的人看到的是一條到 Instagram 的連結。
   - **不載 Instagram 的程式（embed.js）**，只有那個 iframe，所以 Instagram 碰不到這一頁的其他內容；代價是它沒辦法自己調高度，高度是寫死的。Instagram 改了嵌入框的樣子、切的位置不對的話，改 `team/index.html` 裡 `.tm-ig-box` 的 `--ig-head`（寬的時候）與下面 `@container` 那一行（窄的時候）。要露出六則：把 `.tm-ig-clip` 的 `height` 拿掉。
   - 換帳號：改 `data-ig="beyondtaiwan"` 與旁邊那條連結（中英各一份）。帳號要是公開的，嵌入框才有東西。
-  - ⚠ **頁尾那句「本網站不使用任何追蹤或廣告工具」在這一頁打開 Marketing 之後就不完全成立了**：Instagram 的 iframe 會讓 Instagram 知道有人從這個網站載了它。問選項的時候講過這一點，Paul 選了這個做法。那一格下面加了一句說明（「上面那一格是 Instagram 的內容，打開 Marketing 這一頁才會載入」）。頁尾與隱私政策的字沒有動，要不要改是 Paul 的決定。
+  - ⚠ **頁尾那句「本網站不使用任何追蹤或廣告工具」在這一頁打開 Marketing 之後就不完全成立了**：Instagram 的 iframe 會讓 Instagram 知道有人從這個網站載了它。問選項的時候講過這一點，Paul 選了這個做法。那一格下面加了一句說明（「上面那一格是 Instagram 的內容，打開 Marketing 這一頁才會載入」）。頁尾那一句同一天稍晚 Paul 說拿掉了（見上面那一節）；隱私政策的字沒有動，要不要改是 Paul 的決定。
 - **現有服務**：先照頁面上原本那一段字做兩張卡（學長姐回公立高中演講、校園大使），Paul 選的「先放現有兩項」。要加一項：在 `.tm-serv` 的 `<ul>` 裡照抄一個 `<li>`，中英各一次。
 - **合作過誰**：Paul 沒有提 Sponsorship，問了之後選「放合作單位」。四家與 `/partner/` 那一排是同一批、同一份圖檔（`partner/logos/`），下面一顆「跟我們合作」到 `/partner/`。⚠ `/partner/` 那一排拿掉哪一家，這裡也要拿掉，測試會擋。
 

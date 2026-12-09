@@ -1548,14 +1548,14 @@ leakOut=$(node -e '
                  "We believe that everyone has the right to choose their own education.",
                  "我們持續在找願意一起做這件事的個人、企業與學校。",
                  "隱私政策 / Privacy Policy",
-                 "本網站不使用任何追蹤或廣告工具。", "This site uses no tracking or advertising tools."],
+                 "main@beyondtaiwannpo.com"],
       mustHide: ["之後要改文案", "scripts/check-photos.mjs", "要改先問 Co-President"]
     },
     // 2026-09-07 新增的四個對外內容頁。四頁共用同一個外殼，
     // 所以 mustHide 取的是同一句（那段檔頭註解的最後一句）。
     "about/index.html": {
       mustShow: ["跳到主要內容", "我們相信，人人都有選擇自己教育的權利。", "我們在處理的是資訊落差。", "免費是刻意的", "回 Beyond Taiwan 首頁",
-                 "本網站不使用任何追蹤或廣告工具。"],
+                 "main@beyondtaiwannpo.com"],
       mustHide: ["維護者要講的話寫在 README"]
     },
 // programs/ 2026-11-22 拆掉了，只剩轉址到 /year/（跟 join/ 同一個做法）。四個計畫的字在 /team/，辦過的活動在 /year/。
@@ -1566,18 +1566,18 @@ leakOut=$(node -e '
     // /year/ 這一年（2026-11-22）。時間軸是 JavaScript 畫的，錨點取靜態的那幾句。
     "year/index.html": {
       mustShow: ["跳到主要內容", "活動與計畫。", "這一屆的行程還在排。", "回 Beyond Taiwan 首頁",
-                 "本網站不使用任何追蹤或廣告工具。"],
+                 "main@beyondtaiwannpo.com"],
       mustHide: ["維護者要講的話寫在 README"]
     },
     "team/index.html": {
       mustShow: ["跳到主要內容", "探索營 College Bootcamp", "回 Beyond Taiwan 首頁",
-                 "本網站不使用任何追蹤或廣告工具。"],
+                 "main@beyondtaiwannpo.com"],
       mustHide: ["維護者要講的話寫在 README"]
     },
     // 2026-11-01 活動頁。本文是 JavaScript 畫的（public_events()），錨點只取靜態的那幾句。
     "events/index.html": {
       mustShow: ["跳到主要內容", "探索營、說明會、校友之夜。", "回 Beyond Taiwan 首頁",
-                 "本網站不使用任何追蹤或廣告工具。"],
+                 "main@beyondtaiwannpo.com"],
       mustHide: ["check.sh 守著金鑰不准寫在別的地方"]
     },
     // /apply/ 是批 3 加的對外頁。它的本文是 JavaScript 畫的，
@@ -1585,23 +1585,23 @@ leakOut=$(node -e '
     // 那也正好夠：註解吞掉任何一段，這三句一定會少一句。
     "apply/index.html": {
       mustShow: ["跳到主要內容", "現正開放", "回 Beyond Taiwan 首頁",
-                 "本網站不使用任何追蹤或廣告工具。"],
+                 "main@beyondtaiwannpo.com"],
       mustHide: ["維護者要講的話寫在 README"]
     },
     "resources/index.html": {
       mustShow: ["跳到主要內容", "我們整理過的東西", "回 Beyond Taiwan 首頁",
-                 "本網站不使用任何追蹤或廣告工具。"],
+                 "main@beyondtaiwannpo.com"],
       mustHide: ["維護者要講的話寫在 README"]
     },
     // impact/ 2026-11-20 併進過 /about/，2026-11-22 Paul 要 /about/ 瘦身，數字與五年搬回這一頁（當時那一版原樣還原）。
     "impact/index.html": {
       mustShow: ["跳到主要內容", "五年，這些是真的發生過的事。", "這些數字怎麼來的", "回 Beyond Taiwan 首頁",
-                 "本網站不使用任何追蹤或廣告工具。"],
+                 "main@beyondtaiwannpo.com"],
       mustHide: ["維護者要講的話寫在 README"]
     },
     "partner/index.html": {
       mustShow: ["跳到主要內容", "加入我們。", "回 Beyond Taiwan 首頁",
-                 "本網站不使用任何追蹤或廣告工具。"],
+                 "main@beyondtaiwannpo.com"],
       mustHide: ["維護者要講的話寫在 README"]
     },
     // join/ 2026-09-08（批 1）收成只剩轉址，所以它沒有頁首也沒有頁尾。
@@ -1618,7 +1618,7 @@ leakOut=$(node -e '
     "alumni/index.html": {
       mustShow: ["跳到主要內容 / Skip to content", "他們從這裡出發。然後回來。",
                  "登入 / Sign in", "回 Beyond Taiwan 首頁",
-                 "本網站不使用任何追蹤或廣告工具。"],
+                 "main@beyondtaiwannpo.com"],
       mustHide: ["取而代之的是一段 noscript 說明加上聯絡方式"]
     },
     // /history/ 歷史之路（2026-11-06）。本文是 JavaScript 畫的，靜態 HTML 裡只有標題、兩顆按鈕與 noscript 那一句。
@@ -2291,7 +2291,7 @@ fi
 # **每一個打開首頁的人**（包含根本不想看影片的人）被 Google 記一筆：
 #   1. 直接把 iframe 寫進 HTML。
 #   2. 拿 img.youtube.com 的縮圖當封面。
-# 那一刻 footer 那句「本網站不使用任何追蹤或廣告工具」與隱私政策就同時變成假的，
+# 那一刻隱私政策那句「本網站不使用任何追蹤或廣告工具」就變成假的（頁尾原本也有同一句，Paul 2026-12-09 拿掉了），
 # 而畫面上完全看不出差別 —— 影片照樣會播。
 #
 # 只掃對外頁面。iframe 這個字在程式裡是允許的（那正是按下去之後要生出來的東西），
