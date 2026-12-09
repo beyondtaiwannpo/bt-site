@@ -421,6 +421,13 @@ test("★ /apply/：活動卡片上已經有的表單不再列一次；沒掛在
   assert.match(page, /<section class="sec" id="ap-sec">/);
   assert.match(page, /<a href="\.\.\/year\/"><span class="zh">活動與計畫<\/span><span class="en">Programmes<\/span><\/a>/);
   assert.match(page, /<h2><span class="zh">開放時程<\/span><span class="en">When things open<\/span><\/h2>/);
+  // 2026-12-08 Paul 的示意圖：報名流程是三個圓加虛線（第一步連到註冊），開放時程是三張白卡，各有一條橘色的帶子與日曆圖示。
+  assert.equal((page.match(/<span class="flow-c c[123]"><svg /g) || []).length, 3, "三個圓各一個圖示");
+  assert.match(page, /<li><a class="flow-s" href="\.\.\/app\/"><span class="flow-c c1">/, "第一步點了去註冊");
+  assert.match(page, /\.flow li:not\(:last-child\)::after\{[^}]*border-top:3px dashed var\(--bt-navy\)\}/, "圓跟圓中間是虛線");
+  const when = page.slice(page.indexOf('<ul class="when">'), page.indexOf("</ul>", page.indexOf('<ul class="when">')));
+  assert.deepEqual([...when.matchAll(/<span class="tag" lang="en">([^<]+)<\/span><svg /g)].map(m => m[1]), ["Bootcamp", "Mentorship", "Recruitment"]);
+  for (const t of ["探索營", "寒假、暑假", "導生配對計畫", "每學期一次", "幹部招募", "八月、二月"]) assert.ok(when.includes(`<span class="zh">${t}</span>`), "開放時程少了 " + t);
 });
 
 // 2026-12-03：Paul 開了一張表、用自己的帳號（幹部）點進去，看到「現在還不能填」加一顆「填我的資料」，按了又回到同一頁。

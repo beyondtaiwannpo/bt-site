@@ -213,7 +213,7 @@ test("★ 從活動頁按立即報名：/apply/?f= 只有那一張表，回去�
   const html = readFileSync("apply/index.html", "utf8"), main = readFileSync("apply/src/main.js", "utf8");
   assert.match(html, /if \(new URLSearchParams\(location\.search\)\.get\("f"\)\) document\.documentElement\.classList\.add\("ap-one"\);/, "在 head 就加 class，大標題不會先閃出來");
   assert.match(html, /html\.ap-one main > \.hero, html\.ap-one #upcoming, html\.ap-one \.ap-more, html\.ap-one #ap-sec \.sec-in > h2\{display:none\}/);
-  assert.match(html, /<section class="sec" id="ap-sec">/); assert.match(html, /<section class="sec ap-more">/);
+  assert.match(html, /<section class="sec" id="ap-sec">/); assert.match(html, /<section class="sec ap-more ap-wide">/);
   assert.match(main, /if \(S\.event && S\.event\.slug\) \{ location\.href = "\.\.\/events\/\?lang="/, "活動的報名表按回去，回那一場");
   assert.match(main, /document\.documentElement\.classList\.remove\("ap-one"\);/, "回清單的時候把只填一張表的樣子拿掉");
   const form = { id: "f1", title: "報名表", intro: "", notify_by: null, closes_at: null }, ev = { slug: "overseas-unpacked", starts_at: "2027-01-03T01:00:00Z", place: "Taipei" };
