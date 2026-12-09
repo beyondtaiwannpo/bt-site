@@ -3,7 +3,7 @@
 // 2026-12-09 Paul：「那個 yearly calender 要放到 開放時程下面」。這是 /year/ 那一頁原本的時間軸（2026-11-22 做的），/year/ 拿掉之後搬到這裡。
 // 橫的是八月到隔年七月，一個 team 一列。有確定日期的寫日期，只知道大概的寫「大約幾月」，連月份都還沒有的排在那一列最後「日期還沒定」。
 // 資料是後台「網站上的活動」發布的那幾筆（public_events()），由 ./upcoming.js 問一次、交給這裡畫。排版的判斷全部在 team/src/logic.js。
-// 寬螢幕畫格子，手機畫照月份排的清單：兩份都畫，CSS 決定顯示哪一份。這一屆一筆都還沒有就回空字串，那一塊不出現。
+// 寬螢幕（1200px 以上）畫格子，窄的畫照月份排的清單：兩份都畫，CSS 決定顯示哪一份。這一屆一筆都還沒有就回空字串，那一塊不出現。
 import { esc } from "../../events/src/ui.js";
 import { TEAMS, TEAM_LABEL, TERM, termIndex, termStart, monthName, taipei, yearPlan, whenLabel, nameOf } from "../../team/src/logic.js";
 
@@ -22,17 +22,27 @@ function chip(it, l, withTeam) {
     `<span class="yr-when">${esc(when)}</span>${tag}</a>`;
 }
 
+// 寬螢幕的格子。2026-12-09 深夜重畫（Paul：「overseas unpacked 她怎麼會橫跨到 3 月呢」）：
+// 以前每一場是一個往右佔三格的框，看起來像辦了三個月。現在月份那一格只放一顆寫日期的膠囊（剛好一格寬），名字與狀態寫在旁邊、沒有框。
+// 一場一行：四月以前名字在膠囊右邊（那一行從它的月份佔到七月），四月以後右邊沒位置，名字在左邊（那一行從八月佔到它的月份）。
+// 日期還沒定的放在左邊 team 的名字底下，不佔月份那一邊。
+const LEFT_FROM = 8;                       // TERM 裡第幾個月開始把名字寫在左邊（8 是四月）
+function eventRow(it, l) {
+  const s = T[l], n = nameOf(it, l), i = termIndex(it.month), left = i >= LEFT_FROM;
+  const tag = it.state === "open" ? `<em>${s.open}</em>` : it.state === "past" ? `<em>${s.past}</em>` : "";
+  return `<div class="yr-ev is-${it.state}${left ? " is-left" : ""}" style="grid-column:${left ? `1 / ${i + 2}` : `${i + 1} / -1`}">` +
+    `<a href="../events/?lang=${l}#${esc(it.slug)}"><span class="yr-pin">${esc(whenLabel(it, l === "en"))}</span>` +
+    `<span class="yr-lab"><b>${esc(n.main)}${tag}</b>${n.sub ? `<small>${esc(n.sub)}</small>` : ""}</span></a></div>`;
+}
 function gridHTML(plan, l, nowM) {
   const s = T[l], en = l === "en";
-  const head = TERM.map(m => `<span class="${m === nowM ? "is-now" : ""}">${monthName(m, en)}</span>`).join("");
+  const head = TERM.map(m => `<span class="${m === nowM ? "is-now" : ""}"><i>${monthName(m, en)}</i></span>`).join("");
   const rows = TEAMS.map(k => {
     const t = plan.teams[k];
-    // 每一顆從它那個月的格線開始，往右佔三格（字才放得下）；排到十月以後的往左靠，不超出七月。
-    const cells = t.placed.map(it => { const c = Math.min(termIndex(it.month) + 1, 10); return `<div class="yr-cell" style="grid-column:${c} / span 3">${chip(it, l, false)}</div>`; }).join("");
-    const loose = t.loose.length ? `<div class="yr-loose"><span>${s.loose}</span>${t.loose.map(it => chip(it, l, false)).join("")}</div>` : "";
-    return `<div class="yr-row"><h3>${esc(TEAM_LABEL[k])}</h3><div class="yr-lane"><div class="yr-track">${cells}</div>${loose}</div></div>`;
+    const loose = t.loose.length ? `<div class="yr-tbc"><span>${s.loose}</span>${t.loose.map(it => `<a href="../events/?lang=${l}#${esc(it.slug)}">${esc(nameOf(it, l).main)}</a>`).join("")}</div>` : "";
+    return `<div class="yr-row"><div class="yr-name"><h3>${esc(TEAM_LABEL[k])}</h3>${loose}</div><div class="yr-lane"><div class="yr-track">${t.placed.map(it => eventRow(it, l)).join("")}</div></div></div>`;
   }).join("");
-  return `<div class="yr" style="--now:${termIndex(nowM)}"><div class="yr-row yr-head"><h3>${s.team}</h3><div class="yr-lane"><div class="yr-months">${head}</div></div></div>${rows}</div>`;
+  return `<div class="yr" style="--now:${termIndex(nowM)}"><div class="yr-row yr-head"><div class="yr-name"><h3>${s.team}</h3></div><div class="yr-lane"><div class="yr-months">${head}</div></div></div>${rows}</div>`;
 }
 
 function listHTML(plan, l, nowM) {

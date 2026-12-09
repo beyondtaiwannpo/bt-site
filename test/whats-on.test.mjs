@@ -314,14 +314,19 @@ test("★ /apply/「開放時程」下面的年曆（2026-12-09 從 /year/ 搬�
   const zh = yearHTML(evs, "zh", now);
   assert.match(zh, /<p class="yr-term">2026 年 8 月到 2027 年 7 月<\/p>/);
   assert.equal((zh.match(/<div class="yr-row">/g) || []).length, 6, "六個 team 各一列");
-  assert.match(zh, /<div class="yr-cell" style="grid-column:6 \/ span 3"><a class="yr-chip is-open" href="\.\.\/events\/\?lang=zh#overseas-unpacked"><b>Overseas Unpacked<\/b><span class="yr-sub">2026 冬季海外留學探索營<\/span><span class="yr-when">1 月 3 日<\/span><span class="yr-tag on">開放報名中<\/span>/, "一月是第六格，名字用這一屆的");
+  // 2026-12-09 深夜（Paul：「overseas unpacked 她怎麼會橫跨到 3 月呢」）：月份那一格只有一顆寫日期的膠囊，名字在旁邊沒有框；一月那一場從第 6 格排起。
+  assert.match(zh, /<div class="yr-ev is-open" style="grid-column:6 \/ -1"><a href="\.\.\/events\/\?lang=zh#overseas-unpacked"><span class="yr-pin">1 月 3 日<\/span><span class="yr-lab"><b>Overseas Unpacked<em>開放報名中<\/em><\/b><small>2026 冬季海外留學探索營<\/small><\/span><\/a><\/div>/);
+  assert.doesNotMatch(zh, /span 3/, "沒有任何一場佔三格");
+  const late = yearHTML([{ slug: "may", team: "Mentorship Team", title_zh: "春季配對", starts_at: "2027-05-10T01:00:00Z" }], "zh", now);
+  assert.match(late, /<div class="yr-ev is-upcoming is-left" style="grid-column:1 \/ 11">/, "四月以後右邊沒位置，名字寫在膠囊左邊");
   assert.match(zh, /is-past" href="\.\.\/events\/\?lang=zh#intern-intake">[\s\S]*?大約 8 月[\s\S]*?已結束/);
-  assert.match(zh, /<div class="yr-loose"><span>日期還沒定<\/span><a class="yr-chip is-upcoming" href="\.\.\/events\/\?lang=zh#coffee-chat">/);
+  assert.match(zh, /<div class="yr-name"><h3>Mentorship<\/h3><div class="yr-tbc"><span>日期還沒定<\/span><a href="\.\.\/events\/\?lang=zh#coffee-chat">Coffee chat<\/a><\/div><\/div>/, "日期還沒定的在 team 的名字底下，不排在月份那一邊");
   assert.match(zh, /<div class="yr-list">/, "手機用的清單也一起畫");
   assert.match(yearHTML(evs, "en", now), /August 2026 to July 2027/);
   assert.equal(yearHTML([], "zh", now), "", "這一屆一筆都沒有：空字串，那一塊不佔位置");
   const page = readFileSync("apply/index.html", "utf8");
   assert.match(page, /<\/ul>\s*<!--[^>]*-->\s*<div class="zh yr-box" id="yr-zh"><\/div><div class="en yr-box" id="yr-en"><\/div>\s*<p class="acts2">/, "年曆在開放時程那排卡片下面、兩顆按鈕上面");
-  assert.match(page, /@media \(max-width:820px\)\{\.yr\{display:none\}\.yr-list\{display:block\}\}/);
+  assert.match(page, /@media \(max-width:1180px\)\{\.yr\{display:none\}\.yr-list\{display:block\}\}/);
+  assert.match(page, /\.yr-pin\{[^}]*width:calc\(100cqw \/ 12 - 8px\)/, "膠囊剛好一格寬");
   assert.match(readFileSync("apply/src/upcoming.js", "utf8"), /y\.innerHTML = yearHTML\(data \|\| \[\], l, new Date\(\)\)/, "跟最上面那張票卡用同一次查到的資料");
 });
