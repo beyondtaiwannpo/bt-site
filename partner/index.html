@@ -332,16 +332,27 @@ footer.ft{margin-top:clamp(40px,6vh,80px);padding:18px var(--gut) 16px;backgroun
 .cta.warm:hover{background:var(--bt-navy);color:var(--bt-cream)}
 .p-more{color:var(--ink);font-weight:600;text-underline-offset:4px;text-decoration-thickness:1px}
 .p-more:hover{text-decoration-color:var(--bt-orange)}
-.p-card{position:relative;overflow:hidden;aspect-ratio:5/3.3;border-radius:26px;background:var(--bt-navy);color:var(--bt-cream);
-  padding:clamp(20px,3vw,44px);display:flex;flex-direction:column;justify-content:space-between;min-width:0;
-  box-shadow:0 40px 80px rgba(16,42,134,.3);transform:rotateX(var(--rx,6deg)) rotateY(var(--ry,-12deg));transition:transform .15s ease-out}
-.p-card::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at var(--gx,70%) var(--gy,20%),rgba(255,196,108,.38),transparent 46%)}
-.p-card::after{content:"";position:absolute;left:0;right:0;top:64%;border-top:2px dashed rgba(237,229,216,.3)}
+/* 卡片的樣子（2026-12-09 第二版）。Paul：「looks kind of fragile… why is there a line across it… make it more noble」。
+   第一版像一張票（中間一條撕線、字靠左），改成正式的邀請函：字置中、一圈金色的細框、右下角一顆印章，橫的那條虛線拿掉，影子加深。 */
+.p-card{position:relative;overflow:hidden;aspect-ratio:5/3.2;border-radius:16px;background:var(--bt-navy);color:var(--bt-cream);
+  padding:clamp(30px,4vw,62px) clamp(26px,3.4vw,54px);display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;min-width:0;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),0 3px 0 rgba(16,42,134,.55),0 60px 90px -24px rgba(16,42,134,.5),0 24px 40px -18px rgba(16,42,134,.4);
+  transform:rotateX(var(--rx,5deg)) rotateY(var(--ry,-9deg));transition:transform .15s ease-out}
+.p-card::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at var(--gx,72%) var(--gy,18%),rgba(255,196,108,.3),transparent 52%)}
+.p-card::after{content:"";position:absolute;inset:clamp(10px,1.2vw,17px);border:1px solid rgba(255,196,108,.7);border-radius:8px;
+  outline:1px solid rgba(255,196,108,.28);outline-offset:4px;pointer-events:none}
 .p-card>*{position:relative;margin:0;max-width:none}
-.p-card small{font-family:var(--display);font-weight:700;letter-spacing:.2em;font-size:clamp(11px,1vw,14px);text-transform:uppercase;opacity:.85}
-.p-card b{display:block;font-family:var(--han);font-weight:900;font-size:clamp(30px,4.4vw,74px);line-height:1.12;letter-spacing:-.01em;color:var(--bt-orange)}
-.en .p-card b{font-family:var(--display);font-weight:700;text-transform:uppercase;letter-spacing:0;line-height:.95;font-size:clamp(34px,5vw,84px)}
-.p-card p{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:6px 20px;font-size:clamp(12px,1vw,14.5px);line-height:1.4}
+.p-card small{display:flex;align-items:center;gap:14px;font-family:var(--display);font-weight:700;letter-spacing:.34em;font-size:clamp(11px,1vw,14px);text-transform:uppercase;color:var(--bt-orange)}
+.p-card small::before,.p-card small::after{content:"";width:clamp(18px,3vw,46px);height:1px;background:rgba(255,196,108,.7)}
+.p-card b{display:block;font-family:var(--han);font-weight:900;font-size:clamp(28px,3.9vw,64px);line-height:1.2;letter-spacing:.01em}
+.p-card b em{display:block;font-style:normal;font-family:var(--body);font-weight:500;font-size:.34em;letter-spacing:.3em;color:var(--bt-orange);margin-bottom:.5em}
+.en .p-card b{font-family:var(--display);font-weight:700;text-transform:uppercase;letter-spacing:.01em;line-height:1;font-size:clamp(32px,4.6vw,76px)}
+.p-card p{font-size:clamp(12px,1vw,14.5px);line-height:1.5;letter-spacing:.08em;opacity:.9}
+.p-card p span{display:block}
+.p-seal{position:absolute!important;right:clamp(22px,3vw,48px);bottom:clamp(22px,3vw,46px);width:clamp(46px,5.4vw,84px);aspect-ratio:1;border-radius:50%;
+  display:grid;place-items:center;background:var(--bt-orange);color:var(--bt-navy);font-style:normal;font-family:var(--display);font-weight:700;
+  font-size:clamp(17px,2vw,31px);letter-spacing:.04em;transform:rotate(-12deg);
+  box-shadow:inset 0 0 0 2px var(--bt-orange),inset 0 0 0 3.5px rgba(16,42,134,.55),0 6px 14px rgba(0,0,0,.25)}
 @media (max-width:820px){
   .p-hero{grid-template-columns:1fr;min-height:0;perspective:none}
   .p-hero h1{white-space:normal}
@@ -531,11 +542,11 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
 <div class="zh" lang="zh-Hant">
 <header class="p-hero">
   <div class="p-hero-in">
-    <h1>加入我們。</h1>
-    <p class="lead">我們持續在找願意一起做這件事的個人、企業與學校。合作不一定是錢，很多時候是一個場地、一個下午、或是一句「來我們學校講」。</p>
+    <h1>加入我們</h1>
+    <p class="lead">BT 仍持續在尋找願意加入我們願景的個人、企業與學校。合作不一定是金錢，很多時候是一個場地、一段時段，或是一次曝光機會。</p>
     <p class="p-acts"><a class="cta warm" href="mailto:main@beyondtaiwannpo.com">寫信給我們</a><a class="p-more" href="#ways">看可以怎麼合作</a></p>
   </div>
-  <div class="p-card"><small>Beyond Taiwan · 2026-27 · Invitation</small><b>給：<br>下一位合作夥伴</b><p><span>場地 · 講者 · 學校 · 贊助</span><span>main@beyondtaiwannpo.com</span></p></div>
+  <div class="p-card"><small>Invitation</small><b><em>謹邀</em>下一位合作夥伴</b><p><span>場地 · 講者 · 學校 · 贊助</span><span>Beyond Taiwan 2026-27</span></p><i class="p-seal" aria-hidden="true">BT</i></div>
 </header>
 
 <section class="p-nums">
@@ -627,10 +638,10 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
 <header class="p-hero">
   <div class="p-hero-in">
     <h1>Build this with us.</h1>
-    <p class="lead">We are always looking for individuals, companies and schools willing to build this with us. It does not have to be money. Often it is a room, an afternoon, or an invitation to come and speak.</p>
+    <p class="lead">Beyond Taiwan is still looking for individuals, companies and schools who want to join our vision. It does not have to be money. Often it is a venue, a block of time, or a chance to be seen.</p>
     <p class="p-acts"><a class="cta warm" href="mailto:main@beyondtaiwannpo.com">Write to us</a><a class="p-more" href="#ways-en">Ways to work with us</a></p>
   </div>
-  <div class="p-card"><small>Beyond Taiwan · 2026-27 · Invitation</small><b>To:<br>our next partner</b><p><span>Venue · Speaking · School · Sponsorship</span><span>main@beyondtaiwannpo.com</span></p></div>
+  <div class="p-card"><small>Invitation</small><b><em>TO</em>Our next partner</b><p><span>Venue · Speaking · School · Sponsorship</span><span>Beyond Taiwan 2026-27</span></p><i class="p-seal" aria-hidden="true">BT</i></div>
 </header>
 
 <section class="p-nums">

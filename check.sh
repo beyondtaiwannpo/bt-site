@@ -1597,7 +1597,7 @@ leakOut=$(node -e '
       mustHide: ["漏一個的表現是「有時候會跳到別頁」"]
     },
     "partner/index.html": {
-      mustShow: ["跳到主要內容", "加入我們。", "© Beyond Taiwan",
+      mustShow: ["跳到主要內容", "加入我們", "© Beyond Taiwan",
                  "main@beyondtaiwannpo.com"],
       mustHide: ["維護者要講的話寫在 README"]
     },

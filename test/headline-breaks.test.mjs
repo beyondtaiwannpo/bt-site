@@ -10,8 +10,8 @@ const zhH1 = (html, first) => { const m = html.match(new RegExp("<h1>(<span clas
 
 test("★ 首頁與 /about/ 的中文大標題分好組：只會斷在兩組中間，字一個都沒少", () => {
   const partner = read("partner/index.html"), about = read("about/index.html"), home = read("index.html");
-  // /partner/ 的標題 2026-12-04 Paul 改成「加入我們。」，五個字，不用分組。
-  assert.ok(partner.includes("<h1>加入我們。</h1>"), "/partner/ 的中文大標題");
+  // /partner/ 的標題 2026-12-04 Paul 改成「加入我們。」，不用分組；2026-12-09 他把句號拿掉。
+  assert.ok(partner.includes("<h1>加入我們</h1>"), "/partner/ 的中文大標題");
   assert.ok(!partner.includes("一起做這件事。") && !partner.includes('class="nb"') && !partner.includes(".nb{"), "/partner/ 沒有舊標題與用不到的 .nb");
   assert.ok(partner.includes("<h1>Build this with us.</h1>"), "/partner/ 的英文標題沒有動");
   for (const [name, html] of [["首頁", home], ["/about/", about]]) {

@@ -196,7 +196,8 @@ test("★ 首頁「BT 遍及」：名單在 universities/list.json；空的時�
 test("★ /partner/ 最上面是邀請函卡片，中英各一張，沒有照片；手機與減少動態效果的人看到平的", () => {
   const h = readFileSync("partner/index.html", "utf8");
   assert.equal((h.match(/<div class="p-card">/g) || []).length, 2);
-  assert.match(h, /<b>給：<br>下一位合作夥伴<\/b>/); assert.match(h, /<b>To:<br>our next partner<\/b>/);
+  assert.match(h, /<b><em>謹邀<\/em>下一位合作夥伴<\/b>/); assert.match(h, /<b><em>TO<\/em>Our next partner<\/b>/);
+  assert.doesNotMatch(h, /\.p-card::after\{[^}]*dashed/, "卡片中間那條虛線 Paul 2026-12-09 要拿掉");
   for (const m of h.matchAll(/<header class="p-hero">[\s\S]*?<\/header>/g)) assert.doesNotMatch(m[0], /<img|<picture/, "最上面不該再有照片");
   assert.match(h, /@media \(prefers-reduced-motion:reduce\)\{\.p-card\{transform:none;transition:none\}\}/);
   assert.match(h, /@media \(max-width:820px\)\{[\s\S]*?\.p-card\{transform:none/);
