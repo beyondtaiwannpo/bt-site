@@ -400,7 +400,9 @@ test("★ index.html：說明的樣式、照片那一排、減少動態效果；
   assert.ok(block.length > 6000, "抓得到這一批的樣式");
   for (const c of block.match(/rgba\([^)]*\)/g) || []) assert.match(c, /^rgba\((16,42,134|255,196,108|255,255,255|237,229,216),/, `${c} 不是品牌色`);
   assert.doesNotMatch(block, /#[0-9a-fA-F]{3,8}\b/, "不寫死色碼");
-  assert.doesNotMatch(block, /transition:|animation:|@keyframes/, "這一批沒有加任何過渡或動畫");
+  // 2026-12-08 起有一個例外：有故事的講者卡滑過去會浮起來（Paul 要的），那兩條規則有過渡。其他地方照舊沒有；開了「減少動態效果」上面整頁那一條會把它關掉。
+  const calm = block.replace(/\.ev-sp-grid li\.has-more(::after)?\{[^}]*\}/g, "");
+  assert.doesNotMatch(calm, /transition:|animation:|@keyframes/, "除了講者卡滑過去那兩條，這一批沒有加任何過渡或動畫");
 });
 
 // ── 講者可以點開看他的經歷（2026-11-25，2027-01-07-speaker-profiles.sql）──────────
@@ -424,6 +426,11 @@ test("★ 講者的經歷：他本人同意的才有職稱與故事；有故事�
   assert.match(h, /<li class="has-more"><span class="ev-sp-face">[^]*?<\/span><span class="ev-sp-t"><b>Emily<\/b><span class="ev-sp-job">Research Assistant, Yale<\/span><span>Applying from a public high school<\/span><span class="ev-sp-school">Yale University<\/span><button type="button" class="ev-sp-more" data-act="sp-open" data-dlg="ev-sp-zh-0">看他的經歷 →<\/button><\/span><\/li>/);
   assert.match(h, /<li><span class="ev-sp-face"><span aria-hidden="true">E<\/span><\/span><span class="ev-sp-t"><b>Eric<\/b><span class="ev-sp-job">Analyst, Acme<\/span><span class="ev-sp-school">University of Pennsylvania<\/span><\/span><\/li>/, "只有職稱沒有故事：印職稱，沒有按鈕");
   assert.equal((h.match(/data-act="sp-open"/g) || []).length, 1); assert.equal((h.match(/<dialog /g) || []).length, 1);
+  // 2026-12-08（Paul：「直接點就可以打開 可以 hover 然後就點開」）：那顆按鈕看不到了，變成蓋住整張卡的一層；按鈕本身與它的字還在，鍵盤與螢幕報讀才找得到。
+  const evCss = readFileSync("events/index.html", "utf8");
+  assert.match(evCss, /\.ev-sp-more\{position:absolute;inset:0;[^}]*background:transparent;color:transparent;font-size:0;cursor:pointer\}/, "按鈕蓋住整張卡");
+  assert.match(evCss, /\.ev-sp-grid li\.has-more\{position:relative;/); assert.match(evCss, /\.ev-sp-grid li\.has-more:hover\{[^}]*transform:translateY\(-3px\)/, "滑過去會浮起來");
+  assert.match(evCss, /\.ev-sp-more:focus-visible\{outline:var\(--ring\)/, "用鍵盤走到的時候看得到框");
   // 那一格：照片、名字、他寫的那幾題（題目在上），多出來的鍵不印，每一段都逃脫，換行留著
   const dlg = h.slice(h.indexOf("<dialog"));
   assert.match(dlg, /^<dialog class="ev-sp-dlg" id="ev-sp-zh-0" aria-label="Emily"><button type="button" class="ev-sp-x" data-act="sp-close" aria-label="關上">×<\/button>/);

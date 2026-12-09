@@ -494,10 +494,19 @@ button.cta{border:0;font-family:var(--body);line-height:inherit;cursor:pointer}
 /* 講者（2027-01-02）：桌機一排四位、平板三位、手機兩位。照片是圓的；沒有照片是一個橘色的圓加名字的第一個字（照片疊在字上面）。
    字太長就換行（overflow-wrap），不會把格子撐開、不會往旁邊捲。 */
 .ev-speakers{margin:0 0 30px}
-/* 講者（2026-11-25 重做）：一位一張卡，左邊圓的照片、右邊名字與幾行字；有故事的那一位多一顆「看他的經歷」，按了開一格。 */
+/* 講者（2026-11-25 重做）：一位一張卡，左邊圓的照片、右邊名字與幾行字；有故事的那一位整張卡可以點，點了開一格（2026-12-08 之前是多一顆「看他的經歷」）。 */
 .ev-sp-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:14px;max-width:100%}
 .ev-sp-grid li{display:flex;align-items:center;gap:16px;min-width:0;padding:16px 18px;background:rgba(255,255,255,.55);border:1px solid rgba(16,42,134,.14);border-radius:18px}
-.ev-sp-grid li.has-more{border-color:rgba(16,42,134,.3)}
+/* 有故事的那一位：整張卡都可以點（2026-12-08 Paul 貼了卡片：「直接點就可以打開 可以 hover 然後就點開」），不再有那顆「看他的經歷」的按鈕。
+   按鈕其實還在：它變成一層看不見的、蓋住整張卡的東西（.ev-sp-more），所以鍵盤與螢幕報讀照舊找得到，報讀唸的還是「看他的經歷」。
+   滑過去卡片浮起來一點、框線變深、右邊的箭頭往右一點。手機沒有滑過去這回事，所以右邊那個箭頭一直都在，讓人看得出這張可以點。 */
+.ev-sp-grid li.has-more{position:relative;padding-right:46px;border-color:rgba(16,42,134,.3);
+  transition:transform var(--dur-2) var(--ease),box-shadow var(--dur-2) var(--ease),border-color var(--dur-2) var(--ease),background var(--dur-2) var(--ease)}
+.ev-sp-grid li.has-more::after{content:"\2192";position:absolute;right:18px;top:50%;transform:translateY(-50%);font-family:var(--display);font-weight:700;font-size:22px;line-height:1;
+  transition:transform var(--dur-2) var(--ease)}
+.ev-sp-grid li.has-more:hover{border-color:var(--bt-navy);background:rgba(255,255,255,.9);transform:translateY(-3px);box-shadow:0 12px 26px rgba(16,42,134,.14)}
+.ev-sp-grid li.has-more:hover::after{transform:translate(5px,-50%)}
+.ev-sp-grid li.has-more:active{transform:translateY(0)}
 .ev-sp-face{position:relative;flex:none;display:flex;align-items:center;justify-content:center;width:84px;aspect-ratio:1/1;border-radius:50%;overflow:hidden;
   background:rgba(255,196,108,.5);font-family:var(--display);font-weight:700;font-size:34px;line-height:1;color:var(--ink)}
 .ev-sp-face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -507,8 +516,7 @@ button.cta{border:0;font-family:var(--body);line-height:inherit;cursor:pointer}
 .ev-sp-t span{font-size:14.5px;line-height:1.4}
 .ev-sp-t .ev-sp-job{font-weight:600}
 .ev-sp-t .ev-sp-school{font-size:13.5px;color:rgba(16,42,134,.74)}
-.ev-sp-more{margin:8px 0 0;padding:6px 14px;border:1.5px solid var(--bt-navy);border-radius:999px;background:transparent;color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
-.ev-sp-more:hover{background:var(--bt-navy);color:var(--bt-cream)}
+.ev-sp-more{position:absolute;inset:0;z-index:1;margin:0;padding:0;border:0;border-radius:18px;background:transparent;color:transparent;font-size:0;cursor:pointer}
 .ev-sp-more:focus-visible{outline:var(--ring);outline-offset:2px}
 .ev-sp-dlg{width:min(92vw,640px);max-height:86vh;padding:26px 26px 22px;border:1.5px solid var(--bt-navy);border-radius:20px;background:var(--bt-cream);color:var(--ink);overflow-y:auto}
 .ev-sp-dlg::backdrop{background:rgba(16,42,134,.45)}
@@ -521,7 +529,7 @@ button.cta{border:0;font-family:var(--body);line-height:inherit;cursor:pointer}
 .ev-sp-story dt{font-weight:600;font-size:15px;line-height:1.5;margin:0 0 4px}
 .ev-sp-story dd{margin:0 0 18px;font-size:16px;line-height:1.7}
 .ev-sp-story dd:last-child{margin-bottom:0}
-@media (max-width:600px){.ev-sp-grid li{padding:14px}.ev-sp-face{width:68px;font-size:28px}.ev-sp-dlg{padding:22px 18px 18px}}
+@media (max-width:600px){.ev-sp-grid li{padding:14px}.ev-sp-grid li.has-more{padding-right:40px}.ev-sp-grid li.has-more::after{right:14px}.ev-sp-face{width:68px;font-size:28px}.ev-sp-dlg{padding:22px 18px 18px}}
 /* 活動照片（2026-11-23）：橫的一排，往左往右滑（scroll-snap，一張一張停）。每一格固定 4:3，照片還沒載到版面也不會跳。
    捲的是那一排自己（overflow-x:auto），整頁不會往旁邊捲。左右兩顆按鈕桌機才出現，手機用手滑。
    開了「減少動態效果」的人按按鈕是直接跳過去（下面 reduce 那一行，加上 main.js 的 scrollBy 也看同一個設定）。 */
