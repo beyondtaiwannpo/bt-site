@@ -313,7 +313,7 @@ footer.ft{margin-top:clamp(40px,6vh,80px);padding:18px var(--gut) 16px;backgroun
 
 /* ═════════ 合作頁（2026-11-24 改版）═════════ */
 /* Paul：「more attractive to our sponsors」。字沒有換，換的是順序與份量：
-   一張大照片加一顆「聯絡我們」的按鈕（捲到最下面的表格）→ 四個數字 → 合作過誰 → 可以怎麼合作 → 錢用在哪 → 有話想對我們說（聯絡表單）。
+   一張大照片加一顆「聯絡我們」的按鈕（捲到最下面的表格）→ 四個數字 → 合作過誰 → 價值與形式（2026-12-09 加的）→ 可以怎麼合作 → 錢用在哪 → 有話想對我們說（聯絡表單）。
    ⚠ 這一頁的數字只准用 /impact/ 上已經有的那幾個，字也要一樣（test/public-pages-2026-11-24.test.mjs 守著）。
    ⚠ 用語的紅線照舊：只有「贊助」「支持」。 */
 /* 2026-12-09：最上面不再是一張大照片。字壓在人臉上、照片還得壓暗才讀得到，幹部說不搭；Paul 看過六個做法之後選了「邀請函」：
@@ -393,6 +393,21 @@ footer.ft{margin-top:clamp(40px,6vh,80px);padding:18px var(--gut) 16px;backgroun
 
 /* 可以怎麼合作：四格。最後一格（贊助）是深藍底，是這一頁要人看到的那一格。 */
 /* 2026-12-08 Paul：「四個怎麼合作 改成 小方格同一排」。原本是兩排兩張的大卡，現在一排四個小方格（同一天稍晚 Paul：「矮一點」，所以不是正方形，是扁的，字多的那一格會自己長高、四格一樣高）；平板兩排兩個，手機也是兩排兩個但不硬撐成正方形。 */
+/* 價值與形式（2026-12-09）：兩欄，左邊寬一點。SDG 是兩顆文字標籤，贊助形式是四顆圓（簡報上也是四個圓）。窄螢幕疊成一欄。 */
+.p-val{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(26px,4.5vw,76px);align-items:start}
+.p-val h3{margin:0 0 12px;font-family:var(--han);font-weight:900;font-size:clamp(20px,1.9vw,28px);line-height:1.25;color:var(--bt-navy)}
+.en .p-val h3{font-family:var(--display);font-weight:700;font-size:clamp(22px,2.1vw,31px);line-height:1.1}
+.p-val p{margin:0 0 14px;max-width:34em;font-size:clamp(15.5px,1.15vw,17.5px);line-height:1.75}
+.p-val h4{margin:clamp(18px,2.4vh,28px) 0 12px;font-family:var(--body);font-weight:600;font-size:clamp(15px,1.1vw,17px);color:var(--bt-navy)}
+.p-sdg,.p-forms{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:10px}
+.p-sdg{margin-top:clamp(14px,2vh,22px)}
+.p-sdg li{display:flex;align-items:center;gap:10px;padding:10px 16px 10px 10px;border-radius:14px;background:rgba(151,183,201,.34);font-weight:600;font-size:15px;line-height:1.2}
+.p-sdg b{display:inline-block;padding:7px 10px;border-radius:9px;background:var(--bt-navy);color:var(--bt-cream);font-family:var(--display);font-weight:700;letter-spacing:.04em;white-space:nowrap}
+.p-forms li{width:clamp(92px,9.5vw,128px);aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;text-align:center;padding:10px;
+  background:var(--bt-sand);font-family:var(--han);font-weight:900;font-size:clamp(16px,1.5vw,21px);line-height:1.25}
+.en .p-forms li{font-family:var(--display);font-weight:700;font-size:clamp(14px,1.25vw,18px);line-height:1.1}
+.p-forms li:nth-child(1){background:var(--bt-orange)}
+@media (max-width:820px){.p-val{grid-template-columns:1fr}}
 .p-ways{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,1.4vw,20px)}
 .p-ways li{border-radius:20px;padding:clamp(16px,1.8vw,26px);min-width:0;background:rgba(255,232,197,.7);
   display:flex;flex-direction:column;justify-content:space-between;min-height:clamp(150px,13.5vw,200px)}
@@ -568,6 +583,28 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
   </div>
 </section>
 
+<!-- 價值與形式（2026-12-09 Paul：合作提案簡報那一頁放進來，「字都不要改」）。中文跟簡報一字不差、粗體也照簡報，只改了一個錯字（活動金費 → 活動經費）與全形冒號。
+     SDG 那兩格是文字標籤，不放聯合國的圖示（那兩張圖有自己的使用規範）。英文是照中文翻的。 -->
+<section class="sec" id="value">
+  <div class="sec-in one">
+    <h2>價值與形式</h2>
+    <div class="p-val">
+      <div>
+        <h3>提升品牌形象與社會影響力</h3>
+        <p>企業透過支持 Beyond Taiwan 的教育計畫與公益活動，不僅能展現對<b>教育平權、青年發展與國際交流</b>的長期承諾，更能塑造具前瞻性與社會責任感的品牌形象。Beyond Taiwan 匯聚全台公立高中學生、海外留學生與年輕專業人才，合作宣傳可有效觸及<b>具潛力的青年族群</b>，擴大品牌於教育與青年議題領域的正向影響。</p>
+        <p>此外，此類合作也能協助企業<b>實際落實聯合國永續發展目標</b>（特別是 SDG 4：優質教育、SDG 10：減少不平等），共同推動教育資源的公平分配，打造兼具社會價值與長遠影響力的合作模式。</p>
+        <ul class="p-sdg"><li><b>SDG 4</b>優質教育</li><li><b>SDG 10</b>減少不平等</li></ul>
+      </div>
+      <div>
+        <h3>青年人才連結與培育</h3>
+        <p>Beyond Taiwan 擁有活躍的學生與校友網絡，涵蓋多所<b>國內外大學及跨國產業</b>。企業可透過<b>合作計畫、講座、或贊助活動</b>，提前與具國際視野、主動學習力強的青年人才<b>建立連結</b>，打造企業未來的<b>人才儲備基礎</b>。</p>
+        <h4>贊助形式包括但不限於：</h4>
+        <ul class="p-forms"><li>活動經費</li><li>場地</li><li>飲食</li><li>技能服務</li></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section class="sec" id="ways">
   <div class="sec-in one">
     <h2>可以怎麼合作</h2>
@@ -659,6 +696,26 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
         <li><img class="sq" src="logos/tresbon.png" alt="" width="392" height="392" loading="lazy">TRÈS BON café</li>
         <li><img src="logos/tfg.png" alt="" width="113" height="100" loading="lazy">Taipei First Girls' High School</li>
       </ul>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="value-en">
+  <div class="sec-in one">
+    <h2>Value and forms</h2>
+    <div class="p-val">
+      <div>
+        <h3>Brand image and social impact</h3>
+        <p>By supporting Beyond Taiwan's education programmes and public-interest activities, a company shows a long-term commitment to <b>equal access to education, youth development and international exchange</b>, and builds a brand seen as forward-looking and socially responsible. Beyond Taiwan brings together public high school students from across Taiwan, students studying overseas and young professionals. Joint promotion reaches <b>young people with real potential</b> and widens the brand's positive influence in education and youth issues.</p>
+        <p>This kind of partnership also helps a company <b>put the UN Sustainable Development Goals into practice</b> (especially SDG 4: Quality Education and SDG 10: Reduced Inequalities), working together towards a fairer distribution of educational resources and a partnership with both social value and lasting impact.</p>
+        <ul class="p-sdg"><li><b>SDG 4</b>Quality Education</li><li><b>SDG 10</b>Reduced Inequalities</li></ul>
+      </div>
+      <div>
+        <h3>Connecting with and developing young talent</h3>
+        <p>Beyond Taiwan has an active network of students and alumni across many <b>universities in Taiwan and overseas, and across international industries</b>. Through <b>joint programmes, talks or sponsored events</b>, a company can <b>build connections</b> early with young people who have an international outlook and a strong drive to learn, laying the foundation of its future <b>talent pool</b>.</p>
+        <h4>Forms of sponsorship include, but are not limited to:</h4>
+        <ul class="p-forms"><li>Event funding</li><li>Venue</li><li>Food and drink</li><li>Skills and services</li></ul>
+      </div>
     </div>
   </div>
 </section>

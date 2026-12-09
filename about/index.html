@@ -195,6 +195,14 @@ h2.big{font-size:clamp(30px,4.6vw,68px);margin-bottom:clamp(14px,2.4vh,26px)}
 .en h2.big{font-size:clamp(34px,5vw,74px)}
 .say{font-size:clamp(17.5px,1.5vw,22px);line-height:1.75;max-width:30em}
 .say+.say{margin-top:.9em}
+/* 三個圈（2026-12-09，合作提案簡報第 4 頁）：左右兩個淺橘、中間一個主橘，疊在一起一點。字在 HTML 裡。 */
+.trio{display:flex;justify-content:flex-start;align-items:center;margin:0;padding:0;list-style:none;max-width:none}
+.trio li{flex:0 0 auto;width:clamp(104px,23vw,300px);aspect-ratio:1;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+  padding:0 clamp(10px,2vw,30px);background:var(--bt-sand);color:var(--bt-navy);font-family:var(--han);font-weight:900;font-size:clamp(13.5px,2.1vw,29px);line-height:1.35}
+.trio li+li{margin-left:clamp(-34px,-2.6vw,-12px)}
+.trio .mid{background:var(--bt-orange);font-size:clamp(20px,3.6vw,50px);position:relative;z-index:1;mix-blend-mode:multiply}
+.en .trio li{font-family:var(--display);font-weight:700;font-size:clamp(11.5px,1.7vw,24px);line-height:1.2}
+.en .trio .mid{font-size:clamp(15px,2.6vw,36px)}
 .say.lg{font-size:clamp(20px,2.3vw,35px);line-height:1.56;font-weight:500;max-width:27em}
 .pull{font-family:var(--hand);font-size:clamp(28px,4.6vw,72px);line-height:1.36;max-width:15em}
 .en .pull{font-size:clamp(26px,4vw,60px);line-height:1.26;max-width:20em}
@@ -521,6 +529,43 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
     </div>
     <div class="en" lang="en">
       <p class="cap">spread across seven countries.</p>
+    </div>
+  </section>
+
+  <!-- 2026-12-09 Paul：合作提案簡報第 4 頁放進來，「字都不要改」。三個圈一格、第一段一格、第二段太長拆成兩格（字沒有動，只是從「為幫助…」那裡分開），中文跟簡報一字不差，粗體也照簡報；英文是照中文翻的。 -->
+  <section class="beat" id="who" data-dots="hidden" data-ch-zh="我們是誰" data-ch-en="Who we are">
+    <div class="zh" lang="zh-Hant">
+      <ul class="trio"><li>海外校系申請<br>知識傳遞</li><li class="mid">社群</li><li>導生制度</li></ul>
+    </div>
+    <div class="en" lang="en">
+      <ul class="trio"><li>Knowledge about applying overseas</li><li class="mid">Community</li><li>Mentorship</li></ul>
+    </div>
+  </section>
+
+  <section class="beat" data-dots="field">
+    <div class="zh" lang="zh-Hant">
+      <p class="say">Beyond Taiwan 是一個致力於協助<b>台灣公立高中與普通班學生</b>探索並選擇自身教育道路的非營利組織。我們相信，當學生<b>擁有選擇教育環境的權利</b>，並獲得適切的資源與支持時，每個人都能在屬於自己的學習與職涯領域中發光發熱。</p>
+    </div>
+    <div class="en" lang="en">
+      <p class="say">Beyond Taiwan is a non-profit that helps <b>students in Taiwan's public high schools and regular classes</b> explore and choose their own path in education. We believe that when students <b>have the right to choose where they learn</b>, and get the right resources and support, every one of them can shine in their own field of study and work.</p>
+    </div>
+  </section>
+
+  <section class="beat" data-dots="field">
+    <div class="zh" lang="zh-Hant">
+      <p class="say">在台灣，出國留學仍普遍被視為家境寬裕學生才能負擔的選項。公、私立學校間的資源落差明顯，加上留學代辦服務所帶來的高額費用，常使普通家庭學生望之卻步。</p>
+    </div>
+    <div class="en" lang="en">
+      <p class="say">In Taiwan, studying abroad is still widely seen as an option only students from well-off families can afford. The resource gap between public and private schools is wide, and the high fees charged by study-abroad agencies often put students from ordinary families off.</p>
+    </div>
+  </section>
+
+  <section class="beat" data-dots="seen">
+    <div class="zh" lang="zh-Hant">
+      <p class="say">為幫助選擇非傳統教育路徑的學生，Beyond Taiwan 團隊提供<b>海外校系申請知識傳遞</b>、<b>一對一導生制度</b>、<b>留學指南</b>、各類與不同機構合作承辦之<b>留學工作坊</b>，藉此建立一個<b>相互扶持、經驗傳承的社群</b>，實質協助學生完成大學申請過程，讓擁有出國留學夢想的學生都有<b>同等選擇機會</b>。</p>
+    </div>
+    <div class="en" lang="en">
+      <p class="say">To help students who choose a non-traditional path, the Beyond Taiwan team offers <b>knowledge about applying to overseas programmes</b>, <b>one-to-one mentorship</b>, <b>study-abroad guides</b>, and <b>study-abroad workshops</b> run with different organisations. Through these we are building <b>a community where people support each other and pass on what they have learned</b>, giving real help through the university application process, so that every student who dreams of studying abroad has <b>an equal chance to choose</b>.</p>
     </div>
   </section>
 

@@ -72,13 +72,19 @@ test("★ /about/ 的時間軸七格跟 /impact/ 一字不差（兩頁各一份�
 });
 
 test("★ /about/ 每一格都是中文一塊、英文一塊，字在 HTML 裡不在程式裡", () => {
-  assert.equal(beats.length, 15, "2026-12-09 最後那一格「五年下來」跟 /impact/ 一起拿掉了");
+  assert.equal(beats.length, 19, "2026-12-09 最後那一格「五年下來」跟 /impact/ 一起拿掉了（15 格）；同一天 Paul 要把合作提案簡報第 4 頁放進來，多四格：三個圈、第一段、第二段拆兩格");
   for (const b of beats) {
     assert.equal((b.html.match(/<div class="zh" lang="zh-Hant">/g) || []).length, 1, "這一格少了中文那一塊：" + b.html.slice(0, 60));
     assert.equal((b.html.match(/<div class="en" lang="en">/g) || []).length, 1, "這一格少了英文那一塊：" + b.html.slice(0, 60));
     assert.equal(!!attr(b, "data-ch-zh"), !!attr(b, "data-ch-en"), "章名要中英都寫");
   }
-  assert.deepEqual(beats.map(b => attr(b, "data-ch-zh")).filter(Boolean), ["關於我們", "五年走過來", "我們在處理的是資訊落差。", "使命", "願景", "價值", "免費是刻意的"], "右邊那一排的章名都是頁面上本來就有的字");
+  assert.deepEqual(beats.map(b => attr(b, "data-ch-zh")).filter(Boolean), ["關於我們", "五年走過來", "我們是誰", "我們在處理的是資訊落差。", "使命", "願景", "價值", "免費是刻意的"], "右邊那一排的章名都是頁面上本來就有的字（「我們是誰」是 2026-12-09 新加那三格的章名）");
+  // 2026-12-09 Paul：「字都不要改用我上面的字」。簡報第 4 頁的兩段中文一字不差。
+  for (const t of ["Beyond Taiwan 是一個致力於協助台灣公立高中與普通班學生探索並選擇自身教育道路的非營利組織。我們相信，當學生擁有選擇教育環境的權利，並獲得適切的資源與支持時，每個人都能在屬於自己的學習與職涯領域中發光發熱。",
+    "在台灣，出國留學仍普遍被視為家境寬裕學生才能負擔的選項。公、私立學校間的資源落差明顯，加上留學代辦服務所帶來的高額費用，常使普通家庭學生望之卻步。",
+    "為幫助選擇非傳統教育路徑的學生，Beyond Taiwan 團隊提供海外校系申請知識傳遞、一對一導生制度、留學指南、各類與不同機構合作承辦之留學工作坊，藉此建立一個相互扶持、經驗傳承的社群，實質協助學生完成大學申請過程，讓擁有出國留學夢想的學生都有同等選擇機會。"])
+    assert.ok(about.replace(/<\/?b>/g, "").includes(t), "簡報第 4 頁的字被改過了：" + t.slice(0, 20));
+  assert.match(about, /<ul class="trio"><li>海外校系申請<br>知識傳遞<\/li><li class="mid">社群<\/li><li>導生制度<\/li><\/ul>/, "三個圈的字照簡報");
   const js = about.slice(about.lastIndexOf("<script>"));
   assert.doesNotMatch(js, /textContent = "[^"]*[\u4e00-\u9fffA-Za-z]{2,}/, "程式裡不寫給人看的字");
   assert.doesNotMatch(body(about), /\[[^\]]*\]|Play the story|See what's open|→/, "原型的佔位文字、播放鈕、箭頭都沒有拿過來");
@@ -112,6 +118,22 @@ test("★ /about/ 的捲動故事關得掉：減少動態效果、?motion=off、
 });
 
 // ── 聯絡表單（2026-12-08 Paul：「這邊改成一個 build in 一個 contact form」，送出之後選「存後台，並寄通知信」）──
+test("★ /partner/「價值與形式」：字照合作提案簡報，中英各一塊，排在合作夥伴與可以怎麼合作中間", () => {
+  // 2026-12-09 Paul：「字都不要改用我上面的字」。只改了一個錯字（活動金費 → 活動經費）與全形冒號。
+  const flat = partner.replace(/<\/?b>/g, "");
+  for (const t of ["<h2>價值與形式</h2>", "<h3>提升品牌形象與社會影響力</h3>", "<h3>青年人才連結與培育</h3>",
+    "企業透過支持 Beyond Taiwan 的教育計畫與公益活動，不僅能展現對教育平權、青年發展與國際交流的長期承諾，更能塑造具前瞻性與社會責任感的品牌形象。Beyond Taiwan 匯聚全台公立高中學生、海外留學生與年輕專業人才，合作宣傳可有效觸及具潛力的青年族群，擴大品牌於教育與青年議題領域的正向影響。",
+    "此外，此類合作也能協助企業實際落實聯合國永續發展目標（特別是 SDG 4：優質教育、SDG 10：減少不平等），共同推動教育資源的公平分配，打造兼具社會價值與長遠影響力的合作模式。",
+    "Beyond Taiwan 擁有活躍的學生與校友網絡，涵蓋多所國內外大學及跨國產業。企業可透過合作計畫、講座、或贊助活動，提前與具國際視野、主動學習力強的青年人才建立連結，打造企業未來的人才儲備基礎。",
+    "<h4>贊助形式包括但不限於：</h4>", '<ul class="p-forms"><li>活動經費</li><li>場地</li><li>飲食</li><li>技能服務</li></ul>',
+    "<h2>Value and forms</h2>", '<ul class="p-forms"><li>Event funding</li><li>Venue</li><li>Food and drink</li><li>Skills and services</li></ul>'])
+    assert.ok(flat.includes(t), "價值與形式少了或改了：" + t.slice(0, 24));
+  const at = k => partner.indexOf(k);
+  assert.ok(at("<h2>合作夥伴</h2>") < at('id="value"') && at('id="value"') < at('id="ways"'), "中文：合作夥伴 → 價值與形式 → 可以怎麼合作");
+  assert.ok(at("<h2>Our partners</h2>") < at('id="value-en"') && at('id="value-en"') < at('id="ways-en"'), "英文同一個順序");
+  assert.doesNotMatch(partner, /<img[^>]*sdg/i, "SDG 是文字標籤，不放聯合國的圖示");
+});
+
 test("★ /partner/「有話想對我們說」是一張聯絡表單，中英各一張，欄位與資料庫那一支對得上", () => {
   const forms = [...partner.matchAll(/<form class="p-form" data-lang="(zh|en)" novalidate>[\s\S]*?<\/form>/g)];
   assert.deepEqual(forms.map(m => m[1]), ["zh", "en"]);
