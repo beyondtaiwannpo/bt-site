@@ -316,24 +316,38 @@ footer.ft{margin-top:clamp(40px,6vh,80px);padding:18px var(--gut) 16px;backgroun
    一張大照片加一顆寫信的按鈕 → 四個數字 → 合作過誰 → 可以怎麼合作 → 錢用在哪 → 有話想對我們說（聯絡表單）。
    ⚠ 這一頁的數字只准用 /impact/ 上已經有的那幾個，字也要一樣（test/public-pages-2026-11-24.test.mjs 守著）。
    ⚠ 用語的紅線照舊：只有「贊助」「支持」。 */
-.p-hero{position:relative;margin-top:-66px;min-height:clamp(520px,84svh,880px);display:flex;align-items:flex-end;
-  background:var(--bt-navy);color:var(--bt-cream);overflow:hidden}
-.p-hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 40%}
-/* 2026-12-08 Paul：「把 合作 那張圖的藍色拿掉」。照片上原本蓋一整層深藍（.p-hero::after），那一層整個拿掉了，照片是原本的顏色。
-   字是米色的、直接壓在照片上，所以照片整張壓暗一點（filter，不是蓋顏色），字後面再加一圈深色的影子，亮的地方字才讀得到。
-   要照片更亮：把 brightness 的 .7 調大。調之前先看過字還讀不讀得到。 */
-.p-hero img{filter:brightness(.7)}
-.p-hero-in{position:relative;z-index:2;padding:clamp(120px,18vh,200px) var(--gut) clamp(40px,7vh,84px);max-width:min(100%,1100px)}
-.p-hero h1{color:var(--bt-cream);font-size:clamp(46px,9.4vw,150px);max-width:none;text-shadow:0 2px 26px rgba(16,42,134,.55)}
-.en .p-hero h1{font-size:clamp(56px,11.5vw,180px);line-height:.88;text-transform:uppercase;max-width:none}
-.p-hero .lead{color:var(--bt-cream);text-shadow:0 1px 3px rgba(16,42,134,.9),0 0 16px rgba(16,42,134,.7);font-size:clamp(17px,1.5vw,22px);max-width:32em}
+/* 2026-12-09：最上面不再是一張大照片。字壓在人臉上、照片還得壓暗才讀得到，幹部說不搭；Paul 看過六個做法之後選了「邀請函」：
+   左邊是標題、一段話、兩顆按鈕；右邊是一張深藍的卡片，寫「給：下一位合作夥伴」，斜斜地浮著。
+   有滑鼠的螢幕上，卡片跟著滑鼠傾斜、反光跟著移動（頁尾那一小段 script 把 --rx、--ry、--gx、--gy 寫在卡片上）。
+   手機與開了「減少動態效果」的人：卡片是平的，排在按鈕下面。 */
+.p-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,5vw,90px);align-items:center;
+  min-height:clamp(480px,calc(100svh - 96px),820px);padding:clamp(28px,6vh,70px) var(--gut);perspective:1400px}
+.p-hero-in{min-width:0}
+.p-hero h1{font-size:clamp(46px,7.2vw,118px);max-width:none;white-space:nowrap}
+.en .p-hero h1{font-size:clamp(50px,7vw,112px);line-height:.9;text-transform:uppercase;max-width:none;white-space:normal}
+.p-hero .lead{font-size:clamp(17px,1.45vw,21px);max-width:30em}
 .p-acts{display:flex;flex-wrap:wrap;align-items:center;gap:14px 26px;margin:clamp(22px,3.4vh,36px) 0 0;max-width:none}
 .p-acts .cta{margin-top:0;font-size:17px;padding:16px 30px}
 .cta.warm{background:var(--bt-orange);color:var(--bt-navy)}
-.cta.warm:hover{background:var(--bt-cream);color:var(--bt-navy)}
-.p-more{color:var(--bt-cream);font-weight:600;text-shadow:0 1px 3px rgba(16,42,134,.9),0 0 16px rgba(16,42,134,.7);text-underline-offset:4px;text-decoration-thickness:1px}
+.cta.warm:hover{background:var(--bt-navy);color:var(--bt-cream)}
+.p-more{color:var(--ink);font-weight:600;text-underline-offset:4px;text-decoration-thickness:1px}
 .p-more:hover{text-decoration-color:var(--bt-orange)}
-@media (max-width:700px){.p-hero img{filter:brightness(.6)}}
+.p-card{position:relative;overflow:hidden;aspect-ratio:5/3.3;border-radius:26px;background:var(--bt-navy);color:var(--bt-cream);
+  padding:clamp(20px,3vw,44px);display:flex;flex-direction:column;justify-content:space-between;min-width:0;
+  box-shadow:0 40px 80px rgba(16,42,134,.3);transform:rotateX(var(--rx,6deg)) rotateY(var(--ry,-12deg));transition:transform .15s ease-out}
+.p-card::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at var(--gx,70%) var(--gy,20%),rgba(255,196,108,.38),transparent 46%)}
+.p-card::after{content:"";position:absolute;left:0;right:0;top:64%;border-top:2px dashed rgba(237,229,216,.3)}
+.p-card>*{position:relative;margin:0;max-width:none}
+.p-card small{font-family:var(--display);font-weight:700;letter-spacing:.2em;font-size:clamp(11px,1vw,14px);text-transform:uppercase;opacity:.85}
+.p-card b{display:block;font-family:var(--han);font-weight:900;font-size:clamp(30px,4.4vw,74px);line-height:1.12;letter-spacing:-.01em;color:var(--bt-orange)}
+.en .p-card b{font-family:var(--display);font-weight:700;text-transform:uppercase;letter-spacing:0;line-height:.95;font-size:clamp(34px,5vw,84px)}
+.p-card p{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:6px 20px;font-size:clamp(12px,1vw,14.5px);line-height:1.4}
+@media (max-width:820px){
+  .p-hero{grid-template-columns:1fr;min-height:0;perspective:none}
+  .p-hero h1{white-space:normal}
+  .p-card{transform:none;box-shadow:0 18px 40px rgba(16,42,134,.22)}
+}
+@media (prefers-reduced-motion:reduce){.p-card{transform:none;transition:none}}
 
 /* 四個數字。跟 /impact/ 同一份字，這裡只挑贊助的人最先想知道的四個。 */
 .p-nums{padding:clamp(34px,6vh,76px) var(--gut) 0}
@@ -516,12 +530,12 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
 
 <div class="zh" lang="zh-Hant">
 <header class="p-hero">
-  <picture><source srcset="../photos/group-photo.webp" type="image/webp"><img src="../photos/group-photo.jpg" alt="近三十位 BT 幹部在舞台上的大合照，每個人用手比出同一個手勢" width="1200" height="800" fetchpriority="high"></picture>
   <div class="p-hero-in">
     <h1>加入我們。</h1>
     <p class="lead">我們持續在找願意一起做這件事的個人、企業與學校。合作不一定是錢，很多時候是一個場地、一個下午、或是一句「來我們學校講」。</p>
     <p class="p-acts"><a class="cta warm" href="mailto:main@beyondtaiwannpo.com">寫信給我們</a><a class="p-more" href="#ways">看可以怎麼合作</a></p>
   </div>
+  <div class="p-card"><small>Beyond Taiwan · 2026-27 · Invitation</small><b>給：<br>下一位合作夥伴</b><p><span>場地 · 講者 · 學校 · 贊助</span><span>main@beyondtaiwannpo.com</span></p></div>
 </header>
 
 <section class="p-nums">
@@ -611,12 +625,12 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
 
 <div class="en" lang="en">
 <header class="p-hero">
-  <picture><source srcset="../photos/group-photo.webp" type="image/webp"><img src="../photos/group-photo.jpg" alt="Close to thirty Beyond Taiwan organisers on a stage, everyone making the same hand sign" width="1200" height="800" loading="lazy"></picture>
   <div class="p-hero-in">
     <h1>Build this with us.</h1>
     <p class="lead">We are always looking for individuals, companies and schools willing to build this with us. It does not have to be money. Often it is a room, an afternoon, or an invitation to come and speak.</p>
     <p class="p-acts"><a class="cta warm" href="mailto:main@beyondtaiwannpo.com">Write to us</a><a class="p-more" href="#ways-en">Ways to work with us</a></p>
   </div>
+  <div class="p-card"><small>Beyond Taiwan · 2026-27 · Invitation</small><b>To:<br>our next partner</b><p><span>Venue · Speaking · School · Sponsorship</span><span>main@beyondtaiwannpo.com</span></p></div>
 </header>
 
 <section class="p-nums">
@@ -885,6 +899,31 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
       });
     });
   });
+})();
+</script>
+<script>
+/* 最上面那張邀請函：有滑鼠的螢幕上，卡片跟著滑鼠傾斜，反光也跟著移動（2026-12-09）。
+   只把四個數字寫在卡片上（--rx、--ry 是傾斜幾度，--gx、--gy 是反光在哪），樣子都在上面的 CSS。
+   手機沒有滑鼠、開了「減少動態效果」的人：這一段什麼都不做，卡片是平的。 */
+(function () {
+  if (!matchMedia("(hover:hover) and (min-width:821px)").matches || matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+  var tick = 0, ev = null;
+  document.addEventListener("pointermove", function (e) {
+    ev = e;
+    if (tick) return;
+    tick = requestAnimationFrame(function () {
+      tick = 0;
+      document.querySelectorAll(".p-card").forEach(function (c) {
+        var r = c.getBoundingClientRect();
+        if (!r.width || r.bottom < 0 || r.top > innerHeight) return;
+        var x = (ev.clientX - r.left) / r.width - .5, y = (ev.clientY - r.top) / r.height - .5;
+        c.style.setProperty("--ry", Math.max(-18, Math.min(18, x * 16)) + "deg");
+        c.style.setProperty("--rx", Math.max(-14, Math.min(14, -y * 14)) + "deg");
+        c.style.setProperty("--gx", Math.max(0, Math.min(100, (x + .5) * 100)) + "%");
+        c.style.setProperty("--gy", Math.max(0, Math.min(100, (y + .5) * 100)) + "%");
+      });
+    });
+  }, { passive: true });
 })();
 </script>
 <script src="../shared/public.js" defer></script>

@@ -191,3 +191,14 @@ test("★ 首頁「BT 遍及」：名單在 universities/list.json；空的時�
   }
   for (const [c, n] of Object.entries(per)) assert.ok(n <= (c === "United States" ? 55 : 10), c + " 超過上限：" + n);
 });
+
+// 2026-12-09：/partner/ 最上面的大合照換成一張「邀請函」卡片（Paul 選的，幹部說字壓在照片上不搭）。
+test("★ /partner/ 最上面是邀請函卡片，中英各一張，沒有照片；手機與減少動態效果的人看到平的", () => {
+  const h = readFileSync("partner/index.html", "utf8");
+  assert.equal((h.match(/<div class="p-card">/g) || []).length, 2);
+  assert.match(h, /<b>給：<br>下一位合作夥伴<\/b>/); assert.match(h, /<b>To:<br>our next partner<\/b>/);
+  for (const m of h.matchAll(/<header class="p-hero">[\s\S]*?<\/header>/g)) assert.doesNotMatch(m[0], /<img|<picture/, "最上面不該再有照片");
+  assert.match(h, /@media \(prefers-reduced-motion:reduce\)\{\.p-card\{transform:none;transition:none\}\}/);
+  assert.match(h, /@media \(max-width:820px\)\{[\s\S]*?\.p-card\{transform:none/);
+  assert.match(h, /matchMedia\("\(hover:hover\) and \(min-width:821px\)"\)\.matches \|\| matchMedia\("\(prefers-reduced-motion:reduce\)"\)\.matches\) return;/, "沒有滑鼠或開了減少動態效果就不傾斜");
+});
