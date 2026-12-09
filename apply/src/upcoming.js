@@ -10,8 +10,8 @@
 // 2026-12-09 多做一件事：把下面「開放時程」的卡片連到對應計畫的介紹，見最下面。
 // 點票卡到 /events/#<代號> 看那一場的細節與報名按鈕（那顆按鈕再回到這一頁的 ?f=<表單>）。
 import { supabase } from "../../shared/supabase.js";
-import { homeCardsHTML } from "../../events/src/ui.js";
-import { programmeFor } from "../../team/src/logic.js";
+import { homeCardsHTML, whenCardBits } from "../../events/src/ui.js";
+import { programmeFor, editionsOf } from "../../team/src/logic.js";
 import { yearHTML } from "./year.js";
 
 (async () => {
@@ -40,6 +40,12 @@ import { yearHTML } from "./year.js";
       if (!e || !e.slug || li.querySelector("a")) continue;
       const a = document.createElement("a"); a.href = `../events/?lang=${lang}#${encodeURIComponent(e.slug)}`;
       a.append(...li.childNodes); li.append(a);
+      // 2026-12-09：卡片上多兩樣，都是後台的資料，開放報名的時候卡片自己會變，不用改網頁。
+      // 右上角一顆狀態（開放報名中、即將開放、額滿）；最下面一行寫下一場的日期與地點，這一屆還沒排活動就寫「看計畫介紹」。
+      const bits = whenCardBits(editionsOf(data || [], e.slug).current[0] || null), tag = a.querySelector(".tag");
+      if (bits.status && tag) tag.insertAdjacentHTML("beforeend", `<span class="when-st" lang="">${bits.status}</span>`);
+      if (bits.state) li.classList.add("is-" + bits.state);
+      a.insertAdjacentHTML("beforeend", `<span class="when-next">${bits.foot}</span>`);
     }
   } catch (e) {
     console.warn("/apply/ 最上面那一場活動載不到，那一塊只顯示原本的字。", e);

@@ -114,6 +114,8 @@ document.addEventListener("click", ev => {
     list.scrollBy({ left: Number(b.dataset.dir) * Math.max(200, list.clientWidth * 0.85), behavior: reduce ? "auto" : "smooth" });
     return;
   }
+  // 專案介紹頁橫幅上的「這一屆的活動」（這一屆不只一場的時候）：捲到下面那一段。不能用 #連結，這一頁的 # 是活動的代號。
+  if (act === "pg-run") { const t = b.closest(".ev-prog") && b.closest(".ev-prog").querySelector(".pg-run"); if (t) t.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }); return; }
   // 講者的「看他的經歷」：開那一位的那一格（<dialog>，Esc 與那顆叉叉都關得掉）。
   if (act === "sp-open") { const d = document.getElementById(b.dataset.dlg); if (d && d.showModal) d.showModal(); return; }
   if (act === "sp-close") { const d = b.closest("dialog"); if (d) d.close(); return; }

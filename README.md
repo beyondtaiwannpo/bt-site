@@ -2020,6 +2020,30 @@ Paul 2026-12-08 貼了 `/partner/` 合作過的單位名單下面那一句：「
 
 驗證：`./check.sh` 全過，測試全過。
 
+## 專案介紹頁改成「版面 A」，開放時程的小卡換新樣子（2026-12-09）
+
+Paul 看了第二次重排之後說：「The whole project still look kind of weird. Like the title is on the left, and then there's the picture, and then there's like when it's gonna happen… Can you research online… And also, can you make these boxes look better? Maybe with better information, the way they present.」
+
+看了三個同類的頁（QuestBridge、MLH Fellowship、Yale Young Global Scholars）。他們的第一屏都是一個整體：一塊色塊裡放名稱、一句話、一顆按鈕，重點資訊排成一排。畫了兩個版面給 Paul 選，他選「版面 A」。
+
+**專案介紹頁（`/events/#<專案代號>`，`events/src/ui.js` 的 `programmeHTML`）從上到下：**
+
+1. 深藍橫幅：哪個 team、專案名稱、一句簡介（後台「簡介」那一格，跟名稱一樣就不印）、一顆橘色按鈕。這一屆只有一場活動，按鈕直接連到那一場（報得了名寫「立即報名」，不然寫「看這一場」）；不只一場，按鈕寫「這一屆的活動」，按了捲到下面；這一屆還沒排活動就沒有按鈕。
+2. 一排重點（白色的格子，壓在橫幅下緣）：什麼時候、下一場、地點、名額。**後台有的才列**，所以有的專案四格、有的只有一格。這一屆還沒排活動、以前辦過，多一格「已經辦過 N 場」。手機兩格一排。
+3. 介紹與封面並排。介紹是後台「說明」那一格；沒有寫說明、而第一個區塊是文字，就拿那一段當介紹。封面是專案自己相簿的第一張，固定 4:3。沒有介紹的字就不單獨放封面，那一張留在下面的相簿裡。
+4. 這一屆的活動與歷屆、區塊、照片，跟之前一樣。
+
+沒有「給誰」「費用」這兩格，因為後台沒有這兩個欄位。要加得先加欄位，那是另一件事。
+
+**`/apply/` 開放時程的小卡：** 原本最顯眼的是橘色帶子上的英文 team 名，最大的字是「日期還沒定」，計畫名稱反而最小。現在計畫名稱最大，哪一種變成左上角一行小字。後台有對應的專案（卡片上的 `data-team` 與 `data-name` 對得到）時，`apply/src/upcoming.js` 多加兩樣：
+
+- 右上角一顆狀態：開放報名中、即將開放、額滿。看的是這個專案這一屆最近那一場活動的報名狀態。開放報名中的那一張外面多一圈橘色。
+- 最下面一行：「下一場 日期・地點」；這一屆還沒排活動就寫「看計畫介紹」。
+
+這兩樣都是讀後台「網站上的活動」的資料，活動一開放報名卡片自己會變，不用改網頁。字在 `events/src/ui.js` 的 `whenCardBits`。HTML 裡每張卡原本的字（計畫名稱、「寒假、暑假」這些）沒有動，要改照舊改 `apply/index.html`。
+
+測試在 `test/programme-pages.test.mjs`（最後兩條）與 `test/apply-ui.test.mjs`。
+
 ## 專案介紹頁第二次重排，相簿不再出現同一張（2026-12-09）
 
 Paul 看了探索營的對外頁：「看起來很奇怪，可以重新做一次嗎？然後照片會重複」。這一段講的是 `/events/#<專案代號>` 那一頁（`events/src/ui.js` 的 `programmeHTML`），一場活動的頁沒有動。

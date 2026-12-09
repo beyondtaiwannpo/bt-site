@@ -366,7 +366,7 @@ test("★ 對外 main.js：一場活動等資料回來才畫（版面不會再�
   // 兩個 fetch：打 Supabase 那一個，加上專案介紹頁問照片檔案大小的那一個（2026-12-09，只問檔頭）。行事曆沒有打任何伺服器。
   assert.equal(count(m, /fetch\(/g), 2, "只有打 Supabase 與問照片大小那兩個 fetch，行事曆沒有打任何伺服器");
   assert.match(m, /const reduce = typeof matchMedia === "function" && matchMedia\("\(prefers-reduced-motion: reduce\)"\)\.matches;/);
-  assert.equal(count(m, /behavior: reduce \? "auto" : "smooth"/g), 2, "照片往前往後與捲到報名類型，開了減少動態效果都是直接跳");
+  assert.equal(count(m, /behavior: reduce \? "auto" : "smooth"/g), 3, "照片往前往後、捲到報名類型、專案介紹頁橫幅捲到這一屆的活動（2026-12-09），開了減少動態效果都是直接跳");
   assert.match(m, /if \(typeof window\.btKeepLang === "function"\) window\.btKeepLang\(\);/, "新畫的連結補上語言");
   assert.doesNotMatch(m, /sb_publishable_|supabase\.co|localStorage|sessionStorage/);
 });

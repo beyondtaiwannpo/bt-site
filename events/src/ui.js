@@ -12,7 +12,7 @@ const T = {
         starts: "開始", noTime: "時間還沒定", tw: "台灣時間", view: "看這場活動", opensShort: d => `${d} 開放報名`,
         spMore: "看他的經歷", spClose: "關上", spStory: "他的故事",
         tkDate: "日期", tkTime: "時間", seats: "名額", more: n => `還有 ${n} 場活動，看全部`,
-        prog: "計畫介紹", progWhen: "什麼時候", progNow: "這一屆的活動", thisYear: "這一屆", pastEd: "歷屆", seeEdition: "看這一場", edTbc: "這一屆的時間還沒定。", usually: m => `通常在 ${m} 月`, partOf: n => `這是「${n}」的其中一屆，看計畫介紹` },
+        prog: "計畫介紹", nextEd: "下一場", held: "已經辦過", heldN: n => `${n} 場`, progWhen: "什麼時候", progNow: "這一屆的活動", thisYear: "這一屆", pastEd: "歷屆", seeEdition: "看這一場", edTbc: "這一屆的時間還沒定。", usually: m => `通常在 ${m} 月`, partOf: n => `這是「${n}」的其中一屆，看計畫介紹` },
   en: { past: "Past events", upcoming: "Upcoming", none: "No public events right now.", signup: "Sign up", full: "Full", closed: "Sign-up closed", ended: "Ended",
         opens: d => `Sign-up opens ${d}`, cap: (n, c) => c ? `${n} / ${c} signed up` : `${n} signed up`, login: "Signing up takes a one-minute login.", back: "Open now", notFound: "Event not found.", place: "Place", map: "Open in Google Maps", when: "When", around: m => `Around ${["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][m - 1]}`, tbc: "Date to be confirmed", by: t => `Hosted by ${t.replace(/\s*Team$/i, "")}`,
         speakers: "Speakers", types: "Sign-up types", left: n => `${n} ${n === 1 ? "place" : "places"} left`,
@@ -21,7 +21,7 @@ const T = {
         starts: "Starts", noTime: "Time to be confirmed", tw: "Taiwan time", view: "View event", opensShort: d => `Opens ${d}`,
         spMore: "Read their story", spClose: "Close", spStory: "Their story",
         tkDate: "Date", tkTime: "Time", seats: "Seats", more: n => `${n} more ${n === 1 ? "event" : "events"} coming up. See all`,
-        prog: "Programme", progWhen: "When", progNow: "Events this year", thisYear: "This year", pastEd: "Past editions", seeEdition: "View this edition", edTbc: "This year's date is not set yet.", usually: (m, around) => `Usually ${around.charAt(0).toLowerCase()}${around.slice(1)}`, partOf: n => `One edition of ${n}. About the programme` },
+        prog: "Programme", nextEd: "Next", held: "Held so far", heldN: n => `${n} ${n === 1 ? "edition" : "editions"}`, progWhen: "When", progNow: "Events this year", thisYear: "This year", pastEd: "Past editions", seeEdition: "View this edition", edTbc: "This year's date is not set yet.", usually: (m, around) => `Usually ${around.charAt(0).toLowerCase()}${around.slice(1)}`, partOf: n => `One edition of ${n}. About the programme` },
 };
 export const pick = (e, k, l) => (l === "zh" ? (e[k + "_zh"] || e[k + "_en"]) : (e[k + "_en"] || e[k + "_zh"])) || "";
 // 日期印成「2027-01-20（三）10:00」這種，兩個語言一樣（數字最不會翻錯）。
@@ -414,6 +414,18 @@ export function signupHTML(e, extras, l) {
 // 每一張固定 4:3（寬高在 CSS 裡定死，照片還沒載到版面也不會跳）、捲到才載（lazy）、沒有說明文字所以 alt 是空的；某一張連結壞掉就只拿掉那一張。
 // 左右兩顆是真的按鈕（有名字、鍵盤按得到），桌機才出現；手機用手滑。那一排自己也能用鍵盤的左右鍵捲（tabindex）。
 // 沒有照片、載不到、函式還不在，回空字串。
+// /apply/「開放時程」的小卡（2026-12-09）：這個計畫這一屆排了活動的話，卡片上多兩樣。next 是這一屆最近的那一場（沒有就傳 null）。
+// 回 { state, status, foot }：state 是報名狀態（open、soon、full，其他是空字串）；status 是右上角那顆的字（中英各一份，沒有就是空字串）；
+// foot 是最下面那一行：有日期寫「下一場 日期・地點」，沒有就寫「看計畫介紹」。
+export function whenCardBits(next) {
+  const st = next ? signupState(next) : "", state = st === "open" || st === "soon" || st === "full" ? st : "";
+  const word = { open: ["開放報名中", "Sign-up open"], soon: ["即將開放", "Opening soon"], full: ["額滿", "Full"] }[state];
+  const two = (zh, en) => `<span class="zh">${zh}</span><span class="en">${en}</span>`;
+  const day = l => (next && valid(next.starts_at) ? stampText(next.starts_at, l, true) : "");
+  const place = next && next.place ? esc(next.place) : "";
+  const foot = day("zh") ? two(`下一場 ${esc(day("zh"))}${place ? "・" + place : ""}`, `Next: ${esc(day("en"))}${place ? " · " + place : ""}`) : two("看計畫介紹", "About this programme");
+  return { state, status: word ? two(word[0], word[1]) : "", foot };
+}
 // 同一張照片傳了兩次（例如專案的相簿一次、底下的活動一次），網址不一樣，但檔案一樣大。
 // keys[i] 是第 i 張的檔案大小（main.js 問來的）；一樣的只留前面那一張，問不到的（空字串）照樣留著。
 export function dropSame(photos, keys) {
@@ -497,39 +509,58 @@ export function detailHTML(e, l, x, o) {
 export function programmeHTML(e, l, x, o) {
   const s = T[l], opt = o || {}, ed = opt.editions || { current: [], past: [] };
   const title = pick(e, "title", l), sum = pick(e, "summary", l), body = pick(e, "body", l);
-  const blocks = blocksHTML(x && x.blocks, l);
   const ms = usualMonths(e), by = [s.prog, e.team].filter(Boolean).join("・");
-  // 專案沒有自己的照片時，資料庫會借底下最新一場活動的封面給清單上的卡片用。這一頁不放借來的：放了就像那一場活動的頁。
-  const borrowed = !!e.cover_url && ed.current.concat(ed.past).some(c => c.cover_url === e.cover_url);
-  const own = e.cover_url && !borrowed ? e.cover_url : "";
-  const cover = own ? `<div class="pg-hero-p"><img class="ev-cover" src="${esc(own)}" alt="" onerror="this.closest('.pg-hero').classList.add('solo');this.parentNode.remove()"></div>` : "";
-  // 專案的封面就是它相簿的第一張（資料庫這樣給的）。上面放過了，下面的相簿就跳過那一張，不然同一張出現兩次。
-  const photos = galleryHTML(x, l, own);
   // 簡介跟名稱一樣的時候不重複印一次（後台兩格填了同樣的字）。
   const lead = sum && sum.trim().toLowerCase() !== String(title || "").trim().toLowerCase() ? `<p class="lead">${esc(sum)}</p>` : "";
-  const when = ms.length ? esc(s.usually(ms.join("、"), aroundText(ms, l))) : ed.current.length ? "" : s.edTbc;
+  // 橫幅上那顆按鈕：這一屆只有一場就直接連到那一場（報得了名寫「立即報名」）；不只一場就捲到下面「這一屆的活動」。
+  const next = ed.current[0] || null;
+  const cta = !next ? "" : ed.current.length === 1
+    ? `<a class="cta pg-cta" href="./?lang=${l}#${esc(next.slug)}">${signupState(next) === "open" ? s.register : s.seeEdition}</a>`
+    : `<button type="button" class="cta pg-cta" data-act="pg-run">${s.progNow}</button>`;
+  // 橫幅下面那一排：後台有的才列（什麼時候、下一場、地點、名額）。這一屆還沒開成活動、但以前辦過，就寫辦過幾場。
+  const when = ms.length ? s.usually(ms.join("、"), aroundText(ms, l)) : next ? "" : s.edTbc;
+  const facts = [
+    when ? [s.progWhen, when] : null,
+    next ? [s.nextEd, stampText(next.starts_at, l, true) || whenText(next, l)] : null,
+    next && next.place ? [s.place, next.place] : null,
+    next && next.capacity > 0 ? [s.seats, String(next.capacity)] : null,
+    !next && ed.past.length ? [s.held, s.heldN(ed.past.length)] : null,
+  ].filter(Boolean);
+  const factsHTML = facts.length ? `<ul class="pg-facts n${facts.length}">${facts.map(f => `<li><small>${esc(f[0])}</small><b>${esc(f[1])}</b></li>`).join("")}</ul>` : "";
+  // 計畫自己掛著報名表（有些計畫直接在這一筆收報名）：報名那一塊放在那一排下面。
   const signup = signupHTML(e, x, l);
-  const whenBox = when || signup ? `<div class="pg-when"><p class="ev-ed-by">${s.progWhen}</p>${when ? `<p class="ev-ed-t">${when}</p>` : ""}${signup}</div>` : "";
+  // 介紹：後台「說明」那一格；沒有寫，而第一個區塊是文字，就拿那一段當介紹（它就不在下面的區塊裡再出現一次）。
+  const all = x && Array.isArray(x.blocks) ? x.blocks : [];
+  const first = !body && all[0] && all[0].type === "text" ? blocksHTML([all[0]], l) : "";
+  const intro = body ? `<div class="ev-text">${richText(body)}</div>` : first ? `<div class="ev-blocks">${first}</div>` : "";
+  const blocks = blocksHTML(first ? all.slice(1) : all, l);
+  // 專案沒有自己的照片時，資料庫會借底下最新一場活動的封面給清單上的卡片用。這一頁不放借來的：放了就像那一場活動的頁。
+  const borrowed = !!e.cover_url && ed.current.concat(ed.past).some(c => c.cover_url === e.cover_url);
+  // 封面跟介紹並排。沒有介紹的字就不單獨放封面（它是相簿的第一張，留在相簿裡）。
+  const own = e.cover_url && !borrowed && intro ? e.cover_url : "";
+  const cover = own ? `<div class="pg-intro-p"><img class="ev-cover" src="${esc(own)}" alt="" loading="lazy" decoding="async" onerror="this.closest('.pg-intro').classList.add('solo');this.parentNode.remove()"></div>` : "";
+  // 封面就是相簿的第一張（資料庫這樣給的）。上面放過了，下面的相簿就跳過那一張，不然同一張出現兩次。
+  const photos = galleryHTML(x, l, own);
   const now = ed.current.length ? `<div class="ev-now"><h3>${s.progNow}</h3><div class="ev-cards">${ed.current.map(c => cardHTML(c, l, `./?lang=${l}`)).join("")}</div></div>` : "";
   const past = ed.past.length ? `<div class="ev-editions"><h3>${s.pastEd}</h3><ul class="ev-past">${ed.past.map(c => { const n = names(c, l);
     return `<li><a href="./?lang=${l}#${esc(c.slug)}"><small>${esc(stampText(c.starts_at, l, true) || whenText(c, l))}</small><b>${esc(n.main)}</b>${n.sub ? `<span>${esc(n.sub)}</span>` : ""}${c.place ? `<span>${esc(c.place)}</span>` : ""}</a></li>`; }).join("")}</ul></div>` : "";
-  // 從上到下：第一屏（左邊名稱、簡介、什麼時候；右邊封面）→ 這一屆的活動與歷屆（並排）→ 說明 → 區塊 → 照片。
   // 這一屆的活動只有一場、又有歷屆的時候才並排；不然一欄（.solo），活動卡自己排成一排。
   const run = now || past ? `<section class="pg-run${now && past && ed.current.length === 1 ? "" : " solo"}">${now}${past}</section>` : "";
+  // 從上到下（2026-12-09 第三次重排，Paul 選的「版面 A」）：深藍橫幅（名稱、一句簡介、一顆按鈕）→ 一排重點（什麼時候、下一場、地點、名額）
+  // → 介紹與封面並排 → 這一屆的活動與歷屆 → 區塊 → 照片。
   return `<article class="ev-page ev-prog body">
     <p class="ev-back"><a href="../apply/?lang=${l}">← ${s.back}</a></p>
-    <header class="pg-hero${cover ? "" : " solo"}">
-      <div class="pg-hero-t">
-        <p class="ev-by">${esc(by)}</p><h1>${esc(title)}</h1>${lead}
-        ${whenBox}
-      </div>
-      ${cover}
+    <header class="pg-band">
+      <p class="ev-by">${esc(by)}</p><h1>${esc(title)}</h1>${lead}
+      ${cta}
     </header>
+    ${factsHTML}
+    ${signup ? `<div class="ev-card2 pg-signup">${signup}</div>` : ""}
+    ${intro ? `<section class="pg-intro${cover ? "" : " solo"}"><div class="pg-intro-t">${intro}</div>${cover}</section>` : ""}
     ${run}
-    ${body ? `<div class="ev-text">${richText(body)}</div>` : ""}
     ${blocks ? `<div class="ev-blocks">${blocks}</div>` : ""}
     ${photos ? `<div class="ev-photos">${photos}</div>` : ""}
-    ${run || body || blocks || photos ? `<p class="ev-back"><a href="../apply/?lang=${l}">← ${s.back}</a></p>` : ""}
+    ${intro || run || blocks || photos ? `<p class="ev-back"><a href="../apply/?lang=${l}">← ${s.back}</a></p>` : ""}
   </article>`;
 }
 export function notFoundHTML(l) { return `<section class="sec"><div class="sec-in"><div class="body"><p>${T[l].notFound}</p><p><a href="./">← ${T[l].back}</a></p></div></div></section>`; }

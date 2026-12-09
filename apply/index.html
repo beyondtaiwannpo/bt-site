@@ -235,11 +235,26 @@ p{margin:0 0 17px;max-width:34em}
    每張卡連到那個計畫的介紹頁（src/upcoming.js 照 data-team 與 data-name 去後台的固定計畫裡找；找不到那張卡就不是連結）。
    Coffee chat 與 Essay ecosystem 的「日期還沒定」跟年曆上那兩筆寫的是同一句；確定多久一次之後直接改這裡的字。 */
 .when{grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,1.4vw,20px)}
-.when li{border:0;border-radius:22px;background:rgba(255,255,255,.62);padding:0 0 18px;overflow:hidden}
-.when .tag{display:block;background:var(--bt-orange);padding:11px 18px;font-weight:700;font-size:15px;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.when small{display:block;font-size:14px;font-weight:700;letter-spacing:.02em;color:var(--ink);margin:14px 18px 6px}
-.when b{display:block;font-family:var(--han);font-weight:900;font-size:clamp(19px,1.9vw,26px);line-height:1.2;margin:0 18px}
-.en .when b{font-family:var(--display);font-weight:700}
+/* 2026-12-09 再改（Paul：「can you make these boxes look better? Maybe with better information」）。原本最顯眼的是橘色帶子上的英文 team 名，
+   最大的字是「日期還沒定」，計畫名稱反而最小。現在：
+   - .tag    左上角一行小字（哪一種），前面一顆橘色的點；右邊可以有一顆狀態（.when-st，upcoming.js 照後台的資料加的）。
+   - small   計畫名稱，卡片上最大的字。
+   - b       什麼時候，一行中等大小的字。
+   - .when-next  最下面一行（upcoming.js 加的）：下一場的日期與地點；這一屆還沒排活動就是「看計畫介紹」。右邊一個箭頭。
+   開放報名中的那一張（li.is-open）外面多一圈橘色。HTML 裡每張卡的字沒有動。 */
+.when li,.when li > a{display:flex;flex-direction:column;gap:6px}
+.when li{border:0;border-radius:22px;background:rgba(255,255,255,.62);padding:16px 18px 18px;min-height:148px;overflow:hidden}
+.when li:has(> a){padding:0}
+.when li.is-open{box-shadow:inset 0 0 0 2px var(--bt-orange);background:rgba(255,255,255,.82)}
+.when .tag{display:flow-root;position:relative;padding-left:16px;font-size:12.5px;font-weight:700;line-height:1.9;letter-spacing:.08em;text-transform:uppercase;color:rgba(16,42,134,.7)}
+.when .tag::before{content:"";position:absolute;left:0;top:calc(.95em - 4px);width:8px;height:8px;border-radius:50%;background:var(--bt-orange)}
+.when-st{float:right;margin-left:8px;font-size:12px;line-height:1.5;letter-spacing:.02em;text-transform:none;padding:3px 10px;border-radius:999px;background:rgba(16,42,134,.08);color:var(--ink);white-space:nowrap}
+.is-open .when-st{background:var(--bt-orange)}
+.when small{display:block;font-family:var(--han);font-weight:900;font-size:clamp(20px,2vw,27px);line-height:1.2;letter-spacing:0;color:var(--ink);margin:6px 0 0}
+.en .when small{font-family:var(--display);font-weight:700;font-size:clamp(22px,2.2vw,30px);line-height:1.1}
+.when b{display:block;font-weight:600;font-size:15px;line-height:1.4;color:rgba(16,42,134,.8)}
+.when-next{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:auto;padding-top:11px;border-top:1px solid rgba(16,42,134,.12);font-size:14px;font-weight:700;line-height:1.4}
+.when-next::after{content:"\2192";flex:none}
 /* ═════════ 開放時程下面的年曆（2026-12-09 從 /year/ 搬過來）═════════
    Paul 2026-12-09：「那個 yearly calender 要放到 開放時程下面」。這張是 /year/ 那一頁的時間軸，/year/ 同一天拿掉了，表搬到這裡。
    寬螢幕：左邊一欄專案的名字，右邊十二格（八月到七月），哪個月有就在那一格一顆點（細節在下面「2026-12-09 再重畫」那一段）。
@@ -318,15 +333,15 @@ html[data-lang="zh"] .yr-months span{font-family:var(--body);font-weight:600;let
    HTML 裡的卡片本來不是連結。src/upcoming.js 問到後台「網站上的活動」之後，照每張卡的 data-team（哪個 team）與 data-name（計畫名字裡要有的字）
    找那個 team 勾了「多數年份都會辦」的計畫，找到就把整張卡包成連結，連到 /events/#<代號>，跟團隊頁「固定在做的」那幾條連的是同一頁。
    找不到的卡（後台還沒有那個計畫）照舊不能點。要讓一張卡可以點：到後台加那個計畫並勾「多數年份都會辦」，不用改這裡。 */
-.when li a{display:block;height:calc(100% + 18px);margin-bottom:-18px;padding-bottom:18px;color:inherit;text-decoration:none}
-.when li a .tag::after{content:"\2192";float:right;margin-left:8px}
+.when li > a{flex:1;padding:16px 18px 16px;color:inherit;text-decoration:none}
 .when li:has(a){transition:background var(--dur-2) var(--ease),transform var(--dur-2) var(--ease)}
 .when li:has(a):hover{background:rgba(255,255,255,.95);transform:translateY(-2px)}
 .when li a:focus-visible{outline:var(--ring);outline-offset:-3px;border-radius:22px}
 /* 動畫在下面那一條全站的 prefers-reduced-motion 一起關，這裡不另外寫。 */
 @media (max-width:1000px){.when{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:620px){.when{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .when .tag{font-size:12.5px;letter-spacing:0;padding:10px 12px}.when small{margin:12px 12px 6px}.when b{margin:0 12px}}  /* 手機上最長的 community relations 才放得下 */
+  .when li{padding:13px 13px 14px;min-height:132px}.when li > a{padding:13px 13px 13px}
+  .when .tag{font-size:11.5px;letter-spacing:.03em;line-height:1.6}.when .tag::before{top:calc(.8em - 4px)}.when-st{float:none;display:table;margin:5px 0 0 -16px}.when b{font-size:14px}.when-next{font-size:13px}}  /* 手機上最長的 community relations 才放得下 */
 .acts2{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:22px 0 0;max-width:none}
 .acts2 .cta{margin-top:0}
 .body a.cta{color:var(--bt-cream);text-decoration:none}

@@ -440,6 +440,14 @@ test("★ /apply/：活動卡片上已經有的表單不再列一次；沒掛在
   const upSrc = readFileSync("apply/src/upcoming.js", "utf8");
   assert.match(upSrc, /programmeFor\(data \|\| \[\], new Date\(\), li\.dataset\.team, li\.dataset\.name\)/);
   assert.match(upSrc, /a\.href = `\.\.\/events\/\?lang=\$\{lang\}#\$\{encodeURIComponent\(e\.slug\)\}`/, "連到活動頁那個計畫，跟團隊頁「固定在做的」同一頁");
+  // 2026-12-09 再改（Paul：「can you make these boxes look better? Maybe with better information」）：計畫名稱是卡片上最大的字，哪一種變成左上角一行小字，
+  // 後台有這一屆的活動時，卡片上多一顆狀態與最下面一行「下一場」（字在 events/src/ui.js 的 whenCardBits，test/programme-pages.test.mjs 守著）。
+  assert.match(upSrc, /const bits = whenCardBits\(editionsOf\(data \|\| \[\], e\.slug\)\.current\[0\] \|\| null\), tag = a\.querySelector\("\.tag"\);/);
+  assert.match(upSrc, /a\.insertAdjacentHTML\("beforeend", `<span class="when-next">\$\{bits\.foot\}<\/span>`\);/);
+  assert.match(page, /\.when small\{[^}]*font-family:var\(--han\);font-weight:900;font-size:clamp\(20px,2vw,27px\)/, "計畫名稱最大");
+  assert.match(page, /\.when b\{[^}]*font-size:15px/, "什麼時候是一行中等大小的字，「日期還沒定」不再是卡片上最大的字");
+  assert.doesNotMatch(page, /\.when \.tag\{[^}]*background:var\(--bt-orange\)/, "橘色的帶子拿掉了，哪一種是一行小字");
+  assert.match(page, /\.when li\.is-open\{box-shadow:inset 0 0 0 2px var\(--bt-orange\)/, "開放報名中的那一張外面一圈橘色");
   // 同一天：最上面那一句「探索營、導生配對…每學期開始的時候開新的一輪」拿掉；免費資源在這一頁只剩「更多資源」那一格。
   assert.doesNotMatch(page.replace(/<!--[\s\S]*?-->/g, ""), /now-note|每學期開始的時候開新的一輪|還沒開放？先看免費資源|now-more/, "註解以外不該再有這幾樣");
   assert.equal((page.slice(page.indexOf("<main"), page.indexOf("</main>")).match(/href="\.\.\/resources\/"/g) || []).length, 1, "主要內容裡連到免費資源的只有一處");
