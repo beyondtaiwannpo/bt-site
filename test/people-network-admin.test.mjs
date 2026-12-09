@@ -136,7 +136,7 @@ test("★ 畫面不再印「種類」：一個人的頁面與名錄的列都只�
   // 學員那一格還勾著；成員沒有那一格，存的時候照舊是成員
   assert.match(UI.personHTML({ ...PERSON, person: { ...PERSON.person, kind: "student" } }, MGR), /name="hs" data-noauto="1" checked>/);
   assert.doesNotMatch(UI.personHTML({ ...PERSON, person: { ...PERSON.person, kind: "member" } }, MGR), /name="hs"/);
-  assert.match(UI.personHTML({ ...PERSON, person: { ...PERSON.person, kind: "student", has_account: true } }, MGR), /name="hs" data-noauto="1" checked disabled>/, "有帳號的人照舊不能在這裡改");
+  assert.match(UI.personHTML({ ...PERSON, person: { ...PERSON.person, kind: "student", has_account: true } }, MGR), /name="hs" data-noauto="1" checked>/, "有帳號的人也改得了（2026-12-09 Paul：「why cant i untick this」；資料庫那一半在 2027-02-23）");
   assert.equal(UI.kindFromForm("member", false), "member"); assert.equal(UI.kindFromForm("guest", true), "student"); assert.equal(UI.kindFromForm("student", false), "guest"); assert.equal(UI.kindFromForm("", false), "guest");
   // 加一個人：預設來賓，勾了才是學員；成員不在這裡加
   const add = UI.peopleHTML(MGR.boot, { ...MGR, id: null, df: {}, pq: "", ptab: "add" });

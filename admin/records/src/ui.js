@@ -2028,7 +2028,9 @@ export function personHTML(d, S) {
   //   標籤接在名字底下（同一欄，照片的右邊）：打開一個人第一眼就是「他是誰、對 BT 來說是什麼」。看的人沒有那張表單，標籤照舊自己一塊。
   const inProfile = hasNetwork(d) && !!d.profile && !p.forgotten_at && canEdit;
   const nameRow = `<div class="two"><label><i>${esc(T("person.nameZh"))}</i><input name="name_zh" value="${esc(p.name_zh || "")}" maxlength="60"></label><label><i>${esc(T("person.nameEn"))}</i><input name="name_en" value="${esc(p.name_en || "")}" maxlength="60"></label></div>`;
-  const hsRow = p.kind === "member" ? "" : hsCheckHTML(p.kind === "student", !!p.has_account);
+  // 2026-12-09 Paul：「why cant i untick this」。以前有帳號的人這一格是鎖的（資料庫也不改）；現在不鎖了，
+  // 資料庫那一半在 2027-02-23-untick-high-school-with-account.sql：取消而他有職位，就記成成員，這一格跟著消失。
+  const hsRow = p.kind === "member" ? "" : hsCheckHTML(p.kind === "student", false);
   const saveRow = `<div class="form-foot"><button class="btn sm" data-act="person-save"${S.busy ? " disabled" : ""}>${esc(T("common.save"))}</button></div>`;
   const gradInput = `<label><i>${esc(T("person.gradYear"))}</i><input name="grad_year" type="number" min="2000" max="2100" value="${esc(p.grad_year || "")}"></label>`;
   const noteInput = `<label><i>${esc(T("person.note"))}</i><input name="note" value="${esc(p.note || "")}" maxlength="500"></label>`;

@@ -7283,5 +7283,34 @@ if echo "${sf2}" | grep -q "OVERALL.*PASS" && ! echo "${sf2}" | grep -q "|FAIL";
 chk "重跑之後還是列在探索營底下、放在原本那個專案裡" "project:sf-edition|project:bootcamp" "select project_id||'|'||shown_in_project from public.events where slug = 'overseas-unpacked'"
 chk "沒有任何一條 RLS 政策多出來或少掉" "${SFPOL}" "select count(*) from pg_policies where schemaname = 'public'"
 echo
+echo "── 有帳號的人，「現在還在念高中」那一格也取消得了（2027-02-23-untick-high-school-with-account.sql）──"
+# Paul 2026-12-09：「why cant i untick this」。以前有帳號的人那一格一律不改；現在學員與來賓可以互換，成員照舊不動，取消而有職位的記成成員。
+HSM=supabase/migrations/2027-02-23-untick-high-school-with-account.sql
+HSQ() { psql -d "${DB}" -X -A -t -q -c "select set_config('test.uid','${PAUL}',false);" -c "$1" 2>&1 | tail -1 | tr -d ' \n'; }
+HSA=$(psql -d "${DB}" -X -A -t -q -c "select pe.id from public.people pe where pe.profile_id is not null and not exists (select 1 from public.positions po where po.person_id = pe.id) order by pe.id limit 1" | tr -d ' \n')
+HSB=$(psql -d "${DB}" -X -A -t -q -c "select pe.id from public.people pe where pe.profile_id is not null and exists (select 1 from public.positions po where po.person_id = pe.id) order by pe.id limit 1" | tr -d ' \n')
+HSKA=$(psql -d "${DB}" -X -A -t -q -c "select kind from public.people where id = '${HSA}'" | tr -d ' \n'); HSKB=$(psql -d "${DB}" -X -A -t -q -c "select kind from public.people where id = '${HSB}'" | tr -d ' \n')
+psql -d "${DB}" -X -A -t -q -c "update public.people set kind = 'student' where id in ('${HSA}', '${HSB}');" >/dev/null
+HSQ "select public.rc_save_person('${HSA}', '{\"kind\":\"guest\"}'::jsonb)" >/dev/null
+chk "★ 修之前：有帳號的人那一格取消不了（重現 Paul 回報的）" "student" "select kind from public.people where id = '${HSA}'"
+hs1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${HSM}" 2>&1 || true)
+if echo "${hs1}" | grep -q "OVERALL.*PASS" && ! echo "${hs1}" | grep -q "|FAIL"; then echo "  ok   取消那一格那一支驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 取消那一格那一支驗收表："; echo "${hs1}" | head -12; fail=$((fail+1)); fi
+HSQ "select public.rc_save_person('${HSA}', '{\"kind\":\"guest\"}'::jsonb)" >/dev/null
+chk "★ 修之後：有帳號、沒有職位的人取消了，變成來賓" "guest" "select kind from public.people where id = '${HSA}'"
+HSQ "select public.rc_save_person('${HSA}', '{\"kind\":\"student\"}'::jsonb)" >/dev/null
+chk "★ 也勾得回去" "student" "select kind from public.people where id = '${HSA}'"
+HSQ "select public.rc_save_person('${HSA}', '{\"kind\":\"member\"}'::jsonb)" >/dev/null
+chk "★ 有帳號的人不能從這裡直接設成成員" "student" "select kind from public.people where id = '${HSA}'"
+HSQ "select public.rc_save_person('${HSB}', '{\"kind\":\"guest\"}'::jsonb)" >/dev/null
+chk "★ 有帳號、有職位的人取消了，記成成員" "member" "select kind from public.people where id = '${HSB}'"
+HSQ "select public.rc_save_person('${HSB}', '{\"kind\":\"student\"}'::jsonb)" >/dev/null
+chk "★ 有帳號的成員照舊改不掉" "member" "select kind from public.people where id = '${HSB}'"
+HSQ "select public.rc_save_person('${HSB}', '{\"name_en\":\"Keep Kind\"}'::jsonb)" >/dev/null
+chk "只改名字不會動到那一格" "member" "select kind from public.people where id = '${HSB}'"
+chkraise "★ 學員照舊存不了別人的資料（not_records_manager）" "not_records_manager" "perform set_config('test.uid','${STU}',true); set local role authenticated; perform public.rc_save_person('${HSA}', '{\"kind\":\"guest\"}'::jsonb);"
+psql -d "${DB}" -X -A -t -q -c "update public.people set kind = '${HSKA}' where id = '${HSA}'; update public.people set kind = '${HSKB}' where id = '${HSB}';" >/dev/null
+hs2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${HSM}" 2>&1 || true)
+if echo "${hs2}" | grep -q "OVERALL.*PASS" && ! echo "${hs2}" | grep -q "|FAIL"; then echo "  ok   重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後："; echo "${hs2}" | head -12; fail=$((fail+1)); fi
+echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi
 exit "$fail"
