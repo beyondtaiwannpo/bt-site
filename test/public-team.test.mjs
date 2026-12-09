@@ -111,8 +111,17 @@ test("★ /team/ 的欄數是寫死的，不是 auto-fill", () => {
   const css = readFileSync("team/index.html", "utf8");
   const m = css.match(/\.crew\{[^}]*\}/);
   assert.ok(m, "找不到 .crew 的規則");
-  assert.match(m[0], /grid-template-columns:repeat\(4,/);
+  // 2026-12-08 起一排三張（Paul 的示意圖：橫的淡橘卡，左邊圓的照片）。在那之前是四張。
+  assert.match(m[0], /grid-template-columns:repeat\(3,/);
   assert.doesNotMatch(m[0], /auto-fill|auto-fit/);
+});
+
+// 2026-12-08 Paul 的示意圖：頭銜第一行職位、第二行 team。拆在第一個逗號，逗號不印；沒有逗號的照舊一行；每一段都逃脫。
+test("★ 卡片上的頭銜拆成兩行", () => {
+  const h = peopleHTML([P({ title_en: "Director, Curriculum Team", term: "2026-27" })], "en");
+  assert.match(h, /<span class="role">Director<br>Curriculum Team · 2026-27<\/span>/);
+  assert.match(peopleHTML([P({ title_en: "Director", term: "2026-27" })], "en"), /<span class="role">Director · 2026-27<\/span>/);
+  assert.match(peopleHTML([P({ title_en: "<i>A</i>, <b>B</b>", term: "" })], "en"), /<span class="role">&lt;i&gt;A&lt;\/i&gt;<br>&lt;b&gt;B&lt;\/b&gt;<\/span>/);
 });
 
 // ⚠ 整站的語言切換是 html[data-lang="en"] .zh{display:none}。

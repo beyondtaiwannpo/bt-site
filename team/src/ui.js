@@ -216,6 +216,12 @@ export function groupsHTML(groups, lang, noLeadHead) {
 // 中文名在下面一行。**兩個都沒有的人不會走到這裡**（main.js 已經濾掉）。
 // 2026-10-24 Paul：「對外中文全部 hide out」。卡片上只印英文名；
 // 中文名不再印在下面那一行。沒有英文名的人才印中文名（不然卡片上沒有名字）。
+// 頭銜拆成兩行（2026-12-08 Paul 的示意圖：第一行職位、第二行 team）：在第一個「, 」那裡換行，逗號不印。
+// 「Director, Curriculum Team · 2026-27」變成「Director」一行、「Curriculum Team · 2026-27」一行。沒有逗號的頭銜照舊一行。
+function roleLines(title) {
+  const t = String(title), i = t.indexOf(", ");
+  return i < 0 ? esc(t) : `${esc(t.slice(0, i))}<br>${esc(t.slice(i + 2))}`;
+}
 function cardHTML(p) {
   const big = p.en || p.zh;
   const small = "";
@@ -224,6 +230,6 @@ function cardHTML(p) {
     : `<img class="${p.cut ? "cut" : "por"}" src="${esc(p.avatar)}" alt="" loading="lazy">`;
   return `<li>${face}
     <b>${esc(big)}</b>${small ? `<span class="cname">${esc(small)}</span>` : ""}
-    ${p.title ? `<span class="role">${esc(p.title)}</span>` : ""}
+    ${p.title ? `<span class="role">${roleLines(p.title)}</span>` : ""}
   </li>`;
 }

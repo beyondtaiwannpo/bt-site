@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="bt-version" content="2026-12-08-2141">
+<meta name="bt-version" content="2026-12-08-2146">
 <!-- 版本號與 importmap（2026-11-24）：這一段由 scripts/bump-version.sh 整段改寫，不要手改。
      這一頁的 HTML 跟 team/src/ 的程式是成對的。GitHub Pages 把每個檔案快取 10 分鐘，
      沒有版本號的話，剛改版的那十分鐘有人會拿到新的 HTML 配舊的程式，每個 team 的人就全部疊在一起。
      所以這一頁載的每一個自己的檔案、與這張 importmap，都帶同一個版本號，版本一換整組一起換。見 README「後台速度」。 -->
 <!-- bt-importmap -->
-<script type="importmap">{ "imports": { "/team/src/main.js": "/team/src/main.js?v=2026-12-08-2141", "/team/src/past.js": "/team/src/past.js?v=2026-12-08-2141", "/team/src/programmes.js": "/team/src/programmes.js?v=2026-12-08-2141", "/team/src/reel.js": "/team/src/reel.js?v=2026-12-08-2141", "/team/src/ui.js": "/team/src/ui.js?v=2026-12-08-2141", "/events/src/ui.js": "/events/src/ui.js?v=2026-12-08-2141", "/year/src/logic.js": "/year/src/logic.js?v=2026-12-08-2141", "/shared/auth.js": "/shared/auth.js?v=2026-12-08-2141", "/shared/supabase.js": "/shared/supabase.js?v=2026-12-08-2141", "/shared/supabase-config.js": "/shared/supabase-config.js?v=2026-12-08-2141", "/shared/nav.js": "/shared/nav.js?v=2026-12-08-2141", "/shared/rail.js": "/shared/rail.js?v=2026-12-08-2141", "/vendor/supabase-js.js": "/vendor/supabase-js.js?v=2026-12-08-2141" } }</script>
+<script type="importmap">{ "imports": { "/team/src/main.js": "/team/src/main.js?v=2026-12-08-2146", "/team/src/past.js": "/team/src/past.js?v=2026-12-08-2146", "/team/src/programmes.js": "/team/src/programmes.js?v=2026-12-08-2146", "/team/src/reel.js": "/team/src/reel.js?v=2026-12-08-2146", "/team/src/ui.js": "/team/src/ui.js?v=2026-12-08-2146", "/events/src/ui.js": "/events/src/ui.js?v=2026-12-08-2146", "/year/src/logic.js": "/year/src/logic.js?v=2026-12-08-2146", "/shared/auth.js": "/shared/auth.js?v=2026-12-08-2146", "/shared/supabase.js": "/shared/supabase.js?v=2026-12-08-2146", "/shared/supabase-config.js": "/shared/supabase-config.js?v=2026-12-08-2146", "/shared/nav.js": "/shared/nav.js?v=2026-12-08-2146", "/shared/rail.js": "/shared/rail.js?v=2026-12-08-2146", "/vendor/supabase-js.js": "/vendor/supabase-js.js?v=2026-12-08-2146" } }</script>
 <!-- /bt-importmap -->
 <title>團隊 / Beyond Taiwan</title>
 
@@ -55,7 +55,7 @@
       href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Inter:wght@400;500;600&family=Noto+Sans+TC:wght@900&family=Iansui&display=swap">
 <noscript><link rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Inter:wght@400;500;600&family=Noto+Sans+TC:wght@900&family=Iansui&display=swap"></noscript>
-<link rel="stylesheet" href="../shared/brand.css?v=2026-12-08-2141">
+<link rel="stylesheet" href="../shared/brand.css?v=2026-12-08-2146">
 
 <!-- 語言的判斷要在這裡，不能等到頁尾。中英兩版都在 HTML 裡，
      在瀏覽器套上 data-lang 之前畫面上是兩版接在一起；
@@ -392,59 +392,41 @@ footer a:hover{text-decoration-color:var(--bt-orange);text-underline-offset:5px}
   max-width:none;color:rgba(16,42,134,.72)}
 
 /* padding-top 是留給第一排的頭超出來的空間；row-gap 是留給後面每一排的。 */
-.crew{list-style:none;margin:0;padding:0;display:grid;
-  grid-template-columns:repeat(4,minmax(0,1fr));
-  /* ⚠ **row-gap 與 padding-top 要蓋得住頭超出來的高度**，
-     不然第一排的頭會壓在 team 標題上，後面每一排的頭會壓在上一排的名字上。
-     超出來的高度 = .cut 的 height 減掉 74px（見下面的 bottom），最多 106px。 */
-  gap:clamp(86px,9vw,118px) clamp(12px,1.4vw,20px);
-  padding-top:clamp(86px,9vw,118px)}
-.crew li{position:relative;border-radius:18px;text-align:center;min-height:158px;
-  padding:84px 12px 16px;
-  background:linear-gradient(180deg,rgba(255,196,108,.5) 0%,rgba(255,232,197,.72) 100%);
-  box-shadow:0 12px 30px rgba(16,42,134,.10)}
-/* 卡片一律對齊，不做高低錯落（2026-09-13 Paul 決定）。
-   原本偶數卡片有 margin-top 做鋸齒感，但那個「偶數」是按整份名單算不是按每排算，
-   縮到三欄的時候節奏會每排翻面，看起來不像設計像沒對齊。要復原就把 margin-top 加回來，
-   並且改成按每排算（例如 :nth-child(4n+2), :nth-child(4n+4)）。 */
-
-/* 去背照片（背景透明）。**卡片不能 overflow:hidden**，超出來的頭要看得到。
-   max-width 是防呆：直式照片如果比例很極端，寬度不能吃掉旁邊那個人的名字。 */
-.crew .cut{position:absolute;left:50%;bottom:calc(100% - 74px);transform:translateX(-50%);
-  height:clamp(140px,13vw,180px);width:auto;max-width:132%;
-  filter:drop-shadow(0 10px 16px rgba(16,42,134,.18))}
-/* 一般大頭照（沒有去背）：圓的，一樣掛在卡片上緣之外。
-   ⚠ object-position 往上偏。大頭照多半是站著拍的，臉在畫面上半部，
-   置中裁切會把下巴切掉、額頭上方留一大片背景。 */
-.crew .por{position:absolute;left:50%;bottom:calc(100% - 74px);transform:translateX(-50%);
-  width:clamp(104px,10vw,130px);height:clamp(104px,10vw,130px);border-radius:50%;
-  object-fit:cover;object-position:center 28%;background:var(--paper);
-  border:4px solid var(--paper);box-shadow:0 10px 24px rgba(16,42,134,.16)}
+/* 一個人一張橫的卡（2026-12-08 Paul 貼了示意圖）：淡橘色的圓角卡，左邊圓的照片，右邊名字與頭銜，一排三張。
+   在這之前是直的卡、頭掛在卡片上緣外面、一排四張；要看舊的樣子：git show 9733fc1:team/index.html。
+   欄數照舊寫死不用 auto-fill（test/public-team.test.mjs 守著）。現在的團隊與往屆名單用的是同一套卡。
+   要調照片大小改 --face。 */
+.crew{--face:clamp(68px,7vw,104px);list-style:none;margin:0;padding:0;display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:clamp(12px,1.8vw,26px);
+  padding-top:clamp(16px,2.2vw,28px)}
+.crew li{display:grid;grid-template-columns:var(--face) minmax(0,1fr);column-gap:clamp(12px,1.7vw,24px);
+  align-items:center;align-content:center;border-radius:18px;text-align:left;
+  padding:clamp(14px,1.7vw,24px) clamp(14px,1.9vw,26px);
+  background:rgba(255,196,108,.32);
+  transition:transform var(--dur-2) var(--ease),box-shadow var(--dur-2) var(--ease)}
+.crew li:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(16,42,134,.10)}
+/* 照片一律裁成圓的，佔左邊那一欄、上下置中。去背照片（.cut，背景透明）後面墊米色，從頭頂開始裁。
+   ⚠ 一般大頭照 object-position 往上偏：多半是站著拍的，臉在畫面上半部，置中裁切會把下巴切掉。 */
+.crew .cut,.crew .por,.crew .noface{grid-column:1;grid-row:1 / span 2;align-self:center;
+  width:var(--face);height:var(--face);border-radius:50%;background:var(--paper)}
+.crew .cut{object-fit:cover;object-position:center top}
+.crew .por{object-fit:cover;object-position:center 28%}
 /* 沒有大頭照的人用名字第一個字。**不用灰色剪影** ——
    剪影看起來像「這個人不見了」，一個字看起來像「這個人在」。 */
-.crew .noface{position:absolute;left:50%;bottom:calc(100% - 74px);transform:translateX(-50%);
-  width:clamp(104px,10vw,130px);height:clamp(104px,10vw,130px);border-radius:50%;
-  background:var(--paper);border:1px solid rgba(16,42,134,.14);
-  display:grid;place-items:center;font-family:var(--display);font-weight:700;
-  font-size:clamp(34px,3.4vw,44px);color:rgba(16,42,134,.62)}
-/* 滑過去的時候人往上抬一點、歪一點。這一頁要看起來是活的，不是一排證件照。
-   reduce 的人不會有（整頁的 transition 在上面被關掉了）。 */
-.crew .cut,.crew .por,.crew .noface{transition:transform .3s cubic-bezier(.2,.7,.3,1)}
-.crew li:hover .cut{transform:translateX(-50%) translateY(-9px) rotate(-1.6deg)}
-.crew li:hover .por,.crew li:hover .noface{transform:translateX(-50%) translateY(-7px)}
-
-.crew b{display:block;font-family:var(--display);font-weight:700;
-  font-size:clamp(17px,1.5vw,22px);line-height:1.14;color:var(--ink)}
-.crew .cname{display:block;font-family:var(--han);font-weight:900;font-size:14px;
+.crew .noface{display:grid;place-items:center;font-family:var(--display);font-weight:700;
+  font-size:clamp(26px,2.6vw,38px);color:rgba(16,42,134,.62)}
+.crew b{grid-column:2;align-self:end;display:block;font-family:var(--body);font-weight:600;
+  font-size:clamp(17px,1.6vw,23px);line-height:1.2;color:var(--ink);overflow-wrap:anywhere}
+.crew .cname{grid-column:2;display:block;font-family:var(--han);font-weight:900;font-size:14px;
   line-height:1.25;margin-top:3px;color:rgba(16,42,134,.84)}
-.crew .role{display:block;font-size:12.5px;line-height:1.5;margin-top:7px;
-  color:rgba(16,42,134,.8)}
+.crew .role{grid-column:2;align-self:start;display:block;font-size:clamp(12.5px,1.05vw,14.5px);line-height:1.5;margin-top:6px;
+  color:rgba(16,42,134,.86)}
+/* 只有名字沒有頭銜的人：名字自己上下置中。 */
+.crew li > b:last-child{grid-row:1 / span 2;align-self:center}
 
-@media (max-width:1180px){.crew{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media (max-width:760px){.crew{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:430px){
-  .crew{grid-template-columns:1fr;gap:clamp(86px,22vw,110px) 0}
-}
+@media (max-width:900px){.crew{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.crew{grid-template-columns:1fr}}
 
 /* ═════════ 點下去要有回饋（2026-09-08）═════════ */
 /* 這一段在每一頁都有一份（外殼各自一份的代價），check.sh 有一條在守誰漏了。
@@ -998,11 +980,11 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
 })();
 </script>
 
-<script type="module" src="./src/reel.js?v=2026-12-08-2141"></script>
-<script type="module" src="./src/main.js?v=2026-12-08-2141"></script>
-<script type="module" src="./src/programmes.js?v=2026-12-08-2141"></script>
-<script type="module" src="./src/past.js?v=2026-12-08-2141"></script>
+<script type="module" src="./src/reel.js?v=2026-12-08-2146"></script>
+<script type="module" src="./src/main.js?v=2026-12-08-2146"></script>
+<script type="module" src="./src/programmes.js?v=2026-12-08-2146"></script>
+<script type="module" src="./src/past.js?v=2026-12-08-2146"></script>
 <!-- 捲動效果與募資橫條：每一個對外頁都載同一支，說明在那個檔的檔頭。沒載到也不影響這一頁的任何內容。 -->
-<script src="../shared/public.js?v=2026-12-08-2141" defer></script>
+<script src="../shared/public.js?v=2026-12-08-2146" defer></script>
 </body>
 </html>
