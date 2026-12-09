@@ -80,7 +80,7 @@ test("資料整形：資料庫回的 history_photos 巢狀欄位整成 photos �
   assert.deepEqual(rows[1].photos.map(p => p.id), ["p1", "p2"]);
   assert.deepEqual(rows[0].photos, []);
   assert.ok(!("history_photos" in rows[0]));
-  assert.ok(SITE.hiConsentOk(M1)); assert.ok(!SITE.hiConsentOk(ROWS[2])); assert.ok(SITE.hiConsentOk(ROWS[0]), "沒有照片也算過");
+  assert.ok(SITE.hiConsentOk(M1)); assert.ok(SITE.hiConsentOk(ROWS[2]), "2026-12-09 Paul：傳了就公開，沒勾的也算過"); assert.ok(SITE.hiConsentOk(ROWS[0]), "沒有照片也算過");
 });
 
 test("清單：每一站有日期、標題、狀態、照片數；能編的人有上下移與加一站，別人沒有", () => {
@@ -91,7 +91,7 @@ test("清單：每一站有日期、標題、狀態、照片數；能編的人�
   assert.match(h, /<span class="tag warn">準備好了<\/span>/);
   assert.match(h, /<span class="tag draft">草稿<\/span>/);
   assert.match(h, /1 張照片/); assert.match(h, /2 張照片/);
-  assert.match(h, /1 張沒勾同意/, "沒勾同意的張數要在清單上就看得到");
+  assert.doesNotMatch(h, /沒勾同意/, "2026-12-09 Paul：傳了就公開，清單上不數沒勾的");
   assert.match(h, /data-act="hi-move" data-id="m1" data-dir="up"/); assert.match(h, /data-act="hi-move" data-id="m1" data-dir="down"/);
   assert.match(h, /data-act="hi-move" data-id="m0" data-dir="up" disabled/, "第一站的往上是停用的");
   assert.match(h, /data-act="hi-new"/);
@@ -114,7 +114,7 @@ test("一站：欄位、代號自動算的提示、照片卡（同意勾選、�
   assert.match(draft, /data-act="hi-ph-del" data-id="p1"/);
   // 照片說明兩格改了就存（容器是那張卡，data-id 是照片），同意勾選標 data-noauto（它本來就是勾了就送），「存照片說明」鈕沒有了。
   assert.match(draft, /<div class="hi-photo-f" data-autosave="hi-ph-save" data-id="p1">/); assert.doesNotMatch(draft, /hi-ph-save"[^>]*>存/);
-  assert.match(draft, /data-act="hi-ph-consent" data-noauto="1" data-id="p1" checked/);
+  assert.doesNotMatch(draft, /hi-ph-consent/, "2026-12-09 Paul：傳了就公開，沒有同意那一格");
   assert.match(draft, /<span class="autosave" data-for="hi-ph-save">/);
   assert.match(draft, /id="hi-ph-czh-p1" name="caption_zh" value="第一屆"/); assert.match(draft, /id="hi-ph-cen-p1" name="caption_en" value="First camp"/);
   assert.match(draft, /<img[^>]*src="https:\/\/x\.supabase\.co\/storage\/v1\/object\/public\/history\/m1\/a\.jpg"[^>]*alt=""/, "照片不標名字，alt 留空");
@@ -126,12 +126,12 @@ test("一站：欄位、代號自動算的提示、照片卡（同意勾選、�
   assert.match(live, /data-act="hi-unpublish" data-id="m1"/); assert.doesNotMatch(live, /hi-ready"/);
   const archived = SITE.historyEditHTML({ ...M1, status: "archived" }, MKT, "", false, null);
   assert.match(archived, /data-act="hi-ready"/, "撤下來的可以再按準備好了");
-  // 沒勾同意的照片：編輯頁上有一句警告，而且「準備好了」停用。
+  // 2026-12-09 Paul：傳了就公開。資料裡沒勾的照片也不再擋「準備好了」，沒有警告。
   const noConsent = SITE.historyEditHTML(ROWS[2], MKT, "", false, null);
-  assert.match(noConsent, /還有 1 張照片沒勾同意/);
+  assert.doesNotMatch(noConsent, /沒勾同意/);
   assert.match(noConsent, /data-act="hi-unready"[^>]*>/);
   const noConsentDraft = SITE.historyEditHTML({ ...ROWS[2], status: "draft" }, MKT, "", false, null);
-  assert.match(noConsentDraft, /data-act="hi-ready" data-id="m2" disabled/);
+  assert.match(noConsentDraft, /data-act="hi-ready" data-id="m2">/);
   // 不能編的人：唯讀、沒有上傳、沒有刪除、沒有存。
   const ro = SITE.historyEditHTML(M1, ASSOC, "", false, null);
   assert.doesNotMatch(ro, /hi-file/); assert.doesNotMatch(ro, /hi-ph-del/); assert.doesNotMatch(ro, /hi-save/); assert.doesNotMatch(ro, /hi-ready/);

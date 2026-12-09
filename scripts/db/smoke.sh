@@ -7143,5 +7143,16 @@ chkraise "★ 記號收掉了：meeting_try_send 跑完，同一筆交易裡不�
 mm2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${MMM}" 2>&1 || true)
 if echo "${mm2}" | grep -q "OVERALL.*PASS" && ! echo "${mm2}" | grep -q "|FAIL"; then echo "  ok   重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後："; echo "${mm2}" | head -12; fail=$((fail+1)); fi
 echo
+echo "── 傳上後台的圖，傳了就公開（2027-02-20-photos-go-public.sql）──"
+# Paul 2026-12-09：「take away this picture can go public… Whenever I upload, it's gonna be out there.」四個地方的「同意」那一格拿掉，資料庫一律當作同意。
+PGM=supabase/migrations/2027-02-20-photos-go-public.sql
+pg1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${PGM}" 2>&1 || true)
+if echo "${pg1}" | grep -q "OVERALL.*PASS" && ! echo "${pg1}" | grep -q "|FAIL"; then echo "  ok   圖傳了就公開那一支驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 圖傳了就公開那一支："; echo "${pg1}" | tail -8; fail=$((fail+1)); fi
+chk "★ 六張表都掛了 photos_public 觸發器" "6" "select count(*) from pg_trigger where tgname = 'photos_public' and not tgisinternal"
+chk "★ 資源某一段新放一張圖，就算送 false 也是公開" "t" "with r as (insert into public.resources (title) values ('photo-go-public') returning id), p as (insert into public.resource_parts (resource_id, image_url, image_ok) select id, 'https://x.test/a.jpg', false from r returning image_ok) select image_ok from p"
+chk "★ 沒有圖的那一段不會被當成「有一張已同意的圖」" "f" "with r as (insert into public.resources (title) values ('photo-go-public-2') returning id), p as (insert into public.resource_parts (resource_id) select id from r returning image_ok) select image_ok from p"
+pg2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${PGM}" 2>&1 || true)
+if echo "${pg2}" | grep -q "OVERALL.*PASS" && ! echo "${pg2}" | grep -q "|FAIL"; then echo "  ok   重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後："; echo "${pg2}" | tail -8; fail=$((fail+1)); fi
+echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi
 exit "$fail"

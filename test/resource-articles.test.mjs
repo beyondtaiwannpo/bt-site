@@ -247,9 +247,7 @@ test("後台：封面、開頭的說明、每一段各自是一個自動儲存�
   const h = M.resArticleHTML(res, art, false);
   assert.match(h, new RegExp(`data-autosave="ra-save" data-id="${ID}"`));
   assert.equal((h.match(/data-autosave="ra-part-save"/g) || []).length, 2);
-  assert.match(h, /data-act="ra-cover-ok" data-noauto="1"/);
-  assert.match(h, /data-act="ra-img-ok" data-noauto="1" data-id="p1" checked/);
-  assert.doesNotMatch(h, /data-act="ra-cover-ok" data-noauto="1" data-id="[^"]*" checked/, "封面還沒勾");
+  assert.doesNotMatch(h, /ra-cover-ok|ra-img-ok|可以公開/, "2026-12-09 Paul：傳了就公開，沒有同意那一格");
   assert.equal((h.match(/class="ra-file"[^>]*data-noauto="1"/g) || []).length, 3, "封面一格、兩段各一格");
   assert.match(h, new RegExp(`href="\\.\\./\\.\\./resources/\\?r=${ID}" target="_blank"`), "看這一頁");
   assert.match(h, /name="url" value="https:\/\/www\.theforage\.com\/"/);

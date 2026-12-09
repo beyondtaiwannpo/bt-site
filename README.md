@@ -12037,3 +12037,14 @@ Paul：「怎麼開始 改成 有話想對我們說 然後下面是 聯絡我們
 ## 2026-12-09 首頁「讓下一步，現在開始」三顆一樣了
 
 Paul 問「這些 Button 怎麼長不一樣？」：原本「我是高中生」那張卡是主要的一張（`pcard main`），按鈕是橘色藥丸，另外兩張是底線連結。他選了「都改成底線連結」，所以 `main` 那個樣式拿掉了，三張卡長得一樣，高中生那張只是排第一。
+
+## 2026-12-09 傳上後台的圖，傳了就公開
+
+Paul：「take away this picture can go public… Whenever I upload, it's gonna be out there.」問他要不要在上傳的地方留一行提醒，他選「Yes, no reminder」。
+
+- **拿掉的**：後台三個地方的勾選「這張圖可以公開」「拍攝同意已確認」（資源的封面與每一段的圖、BT 歷史之路的照片、BT 島的貼文），以及跟著它的提醒：清單上的「幾張沒勾同意」、「勾了才按得了準備好了／放上去」。現在有圖也按得了「準備好了」「放上去」。
+- **資料庫**：`supabase/migrations/2027-02-20-photos-go-public.sql`。不改任何函式，只在六張表（resource_articles、resource_parts、history_photos、island_posts、events、event_photos）各掛一個觸發器（每次寫進一列之前自動跑的一小段），把同意那一格一律設成「同意」。原本擋人的檢查都還在，只是永遠會過。
+- **跑下去的那一刻，之前傳了但沒勾的圖會一起公開**（包括改版前沒勾的活動封面與活動照片）。檔案最上面那段 select 只讀，想先看是哪幾張可以單獨跑它；最後那張驗收表有一行「這一次放出去的」數字。
+- **還沒跑 SQL 之前不要 push**：後台已經沒有那一格可以勾，資料庫卻還在擋，新傳的圖會卡在看不到的狀態。
+- 想把同意加回來：刪掉那幾個 `photos_public` 觸發器，把後台那一格加回來（git 歷史裡找得到原本的樣子）。理由與 Paul 的原話也記在 GOALS.md「明確不做」。
+- 驗證：`node --test test/*.test.mjs`（`test/photos-go-public.test.mjs` 守著），`scripts/db/smoke.sh` 在本機資料庫跑過這一支，重跑也 PASS。

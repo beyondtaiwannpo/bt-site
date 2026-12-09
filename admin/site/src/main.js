@@ -336,19 +336,6 @@ async function raClick(act, b, id) {
   S.busy = false; render();
   return true;
 }
-// 勾「這張圖可以公開」：勾了就送（這一格是對外的門，不等自動儲存）。
-async function raConsent(el) {
-  if (!S.resArt || !S.resEditing) return;
-  const on = el.checked, cover = el.dataset.act === "ra-cover-ok", id = el.dataset.id;
-  try { await raFlush(); } catch (e) { S.msg = T("err.save") + D.says(e); render(); return; }
-  S.busy = true; S.msg = ""; render();
-  try {
-    if (cover) { const a = await D.saveResourceArticle(S.resEditing.id, { cover_ok: on }); S.resArt.cover_ok = !!a.cover_ok; }
-    else { const saved = await D.saveResourcePart(null, id, { image_ok: on }); const p = raPart(id); if (p) p.image_ok = !!saved.image_ok; }
-    S.msg = T(on ? "msg.raPicOn" : "msg.raPicOff");
-  } catch (e) { S.msg = T("err.save") + D.says(e); }
-  S.busy = false; render();
-}
 
 // ── 歷史之路（2026-11-06）────────────────────────────────────────────
 async function openHistory(sel) {
@@ -934,28 +921,11 @@ document.addEventListener("change", async e => {
     } catch (err) { S.busy = false; S.msg = T("err.save") + D.says(err); }
     render(); return;
   }
-  // 資源的每一篇（2027-02-16）：勾「這張圖可以公開」立刻送；選了檔就縮圖上傳。
-  const raOk = e.target.closest('[data-act="ra-cover-ok"],[data-act="ra-img-ok"]');
-  if (raOk && S.view === "res-edit") { await raConsent(raOk); return; }
+  // 資源的每一篇（2027-02-16）：選了檔就縮圖上傳（傳了就公開，2026-12-09 拿掉了同意那一格）。
   const raFile = e.target.closest(".ra-file");
   if (raFile && S.view === "res-edit") { const f = (raFile.files || [])[0]; if (f) await raUpload(raFile.dataset.kind, raFile.dataset.id, f); return; }
-  // 歷史之路（2026-11-06）：勾同意立刻送（這一格是上架的門，不該等人按存）；選了檔就縮圖上傳。
-  const consent = e.target.closest('[data-act="hi-ph-consent"]');
-  if (consent && S.view === "history-edit") {
-    const on = consent.checked;
-    S.busy = true; S.msg = ""; render();
-    try { await D.updatePhoto(consent.dataset.id, { consent: on }); await reloadHistory(T("msg.hiPhotoSaved")); }
-    catch (err) { S.busy = false; S.msg = T("err.hiPhoto") + D.says(err); render(); }
-    return;
-  }
-  // BT 島上的貼文（2026-11-17）：勾同意立刻送；選了圖就縮圖上傳。
-  const ipConsent = e.target.closest('[data-act="ip-consent"]');
-  if (ipConsent && S.view === "island-edit") {
-    S.busy = true; S.msg = ""; render();
-    try { await D.upsertIslandPost({ id: ipConsent.dataset.id, consent: ipConsent.checked }); await reloadIsland(T("msg.ipSaved")); }
-    catch (err) { S.busy = false; S.msg = T("err.ipSave") + D.says(err); render(); }
-    return;
-  }
+  // 歷史之路（2026-11-06）：選了檔就縮圖上傳。同意那一格 2026-12-09 拿掉了（傳了就公開）。
+  // BT 島上的貼文（2026-11-17）：選了圖就縮圖上傳。同意那一格 2026-12-09 拿掉了（傳了就公開）。
   const ipFile = e.target.closest("#ip-file");
   if (ipFile && S.view === "island-edit") { const f = (ipFile.files || [])[0]; if (f) await uploadIslandImage(ipFile.dataset.id, f); return; }
   const fileEl = e.target.closest("#hi-file");

@@ -275,13 +275,13 @@ test("後台 BT 島的貼文：team 是「改」才貼得了自己那座島、�
   ];
   const list = SITE.islandListHTML(rows, edit, "", false, programs);
   assert.ok(list.includes("Curriculum · 海外大學資料庫") && list.includes("Marketing · Instagram") && list.includes("東大") && list.includes("Vlog") && list.includes('data-act="ip-new"'));
-  assert.ok(list.includes("有圖但還沒勾同意"), "清單上要提醒圖還沒勾同意");
+  assert.ok(!list.includes("同意"), "2026-12-09 Paul：傳了就公開，清單上沒有同意的提醒");
   assert.ok(!SITE.islandListHTML(rows, view, "", false, programs).includes('data-act="ip-new"'), "只能看的人沒有「貼一則」");
   assert.ok(SITE.islandListHTML([], edit, "", false, programs).includes("還沒有任何一則"));
   const form = SITE.islandEditHTML(rows[0], edit, "", false, programs, null);
   assert.ok(form.includes('data-autosave="ip-save"') && form.includes('value="database" data-team="Curriculum Team" selected') && form.includes('data-act="ip-publish"'));
-  assert.ok(/data-act="ip-publish"[^>]*disabled/.test(form), "有圖沒勾同意，「放上去」要是灰的");
-  assert.ok(form.includes('data-act="ip-consent"') && form.includes('id="ip-file"'));
+  assert.ok(!/data-act="ip-publish"[^>]*disabled/.test(form), "2026-12-09 Paul：傳了就公開，有圖也按得了「放上去」");
+  assert.ok(!form.includes('data-act="ip-consent"') && form.includes('id="ip-file"'));
   const ok = SITE.islandEditHTML({ ...rows[0], consent: true }, edit, "", false, programs, null);
   assert.ok(!/data-act="ip-publish"[^>]*disabled/.test(ok));
   const fresh = SITE.islandEditHTML(null, edit, "", false, programs, null);

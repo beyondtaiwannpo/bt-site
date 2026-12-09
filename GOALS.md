@@ -126,6 +126,12 @@ BT 這一屆的 term 是 2026-08 到 2027-07。
 - **不做金流。** 站上沒有任何收錢的路，嘖嘖走平台。2026-09-07 盤點時 Paul 沒有提出這個需求。
 - **不加新照片到公開頁面**，除非先確認那場活動與那些人都在拍攝同意條款涵蓋範圍內。
   頁面公開後會被索引與存檔，撤下來副本不會消失。
+  （2026-12-09 更新：**後台的「同意」那一格拿掉了，傳了就公開。** Paul 的原話：「take away this picture can go public, nobody's in it,
+  or everyone agrees on it. Every picture that I uploaded to our backside, they're gonna be ready to go… Whenever I upload, it's gonna be out there.」
+  Claude 提過一次：會上傳的不只 Paul，很多幹部是高中生，那一格是唯一讓人停下來想「照片裡有沒有沒同意的學生」的地方；
+  建議留一行提醒文字（不是勾選），Paul 選了「Yes, no reminder」。所以**同意這件事現在完全靠上傳的人自己判斷**，系統不再擋。
+  上面那句規矩還是規矩，只是沒有程式守著了。資料庫那一半在 `supabase/migrations/2027-02-20-photos-go-public.sql`，
+  想把同意加回來，刪掉那幾個 photos_public 觸發器、把後台那一格加回來就好。見 README「傳上後台的圖，傳了就公開」。）
 - **不重寫 `docs/superpowers/`。** 那些是歷史紀錄，原樣保留。
 - **不做校友之間互相看得到的名錄。** 校友頁是對外的，不是校友的內部通訊錄。
 - **不做核可通知信。** 狀態變了不寄信 —— 這個功能的使用者一年來不了幾次，

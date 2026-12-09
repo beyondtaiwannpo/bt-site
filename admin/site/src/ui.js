@@ -819,13 +819,13 @@ export function resEditHTML(r, msg, busy, secs) {
 // 畫在「改一個資源」那一頁的下面（新的一筆還沒有 id，建立之後才有這一塊）。
 // art 是 data.js 的 loadResourceArticle 回的那一份；null 是還在讀，{ missing: true } 是那支遷移檔還沒跑。
 // 三個自動儲存的容器：開頭的說明（ra-save，data-id 是資源）、每一段（ra-part-save，data-id 是那一段）。
-// 圖與同意不走自動儲存（data-noauto）：選了檔就傳、勾了就送，main.js 的 change 接。
+// 圖不走自動儲存（data-noauto）：選了檔就傳，main.js 的 change 接。
+// 2026-12-09 Paul：「take away this picture can go public… Whenever I upload, it's gonna be out there.」傳了就公開，沒有同意那一格（資料庫那一半在 2027-02-20-photos-go-public.sql）。
 function raPicHTML(o) {
   const dis = o.dis;
   return `<div class="ra-pic">
       <i class="ra-lab">${esc(o.label)}</i>
-      ${o.url ? `<img src="${esc(o.url)}" alt="" loading="lazy">
-      <label class="check"><input type="checkbox" data-act="${o.okAct}" data-noauto="1" data-id="${esc(o.id)}"${o.ok ? " checked" : ""}${dis}><span>${T("ra.consent")}</span></label>` : ""}
+      ${o.url ? `<img src="${esc(o.url)}" alt="" loading="lazy">` : ""}
       ${o.up ? `<div class="hi-up"><progress value="${esc(String(o.up.pct || 0))}" max="100"></progress> <span class="mini">${esc(T("ra.uploading", { name: o.up.name || "" }))}</span></div>`
         : `<label class="hi-upload"><i>${o.url ? T("ra.changePic") : T("ra.addPic")}</i><input type="file" class="ra-file" accept="image/*" data-noauto="1" data-kind="${o.kind}" data-id="${esc(o.id)}"${dis}></label>`}
       ${o.url ? `<button class="btn quiet danger sm" data-act="${o.delAct}" data-id="${esc(o.id)}"${dis}>${T("ra.delPic")}</button>` : ""}
@@ -838,7 +838,7 @@ export function resArticleHTML(r, art, busy, up) {
   const dis = busy || !art.can_edit ? " disabled" : "", parts = art.parts || [];
   const upFor = (kind, id) => (up && up.kind === kind && up.id === id ? up : null);
   const view = `<div class="row ra-view"><a class="btn ghost sm" href="../../resources/?r=${esc(r.id)}" target="_blank" rel="noopener">${T("ra.view")}</a><span class="mini">${T("ra.viewNote")}</span></div>`;
-  const cover = raPicHTML({ label: T("ra.cover"), url: art.cover_url, ok: art.cover_ok, okAct: "ra-cover-ok", delAct: "ra-cover-del", kind: "cover", id: r.id, dis, up: upFor("cover", r.id) });
+  const cover = raPicHTML({ label: T("ra.cover"), url: art.cover_url, delAct: "ra-cover-del", kind: "cover", id: r.id, dis, up: upFor("cover", r.id) });
   const intro = `<div data-autosave="ra-save" data-id="${esc(r.id)}">
       <label><i>${T("ra.body")}</i><textarea name="body" style="min-height:150px"${dis}>${esc(art.body || "")}</textarea><span class="mini">${T("ra.marks")}</span></label>
       <div class="form-foot">${autosaveHint("ra-save")}</div>
@@ -850,7 +850,7 @@ export function resArticleHTML(r, art, busy, up) {
         <button class="btn quiet danger sm" data-act="ra-part-del" data-id="${esc(p.id)}"${dis}>${T("common.delete")}</button>
       </div>
       <label><i>${T("ra.heading")}</i><input name="heading" value="${esc(p.heading || "")}" placeholder="${esc(T("ra.headingPh"))}"${dis}></label>
-      ${raPicHTML({ label: T("ra.pic"), url: p.image_url, ok: p.image_ok, okAct: "ra-img-ok", delAct: "ra-img-del", kind: "part", id: p.id, dis, up: upFor("part", p.id) })}
+      ${raPicHTML({ label: T("ra.pic"), url: p.image_url, delAct: "ra-img-del", kind: "part", id: p.id, dis, up: upFor("part", p.id) })}
       <label><i>${T("ra.text")}</i><textarea name="body" style="min-height:110px"${dis}>${esc(p.body || "")}</textarea></label>
       <label><i>${T("ra.link")}</i><input name="url" value="${esc(p.url || "")}" placeholder="https://..."${dis}></label>
       <div class="form-foot">${autosaveHint("ra-part-save")}</div>
@@ -858,7 +858,7 @@ export function resArticleHTML(r, art, busy, up) {
   const list = `<div class="note">${T("ra.partsNote")}</div>
     ${parts.length ? `<ol class="ra-parts">${parts.map(part).join("")}</ol>` : `<p class="mini">${T("ra.noParts")}</p>`}
     <div class="row"><button class="btn" data-act="ra-part-add" data-id="${esc(r.id)}"${dis}>${T("ra.addPart")}</button></div>`;
-  return sectionHTML(T("ra.title"), view + cover + `<div class="note">${T("ra.consentNote")}</div>` + intro)
+  return sectionHTML(T("ra.title"), view + cover + intro)
     + sectionHTML(`${T("ra.parts")}<span class="hint">${parts.length}</span>`, list);
 }
 // 畫面上打到一半的字讀回來：{ body, parts: { 段的 id: { heading, body, url } } }。要重畫之前先叫，沒存的字才不會被洗掉。
@@ -1120,16 +1120,18 @@ export function hiRows(data) {
   return (data || []).map(r => { const { history_photos, ...m } = r; m.photos = [...(history_photos || [])].sort((a, b) => (a.sort || 0) - (b.sort || 0)); return m; })
     .sort((a, b) => (a.sort || 0) - (b.sort || 0) || String(a.happened_on || "").localeCompare(String(b.happened_on || "")));
 }
-export const hiNoConsent = m => ((m && m.photos) || []).filter(p => !p.consent).length;
+// 2026-12-09 Paul：「take away this picture can go public… Whenever I upload, it's gonna be out there.」傳了就公開，沒有同意那一格（資料庫那一半在 2027-02-20-photos-go-public.sql）。
+// 所以沒有「幾張沒勾」這回事，一律是 0；留著這兩支是因為清單與編輯頁還在叫，之後想把同意加回來從這裡開始。
+export const hiNoConsent = () => 0;
 export const hiConsentOk = m => hiNoConsent(m) === 0;
 const hiTag = st => `<span class="tag${st === "published" ? " open" : st === "ready" ? " warn" : st === "archived" ? "" : " draft"}">${esc(T("hi.st." + st))}</span>`;
-// 清單：每一站一列（日期、標題、狀態、幾張照片、幾張沒勾同意）；能編的人有上下移與「加一站」。
+// 清單：每一站一列（日期、標題、狀態、幾張照片）；能編的人有上下移與「加一站」。
 export function historyListHTML(rows, me, msg, busy) {
   const can = hiCanEdit(me);
   const list = rows || [];
   const row = (m, i) => { const n = (m.photos || []).length, nc = hiNoConsent(m);
     return `<li><div class="fhead"><b><a href="#history/${esc(m.id)}" data-act="hi-open" data-id="${esc(m.id)}">${esc(hiTitle(m))}</a></b> ${hiTag(m.status)}</div>
-      <div class="fmeta">${esc(m.happened_on || "")}・${n ? esc(T("hi.photos", { n })) : T("hi.noPhotos")}${nc ? `・<span class="hi-warn">${esc(T("hi.noConsentN", { n: nc }))}</span>` : ""}</div>
+      <div class="fmeta">${esc(m.happened_on || "")}・${n ? esc(T("hi.photos", { n })) : T("hi.noPhotos")}</div>
       ${can ? `<div class="row"><button class="btn ghost sm" data-act="hi-move" data-id="${esc(m.id)}" data-dir="up"${i === 0 || busy ? " disabled" : ""}>↑ ${T("hi.up")}</button><button class="btn ghost sm" data-act="hi-move" data-id="${esc(m.id)}" data-dir="down"${i === list.length - 1 || busy ? " disabled" : ""}>↓ ${T("hi.down")}</button></div>` : ""}</li>`; };
   return pageHead(T("hi.title"), "", can ? [{ act: "hi-new", label: T("hi.new"), primary: true }] : [])
     + msgHTML(msg)
@@ -1146,7 +1148,6 @@ export function historyEditHTML(m, me, msg, busy, up) {
   const isNew = !v.id, st = v.status, nc = hiNoConsent(v);
   const statusLine = st === "published" ? T("hi.stLine.published") : st === "ready" ? T("hi.stLine.ready") : st === "archived" ? T("hi.stLine.archived") : T("hi.stLine.draft");
   const keys = isNew ? "" : sectionHTML(T("hi.status"), `<div class="note">${statusLine}</div>
-      ${nc ? `<div class="msg err" role="status"><span class="msg-k">${T("msg.err")}</span><span>${esc(T("hi.consentBlock", { n: nc }))}</span></div>` : ""}
       <div class="row">
       ${(st === "draft" || st === "archived") && can ? `<button class="btn" data-act="hi-ready" data-id="${esc(v.id)}"${nc || busy ? " disabled" : ""}>${T("hi.ready")}</button>` : ""}
       ${st === "ready" && can ? `<button class="btn ghost" data-act="hi-unready" data-id="${esc(v.id)}"${dis}>${T("hi.unready")}</button>` : ""}
@@ -1176,10 +1177,9 @@ export function historyEditHTML(m, me, msg, busy, up) {
       <div class="hi-photo-f"${can ? ` data-autosave="hi-ph-save" data-id="${esc(p.id)}"` : ""}>
         <label><i>${T("hi.capZh")}</i><input id="hi-ph-czh-${esc(p.id)}" name="caption_zh" value="${esc(p.caption_zh || "")}"${ro}${dis}></label>
         <label><i>${T("hi.capEn")}</i><input id="hi-ph-cen-${esc(p.id)}" name="caption_en" value="${esc(p.caption_en || "")}"${ro}${dis}></label>
-        <label class="check"><input type="checkbox" data-act="hi-ph-consent" data-noauto="1" data-id="${esc(p.id)}"${p.consent ? " checked" : ""}${can ? "" : " disabled"}${dis}><span>${T("hi.consent")}</span></label>
         ${can ? `<div class="row">${autosaveHint("hi-ph-save")}<button class="btn quiet danger sm" data-act="hi-ph-del" data-id="${esc(p.id)}"${dis}>${T("hi.delPhoto")}</button></div>` : ""}
       </div></li>`;
-  const photos = isNew ? "" : sectionHTML(`${T("hi.photosSec")}<span class="hint">${(v.photos || []).length}</span>`, `<div class="note">${T("hi.photoNote")}</div>
+  const photos = isNew ? "" : sectionHTML(`${T("hi.photosSec")}<span class="hint">${(v.photos || []).length}</span>`, `
       ${(v.photos || []).length ? `<ul class="hi-photos">${v.photos.map(photoCard).join("")}</ul>` : ""}
       ${can ? (up ? `<div class="hi-up"><progress value="${esc(String(up.pct || 0))}" max="100"></progress> <span class="mini">${esc(up.n > 1 ? T("hi.uploadingN", { name: up.name || "", i: up.i || 1, n: up.n }) : T("hi.uploading", { name: up.name || "" }))}</span></div>`
         : `<label class="hi-upload"><i>${T("hi.upload")}</i><input type="file" id="hi-file" accept="image/*" multiple data-id="${esc(v.id)}"${dis}></label>`) : ""}`);
@@ -1200,7 +1200,7 @@ export function islandListHTML(rows, me, msg, busy, programs) {
   const can = ipCanEditAny(me, programs); const list = rows || [];
   const groups = []; for (const r of list) { let g = groups.find(x => x.program === r.program); if (!g) { g = { program: r.program, pr: ipProgram(programs, r.program), rows: [] }; groups.push(g); } g.rows.push(r); }
   const row = r => `<li><div class="fhead"><b><a href="#island/${esc(r.id)}" data-act="ip-open" data-id="${esc(r.id)}">${esc(ipTitle(r))}</a></b> ${ipTag(r.status)}${r.image_url ? `<img class="ip-thumb" src="${esc(r.image_url)}" alt="" loading="lazy">` : ""}</div>
-      <div class="fmeta">${esc(r.posted_on || "")}・${esc(T("ip.kind." + (r.kind || "post")))}${r.image_url && !r.consent ? `・<span class="hi-warn">${esc(T("ip.consentBlock"))}</span>` : ""}</div></li>`;
+      <div class="fmeta">${esc(r.posted_on || "")}・${esc(T("ip.kind." + (r.kind || "post")))}</div></li>`;
   return pageHead(T("ip.title"), "", can ? [{ act: "ip-new", label: T("ip.new"), primary: true }] : [])
     + msgHTML(msg)
     + (can ? "" : `<div class="note">${T("ip.readonly")}</div>`)
@@ -1215,10 +1215,9 @@ export function islandEditHTML(r, me, msg, busy, programs, up) {
   const isNew = !v.id, st = v.status;
   const can = isNew ? ipCanEditAny(me, programs) : ipCanEdit(me, v.team);
   const dis = busy ? " disabled" : "", ro = can ? "" : " readonly";
-  const needConsent = !!v.image_url && !v.consent;
+  const needConsent = false; // 傳了就公開（2026-12-09），見 raPicHTML 上面那一段
   const statusLine = st === "published" ? T("ip.stLine.published") : st === "archived" ? T("ip.stLine.archived") : T("ip.stLine.draft");
   const keys = isNew ? "" : sectionHTML(T("ip.status"), `<div class="note">${statusLine}</div>
-      ${needConsent ? `<div class="msg err" role="status"><span class="msg-k">${T("msg.err")}</span><span>${esc(T("ip.consentBlock"))}</span></div>` : ""}
       <div class="row">
       ${st !== "published" && can ? `<button class="btn" data-act="ip-publish" data-id="${esc(v.id)}"${needConsent || busy ? " disabled" : ""}>${T("ip.publish")}</button>` : ""}
       ${st === "published" && can ? `<button class="btn ghost" data-act="ip-unpublish" data-id="${esc(v.id)}"${dis}>${T("ip.unpublish")}</button>` : ""}
@@ -1238,9 +1237,8 @@ export function islandEditHTML(r, me, msg, busy, programs, up) {
     </div>
     ${can ? `<div class="form-foot">${isNew ? `<button class="btn" data-act="ip-save" data-id=""${dis}>${busy ? T("common.saving") : T("common.save")}</button><span class="mini">${T("ip.saveFirst")}</span>` : autosaveHint("ip-save")}</div>` : ""}`;
   const content = sectionHTML(T("ip.content"), can && !isNew ? `<div data-autosave="ip-save" data-id="${esc(v.id)}">${fields}</div>` : fields);
-  const image = isNew ? "" : sectionHTML(T("ip.imageSec"), `<div class="note">${T("ip.imageNote")}</div>
+  const image = isNew ? "" : sectionHTML(T("ip.imageSec"), `
       ${v.image_url ? `<ul class="hi-photos"><li class="hi-photo"><img src="${esc(v.image_url)}" alt="" loading="lazy"><div class="hi-photo-f">
-        <label class="check"><input type="checkbox" data-act="ip-consent" data-noauto="1" data-id="${esc(v.id)}"${v.consent ? " checked" : ""}${can ? "" : " disabled"}${dis}><span>${T("ip.consent")}</span></label>
         ${can ? `<div class="row"><button class="btn quiet danger sm" data-act="ip-img-del" data-id="${esc(v.id)}"${dis}>${T("ip.delImage")}</button></div>` : ""}</div></li></ul>` : ""}
       ${can ? (up ? `<div class="hi-up"><progress value="${esc(String(up.pct || 0))}" max="100"></progress> <span class="mini">${esc(T("ip.uploading", { name: up.name || "" }))}</span></div>`
         : `<label class="hi-upload"><i>${T("ip.upload")}</i><input type="file" id="ip-file" accept="image/*" data-id="${esc(v.id)}"${dis}></label>`) : ""}`);

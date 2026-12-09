@@ -27,7 +27,8 @@ test("★ 歷史之路的一站：這一站 → 照片 → 上線；狀態寫在
   const m = { id: "m1", slug: "2023-first", happened_on: "2023-06-01", title_zh: "第一屆探索營", title_en: "First", summary_zh: "", summary_en: "", body_zh: "", body_en: "", status: "draft", photos: [photo] };
   const h = SITE.historyEditHTML(m, PRES, "", false, null);
   assert.ok(at(h, 'data-autosave="hi-save"') < at(h, 'id="hi-file"') && at(h, 'id="hi-file"') < at(h, 'data-act="hi-ready"'), "內容 → 照片 → 上線");
-  assert.ok(at(h, 'data-act="hi-ph-consent"') < at(h, 'data-act="hi-ready"'), "勾同意的地方在「準備好了」前面（沒勾按不下去）");
+  assert.doesNotMatch(h, /hi-ph-consent/, "2026-12-09 Paul：傳了就公開，沒有同意那一格");
+  assert.doesNotMatch(h, /data-act="hi-ready"[^>]*disabled/, "照片沒勾也按得了「準備好了」");
   assert.match(h, /<h1>第一屆探索營 <span class="tag draft">[^<]+<\/span><\/h1>/, "現在是什麼狀態寫在標題旁邊");
   assert.match(SITE.historyEditHTML({ ...m, status: "published", photos: [] }, PRES, "", false, null), /<h1>第一屆探索營 <span class="tag open">/);
   const fresh = SITE.historyEditHTML(null, PRES, "", false, null);
@@ -38,7 +39,8 @@ test("★ BT 島的一則貼文：這一則 → 圖 → 放上島；狀態寫在
   const programs = [{ id: "pr1", team: "Marketing Team", teamId: "marketing", island_zh: "行銷島", island_en: "Marketing", name_zh: "IG", name_en: "IG" }];
   const r = { id: "r1", program: "pr1", team: "Marketing Team", url: "https://www.instagram.com/p/x/", kind: "post", caption_zh: "一句話", caption_en: "", posted_on: "2026-11-01", image_url: "https://x/a.jpg", consent: false, status: "draft" };
   const h = SITE.islandEditHTML(r, PRES, "", false, programs, null);
-  assert.ok(at(h, 'data-autosave="ip-save"') < at(h, 'data-act="ip-consent"') && at(h, 'data-act="ip-consent"') < at(h, 'data-act="ip-publish"'), "內容 → 圖與同意 → 放上島");
+  assert.ok(at(h, 'data-autosave="ip-save"') < at(h, 'id="ip-file"') && at(h, 'id="ip-file"') < at(h, 'data-act="ip-publish"'), "內容 → 圖 → 放上島");
+  assert.doesNotMatch(h, /ip-consent|data-act="ip-publish"[^>]*disabled/, "2026-12-09 Paul：傳了就公開，有圖也直接放得上去");
   assert.ok(at(h, 'data-act="ip-publish"') < at(h, 'data-act="ip-del"'), "刪除還是在最後面");
   assert.match(h, /<h1>一句話 <span class="tag draft">[^<]+<\/span><\/h1>/);
   assert.doesNotMatch(SITE.islandEditHTML(null, PRES, "", false, programs, null), /ip-publish|ip-file/);
