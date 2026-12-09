@@ -142,6 +142,38 @@ export function yearPlan(events, now) {
 
 // ── 「團隊」頁每個 team 底下的固定計畫 ──
 // 只拿勾了「多數年份都會辦」的。回 { 代號: [...] }，照月份排，沒有月份的排最後。
+// 年曆的格子（2026-12-09 Paul：照合作提案簡報「2026 活動計畫」那一頁，一個專案一列、月份一格一顆點）。
+// 回 { rows, count }。每一列是一個專案（勾了「多數年份都會辦」的），帶 team_key 與 dots；每一顆點是 { month, state, slug, item, dated }。
+// - 專案勾的「通常在幾月」每個月一顆點，連到專案那一頁。
+// - 這一屆有確定日期的場次排在它所屬專案那一列（那個月原本的點換成這一場，連到那一場）。沒有所屬專案的自己一列。
+// - 一個月份都沒有的專案照樣一列，dots 是空的，畫的那一邊會寫「月份還沒定」。
+// 列的順序：照 TEAMS 的順序，同一個 team 裡第一顆點早的排前面，沒有點的排最後。
+export function projectRows(events, now) {
+  const list = (events || []).filter(e => e && e.slug && teamKey(e.team));
+  const bySlug = new Map(list.map(e => [e.slug, e]));
+  const nowI = termIndex(taipei(now || new Date()).m);
+  const rows = new Map();
+  const row = e => { if (!rows.has(e.slug)) rows.set(e.slug, { ...e, team_key: teamKey(e.team), dots: [] }); return rows.get(e.slug); };
+  const dated = e => !!e.starts_at && !e.recurring;
+  for (const e of list) if (!dated(e)) row(e);
+  for (const e of list) {
+    if (!dated(e) || !inTerm(e, now)) continue;
+    const host = e.programme && bySlug.get(e.programme) && !dated(bySlug.get(e.programme)) ? bySlug.get(e.programme) : e;
+    row(host).dots.push({ month: monthOf(e), state: stateOf(e, now), slug: e.slug, item: e, dated: true });
+  }
+  for (const r of rows.values()) {
+    const taken = new Set(r.dots.map(d => d.month));
+    const usual = usualMonths(r).filter(m => !taken.has(m)).map(m => ({ month: m, state: termIndex(m) < nowI ? "past" : "upcoming", slug: r.slug, item: r, dated: false }));
+    // 專案自己開放報名中：最近還沒過的那個月的點算「開放報名中」（不是每一顆都亮）。
+    if (r.signup_open && !r.is_full) { const next = usual.find(d => d.state !== "past"); if (next) next.state = "open"; }
+    const day = d => (d.dated ? new Date(d.item.starts_at).getTime() : 0);
+    r.dots = r.dots.concat(usual).sort((a, b) => termIndex(a.month) - termIndex(b.month) || day(a) - day(b));
+  }
+  const first = r => (r.dots.length ? termIndex(r.dots[0].month) : 99);
+  const out = [...rows.values()].sort((a, b) => TEAMS.indexOf(a.team_key) - TEAMS.indexOf(b.team_key) || first(a) - first(b));
+  return { rows: out, count: out.length };
+}
+
 export function teamProgrammes(events, now) {
   const out = {}; for (const k of TEAMS) out[k] = [];
   for (const e of events || []) {

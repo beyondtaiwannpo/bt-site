@@ -303,30 +303,63 @@ test("★ /apply/「開放時程」的卡片連到哪個計畫：那個 team 的
   assert.equal(L.programmeFor(null, now, "nope", "x"), null);
 });
 
-test("★ /apply/「開放時程」下面的年曆（2026-12-09 從 /year/ 搬過來）：一個 team 一列、有日期的排進月份、沒日期的排最後；沒有資料就不出現", async () => {
+test("★ 年曆的格子：一個專案一列，勾的月份各一顆點，這一屆有日期的場次排在它的專案那一列", () => {
+  const now = new Date("2026-12-09T04:00:00Z");
+  const evs = [
+    { slug: "summer-2026", team: "Curriculum Team", title_zh: "去年暑假那一場", starts_at: "2026-06-06T01:00:00Z", programme: "bootcamp", is_past: true },
+    { slug: "clinics", team: "Curriculum Team", title_zh: "申請診所", starts_at: "2026-10-01T01:00:00Z", programme: "bootcamp", is_past: true },
+    { slug: "overseas-unpacked", team: "Curriculum Team", title_zh: "2026 冬季海外留學探索營", edition_zh: "Overseas Unpacked", starts_at: "2027-01-03T01:00:00Z", programme: "bootcamp", signup_open: true },
+    { slug: "bootcamp", team: "Curriculum Team", title_zh: "留學探索營", recurring: true, usual_months: [1, 7] },
+    { slug: "intern-intake", team: "Internship Team", title_zh: "高中生實習招募", recurring: true, usual_months: [8] },
+    { slug: "coffee-chat", team: "Mentorship Team", title_zh: "Coffee chat", recurring: true },
+    { slug: "matching", team: "Mentorship Team", title_zh: "Mentor 配對", recurring: true, usual_months: [2, 9], signup_open: true },
+    { slug: "one-off", team: "Community Relations", title_zh: "校友聚會", starts_at: "2027-03-20T01:00:00Z" },
+    { slug: "no-team", team: "", title_zh: "沒有 team 的不排", recurring: true, usual_months: [5] },
+  ];
+  const { rows, count } = L.projectRows(evs, now);
+  const show = r => r.dots.map(d => `${d.month}:${d.state}:${d.slug}${d.dated ? ":d" : ""}`).join(" ");
+  assert.deepEqual(rows.map(r => r.slug), ["bootcamp", "intern-intake", "matching", "coffee-chat", "one-off"], "照 team 的順序；同一個 team 裡有點的排前面");
+  assert.equal(count, 5);
+  assert.equal(show(rows[0]), "10:past:clinics:d 1:open:overseas-unpacked:d 7:upcoming:bootcamp", "一月那顆換成有日期的那一場；去年六月那一場不在這一屆，不排");
+  assert.equal(show(rows[1]), "8:past:intern-intake", "八月已經過了");
+  assert.equal(show(rows[2]), "9:past:matching 2:open:matching", "專案自己開放報名中：只有最近還沒過的那個月亮，不是每一顆");
+  assert.equal(show(rows[3]), "", "一個月份都沒勾：照樣一列，沒有點");
+  assert.equal(show(rows[4]), "3:upcoming:one-off:d", "沒有所屬專案的場次自己一列");
+  assert.deepEqual(L.projectRows(null, now), { rows: [], count: 0 });
+});
+
+test("★ /apply/「開放時程」下面的年曆（2026-12-09 照合作提案簡報「2026 活動計畫」重畫）：一個專案一列、月份一格一顆點、兩條學期；沒有資料就不出現", async () => {
   const { yearHTML } = await import("../apply/src/year.js");
   const now = new Date("2026-12-09T04:00:00Z");
   const evs = [
-    { slug: "overseas-unpacked", team: "Curriculum Team", title_zh: "2026 冬季海外留學探索營", edition_zh: "Overseas Unpacked", starts_at: "2027-01-03T01:00:00Z", signup_open: true },
+    { slug: "overseas-unpacked", team: "Curriculum Team", title_zh: "2026 冬季海外留學探索營", edition_zh: "Overseas Unpacked", starts_at: "2027-01-03T01:00:00Z", signup_open: true, programme: "bootcamp" },
+    { slug: "bootcamp", team: "Curriculum Team", title_zh: "留學探索營", title_en: "College Bootcamp", recurring: true, usual_months: [1, 7] },
     { slug: "intern-intake", team: "Internship Team", title_zh: "高中生實習招募", usual_month: 8 },
-    { slug: "coffee-chat", team: "Mentorship Team", title_zh: "Coffee chat" },
+    { slug: "coffee-chat", team: "Mentorship Team", title_zh: "Coffee chat", recurring: true },
   ];
   const zh = yearHTML(evs, "zh", now);
   assert.match(zh, /<p class="yr-term">2026 年 8 月到 2027 年 7 月<\/p>/);
-  assert.equal((zh.match(/<div class="yr-row">/g) || []).length, 6, "六個 team 各一列");
-  // 2026-12-09 深夜（Paul：「overseas unpacked 她怎麼會橫跨到 3 月呢」）：月份那一格只有一顆寫日期的膠囊，名字在旁邊沒有框；一月那一場從第 6 格排起。
-  assert.match(zh, /<div class="yr-ev is-open" style="grid-column:6 \/ -1"><a href="\.\.\/events\/\?lang=zh#overseas-unpacked"><span class="yr-pin">1 月 3 日<\/span><span class="yr-lab"><b>Overseas Unpacked<em>開放報名中<\/em><\/b><small>2026 冬季海外留學探索營<\/small><\/span><\/a><\/div>/);
-  assert.doesNotMatch(zh, /span 3/, "沒有任何一場佔三格");
-  const late = yearHTML([{ slug: "may", team: "Mentorship Team", title_zh: "春季配對", starts_at: "2027-05-10T01:00:00Z" }], "zh", now);
-  assert.match(late, /<div class="yr-ev is-upcoming is-left" style="grid-column:1 \/ 11">/, "四月以後右邊沒位置，名字寫在膠囊左邊");
-  assert.match(zh, /is-past" href="\.\.\/events\/\?lang=zh#intern-intake">[\s\S]*?大約 8 月[\s\S]*?已結束/);
-  assert.match(zh, /<div class="yr-name"><h3>Mentorship<\/h3><div class="yr-tbc"><span>日期還沒定<\/span><a href="\.\.\/events\/\?lang=zh#coffee-chat">Coffee chat<\/a><\/div><\/div>/, "日期還沒定的在 team 的名字底下，不排在月份那一邊");
+  assert.match(zh, /<div class="yr-row yr-terms"><div class="yr-name"><\/div><div class="yr-cells"><span>Fall Term<\/span><span>Spring Term<\/span><\/div><\/div>/, "月份上面兩條學期，字照簡報");
+  assert.equal((zh.match(/<div class="yr-row">/g) || []).length, 3, "三個專案各一列（不是六個 team 各一列）");
+  assert.equal((zh.match(/<span class="yr-cell">/g) || []).length, 36, "每一列十二格");
+  assert.match(zh, /<div class="yr-name"><span class="yr-team">Curriculum<\/span><h3><a href="\.\.\/events\/\?lang=zh#bootcamp">留學探索營<\/a><\/h3><\/div>/, "名字連到專案那一頁");
+  assert.match(zh, /<a class="yr-dot is-open" href="\.\.\/events\/\?lang=zh#overseas-unpacked" title="Overseas Unpacked，1 月 3 日，開放報名中" aria-label="Overseas Unpacked，1 月 3 日，開放報名中"><i><\/i><small>1\/3<\/small><\/a>/, "有日期的那一顆：底下寫日期，連到那一場");
+  assert.match(zh, /<a class="yr-dot is-upcoming" href="\.\.\/events\/\?lang=zh#bootcamp" title="留學探索營，7 月，還沒到" aria-label="留學探索營，7 月，還沒到"><i><\/i><\/a>/, "只勾了月份的那一顆：沒有日期，連到專案那一頁");
+  assert.match(zh, /<a class="yr-dot is-past" href="\.\.\/events\/\?lang=zh#intern-intake"/);
+  assert.match(zh, /<h3><a href="\.\.\/events\/\?lang=zh#coffee-chat">Coffee chat<\/a><\/h3><p class="yr-tbc">月份還沒定<\/p><\/div>/, "一個月份都沒勾的專案照樣一列，名字底下寫「月份還沒定」");
+  assert.match(zh, /<p class="yr-key"><span class="is-open"><i><\/i>開放報名中<\/span><span class="is-upcoming"><i><\/i>還沒到<\/span><span class="is-past"><i><\/i>已結束<\/span><\/p>/, "最下面說明三種顏色");
+  assert.doesNotMatch(zh, /yr-ev|yr-pin|yr-lane|yr-track/, "舊的畫法（一個 team 一列、日期的膠囊）整個換掉了");
+  assert.match(zh, /is-past" href="\.\.\/events\/\?lang=zh#intern-intake">[\s\S]*?大約 8 月[\s\S]*?已結束/, "窄螢幕那份清單照舊");
   assert.match(zh, /<div class="yr-list">/, "手機用的清單也一起畫");
-  assert.match(yearHTML(evs, "en", now), /August 2026 to July 2027/);
+  const en = yearHTML(evs, "en", now);
+  assert.match(en, /August 2026 to July 2027/);
+  assert.match(en, /title="Overseas Unpacked, 3 Jan, Open now"[^>]*><i><\/i><small>3 Jan<\/small>/);
+  assert.match(en, /<h3><a href="\.\.\/events\/\?lang=en#bootcamp">College Bootcamp<\/a><\/h3>/);
   assert.equal(yearHTML([], "zh", now), "", "這一屆一筆都沒有：空字串，那一塊不佔位置");
   const page = readFileSync("apply/index.html", "utf8");
   assert.match(page, /<\/ul>\s*<!--[^>]*-->\s*<div class="zh yr-box" id="yr-zh"><\/div><div class="en yr-box" id="yr-en"><\/div>\s*<p class="acts2">/, "年曆在開放時程那排卡片下面、兩顆按鈕上面");
-  assert.match(page, /@media \(max-width:1180px\)\{\.yr\{display:none\}\.yr-list\{display:block\}\}/);
-  assert.match(page, /\.yr-pin\{[^}]*width:calc\(100cqw \/ 12 - 8px\)/, "膠囊剛好一格寬");
+  assert.match(page, /@media \(max-width:760px\)\{\.yr\{display:none\}\.yr-list\{display:block\}\}/, "760px 以下改成照月份排的清單");
+  assert.match(page, /\.yr-cells\{display:grid;grid-template-columns:repeat\(var\(--months\),minmax\(0,1fr\)\)/, "十二格用 --months，不直接寫數字（check.sh 的舊守門）");
+  assert.doesNotMatch(page, /\.yr-ev\b|\.yr-pin\b|\.yr-lane\b|\.yr-track\b/, "舊畫法的樣式沒有留著");
   assert.match(readFileSync("apply/src/upcoming.js", "utf8"), /y\.innerHTML = yearHTML\(data \|\| \[\], l, new Date\(\)\)/, "跟最上面那張票卡用同一次查到的資料");
 });

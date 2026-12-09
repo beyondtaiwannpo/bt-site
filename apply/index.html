@@ -242,42 +242,60 @@ p{margin:0 0 17px;max-width:34em}
 .en .when b{font-family:var(--display);font-weight:700}
 /* ═════════ 開放時程下面的年曆（2026-12-09 從 /year/ 搬過來）═════════
    Paul 2026-12-09：「那個 yearly calender 要放到 開放時程下面」。這張是 /year/ 那一頁的時間軸，/year/ 同一天拿掉了，表搬到這裡。
-   寬螢幕：左邊一欄 team 的名字，右邊十二格（八月到七月）。每一列自己是一個十二欄的格子，
-   每一場在它那個月那一格放一顆日期的膠囊，名字寫在旁邊，一場一行。
+   寬螢幕：左邊一欄專案的名字，右邊十二格（八月到七月），哪個月有就在那一格一顆點（細節在下面「2026-12-09 再重畫」那一段）。
    「現在」是一條淡橘色的直欄，位置由 --now 決定（八月是 0）。顏色只用品牌色。
-   1180px 以下：格子收起來，改成照月份排的清單。兩份都是 src/year.js 畫的，資料是後台「網站上的活動」發布的那幾筆。
+   760px 以下：格子收起來，改成照月份排的清單。兩份都是 src/year.js 畫的，資料是後台「網站上的活動」發布的那幾筆。
    問不到或這一屆一筆都沒有，#yr-zh 與 #yr-en 是空的，這一塊不佔位置。
    --months 是一屆的月數。寫成變數不直接寫數字，是因為 check.sh 有一條護照的舊守門：整個 repo 不准出現「十二欄的 repeat」（護照的進度牆是十一欄）。 */
 .yr-box{--months:12}
 .yr-box:not(:empty){margin-top:clamp(22px,3.6vh,40px)}
 .yr-term{font-family:var(--display);font-weight:700;font-size:14px;letter-spacing:.1em;text-transform:uppercase;color:rgba(16,42,134,.7);margin:0 0 14px;max-width:none}
 html[data-lang="zh"] .yr-term{font-family:var(--body);font-weight:600;letter-spacing:.04em}
-/* 2026-12-09 深夜重畫（Paul 貼著年曆的截圖：「想辦法把這個弄好看一點 還有 overseas unpacked 她怎麼會橫跨到 3 月呢」）。
-   之前每一顆是一個往右佔三格的框，一月三日那一場看起來像辦到三月。現在：
-   - 月份那一格裡只有一顆膠囊，寫日期，寬度剛好一格（.yr-pin）。名字與狀態寫在膠囊旁邊，沒有框（.yr-lab），所以不會看起來像橫跨好幾個月。
-     四月以後的右邊沒有位置，名字改寫在膠囊左邊（.is-left）。一場一行，同一個 team 有兩場就排兩行。
-   - 顏色講狀態：開放報名中是橘色，還沒到的是深藍，結束的是淡的。
-   - 日期還沒定的不再排在月份那一邊（從八月開始排一排，看起來像八月到十二月），改放在左邊 team 的名字底下，虛線框。
-   - 整張表放在一張白色的圓角卡片上，跟上面那排卡片同一種底。現在這個月的標題是一顆橘色的膠囊，底下一條淡橘色的直欄。
-   - 一格的寬度是右邊那一欄的十二分之一（.yr-track 的 100cqw / 12）。視窗窄於 1180px 一格放不下日期，改成照月份排的清單（之前是 820px）。 */
+/* 2026-12-09 再重畫（Paul 給了合作提案簡報「2026 活動計畫」那一頁：「我要的其實那個有點像 yearly calendar 的樣子，其實就跟這個很像」）。
+   - 一個專案一列（之前是一個 team 一列）。左邊是專案的名字（上面一行小字寫哪個 team），右邊十二格月份，哪個月有就在那一格一顆點。
+   - 月份上面兩條學期：Fall Term（八月到一月）、Spring Term（二月到七月），跟簡報一樣。
+   - 點的顏色講狀態：開放報名中是橘色加一圈深藍，還沒到的是深藍，結束的是淡的。最下面有一排說明。
+   - 有確定日期的那一顆，底下一行小字寫日期。一個月份都還沒勾的專案，名字底下寫「月份還沒定」。
+   - 整張表放在一張白色的圓角卡片上。現在這個月的標題是一顆橘色的膠囊，底下一條淡橘色的直欄。
+   哪個專案哪幾個月有點：後台專案頁的「通常在幾月」，加上這一屆排了日期的每一場。算法在 team/src/logic.js 的 projectRows()。 */
 .yr{background:rgba(255,255,255,.5);border-radius:22px;padding:clamp(8px,1vw,14px) clamp(14px,1.6vw,24px) clamp(10px,1.2vw,16px)}
-.yr-row{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr);gap:0 clamp(10px,1.4vw,20px);border-top:1px solid rgba(16,42,134,.12);align-items:stretch}
-.yr-row.yr-head{border-top:0}
-.yr-name{padding:14px 0 12px;min-width:0}
-.yr-row h3{margin:0;font-size:clamp(16px,1.3vw,20px);line-height:1.15}
-.yr-head .yr-name{padding:10px 0;align-self:center}
+.yr-row{display:grid;grid-template-columns:minmax(0,clamp(8.5em,19vw,15em)) minmax(0,1fr);gap:0 clamp(8px,1.4vw,20px);border-top:1px solid rgba(16,42,134,.12);align-items:stretch}
+.yr-row.yr-terms,.yr-row.yr-head{border-top:0}
+.yr-name{padding:12px 0;min-width:0;align-self:center}
+.yr-row h3{margin:0;font-size:clamp(15.5px,1.3vw,20px);line-height:1.2}
+.yr-row h3 a{color:inherit;text-decoration:none}
+.yr-row h3 a:hover,.yr-row h3 a:focus-visible{text-decoration:underline;text-decoration-color:var(--bt-orange);text-underline-offset:4px;text-decoration-thickness:2px}
+.yr-name .yr-team{font-size:11px;margin-bottom:3px;color:rgba(16,42,134,.62)}
+.yr-tbc{margin:4px 0 0;font-size:12px;font-weight:600;color:rgba(16,42,134,.62);max-width:none}
 .yr-head h3{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:rgba(16,42,134,.55)}
-.yr-lane{position:relative;padding:10px 0;min-height:52px;
-  background-image:linear-gradient(to right,rgba(16,42,134,.08) 1px,rgba(16,42,134,0) 1px);background-size:calc(100% / 12) 100%}
-.yr-lane::before{content:"";position:absolute;top:0;bottom:0;left:calc(var(--now) * 100% / 12);width:calc(100% / 12);background:rgba(255,196,108,.22);pointer-events:none}
-.yr-head .yr-lane{padding:0;min-height:0;background-image:none}
-.yr-head .yr-lane::before{border-radius:12px 12px 0 0;top:4px}
-.yr-months{display:grid;grid-template-columns:repeat(var(--months),minmax(0,1fr));position:relative}
-.yr-months span{padding:14px 0 10px;text-align:center;font-family:var(--display);font-weight:700;font-size:13px;letter-spacing:.06em;color:rgba(16,42,134,.6);white-space:nowrap}
+.yr-cells{display:grid;grid-template-columns:repeat(var(--months),minmax(0,1fr));position:relative;min-height:56px;
+  background-image:linear-gradient(to right,rgba(16,42,134,.08) 1px,rgba(16,42,134,0) 1px);background-size:calc(100% / var(--months)) 100%}
+.yr-cells::before{content:"";position:absolute;top:0;bottom:0;left:calc(var(--now) * 100% / var(--months));width:calc(100% / var(--months));background:rgba(255,196,108,.22);pointer-events:none}
+.yr-terms .yr-cells{grid-template-columns:1fr 1fr;gap:0 6px;min-height:0;background-image:none;padding:8px 0 2px}
+.yr-terms .yr-cells::before{content:none}
+.yr-terms span{text-align:center;padding:7px 4px;border-radius:999px;background:var(--bt-navy);color:var(--bt-cream);font-family:var(--display);font-weight:700;font-size:13px;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
+.yr-terms span+span{background:var(--bt-sand);color:var(--bt-navy)}
+.yr-months{min-height:0;background-image:none}
+.yr-months::before{border-radius:12px 12px 0 0;top:4px}
+.yr-months span{position:relative;padding:12px 0 10px;text-align:center;font-family:var(--display);font-weight:700;font-size:13px;letter-spacing:.06em;color:rgba(16,42,134,.6);white-space:nowrap}
 html[data-lang="zh"] .yr-months span{font-family:var(--body);font-weight:600;letter-spacing:0}
 .yr-months .is-now{color:var(--bt-navy)}
 .yr-months .is-now i{font-style:normal;background:var(--bt-orange);border-radius:999px;padding:3px 9px}
-.yr-track{display:grid;grid-template-columns:repeat(var(--months),minmax(0,1fr));grid-auto-flow:row dense;gap:6px 0;position:relative}
+.yr-months i{font-style:normal}
+.yr-cell{position:relative;display:flex;flex-wrap:wrap;align-items:flex-start;align-content:center;justify-content:center;gap:4px;padding:10px 2px;min-width:0}
+.yr-dot{display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none;color:var(--ink);min-width:0}
+.yr-dot i,.yr-key i{display:block;width:clamp(16px,1.7vw,22px);aspect-ratio:1;border-radius:50%;background:var(--bt-navy);box-sizing:border-box;
+  transition:transform var(--dur-2) var(--ease),box-shadow var(--dur-2) var(--ease)}
+.yr-dot.is-open i,.yr-key .is-open i{background:var(--bt-orange);border:2.5px solid var(--bt-navy)}
+.yr-dot.is-past i,.yr-key .is-past i{background:rgba(16,42,134,.16)}
+.yr-dot small{font-size:11px;font-weight:700;line-height:1;white-space:nowrap}
+.yr-dot.is-past small{font-weight:600;color:rgba(16,42,134,.7)}
+.yr-dot:hover i,.yr-dot:focus-visible i{transform:scale(1.18);box-shadow:0 6px 14px rgba(16,42,134,.2)}
+.yr-key{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0;padding:12px 0 4px;border-top:1px solid rgba(16,42,134,.12);font-size:12.5px;font-weight:600;color:rgba(16,42,134,.78);max-width:none}
+.yr-key span{display:inline-flex;align-items:center;gap:7px}
+.yr-key i{width:13px}
+.yr-key .is-open i{border-width:2px}
+/* 窄螢幕那份清單用的一顆（照月份排）。 */
 .yr-chip{display:block;text-decoration:none;color:var(--ink);background:rgba(255,255,255,.72);border:1px solid rgba(16,42,134,.16);border-left:3px solid var(--bt-navy);
   border-radius:10px;padding:8px 10px;font-size:13.5px;line-height:1.3;transition:border-color var(--dur-2) var(--ease),box-shadow var(--dur-2) var(--ease),transform var(--dur-2) var(--ease)}
 .yr-chip:hover,.yr-chip:focus-visible{border-color:var(--bt-navy);box-shadow:0 8px 20px rgba(16,42,134,.1)}
@@ -289,38 +307,13 @@ html[data-lang="zh"] .yr-months span{font-family:var(--body);font-weight:600;let
 .yr-chip.is-open{border-left-color:var(--bt-orange);background:rgba(255,232,197,.9)}
 .yr-chip.is-past{border-left-color:rgba(16,42,134,.3);background:rgba(255,255,255,.4)}
 .yr-chip.is-past b{font-weight:500}
-/* 格子裡的一場：日期的膠囊剛好一格寬，名字在旁邊。 */
-.yr-track{container-type:inline-size;gap:8px 0}
-.yr-ev{min-width:0;display:flex}
-.yr-ev.is-left{justify-content:flex-end}
-.yr-ev a{display:inline-flex;align-items:flex-start;gap:10px;max-width:100%;min-width:0;text-decoration:none;color:var(--ink)}
-.yr-ev.is-left a{flex-direction:row-reverse;text-align:right}
-.yr-pin{flex:0 0 auto;box-sizing:border-box;width:calc(100cqw / 12 - 8px);margin:0 4px;padding:8px 2px;border-radius:999px;text-align:center;white-space:nowrap;
-  font-size:12.5px;font-weight:700;line-height:1.2;background:var(--bt-navy);color:var(--bt-cream);transition:transform var(--dur-2) var(--ease),box-shadow var(--dur-2) var(--ease)}
-.yr-ev.is-open .yr-pin{background:var(--bt-orange);color:var(--bt-navy)}
-.yr-ev.is-past .yr-pin{background:rgba(16,42,134,.1);color:rgba(16,42,134,.72);font-weight:600}
-.yr-ev a:hover .yr-pin,.yr-ev a:focus-visible .yr-pin{transform:translateY(-2px);box-shadow:0 8px 18px rgba(16,42,134,.16)}
-.yr-lab{min-width:0;display:block;padding-top:1px}
-.yr-lab b{display:block;font-size:15px;font-weight:700;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.yr-lab b em{font-style:normal;display:inline-block;vertical-align:1px;margin-left:8px;font-size:11.5px;font-weight:700;line-height:1;padding:4px 8px;border-radius:999px;background:var(--bt-orange);color:var(--bt-navy)}
-.yr-ev.is-left .yr-lab b em{margin-left:0;margin-right:8px}
-.yr-ev.is-past .yr-lab b{font-weight:600;color:rgba(16,42,134,.78)}
-.yr-ev.is-past .yr-lab b em{background:none;padding:0;font-weight:600;color:rgba(16,42,134,.62)}
-.yr-lab small{display:block;font-size:12.5px;line-height:1.3;color:rgba(16,42,134,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.yr-ev a:hover .yr-lab b,.yr-ev a:focus-visible .yr-lab b{text-decoration:underline;text-underline-offset:3px}
-/* 日期還沒定的：在 team 的名字底下，一顆一行。 */
-.yr-tbc{display:flex;flex-direction:column;align-items:flex-start;gap:5px;margin-top:9px}
-.yr-tbc span{font-size:11.5px;font-weight:600;color:rgba(16,42,134,.62)}
-.yr-tbc a{display:block;max-width:100%;font-size:13px;font-weight:600;line-height:1.25;color:var(--ink);text-decoration:none;padding:5px 10px;border:1.5px dashed rgba(16,42,134,.38);border-radius:999px;
-  transition:border-color var(--dur-2) var(--ease),background var(--dur-2) var(--ease)}
-.yr-tbc a:hover,.yr-tbc a:focus-visible{border-color:var(--bt-navy);background:rgba(255,255,255,.9)}
 .yr-list{display:none}
 .yr-m{border-top:1px solid rgba(16,42,134,.15);padding:16px 0}
 .yr-m h3{margin:0 0 10px;display:flex;align-items:baseline;gap:10px}
 .yr-m h3 span{font-family:var(--body);font-size:12.5px;font-weight:600;letter-spacing:0;background:var(--bt-orange);color:var(--bt-navy);padding:3px 9px;border-radius:999px}
 .yr-m .yr-chip{margin:0 0 8px;max-width:34em}
 .yr-none{font-size:14.5px;color:rgba(16,42,134,.7);margin:0}
-@media (max-width:1180px){.yr{display:none}.yr-list{display:block}}
+@media (max-width:760px){.yr{display:none}.yr-list{display:block}}
 /* 卡片可以點（2026-12-09 Paul：「這些方格字都是一個個我們常在辦的活動 可以點進去有介紹嗎？這跟 team pages 固定在做的應該是要 Link 出一樣的」）。
    HTML 裡的卡片本來不是連結。src/upcoming.js 問到後台「網站上的活動」之後，照每張卡的 data-team（哪個 team）與 data-name（計畫名字裡要有的字）
    找那個 team 勾了「多數年份都會辦」的計畫，找到就把整張卡包成連結，連到 /events/#<代號>，跟團隊頁「固定在做的」那幾條連的是同一頁。
