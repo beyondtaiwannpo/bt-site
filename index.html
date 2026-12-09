@@ -330,11 +330,8 @@ h1{
    窄的手機（400px 以下）36px 的八個字比螢幕寬，字級跟著螢幕縮：44px 是左右留白，除以 8 是八個字。 */
 .zh h1{max-width:8.2em;font-size:clamp(36px,5.8vw,100px)}
 @media (max-width:400px){.zh h1{font-size:min(36px,calc((100vw - 44px) / 8))}}
-.lead{
-  font-size:clamp(16px,1.35vw,20px);line-height:1.62;
-  max-width:34ch;margin:clamp(20px,3.2vh,34px) 0 0;
-  color:rgba(16,42,134,.82);
-}
+/* 標題下面那一句副標 2026-12-08 拿掉了（Paul 貼首頁的畫面圈起那一句：「拿掉」），中英兩版一起。第一屏現在是標題加一顆按鈕。
+   搜尋結果用的那一句（最上面的 meta description）沒有動。 */
 
 /* 每一段：標題在左窄欄，內文在右寬欄。窄螢幕收成一欄。 */
 .sec{padding:clamp(52px,8.5vh,124px) var(--gut) 0}
@@ -787,12 +784,10 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
   <div class="hero-copy">
     <div class="zh" lang="zh-Hant">
       <h1><span class="nb">我們相信，</span><span class="nb">人人都有選擇</span><span class="nb">自己教育的權利。</span></h1>
-      <p class="lead">Beyond Taiwan 是一群從台灣公立高中走出去的大學生。我們回來，把自己走過的路講給你聽。</p>
       <p class="hero-act"><a class="cta warm" href="./apply/">現正開放</a></p>
     </div>
     <div class="en" lang="en">
       <h1>We believe that everyone has the right to choose their own education.</h1>
-      <p class="lead">Beyond Taiwan is a group of students who came out of Taiwan's public high schools. We went looking, and we came back to tell you what we found.</p>
       <p class="hero-act"><a class="cta warm" href="./apply/">See what's open</a></p>
     </div>
   </div>
@@ -1186,7 +1181,7 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
        另一份是 display:none，量不到行也不需要動。 */
     var lang = document.documentElement.getAttribute("data-lang") || "zh";
     var copy = document.querySelector(".hero-copy ." + lang) || document.querySelector(".hero-copy .zh");
-    var h1 = copy.querySelector("h1"), lead = copy.querySelectorAll(".lead, .hero-act");
+    var h1 = copy.querySelector("h1"), lead = copy.querySelectorAll(".hero-act");
     var lines = null;
     try { lines = splitLines(h1); } catch (e) { lines = null; }
 
