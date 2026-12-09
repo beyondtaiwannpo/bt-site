@@ -313,7 +313,7 @@ footer.ft{margin-top:clamp(40px,6vh,80px);padding:18px var(--gut) 16px;backgroun
 
 /* ═════════ 合作頁（2026-11-24 改版）═════════ */
 /* Paul：「more attractive to our sponsors」。字沒有換，換的是順序與份量：
-   一張大照片加一顆寫信的按鈕 → 四個數字 → 合作過誰 → 可以怎麼合作 → 錢用在哪 → 怎麼開始。
+   一張大照片加一顆寫信的按鈕 → 四個數字 → 合作過誰 → 可以怎麼合作 → 錢用在哪 → 有話想對我們說（聯絡表單）。
    ⚠ 這一頁的數字只准用 /impact/ 上已經有的那幾個，字也要一樣（test/public-pages-2026-11-24.test.mjs 守著）。
    ⚠ 用語的紅線照舊：只有「贊助」「支持」。 */
 .p-hero{position:relative;margin-top:-66px;min-height:clamp(520px,84svh,880px);display:flex;align-items:flex-end;
@@ -410,16 +410,21 @@ footer.ft{margin-top:clamp(40px,6vh,80px);padding:18px var(--gut) 16px;backgroun
 .p-shown p{margin:0;max-width:34em;font-size:clamp(16px,1.3vw,19px)}
 .p-shown .cta{margin-top:0;white-space:nowrap}
 
-/* 怎麼開始：一張聯絡表單（2026-12-08 Paul：「這邊改成一個 build in 一個 contact form」）。原本這裡是一個很大的 email。
+/* 有話想對我們說（原本叫「怎麼開始」）：一張聯絡表單（2026-12-08 Paul：「這邊改成一個 build in 一個 contact form」）。原本這裡是一個很大的 email。
    桌機左邊是說明與 email，右邊是表單；手機上下疊。送出的事在這一頁最下面那一段腳本，資料庫那一半在
    supabase/migrations/2027-02-17-partner-inquiries.sql（存一份、寄一封通知到 main@）。
    .p-hp 是給亂填表單的程式踩的那一格：人看不到、鍵盤也走不到，不要拿掉。 */
 .p-start{margin:clamp(46px,7.5vh,110px) var(--gut) 0;padding:clamp(24px,3.6vw,52px);border-radius:28px;
-  background:linear-gradient(180deg,rgba(255,196,108,.78),rgba(255,232,197,.9));
+  background:rgba(255,196,108,.62);
   display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(22px,4vw,64px);align-items:start}
 .p-start h2{margin-bottom:clamp(12px,1.6vh,20px)}
 .p-start p{max-width:30em}
 .p-start p a{color:var(--ink);font-weight:600;text-underline-offset:3px}
+/* 2026-12-09 Paul：「怎麼開始 改成 有話想對我們說 然後下面是 聯絡我們 IG link email」，三句說明拿掉，底色不要漸層。 */
+.p-contact-h{margin:clamp(18px,2.6vh,28px) 0 10px;font-family:var(--display);font-size:15px;font-weight:700;letter-spacing:.02em}
+.p-contact{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.p-contact a{display:inline-block;padding:6px 0;color:var(--ink);font-weight:600;font-size:clamp(16px,1.3vw,18px);text-underline-offset:4px;text-decoration-thickness:1.5px}
+.p-contact a:hover{text-decoration-color:var(--bt-orange)}
 .p-form{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px;margin:0}
 .p-form label,.p-form fieldset{display:block;margin:0;padding:0;border:0;min-width:0;font-size:14px;font-weight:600;color:var(--ink)}
 .p-form .wide{grid-column:1 / -1}
@@ -545,20 +550,22 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
 
 <section class="p-start">
   <div>
-    <h2>怎麼開始</h2>
-    <p>填這張表，講一下你是誰、想怎麼參與。不用寫得很正式。</p>
-    <p>我們是學生組織，幹部都在上學，回信可能不會太快，但每一封都會看。</p>
-    <p>也可以直接寫信到 <a href="mailto:main@beyondtaiwannpo.com">main@beyondtaiwannpo.com</a>。</p>
+    <h2>有話想對我們說</h2>
+    <h3 class="p-contact-h">聯絡我們</h3>
+    <ul class="p-contact">
+      <li><a href="https://www.instagram.com/beyondtaiwan/" target="_blank" rel="noopener">Instagram @beyondtaiwan</a></li>
+      <li><a href="mailto:main@beyondtaiwannpo.com">main@beyondtaiwannpo.com</a></li>
+    </ul>
   </div>
   <form class="p-form" data-lang="zh" novalidate>
     <label><span>你的名字</span><input type="text" name="name" maxlength="100" autocomplete="name" required></label>
     <label><span>單位 <i>（公司、學校或組織，沒有可以不填）</i></span><input type="text" name="org" maxlength="200" autocomplete="organization"></label>
     <label class="wide"><span>Email</span><input type="email" name="email" maxlength="200" autocomplete="email" inputmode="email" required></label>
-    <fieldset class="wide"><legend>想怎麼合作</legend><div class="p-chips"><label><input type="radio" name="way" value="venue"><span>場地</span></label><label><input type="radio" name="way" value="speaker"><span>講者</span></label><label><input type="radio" name="way" value="school"><span>學校</span></label><label><input type="radio" name="way" value="sponsor"><span>贊助</span></label><label><input type="radio" name="way" value="other" checked><span>其他</span></label></div></fieldset>
+    <fieldset class="wide"><legend>合作方式</legend><div class="p-chips"><label><input type="radio" name="way" value="venue"><span>場地</span></label><label><input type="radio" name="way" value="speaker"><span>講者</span></label><label><input type="radio" name="way" value="school"><span>學校</span></label><label><input type="radio" name="way" value="sponsor"><span>贊助</span></label><label><input type="radio" name="way" value="other" checked><span>其他</span></label></div></fieldset>
     <label class="wide"><span>想跟我們說的話</span><textarea name="message" maxlength="4000" rows="4" required></textarea></label>
     <div class="p-hp" aria-hidden="true"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
     <p class="p-form-msg" role="status" aria-live="polite"></p>
-    <div class="p-form-foot wide"><button class="cta" type="submit">送出</button><small>你填的內容只有 BT 的幹部看得到，只用來回覆你。</small></div>
+    <div class="p-form-foot wide"><button class="cta" type="submit">送出</button></div>
   </form>
 </section>
 </div>
@@ -624,20 +631,22 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
 
 <section class="p-start">
   <div>
-    <h2>How to start</h2>
-    <p>Fill this in and tell us who you are and how you would like to be involved. It does not need to be formal.</p>
-    <p>We are a student organisation and everyone is in school, so a reply may take a while, but we read all of them.</p>
-    <p>You can also write to <a href="mailto:main@beyondtaiwannpo.com">main@beyondtaiwannpo.com</a>.</p>
+    <h2>Something to tell us?</h2>
+    <h3 class="p-contact-h">Contact us</h3>
+    <ul class="p-contact">
+      <li><a href="https://www.instagram.com/beyondtaiwan/" target="_blank" rel="noopener">Instagram @beyondtaiwan</a></li>
+      <li><a href="mailto:main@beyondtaiwannpo.com">main@beyondtaiwannpo.com</a></li>
+    </ul>
   </div>
   <form class="p-form" data-lang="en" novalidate>
     <label><span>Your name</span><input type="text" name="name" maxlength="100" autocomplete="name" required></label>
     <label><span>Organisation <i>(optional)</i></span><input type="text" name="org" maxlength="200" autocomplete="organization"></label>
     <label class="wide"><span>Email</span><input type="email" name="email" maxlength="200" autocomplete="email" inputmode="email" required></label>
-    <fieldset class="wide"><legend>How would you like to work with us</legend><div class="p-chips"><label><input type="radio" name="way" value="venue"><span>A venue</span></label><label><input type="radio" name="way" value="speaker"><span>Speaking</span></label><label><input type="radio" name="way" value="school"><span>Your school</span></label><label><input type="radio" name="way" value="sponsor"><span>Sponsorship</span></label><label><input type="radio" name="way" value="other" checked><span>Something else</span></label></div></fieldset>
+    <fieldset class="wide"><legend>Type of collaboration</legend><div class="p-chips"><label><input type="radio" name="way" value="venue"><span>A venue</span></label><label><input type="radio" name="way" value="speaker"><span>Speaking</span></label><label><input type="radio" name="way" value="school"><span>Your school</span></label><label><input type="radio" name="way" value="sponsor"><span>Sponsorship</span></label><label><input type="radio" name="way" value="other" checked><span>Something else</span></label></div></fieldset>
     <label class="wide"><span>Your message</span><textarea name="message" maxlength="4000" rows="4" required></textarea></label>
     <div class="p-hp" aria-hidden="true"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
     <p class="p-form-msg" role="status" aria-live="polite"></p>
-    <div class="p-form-foot wide"><button class="cta" type="submit">Send</button><small>Only Beyond Taiwan organisers see what you write, and we only use it to reply to you.</small></div>
+    <div class="p-form-foot wide"><button class="cta" type="submit">Send</button></div>
   </form>
 </section>
 </div>

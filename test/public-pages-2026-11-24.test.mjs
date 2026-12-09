@@ -16,7 +16,7 @@ test("★ /partner/ 上的數字每一格都跟 /impact/ 一字不差（不在�
 test("★ /partner/ 的用語紅線：只有贊助與支持", () => {
   for (const w of ["捐款", "善款", "愛心", "donat", "charity"]) assert.ok(!body(partner).toLowerCase().includes(w), "出現了不准用的字：" + w);
   for (const s of ["美國在臺協會 AIT", "EducationUSA", "TRÈS BON 好伴 café", "臺北市立第一女子高級中學", "日常營運", "暑期探索營", "導生配對計畫",
-    "學員不收費是刻意的設計，不是還沒開始收。", "我們是學生組織，幹部都在上學，回信可能不會太快，但每一封都會看。", "Support us so the programmes keep running."])
+    "學員不收費是刻意的設計，不是還沒開始收。", "Support us so the programmes keep running."])
     assert.ok(partner.includes(s), "原本的字不見了：" + s);
   assert.equal((partner.match(/href="mailto:main@beyondtaiwannpo\.com"/g) || []).length, 5, "中英各兩個寫信的地方：最上面那顆、表單旁邊那一句（大字的信箱 2026-12-08 換成聯絡表單了）；第五個是 2026-12-09 新頁尾的信箱，中英共用一個");
   // 2026-12-09 Paul：「這個 logo 可以幫我直接去找丟上去嗎」。AIT、EducationUSA、北一女是各自官方網站上的；TRÈS BON 的是 Paul 給的圖。
@@ -102,7 +102,7 @@ test("★ /about/ 的捲動故事關得掉：減少動態效果、?motion=off、
 });
 
 // ── 聯絡表單（2026-12-08 Paul：「這邊改成一個 build in 一個 contact form」，送出之後選「存後台，並寄通知信」）──
-test("★ /partner/「怎麼開始」是一張聯絡表單，中英各一張，欄位與資料庫那一支對得上", () => {
+test("★ /partner/「有話想對我們說」是一張聯絡表單，中英各一張，欄位與資料庫那一支對得上", () => {
   const forms = [...partner.matchAll(/<form class="p-form" data-lang="(zh|en)" novalidate>[\s\S]*?<\/form>/g)];
   assert.deepEqual(forms.map(m => m[1]), ["zh", "en"]);
   const sql = readFileSync("supabase/migrations/2027-02-17-partner-inquiries.sql", "utf8");
@@ -113,7 +113,11 @@ test("★ /partner/「怎麼開始」是一張聯絡表單，中英各一張，�
     assert.match(f, /name="email" maxlength="200" autocomplete="email" inputmode="email" required/); assert.match(f, /role="status" aria-live="polite"/);
   }
   assert.ok(sql.includes("check (way in ('venue', 'speaker', 'school', 'sponsor', 'other'))"));
-  assert.ok(partner.includes("你填的內容只有 BT 的幹部看得到，只用來回覆你。"));
+  // 2026-12-09 Paul：「怎麼開始 改成 有話想對我們說 然後下面是 聯絡我們 IG link email」「想怎麼合作 改成 合作方式」，三句說明拿掉，底色不要漸層。
+  for (const s of ["<h2>有話想對我們說</h2>", "<h3 class=\"p-contact-h\">聯絡我們</h3>", "<legend>合作方式</legend>", "<h2>Something to tell us?</h2>", "<h3 class=\"p-contact-h\">Contact us</h3>"]) assert.ok(partner.includes(s), "少了：" + s);
+  assert.equal((partner.match(/<ul class="p-contact">\s*<li><a href="https:\/\/www\.instagram\.com\/beyondtaiwan\/" target="_blank" rel="noopener">Instagram @beyondtaiwan<\/a><\/li>\s*<li><a href="mailto:main@beyondtaiwannpo\.com">main@beyondtaiwannpo\.com<\/a><\/li>/g) || []).length, 2, "中英各一份：IG 與信箱");
+  for (const s of ["填這張表", "我們是學生組織", "你填的內容只有 BT 的幹部看得到", "想怎麼合作", "<h2>怎麼開始</h2>"]) assert.ok(!partner.includes(s), "應該拿掉了：" + s);
+  assert.doesNotMatch(partner.slice(partner.indexOf(".p-start{"), partner.indexOf("}", partner.indexOf(".p-start{"))), /gradient/, "聯絡表單那一塊不要漸層");
   assert.ok(!partner.includes('class="p-mail"'), "大字的信箱拿掉了");
 });
 test("★ 聯絡表單送出：不載 supabase 套件，送不出去請他改寄 email，字不清掉", () => {
