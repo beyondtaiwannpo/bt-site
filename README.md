@@ -4614,14 +4614,17 @@ Paul 2026-11-24 要的：`/team/` 拿掉「三十個人，全部是學生。」�
 > - `team/src/ui.js` 的 `isLeadership()`、`leadRank()`、`leadHeading()`、`withFounders()` 留著：前幾屆的名單與測試還在用同一個分法。
 > - 要放回來：`git revert` 這一筆。下面講第七張與創辦人怎麼出現的段落是當時的做法，留著當紀錄。
 
-- 最上面是一排大照片，一張一個 team（2026-12-03 以前第七張是 Leadership）（`.stage` 裡的 `.reel`，用 CSS 的 scroll-snap，就是瀏覽器自己會停在整張的那種捲動）。
-  手機用手指滑，電腦按照片左右兩邊的箭頭、下面六格或鍵盤左右鍵。
-- 照片下面那一塊是現在這個 team 的介紹、固定在做的活動、這一屆的人。
+- **最上面是一張目錄，六個 team 的名字從上排到下（2026-12-09 改的）。** 以前是一排可以左右滑的大照片，名字很大壓在照片上。
+  幹部的回饋是字壓在人臉上、跟後面的照片不搭，而且一次只看得到一個 team。Paul 看過六個做法之後選了這一個。
+  - 選到的那個名字是深藍、後面有一顆橘點，底下出現一句介紹；其他五個是淡的。點名字（或鍵盤上下左右鍵）就換。
+  - 電腦上滑鼠移到名字上，那個 team 的照片會斜斜地浮在游標旁邊。手機沒有游標，選到的那個 team 的照片直接排在名字底下。
+  - 箭頭、下面那六格、左右滑都拿掉了。`team/src/reel.js` 還叫這個檔名，但現在只管「點了換哪一個」與「照片浮在哪」。
+- 目錄下面那一塊是現在這個 team 的介紹、固定在做的活動、這一屆的人。
   現在是哪一個 team 記在 `<html data-tm="…">`，`<head>` 裡那一小段先定（所以不會閃），`team/src/reel.js` 接手。
   網址後面可以帶 `#mentorship` 這種代號直接開在那一個 team。沒有 JavaScript 的時候六個 team 全部攤開。
-- **換照片**：改 `team/index.html` 那個 team 的 `<figure class="slide">` 裡的兩個檔名（中文一處、英文一處）。
-  沒有照片就在 class 加 `plain`，會是一張深藍底、橘色字的畫面。
-  現在 Sponsorship 與 Internship 是 `plain`，其他四張是站上本來就有的照片暫代，**不一定真的是那個 team**，等 Paul 給真的照片。
+- **換照片**：改 `team/index.html` 那個 team 的 `<li class="row">` 裡 `<span class="shot">` 的兩個檔名（中文一處、英文一處）。
+  沒有照片就在 `shot` 後面加 `plain`、裡面放那兩圈軌道的 SVG（照 Internship 那一列抄），電腦上浮出來的是一張淺橘的卡，手機上不畫。
+  現在 Sponsorship 與 Internship 是 `plain`，其他四個是站上本來就有的照片暫代，**不一定真的是那個 team**，等 Paul 給真的照片。
   新照片放上來之前要先確認那場活動與照片裡的人都在拍攝同意範圍內（GOALS.md「明確不做」那一條）。
 - 人怎麼分到各個 team：`team/src/ui.js` 的 `splitGroups()`。屬於六個 team 的放在那個 team 底下，而且**只有那個 team 的人**。
   Co-President 與 Senior Adviser 不在每個 team 底下出現，只在第七張 Leadership（Paul 2026-11-24：「I dont need them to show up every page」）。

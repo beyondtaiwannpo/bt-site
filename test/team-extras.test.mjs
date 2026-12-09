@@ -8,13 +8,13 @@ const page = readFileSync("team/index.html", "utf8");
 const part = l => page.slice(page.indexOf(`<div class="${l}" lang=`), l === "zh" ? page.indexOf('<div class="en" lang=') : page.indexOf("</main>"));
 const panel = (l, k) => { const h = part(l), i = h.indexOf(`<article class="tm" data-team="${k}">`); return h.slice(i, h.indexOf("</article>", i)); };
 
-test("★ Marketing 排在 Internship 前面（Paul 2026-12-09），照片、按鈕、介紹三處同一個順序，中英一樣", () => {
+test("★ Marketing 排在 Internship 前面（Paul 2026-12-09），目錄與介紹同一個順序，中英一樣", () => {
   const want = ["curriculum", "mentorship", "marketing", "internship", "cr", "sponsorship"];
   const label = { Curriculum: "curriculum", Mentorship: "mentorship", Marketing: "marketing", Internship: "internship", "Community Relations": "cr", Sponsorship: "sponsorship" };
   for (const l of ["zh", "en"]) {
     const h = part(l);
-    assert.deepEqual([...h.matchAll(/<figure class="slide[^"]*" data-team="([a-z]+)">/g)].map(m => m[1]), want, l + " 照片");
-    assert.deepEqual([...h.matchAll(/<button type="button" aria-label="([^"]+)"><i>/g)].map(m => label[m[1]]), want, l + " 按鈕");
+    assert.deepEqual([...h.matchAll(/<li class="row" data-team="([a-z]+)">/g)].map(m => m[1]), want, l + " 名字");
+    assert.deepEqual([...h.matchAll(/<i aria-hidden="true">\d\d<\/i><h2>([^<]+)<\/h2>/g)].map(m => label[m[1]]), want, l + " 名字的字");
     assert.deepEqual([...h.matchAll(/<article class="tm" data-team="([a-z]+)">/g)].map(m => m[1]), want, l + " 介紹");
   }
 });
