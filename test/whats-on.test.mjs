@@ -196,7 +196,9 @@ test("★ 首頁只剩兩個畫面（2026-12-08）：信念、從哪裡開始；
   // 拿掉的東西不在首頁，但都還在自己的那一頁
   for (const gone of ["isle-block", "pstrip", "photo-lead", "vals-stage", "走進 BT 島", "Step onto BT Island"]) assert.ok(!h.includes(gone), "首頁不該再有 " + gone);
   // 2026-12-09 Paul：/year/、/alumni/、/island/、/history/、/impact/「全站的連結都拿掉」。五頁都還在，首頁不再連過去。
-  for (const gone of ["./year/", "./alumni/", "./island/", "./history/", "./impact/"]) assert.ok(!h.includes(`href="${gone}`), "首頁不該再連到 " + gone);
+  // 同一天稍晚 Paul：「footer 加 BT 島回去到最後一個」，所以 /island/ 只在頁尾最後一條，其他四頁照舊不連。
+  for (const gone of ["./year/", "./alumni/", "./history/", "./impact/"]) assert.ok(!h.includes(`href="${gone}`), "首頁不該再連到 " + gone);
+  assert.equal(h.split('href="./island/"').length - 1, 1, "首頁只有頁尾那一條連到 BT 島");
   assert.ok(readFileSync("about/index.html", "utf8").includes("你無法選擇你從未看見的東西。"), "三個價值在 /about/");
   // 頁尾還連得到 /apply/（/impact/ 2026-12-09 拿掉了；/year/ 同一天從頁尾拿掉）
   for (const to of ["./apply/"]) assert.ok(h.slice(h.indexOf("<footer")).includes(`<a href="${to}">`), "頁尾少了 " + to);

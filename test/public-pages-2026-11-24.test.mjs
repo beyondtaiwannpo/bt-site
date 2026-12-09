@@ -25,6 +25,11 @@ test("★ /partner/ 的用語紅線：只有贊助與支持", () => {
   assert.match(body(partner), /<img src="logos\/educationusa\.png" alt="" width="377" height="167"/, "EducationUSA 只留星星與字樣（2026-12-09）");
   assert.match(body(partner), /<img src="logos\/tfg\.png" alt="" width="113" height="100"/, "北一女只留校徽（2026-12-09）");
   assert.match(partner, /\.p-names li\{[^}]*text-wrap:balance\}/, "名字換行的時候兩行一樣長");
+  // 預算圖（2026-12-09）：七項加起來等於總額，中英各一張
+  const amts = [...body(partner).matchAll(/<span class="b-amt">NT\$([\d,]+)<\/span>/g)].map(m => +m[1].replace(/,/g, ""));
+  assert.equal(amts.length, 14, "中英各七項");
+  assert.equal(amts.slice(0, 7).reduce((a, b) => a + b, 0), 131200, "七項加起來是 NT$131,200");
+  assert.equal((body(partner).match(/<b>NT\$131,200<\/b>/g) || []).length, 2);
   const teamPage = readFileSync("team/index.html", "utf8");
   for (const [pg, tag] of [[partner, "h2"], [teamPage, "h4"]]) { assert.ok(pg.includes(`<${tag}>合作夥伴</${tag}>`) && pg.includes(`<${tag}>Our partners</${tag}>`), "標題是「合作夥伴」（2026-12-09 Paul）"); assert.ok(!pg.includes("合作過誰</h")); }
   assert.equal((teamPage.match(/logos\/educationusa\.png" alt="" width="377" height="167"/g) || []).length, 2, "/team/ 用同一張圖，尺寸跟著改");

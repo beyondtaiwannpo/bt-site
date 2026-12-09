@@ -18,9 +18,9 @@ test("★ 七個對外頁的頁尾一模一樣（只有連結前面的 ./ 或 ..
 test("★ 頁尾只有這五條站內連結，加 Instagram、信箱、隱私政策與回首頁的 logo（Paul 2026-12-09：五頁「都從 footer 拿掉」）", () => {
   const f = norm("index.html", read("index.html"));
   const hrefs = [...f.matchAll(/href="([^"]+)"/g)].map(m => m[1]);
-  assert.deepEqual(hrefs, ["@/", "@/apply/", "@/resources/", "@/about/", "@/team/", "@/partner/",
+  assert.deepEqual(hrefs, ["@/", "@/apply/", "@/team/", "@/resources/", "@/about/", "@/partner/", "@/island/",
     "https://www.instagram.com/beyondtaiwan/", "mailto:main@beyondtaiwannpo.com", "@/privacy/"]);
-  for (const gone of ["year/", "alumni/", "island/", "history/", "impact/"]) assert.ok(!f.includes(gone), "頁尾不該有 " + gone);
+  for (const gone of ["year/", "alumni/", "history/", "impact/"]) assert.ok(!f.includes(gone), "頁尾不該有 " + gone);
   assert.doesNotMatch(f, /不使用任何追蹤|no tracking/, "那一句 2026-12-09 拿掉了");
   assert.match(f, /<a href="https:\/\/www\.instagram\.com\/beyondtaiwan\/" target="_blank" rel="noopener">Instagram<\/a>/);
 });
