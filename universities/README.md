@@ -19,10 +19,11 @@
 
 ## 現在這一份名單（2026-12-09）
 
-- 109 所，16 個國家。名單是從後台 records 的學校那一頁讀的（只讀「哪一所大學、哪個國家、幾個人」），那一天 records 裡有人讀的大學是 150 所。
+- 111 所，16 個國家。名單是從後台 records 的學校那一頁讀的（只讀「哪一所大學、哪個國家、幾個人」），那一天 records 裡有人讀的大學是 150 所。
 - 美國 76 所取 40 所：先取 30 所，後來 Paul 說「美國可以多加 10 所」，照排名再往下加 10 所（UC San Diego、Florida、Georgia Tech、UC Irvine、UIUC、Boston College、UC Santa Barbara、Wisconsin-Madison、Boston University、Ohio State）。之後 Paul 說「再加入一些知名大學 就是不管排名」，再加 12 所 records 裡有人讀、大家認得的（Northeastern、Penn State、Texas A&M、Minnesota、Rochester、Case Western、Wellesley、Williams、Wesleyan、Claremont McKenna、Pittsburgh、Brandeis），所以美國現在是 52 所。前 30 所怎麼來的：照 US News 全美排名取，再照 Paul 2026-12-09 說的把 BT 人數最多的兩所 Purdue（18 人）與 University of Washington（14 人）換進來、UT Austin 留著，當時換掉的 Florida 與 UC San Diego 在加到 40 所的時候放回來了。英國 12 所取 10 所、台灣 18 所取 10 所，其他國家不到 10 所，全放。
 - 首頁是兩排：`list.json` 照順序一所放第一排、下一所放第二排。排的順序是各國交錯，不是照排名。
-- **還缺 6 所**，名單裡該有但沒有放：University College London 與 University of British Columbia（抓到的圖放上去看不清楚）、University of Alberta、University of Melbourne、National University of Singapore、Yale-NUS College（官方網站擋機器，抓不到）。要補就自己到那幾所的官方網站下載 logo，照上面「加一所大學」做。
+- UCL 與 UBC 兩張是 Paul 2026-12-09 給的圖，四周的底色去掉了（變透明），圖案本身沒動。
+- **還缺 4 所**，名單裡該有但沒有放：University of Alberta、University of Melbourne、National University of Singapore、Yale-NUS College（官方網站擋機器，抓不到）。要補就自己到那幾所的官方網站下載 logo，照上面「加一所大學」做。
 
 ## logo 的來源
 
