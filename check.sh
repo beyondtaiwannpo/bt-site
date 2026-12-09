@@ -1545,7 +1545,7 @@ leakOut=$(node -e '
       // 2026-11-21：大標題換成信念那一句（Paul 給的定稿），原本那一句搬到 /programs/ 當標題。
       mustShow: ["登入 / Sign in", "我們相信，人人都有選擇自己教育的權利。",
                  "We believe that everyone has the right to choose their own education.",
-                 "我們持續在找願意一起做這件事的個人、企業與學校。",
+                 "BT 仍持續尋找願意分享 BT 願景的個人、企業與學校。",
                  "隱私政策 / Privacy Policy",
                  "main@beyondtaiwannpo.com"],
       mustHide: ["之後要改文案", "scripts/check-photos.mjs", "要改先問 Co-President"]
