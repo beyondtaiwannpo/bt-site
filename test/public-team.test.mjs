@@ -91,6 +91,9 @@ test("★ jpeg 是一般大頭照（圓的），webp / png 是去背照（超出
   assert.equal(toPerson({ avatar: "data:image/jpeg;base64,x" }).cut, false);
   assert.equal(toPerson({ avatar: "data:image/jpg;base64,x" }).cut, false);
   assert.equal(toPerson({ avatar: "data:image/webp;base64,x" }).cut, true);
+  // 2026-12-09：名單裡的照片是一條 https 網址，後台傳的都是 .jpg，當一般照片
+  assert.equal(toPerson({ avatar: "https://x.supabase.co/storage/v1/object/public/people/a/1-b.jpg" }).cut, false);
+  assert.equal(toPerson({ avatar: "https://x.test/a.png" }).cut, true);
   assert.equal(toPerson({ avatar: "data:image/png;base64,x" }).cut, true);
   assert.equal(toPerson({ avatar: "" }).cut, false, "沒有照片不是去背照");
   assert.match(peopleHTML([P({ avatar: "data:image/webp;base64,x" })], "zh"), /class="cut"/);

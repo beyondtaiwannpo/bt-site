@@ -140,7 +140,8 @@ export function toPerson(row) {
     // 舊的 public_title 欄位搬進職位之後就拿掉了，這裡留一個退路給還沒跑遷移檔的資料庫。
     title: row.title_en || row.title_zh ? `${row.title_en || row.title_zh}${row.term ? ` · ${row.term}` : ""}` : (row.public_title || ""),
     avatar,
-    cut: !!avatar && !/^data:image\/jpe?g/i.test(avatar),
+    // 去背圖（PNG）靠上對齊，一般照片（JPEG）對在臉的高度。2026-12-09 起照片也可能是名單裡的那一張（一條 https 網址，後台傳的都是 .jpg），那也是一般照片。
+    cut: !!avatar && !/^data:image\/jpe?g/i.test(avatar) && !/^https:\/\/[^?#]+\.jpe?g([?#]|$)/i.test(avatar),
   };
 }
 

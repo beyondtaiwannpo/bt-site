@@ -7154,5 +7154,22 @@ chk "★ 沒有圖的那一段不會被當成「有一張已同意的圖」" "f"
 pg2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${PGM}" 2>&1 || true)
 if echo "${pg2}" | grep -q "OVERALL.*PASS" && ! echo "${pg2}" | grep -q "|FAIL"; then echo "  ok   重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後："; echo "${pg2}" | tail -8; fail=$((fail+1)); fi
 echo
+echo "── 團隊頁：沒有帳號大頭照的人用名單裡的照片（2027-02-22-team-roster-photos.sql）──"
+# Paul 2026-12-09：「upload their photos into their designated people, and then show their picture in our Teams page」，兩張都有的時候帳號那一張優先。
+TPM=supabase/migrations/2027-02-22-team-roster-photos.sql
+tp1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${TPM}" 2>&1 || true)
+if echo "${tp1}" | grep -q "OVERALL.*PASS" && ! echo "${tp1}" | grep -q "|FAIL"; then echo "  ok   團隊頁照片那一支驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 團隊頁照片那一支驗收表："; echo "${tp1}" | head -12; fail=$((fail+1)); fi
+TPP=$(psql -d "${DB}" -X -A -t -q -c "select pe.id || '|' || p.id from public.profiles p join public.people pe on pe.profile_id = p.id join public.positions po on po.person_id = pe.id join public.terms t on t.id = po.term_id and t.status = 'current' where p.role = 'cadre' order by p.id limit 1" | tr -d ' \n')
+TPPE=${TPP%%|*}; TPPR=${TPP##*|}
+psql -d "${DB}" -X -A -t -q -c "update public.profiles set public_profile = true, public_approved = true, avatar = null where id = '${TPPR}'; insert into public.rc_profiles (person_id, photo_url) values ('${TPPE}', 'https://x.test/people/a.jpg') on conflict (person_id) do update set photo_url = excluded.photo_url;" >/dev/null
+chk "★ 沒有帳號大頭照：團隊頁拿到名單裡的那一張" "https://x.test/people/a.jpg" "select max(avatar) from public.public_team() where id = '${TPPR}'"
+psql -d "${DB}" -X -A -t -q -c "update public.profiles set avatar = 'data:image/png;base64,AAAA' where id = '${TPPR}';" >/dev/null
+chk "★ 兩張都有：帳號自己傳的那一張優先" "data:image/png;base64,AAAA" "select max(avatar) from public.public_team() where id = '${TPPR}'"
+psql -d "${DB}" -X -A -t -q -c "update public.profiles set avatar = null, public_approved = false where id = '${TPPR}';" >/dev/null
+chk "★ 沒被核可的人照舊不出現，名單的照片也不會出去" "0" "select count(*) from public.public_team() where id = '${TPPR}'"
+chkrole anon "" "沒登入的人照舊讀得到團隊頁那一支" "t" "select count(*) >= 0 from public.public_team()"
+tp2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${TPM}" 2>&1 || true)
+if echo "${tp2}" | grep -q "OVERALL.*PASS" && ! echo "${tp2}" | grep -q "|FAIL"; then echo "  ok   重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後："; echo "${tp2}" | head -12; fail=$((fail+1)); fi
+echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi
 exit "$fail"
