@@ -7337,6 +7337,52 @@ if echo "${pp2}" | grep -q "OVERALL.*PASS" && ! echo "${pp2}" | grep -q "|FAIL";
 chk "★ 重跑不會蓋掉存過的月份與照片" "{3}|3" "select usual_months::text||'|'||cardinality(photos) from public.project_pages where project_id = 'project:bootcamp'"
 chk "最後沒有任何一條 RLS 政策多出來或少掉" "${PPPOL}" "select count(*) from pg_policies where schemaname = 'public'"
 echo
+echo "── 專案的對外介紹可以排區塊（2027-02-25-project-blocks.sql）──"
+# Paul 2026-12-09：「這個是 College bootcamp 的介紹 可以做的這麼好看嗎？」「每一個 project 它的形式都不一樣」。
+# 這一段在守：區塊存得進去也讀得回來、舊的存檔不會清掉區塊、形狀不對的擋、沒對外的專案區塊不外流、public_events() 與 RLS 都沒動。
+PBM=supabase/migrations/2027-02-25-project-blocks.sql
+PBPOL=$(psql -d "${DB}" -X -A -t -q -c "select count(*) from pg_policies where schemaname = 'public'" | tr -d ' \n')
+PBPUB=$(psql -d "${DB}" -X -A -t -q -c "select md5(string_agg(v::text, ',' order by slug)) from public.public_events() v" | tr -d ' \n')
+psql -d "${DB}" -X -A -t -q -c "update public.project_pages set is_public = true where project_id = 'project:bootcamp';" >/dev/null
+PBROW=$(psql -d "${DB}" -X -A -t -q -c "select md5(string_agg(pp.project_id || pp.is_public::text || coalesce(pp.summary_zh, '-') || coalesce(pp.body_zh, '-') || pp.usual_months::text || pp.photos::text, ',' order by project_id)) from public.project_pages pp" | tr -d ' \n')
+pb1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${PBM}" 2>&1 || true)
+if echo "${pb1}" | grep -q "OVERALL.*PASS" && ! echo "${pb1}" | grep -q "|FAIL"; then echo "  ok   專案區塊那一支驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 專案區塊那一支驗收表：${pb1}" | head -30; fail=$((fail+1)); fi
+chk "★ 既有的每一個專案介紹，原本的欄位一個字都沒變" "${PBROW}" "select md5(string_agg(pp.project_id || pp.is_public::text || coalesce(pp.summary_zh, '-') || coalesce(pp.body_zh, '-') || pp.usual_months::text || pp.photos::text, ',' order by project_id)) from public.project_pages pp"
+chk "既有的專案區塊都是空的清單" "0" "select count(*) from public.project_pages where blocks <> '[]'::jsonb"
+chkrole anon "" "★ 對外清單 27 欄一個值都沒變" "${PBPUB}" "select md5(string_agg(v::text, ',' order by slug)) from public.public_events() v"
+chk "沒有任何一條 RLS 政策多出來或少掉" "${PBPOL}" "select count(*) from pg_policies where schemaname = 'public'"
+chkrole anon "" "對外：還沒排區塊的專案拿到空的清單" "[]" "select public.public_project_extras('bootcamp')->>'blocks'"
+PBJ='[{"type":"text","title_zh":"關於探索營","body_zh":"自 2023 年暑假起"},{"type":"cards","items":[{"title_zh":"Summer Bootcamp","body_zh":"為期兩天"},{"title_zh":"Winter Bootcamp","body_zh":"規模相對精緻"}]},{"type":"stats","items":[{"num":"150+","label_zh":"學員申請"}]},{"type":"features","items":[{"title_zh":"學長姐經驗分享","photo":"https://x.test/p/f1.jpg"}]},{"type":"quotes","items":[{"text_zh":"很有幫助","by_zh":"2025 學員"}]}]'
+chkrole authenticated "${PAUL}" "★ 存五種區塊各一個" "t" "select public.set_project_page('project:bootcamp', null, '一天的探索營', 'One day', '說明', null, null::int[], null::text[], '${PBJ}'::jsonb)"
+chk "存進去五個，順序照傳進來的" "5|text,cards,stats,features,quotes" "select jsonb_array_length(blocks)||'|'||(select string_agg(b->>'type', ',' order by n) from jsonb_array_elements(blocks) with ordinality as x(b, n)) from public.project_pages where project_id = 'project:bootcamp'"
+chk "存區塊沒有動到月份與照片" "{3}|3" "select usual_months::text||'|'||cardinality(photos) from public.project_pages where project_id = 'project:bootcamp'"
+chkrole anon "" "★ 對外：專案介紹頁拿得到那五個區塊，字是原本的字" "5|150+|SummerBootcamp" "select jsonb_array_length(x->'blocks')||'|'||(x->'blocks'->2->'items'->0->>'num')||'|'||(x->'blocks'->1->'items'->0->>'title_zh') from (select public.public_project_extras('bootcamp') as x) q"
+chkrole authenticated "${PAUL}" "後台讀得回來" "5" "select jsonb_array_length(p->'blocks') from jsonb_array_elements(public.project_pages_list()) p where p->>'id' = 'project:bootcamp'"
+chkrole authenticated "${PAUL}" "★ 八個參數的舊存檔還存得進去" "t" "select public.set_project_page('project:bootcamp', null, '一天的探索營', 'One day', '說明', null, null::int[], null::text[])"
+chkrole authenticated "${PAUL}" "★ 七個參數的舊存檔也還存得進去" "t" "select public.set_project_page('project:bootcamp', null, '一天的探索營', 'One day', '說明', null, 3)"
+chk "★ 兩支舊的存完，區塊還在" "5" "select jsonb_array_length(blocks) from public.project_pages where project_id = 'project:bootcamp'"
+chkrole authenticated "${PAUL}" "區塊傳 null：不動" "t" "select public.set_project_page('project:bootcamp', null, '一天的探索營', 'One day', '說明', null, null::int[], null::text[], null::jsonb)"
+chk "沒動到" "5" "select jsonb_array_length(blocks) from public.project_pages where project_id = 'project:bootcamp'"
+chkraise "★ 不是清單：擋" "bad_blocks" "perform set_config('test.uid','${PAUL}',true); perform public.set_project_page('project:bootcamp', null, null, null, null, null, null::int[], null::text[], '{\"type\":\"text\"}'::jsonb);"
+chkraise "★ 不認得的種類：擋" "bad_block_type" "perform set_config('test.uid','${PAUL}',true); perform public.set_project_page('project:bootcamp', null, null, null, null, null, null::int[], null::text[], '[{\"type\":\"html\"}]'::jsonb);"
+chkraise "★ 照片不是 https 的網址：擋" "bad_photo" "perform set_config('test.uid','${PAUL}',true); perform public.set_project_page('project:bootcamp', null, null, null, null, null, null::int[], null::text[], '[{\"type\":\"features\",\"items\":[{\"photo\":\"javascript:alert(1)\"}]}]'::jsonb);"
+chkraise "★ 超過 12 個區塊：擋" "too_many_blocks" "perform set_config('test.uid','${PAUL}',true); perform public.set_project_page('project:bootcamp', null, null, null, null, null, null::int[], null::text[], (select jsonb_agg(jsonb_build_object('type', 'text')) from generate_series(1, 13)));"
+chkraise "★ 一個區塊超過 12 項：擋" "too_many_items" "perform set_config('test.uid','${PAUL}',true); perform public.set_project_page('project:bootcamp', null, null, null, null, null, null::int[], null::text[], jsonb_build_array(jsonb_build_object('type', 'stats', 'items', (select jsonb_agg(jsonb_build_object('num', g)) from generate_series(1, 13) g))));"
+chkraise "★ 整包太長：擋" "blocks_too_long" "perform set_config('test.uid','${PAUL}',true); perform public.set_project_page('project:bootcamp', null, null, null, null, null, null::int[], null::text[], jsonb_build_array(jsonb_build_object('type', 'text', 'body_zh', repeat('字', 60001))));"
+chk "被擋的那幾次都沒有存進去" "5" "select jsonb_array_length(blocks) from public.project_pages where project_id = 'project:bootcamp'"
+chkraise "★ 學生：存不了" "not_ws_edit" "perform set_config('test.uid','${STU}',true); perform public.set_project_page('project:bootcamp', null, null, null, null, null, null::int[], null::text[], '[]'::jsonb);"
+chkraise "★ 沒登入：存不了" "permission denied" "set local role anon; perform public.set_project_page('project:bootcamp', null, null, null, null, null, null::int[], null::text[], '[]'::jsonb);"
+# 沒對外的專案：區塊不外流
+psql -d "${DB}" -X -A -t -q -c "update public.project_pages set is_public = false, blocks = '[{\"type\":\"text\",\"body_zh\":\"還沒公開的字\"}]'::jsonb where project_id = 'project:sf-edition';" >/dev/null
+chkrole anon "" "★ 沒勾對外的專案：區塊對外拿不到" "t" "select public.public_project_extras('sf-edition') is null"
+chkrole anon "" "★ 沒勾對外的專案的區塊不在對外清單的任何一欄裡" "0" "select count(*) from public.public_events() v where v::text like '%還沒公開的字%'"
+chkraise "★ 沒登入：直接讀 project_pages 讀不到" "permission denied" "set local role anon; perform 1 from public.project_pages;"
+# ── 重跑 ──
+pb2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${PBM}" 2>&1 || true)
+if echo "${pb2}" | grep -q "OVERALL.*PASS" && ! echo "${pb2}" | grep -q "|FAIL"; then echo "  ok   重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後：${pb2}" | head -30; fail=$((fail+1)); fi
+chk "★ 重跑不會蓋掉存過的區塊" "5" "select jsonb_array_length(blocks) from public.project_pages where project_id = 'project:bootcamp'"
+chk "最後沒有任何一條 RLS 政策多出來或少掉" "${PBPOL}" "select count(*) from pg_policies where schemaname = 'public'"
+echo
 echo "── 有帳號的人，「現在還在念高中」那一格也取消得了（2027-02-23-untick-high-school-with-account.sql）──"
 # Paul 2026-12-09：「why cant i untick this」。以前有帳號的人那一格一律不改；現在學員與來賓可以互換，成員照舊不動，取消而有職位的記成成員。
 HSM=supabase/migrations/2027-02-23-untick-high-school-with-account.sql
