@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import * as L from "../year/src/logic.js";
-import { rowHTML, teamHistory, historyDate, historyCardHTML, historyHTML } from "../team/src/programmes.js";
+import { rowHTML, teamHistory, historyDate, historyCardHTML, historyHTML, HISTORY_TEAMS } from "../team/src/programmes.js";
 import { split, fmtWhen, names, whenText, cardHTML, detailHTML } from "../events/src/ui.js";
 import * as AP from "../apply/src/ui.js";
 
@@ -256,12 +256,13 @@ test("★ /team/ 的活動歷史：只收已經結束、有日期的活動，照
   assert.equal(historyCardHTML(by.curriculum[1], "zh"), '<li><a href="../events/?lang=zh#a"><img src="https://x.test/a.jpg" alt="" loading="lazy"><span class="tm-h-t"><small>2025 年 7 月 5 日</small><b>夏季探索營</b><span>Taipei</span></span></a></li>');
   const b = historyCardHTML(by.curriculum[0], "en");
   assert.doesNotMatch(b, /<img|javascript:/, "封面只認 https"); assert.match(b, /<b>&lt;b&gt;講座&lt;\/b&gt;<\/b><\/span><\/a>/, "名稱逃脫；英文沒填退回中文；空白的地點不印");
-  assert.match(historyHTML(by.curriculum, "zh"), /^<h4>活動歷史<\/h4><ul class="tm-h-list"><li>/); assert.match(historyHTML(by.curriculum, "en"), /^<h4>Past events<\/h4>/);
+  assert.match(historyHTML(by.curriculum, "zh"), /^<h4>過往活動<\/h4><ul class="tm-h-list"><li>/); assert.match(historyHTML(by.curriculum, "en"), /^<h4>Past events<\/h4>/);
   assert.equal(historyHTML([], "zh"), ""); assert.equal(historyHTML(null, "en"), "");
   const page = readFileSync("team/index.html", "utf8");
   assert.equal((page.match(/<div class="tm-people" hidden><\/div>\n    <div class="tm-history" hidden><\/div>/g) || []).length, 12, "六個 team 中英各一格，在名單下面，預設收著");
   assert.match(page, /html\[data-tm\] \.tm-history\{grid-column:1\/-1\}/);
-  assert.match(readFileSync("team/src/programmes.js", "utf8"), /if \(hist && hh\) \{ hist\.innerHTML = hh; hist\.hidden = false; \}/);
+  assert.match(readFileSync("team/src/programmes.js", "utf8"), /if \(hist && hh && HISTORY_TEAMS\.includes\(k\)\) \{ hist\.innerHTML = hh; hist\.hidden = false; \}/);
+  assert.deepEqual(HISTORY_TEAMS, ["curriculum"], "2026-12-09：名單下面那一塊六個 team 各一種，過往活動只有 Curriculum 有");
 });
 
 // ── 大數字跑動（2026-12-08 Paul：「這個數字可以跑動嗎 就是跑跑跑跑 然後停在這裡」）──

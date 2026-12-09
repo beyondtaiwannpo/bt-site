@@ -21,13 +21,16 @@ export function rowHTML(e, l) {
   return `<li><a href="../events/?lang=${l}#${esc(e.slug)}"><b>${esc(pick(e, "title", l))}</b><span>${line ? s.this + esc(line) : s.tbc}${tag}</span></a></li>`;
 }
 
-// ── 活動歷史（2026-12-08 Paul：「改成 活動歷史 每個 card 代表一個 past event」）──
+// ── 過往活動（2026-12-08 Paul：「改成 活動歷史 每個 card 代表一個 past event」；2026-12-09 改名「過往活動」，而且只有 Curriculum 有）──
+// 2026-12-09 Paul：「每一個 team … 都要有不同區域功能 Curriculum 下面要有 past event 過往活動」。名單下面那一塊六個 team 各一種（其他五種見 extras.js），
+// 所以這一塊現在只畫在 HISTORY_TEAMS 裡的 team。要讓別的 team 也有：把它的代號加進那個陣列。
 // 每個 team 的名單下面一排卡片，一張卡是一場**已經結束**的活動。資料跟上面同一次 public_events()：
 // 後台「網站上的活動」發布的活動裡，日期已經過了的（is_past），照 team 那一欄分到六個 team，最近的排前面。
 // 沒有日期的固定計畫不算（它沒有「哪一場」可言）。那個 team 沒有辦完的活動，那一格就維持 hidden，不留空位也不編內容。
 // 要讓某一場出現：到後台把它發布，填對 team 與日期。日期一過它自己會出現在這裡，不用改程式。
+export const HISTORY_TEAMS = ["curriculum"];
 const H = {
-  zh: { head: "活動歷史" },
+  zh: { head: "過往活動" },
   en: { head: "Past events" },
 };
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -65,7 +68,7 @@ if (typeof document !== "undefined") (async () => {
     const by = teamProgrammes(events, new Date()), past = teamHistory(events);
     for (const l of ["zh", "en"]) for (const k of TEAMS) {
       const hist = document.querySelector(`.${l} .tm[data-team="${k}"] .tm-history`), hh = historyHTML(past[k], l);
-      if (hist && hh) { hist.innerHTML = hh; hist.hidden = false; }
+      if (hist && hh && HISTORY_TEAMS.includes(k)) { hist.innerHTML = hh; hist.hidden = false; }
       const box = document.querySelector(`.${l} .tm[data-team="${k}"] .tm-live`);
       if (!box || !by[k].length) continue;
       box.innerHTML = `<small>${T[l].head}</small><ul>${by[k].map(e => rowHTML(e, l)).join("")}</ul>`;

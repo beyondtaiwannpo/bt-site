@@ -1966,9 +1966,40 @@ Paul 2026-12-08 貼了 `/partner/` 合作過的單位名單下面那一句：「
 
 驗證：`./check.sh` 全過，測試全過。
 
+## 團隊頁：Marketing 往前排，每個 team 名單下面各有一塊（2026-12-09）
+
+Paul 2026-12-09：「我 team page 要改 首先 marketing 一到 internship 前面 然後每一個 team 在 team people 下面 footer 上面 都要有不同區域功能 Curriculum 下面要有 past event 過往活動 Mentorship 下面要有 mentor mentee story Marketing 下面 可不可以 API 三個 most recent posts Internship 下面是 Past intern project CR 下面是 Current services」。
+
+**順序**：Curriculum、Mentorship、Marketing、Internship、Community Relations、Sponsorship。照片、照片下面那六格、下面六塊介紹三處同一個順序，中英兩版都是。要再換順序：`team/index.html` 裡這三處各搬一次（中英各一份），再改 `<head>` 裡那一行六個代號的清單。`test/team-extras.test.mjs` 第一條守著。
+
+**名單下面的那一塊，六個 team 各一種：**
+
+| team | 那一塊 | 內容從哪來 | 要改去哪裡改 |
+|---|---|---|---|
+| Curriculum | 過往活動 | 後台發布、日期已經過了的活動 | 後台「網站上的活動」 |
+| Mentorship | Mentor 與 Mentee 的故事 | 後台「資源」裡的文章 | 後台「對外網站 → 資源」 |
+| Marketing | Instagram 最新貼文 | Instagram 自己的嵌入框 | 不用改，發了新貼文它自己會換 |
+| Internship | 過往實習專案 | 後台「資源」裡的文章 | 後台「對外網站 → 資源」 |
+| Community Relations | 現有服務 | 字寫在 `team/index.html` | 改那個檔（中英各一份） |
+| Sponsorship | 合作過誰 | 字與 logo 寫在 `team/index.html` | 改那個檔（中英各一份） |
+
+- **過往活動**就是前一天做的「活動歷史」，改了名字，而且現在只有 Curriculum 有（`team/src/programmes.js` 的 `HISTORY_TEAMS`）。要讓別的 team 也有，把它的代號加進那個陣列。⚠ 正式資料裡到 2026-12-09 還沒有任何一場已結束的活動，所以這一塊現在看不到，要補一筆過去的活動才會出現。
+- **故事與專案怎麼出現**：到後台「對外網站 → 資源」加一個大標，名字裡有 Mentor、Mentee 或「導生」的歸 Mentorship（例如「Mentor 與 Mentee 的故事」），有 Intern 或「實習」的歸 Internship（例如「實習生做過的專案」）。把文章放進那個大標、上架，團隊頁就多一張卡（封面、標題、介紹），點進去是 `/resources/` 上的那一篇。不用改程式，規則在 `team/src/extras.js` 的 `POSTS`。沒有文章的時候那一塊不出現。⚠ 2026-12-09 正式資料裡只有「探索科系」一個大標，所以這兩塊現在都看不到。**這些文章同時也會出現在 `/resources/` 的清單上**，因為它們就是資源。有人的照片要先拿到同意再傳，未成年不放姓名不放臉。
+- **Instagram**：Paul 問能不能用 API，選項裡他選了「IG 官方嵌入」。做法是一個 iframe，網址是 `https://www.instagram.com/beyondtaiwan/embed/`，Instagram 會放上帳號的頭與最新六則，這一頁只露出第一排（最新三則）。不用鑰匙、不用排程、不用有人去換連結。
+  - **打開 Marketing 才載入**：其他 team 開著的時候那一塊是藏起來的，iframe 不會放進來，所以沒點 Marketing 的人不會連到 Instagram。沒有 JavaScript 的人看到的是一條到 Instagram 的連結。
+  - **不載 Instagram 的程式（embed.js）**，只有那個 iframe，所以 Instagram 碰不到這一頁的其他內容；代價是它沒辦法自己調高度，高度是寫死的。Instagram 改了嵌入框的樣子、切的位置不對的話，改 `team/index.html` 裡 `.tm-ig-box` 的 `--ig-head`（寬的時候）與下面 `@container` 那一行（窄的時候）。要露出六則：把 `.tm-ig-clip` 的 `height` 拿掉。
+  - 換帳號：改 `data-ig="beyondtaiwan"` 與旁邊那條連結（中英各一份）。帳號要是公開的，嵌入框才有東西。
+  - ⚠ **頁尾那句「本網站不使用任何追蹤或廣告工具」在這一頁打開 Marketing 之後就不完全成立了**：Instagram 的 iframe 會讓 Instagram 知道有人從這個網站載了它。問選項的時候講過這一點，Paul 選了這個做法。那一格下面加了一句說明（「上面那一格是 Instagram 的內容，打開 Marketing 這一頁才會載入」）。頁尾與隱私政策的字沒有動，要不要改是 Paul 的決定。
+- **現有服務**：先照頁面上原本那一段字做兩張卡（學長姐回公立高中演講、校園大使），Paul 選的「先放現有兩項」。要加一項：在 `.tm-serv` 的 `<ul>` 裡照抄一個 `<li>`，中英各一次。
+- **合作過誰**：Paul 沒有提 Sponsorship，問了之後選「放合作單位」。四家與 `/partner/` 那一排是同一批、同一份圖檔（`partner/logos/`），下面一顆「跟我們合作」到 `/partner/`。⚠ `/partner/` 那一排拿掉哪一家，這裡也要拿掉，測試會擋。
+
+驗證：`./check.sh` 全過，測試全過（新的在 `test/team-extras.test.mjs`）。本機看過 1440 寬與 375 手機寬：Marketing 的嵌入框露出三則、在 CR 那一頁沒有載入 Instagram、現有服務與合作過誰沒有破版、主控台沒有錯誤。故事與專案是用三筆假資料塞進去看的版面，因為正式資料裡還沒有。
+
 ## 團隊頁每個 team 的「活動歷史」（2026-12-08）
 
 Paul 2026-12-08（整塊深藍拿掉之後）：「Curriculum 那一頁 Take away the quote 然後改成 活動歷史 每個 card 代表一個 past event」。
+
+**2026-12-09 更新：這一塊改名叫「過往活動」，而且只有 Curriculum 有；其他五個 team 那個位置各放別的東西，見上面那一節。**下面是當天的紀錄。
 
 - 引言已經在上一筆跟整塊深藍一起拿掉了。原本那個位置（名單下面）現在是「活動歷史」：一排卡片，一張卡是一場**已經結束**的活動，有封面圖就放上面，下面是日期、活動名稱、地點。點卡片去那一場的活動頁。一排三張，平板兩張，手機一張。
 - 資料不是寫在 HTML 裡，是後台「網站上的活動」發布的活動裡日期已經過了的那幾場，照活動的 team 那一欄分到六個 team，最近的排前面。跟「固定在做的」那張清單是同一次查詢（`team/src/programmes.js`）。

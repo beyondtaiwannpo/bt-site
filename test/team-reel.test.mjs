@@ -26,7 +26,8 @@ test("★ 中英兩版各六張（六個 team，沒有 Leadership）、六格、
     assert.equal((h.match(/<div class="rail"[\s\S]*?<\/div>/)[0].match(/<button /g) || []).length, 6, l);
     assert.equal((h.match(/<div class="tm-people" hidden><\/div>/g) || []).length, 6, l + " 人那一格預設不出現");
     assert.equal((h.match(/class="arw (prev|next)" aria-label="[^"]+"/g) || []).length, 2, l + " 兩顆箭頭都有名字");
-    for (const m of h.matchAll(/<img [^>]*>/g)) assert.match(m[0], /alt="[^"]+"/, "照片要有說明文字");
+    // 只看上面那一排大照片。下面 Sponsorship 的合作單位 logo 旁邊就是那個單位的名字，alt 刻意留空（2026-12-09）。
+    for (const m of h.slice(0, h.indexOf('<section class="tm-wrap">')).matchAll(/<img [^>]*>/g)) assert.match(m[0], /alt="[^"]+"/, "照片要有說明文字");
   }
   const keys = order(part("zh"), /<figure class="slide[^"]*" data-team="([a-z]+)">/g);
   assert.deepEqual(keys.slice().sort(), TEAM_ORDER.map(teamSlug).sort(), "就是那六個 team，沒有第七張");
@@ -92,7 +93,7 @@ test("★ /team/ 的檔案都帶版本號，新的 HTML 不會配到舊的程式
   assert.ok(map, "沒有 importmap"); const imports = JSON.parse(map[1]).imports;
   assert.ok(page.indexOf('<script type="importmap">') < page.indexOf('<script type="module"'), "importmap 要在第一支模組之前");
   // team/src 裡每一支 import 到的檔，importmap 都要有：少一支，那一支就會是快取裡的舊版
-  for (const f of ["main.js", "programmes.js", "reel.js", "ui.js"]) {
+  for (const f of ["main.js", "programmes.js", "extras.js", "reel.js", "ui.js"]) {
     assert.ok(imports["/team/src/" + f], f);
     for (const m of readFileSync("team/src/" + f, "utf8").matchAll(/^import [^"]*"([^"]+)"/gm)) {
       const abs = new URL(m[1], "https://x/team/src/" + f).pathname;

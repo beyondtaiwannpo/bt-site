@@ -1,0 +1,82 @@
+// /team/ 每個 team 名單下面的那一塊（2026-12-09）。跑法：node --test test/team-extras.test.mjs
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { POSTS, teamPosts, postCardHTML, postsHTML, igEmbedSrc } from "../team/src/extras.js";
+
+const page = readFileSync("team/index.html", "utf8");
+const part = l => page.slice(page.indexOf(`<div class="${l}" lang=`), l === "zh" ? page.indexOf('<div class="en" lang=') : page.indexOf("</main>"));
+const panel = (l, k) => { const h = part(l), i = h.indexOf(`<article class="tm" data-team="${k}">`); return h.slice(i, h.indexOf("</article>", i)); };
+
+test("★ Marketing 排在 Internship 前面（Paul 2026-12-09），照片、按鈕、介紹三處同一個順序，中英一樣", () => {
+  const want = ["curriculum", "mentorship", "marketing", "internship", "cr", "sponsorship"];
+  const label = { Curriculum: "curriculum", Mentorship: "mentorship", Marketing: "marketing", Internship: "internship", "Community Relations": "cr", Sponsorship: "sponsorship" };
+  for (const l of ["zh", "en"]) {
+    const h = part(l);
+    assert.deepEqual([...h.matchAll(/<figure class="slide[^"]*" data-team="([a-z]+)">/g)].map(m => m[1]), want, l + " 照片");
+    assert.deepEqual([...h.matchAll(/<button type="button" aria-label="([^"]+)"><i>/g)].map(m => label[m[1]]), want, l + " 按鈕");
+    assert.deepEqual([...h.matchAll(/<article class="tm" data-team="([a-z]+)">/g)].map(m => m[1]), want, l + " 介紹");
+  }
+});
+
+test("★ 故事與專案：看大標的名字分到 Mentorship 或 Internship，照後台的排序；沒有大標或認不得的不算", () => {
+  const sections = [
+    { id: "s1", name_zh: "Mentor 與 Mentee 的故事", name_en: null }, { id: "s2", name_zh: "實習生做過的專案", name_en: "Intern projects" },
+    { id: "s3", name_zh: "探索科系", name_en: "Explore majors" }, { id: "s4", name_zh: "導生的話" }, { id: "s5", name_zh: "x", name_en: "Past internship work" }, null, {},
+  ];
+  const resources = [
+    { id: "a", title: "A", section_id: "s1", ord: 20 }, { id: "b", title: "B", section_id: "s1", ord: 10 }, { id: "c", title: "C", section_id: "s4" },
+    { id: "d", title: "D", section_id: "s2", ord: 5, blurb: " 做了一個網站 " }, { id: "e", title: "E", section_id: "s5", ord: 1 },
+    { id: "f", title: "F", section_id: "s3" }, { id: "g", title: "G", section_id: null }, { id: "h", title: "", section_id: "s1" }, { title: "沒有 id", section_id: "s1" }, null,
+  ];
+  const by = teamPosts(resources, sections);
+  assert.deepEqual(by.mentorship.map(r => r.id), ["b", "a", "c"]);
+  assert.deepEqual(by.internship.map(r => r.id), ["e", "d"]);
+  assert.deepEqual(teamPosts(null, null), { mentorship: [], internship: [] });
+  assert.deepEqual(Object.keys(POSTS), ["mentorship", "internship"]);
+});
+
+test("★ 故事與專案的卡：連到 /resources/ 的那一篇，標題與介紹逃脫，封面只認 https；沒有文章就是空字串", () => {
+  assert.equal(postCardHTML({ id: "d", title: "D", blurb: " 做了一個網站 " }, "https://x.test/c.jpg"),
+    '<li><a href="../resources/?r=d"><img src="https://x.test/c.jpg" alt="" loading="lazy"><span class="tm-h-t"><b>D</b><span>做了一個網站</span></span></a></li>');
+  const bad = postCardHTML({ id: 'x"y', title: "<i>T</i>", blurb: "" }, "javascript:alert(1)");
+  assert.doesNotMatch(bad, /<img|javascript:|<i>/); assert.match(bad, /href="\.\.\/resources\/\?r=x%22y"/); assert.match(bad, /<b>&lt;i&gt;T&lt;\/i&gt;<\/b><\/span>/);
+  assert.match(postsHTML("mentorship", [{ id: "a", title: "A" }], {}, "zh"), /^<h4>Mentor 與 Mentee 的故事<\/h4><ul class="tm-h-list"><li>/);
+  assert.match(postsHTML("internship", [{ id: "a", title: "A" }], { a: "https://x.test/a.jpg" }, "en"), /^<h4>Past intern projects<\/h4><ul class="tm-h-list"><li><a href="[^"]+"><img /);
+  assert.equal(postsHTML("mentorship", [], {}, "zh"), ""); assert.equal(postsHTML("cr", [{ id: "a", title: "A" }], {}, "zh"), "");
+});
+
+test("★ 頁面上每個 team 名單下面是哪一塊：位置對、預設收著的收著、沒有塞錯 team", () => {
+  const src = readFileSync("team/src/extras.js", "utf8");
+  for (const l of ["zh", "en"]) {
+    for (const k of ["mentorship", "internship"]) assert.match(panel(l, k), /<div class="tm-history" hidden><\/div>\n    <div class="tm-posts" hidden><\/div>\n\s*$/, l + " " + k);
+    for (const [k, cls] of [["marketing", "tm-ig"], ["cr", "tm-serv"], ["sponsorship", "tm-partners"]]) {
+      assert.match(panel(l, k), new RegExp(`<div class="tm-history" hidden></div>\\n    <div class="${cls}">`), l + " " + k);
+      for (const other of ["tm-ig", "tm-serv", "tm-partners", "tm-posts"]) if (other !== cls) assert.doesNotMatch(panel(l, k), new RegExp(`class="${other}"`), l + " " + k + " 不該有 " + other);
+    }
+    assert.doesNotMatch(panel(l, "curriculum"), /tm-posts|tm-ig|tm-serv|tm-partners/, "Curriculum 那一塊是過往活動（.tm-history）");
+    assert.equal((panel(l, "cr").match(/<li><b>/g) || []).length, 2, "現有服務兩項");
+    assert.equal((panel(l, "sponsorship").match(/<img [^>]*src="\.\.\/partner\/logos\//g) || []).length, 4);
+    assert.match(panel(l, "sponsorship"), /<a class="cta" href="\.\.\/partner\/">/);
+  }
+  assert.match(page, /html\[data-tm\] \.tm-posts,html\[data-tm\] \.tm-ig,html\[data-tm\] \.tm-serv,html\[data-tm\] \.tm-partners\{grid-column:1\/-1\}/);
+  assert.match(page, /<script type="module" src="\.\/src\/extras\.js\?v=[\w-]+"><\/script>/);
+  assert.match(src, /hasAttribute\("data-past"\)/, "前幾屆那一頁不跑");
+  // 合作過誰那四家跟 /partner/ 同一批：那邊拿掉一家，這邊也要拿掉
+  const partner = readFileSync("partner/index.html", "utf8");
+  for (const m of page.matchAll(/src="\.\.\/partner\/(logos\/[\w.-]+)"/g)) assert.ok(partner.includes(`src="${m[1]}"`), m[1] + " 在 /partner/ 上已經沒有了");
+});
+
+test("★ Instagram 那一格：HTML 裡只有一條連結，iframe 是打開 Marketing 才由程式放進來，而且不載 Instagram 的程式", () => {
+  assert.equal(igEmbedSrc("beyondtaiwan"), "https://www.instagram.com/beyondtaiwan/embed/");
+  assert.equal(igEmbedSrc(" a/b "), "https://www.instagram.com/a%2Fb/embed/");
+  const src = readFileSync("team/src/extras.js", "utf8");
+  for (const l of ["zh", "en"]) {
+    const m = panel(l, "marketing");
+    assert.match(m, /<div class="tm-ig-box" data-ig="beyondtaiwan"><a href="https:\/\/www\.instagram\.com\/beyondtaiwan\/" target="_blank" rel="noopener">/);
+    assert.match(m, /<p class="tm-ig-note">/, "有一句說明這一格是 Instagram 的內容");
+  }
+  assert.doesNotMatch(page, /<iframe|instagram\.com\/embed\.js/, "HTML 裡沒有 iframe，也不載 Instagram 的 embed.js");
+  assert.doesNotMatch(src, /embed\.js/);
+  assert.match(src, /IntersectionObserver/); assert.match(src, /referrerPolicy = "no-referrer"/);
+});

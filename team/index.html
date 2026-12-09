@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="bt-version" content="2026-12-08-2352">
+<meta name="bt-version" content="2026-12-08-2355">
 <!-- 版本號與 importmap（2026-11-24）：這一段由 scripts/bump-version.sh 整段改寫，不要手改。
      這一頁的 HTML 跟 team/src/ 的程式是成對的。GitHub Pages 把每個檔案快取 10 分鐘，
      沒有版本號的話，剛改版的那十分鐘有人會拿到新的 HTML 配舊的程式，每個 team 的人就全部疊在一起。
      所以這一頁載的每一個自己的檔案、與這張 importmap，都帶同一個版本號，版本一換整組一起換。見 README「後台速度」。 -->
 <!-- bt-importmap -->
-<script type="importmap">{ "imports": { "/team/src/main.js": "/team/src/main.js?v=2026-12-08-2352", "/team/src/past.js": "/team/src/past.js?v=2026-12-08-2352", "/team/src/programmes.js": "/team/src/programmes.js?v=2026-12-08-2352", "/team/src/reel.js": "/team/src/reel.js?v=2026-12-08-2352", "/team/src/ui.js": "/team/src/ui.js?v=2026-12-08-2352", "/events/src/ui.js": "/events/src/ui.js?v=2026-12-08-2352", "/year/src/logic.js": "/year/src/logic.js?v=2026-12-08-2352", "/shared/auth.js": "/shared/auth.js?v=2026-12-08-2352", "/shared/supabase.js": "/shared/supabase.js?v=2026-12-08-2352", "/shared/supabase-config.js": "/shared/supabase-config.js?v=2026-12-08-2352", "/shared/nav.js": "/shared/nav.js?v=2026-12-08-2352", "/shared/rail.js": "/shared/rail.js?v=2026-12-08-2352", "/vendor/supabase-js.js": "/vendor/supabase-js.js?v=2026-12-08-2352" } }</script>
+<script type="importmap">{ "imports": { "/team/src/extras.js": "/team/src/extras.js?v=2026-12-08-2355", "/team/src/main.js": "/team/src/main.js?v=2026-12-08-2355", "/team/src/past.js": "/team/src/past.js?v=2026-12-08-2355", "/team/src/programmes.js": "/team/src/programmes.js?v=2026-12-08-2355", "/team/src/reel.js": "/team/src/reel.js?v=2026-12-08-2355", "/team/src/ui.js": "/team/src/ui.js?v=2026-12-08-2355", "/events/src/ui.js": "/events/src/ui.js?v=2026-12-08-2355", "/year/src/logic.js": "/year/src/logic.js?v=2026-12-08-2355", "/shared/auth.js": "/shared/auth.js?v=2026-12-08-2355", "/shared/supabase.js": "/shared/supabase.js?v=2026-12-08-2355", "/shared/supabase-config.js": "/shared/supabase-config.js?v=2026-12-08-2355", "/shared/nav.js": "/shared/nav.js?v=2026-12-08-2355", "/shared/rail.js": "/shared/rail.js?v=2026-12-08-2355", "/vendor/supabase-js.js": "/vendor/supabase-js.js?v=2026-12-08-2355" } }</script>
 <!-- /bt-importmap -->
 <title>團隊 / Beyond Taiwan</title>
 
@@ -55,7 +55,7 @@
       href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Inter:wght@400;500;600&family=Noto+Sans+TC:wght@900&family=Iansui&display=swap">
 <noscript><link rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Inter:wght@400;500;600&family=Noto+Sans+TC:wght@900&family=Iansui&display=swap"></noscript>
-<link rel="stylesheet" href="../shared/brand.css?v=2026-12-08-2352">
+<link rel="stylesheet" href="../shared/brand.css?v=2026-12-08-2355">
 
 <!-- 語言的判斷要在這裡，不能等到頁尾。中英兩版都在 HTML 裡，
      在瀏覽器套上 data-lang 之前畫面上是兩版接在一起；
@@ -79,7 +79,7 @@
        沒有 JavaScript 的話這個屬性不存在，六塊全部排在下面。 */
     var h = location.hash.slice(1);
     document.documentElement.setAttribute("data-tm",
-      /^(curriculum|mentorship|internship|cr|sponsorship|marketing)$/.test(h) ? h : "curriculum");
+      /^(curriculum|mentorship|marketing|internship|cr|sponsorship)$/.test(h) ? h : "curriculum");
     /* 網址帶 ?term=2025-26 就是「前幾屆的團隊」那一頁（2026-11-25，頂欄「團隊」底下那兩屆）：
        照片那一排與六塊介紹都收起來，只留 #past 那一塊，名單由 src/past.js 畫。也要在畫面畫出來之前定好，不然會先閃一下這一屆的照片。 */
     var pt = new URLSearchParams(location.search).get("term");
@@ -550,6 +550,41 @@ html[data-tm] .tm-about{grid-column:1}
 html[data-tm] .tm-live{grid-column:2;margin-top:0}
 html[data-tm] .tm-people{grid-column:1/-1}
 html[data-tm] .tm-history{grid-column:1/-1}
+/* 每個 team 名單下面、頁尾上面的那一塊（2026-12-09 Paul：「每一個 team 在 team people 下面 footer 上面 都要有不同區域功能」）。
+   Curriculum 是上面的 .tm-history（過往活動）。Mentorship 與 Internship 是 .tm-posts（後台資源裡的文章，src/extras.js，卡片跟過往活動同一套 .tm-h-list）。
+   Marketing 是 .tm-ig（Instagram 的嵌入框，打開 Marketing 才載入）。CR 是 .tm-serv（現有服務，字寫在這個檔）。Sponsorship 是 .tm-partners（合作過誰，logo 是 /partner/logos/ 那四張）。
+   五塊的框線、間距、標題跟 .tm-history 一樣，所以換 team 的時候那一塊的位置不會跳。 */
+.tm-posts,.tm-ig,.tm-serv,.tm-partners{margin-top:clamp(28px,4.5vh,54px);border-top:1px solid rgba(16,42,134,.15);padding-top:clamp(18px,3vh,30px)}
+.tm-posts h4,.tm-ig h4,.tm-serv h4,.tm-partners h4{font-family:var(--han);font-weight:900;font-size:clamp(22px,2.8vw,40px);line-height:1.1;letter-spacing:-.01em;margin:0}
+.en .tm-posts h4,.en .tm-ig h4,.en .tm-serv h4,.en .tm-partners h4{font-family:var(--display);font-weight:700;letter-spacing:0}
+html[data-tm] .tm-posts,html[data-tm] .tm-ig,html[data-tm] .tm-serv,html[data-tm] .tm-partners{grid-column:1/-1}
+/* Instagram：一個 iframe，寬度最多 540（Instagram 嵌入框自己的上限）。iframe 還沒放進來的時候那一格只有下面那條連結。
+   Instagram 的嵌入框是「帳號的頭 + 最新六則」，Paul 要的是最新三則，所以外面包一層 .tm-ig-clip 把第二排切掉：
+   高度 = 帳號的頭（--ig-head，2026-12-09 量到 158px，窄的時候 147px）+ 一排縮圖（三張一排，所以是寬度的三分之一）。
+   不載 Instagram 的程式，它沒辦法自己告訴我們多高。Instagram 改了嵌入框的樣子、切的位置不對的話，改 --ig-head 這個數字；要露出六則就把 .tm-ig-clip 的 height 那一行拿掉。 */
+.tm-ig-box{--ig-head:158px;margin-top:clamp(16px,2.2vw,28px);max-width:540px;container-type:inline-size}
+.tm-ig-clip{height:338px;height:calc(var(--ig-head) + (100cqw - 2px) / 3);overflow:hidden;border:1px solid rgba(16,42,134,.15);border-radius:14px;background:var(--paper);margin-bottom:14px}
+.tm-ig-clip iframe{display:block;width:100%;height:620px;border:0}
+/* 嵌入框窄的時候 Instagram 把帳號的頭排得矮一點（2026-12-09 量到：寬 335 與 432 是 147px，寬 540 是 158px）。 */
+@container (max-width:480px){.tm-ig-clip{--ig-head:147px}}
+.tm-ig-box a{display:inline-block;color:var(--ink);font-weight:600;text-decoration:none;border-bottom:2px solid var(--bt-orange);padding-bottom:2px}
+.tm-ig-note{margin:12px 0 0;max-width:40em;font-size:13.5px;line-height:1.6;color:rgba(16,42,134,.8)}
+/* 現有服務：一項一張淡橘色的卡，跟人物卡同一個底色。要加一項：照抄一個 <li>（中英兩版各一次）。 */
+.tm-serv ul{list-style:none;margin:0;padding:clamp(16px,2.2vw,28px) 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,1.8vw,26px)}
+.tm-serv li{border-radius:18px;background:rgba(255,196,108,.32);padding:clamp(18px,2vw,28px) clamp(18px,2.2vw,30px)}
+.tm-serv b{display:block;font-family:var(--body);font-weight:600;font-size:clamp(18px,1.7vw,23px);line-height:1.3}
+.tm-serv span{display:block;margin-top:8px;font-size:15.5px;line-height:1.65;color:rgba(16,42,134,.9)}
+@media (max-width:640px){.tm-serv ul{grid-template-columns:1fr}}
+/* 合作過誰：跟 /partner/ 那一排同一個樣子（logo 在上、小字在下），底色換成淡橘色，因為這一頁的底是米色不是那一頁的色塊。
+   ⚠ 這些是別人的商標。/partner/ 那一排拿掉哪一家，這裡也要一起拿掉（中英兩版）。 */
+.tm-partners ul{list-style:none;margin:0;padding:clamp(16px,2.2vw,28px) 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,1.4vw,20px)}
+.tm-partners li{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:clamp(96px,10vw,140px);
+  padding:clamp(14px,1.6vw,22px) clamp(10px,1.2vw,18px);border-radius:18px;background:rgba(255,232,197,.7);
+  font-size:clamp(13.5px,1.05vw,15px);font-weight:600;line-height:1.4;color:var(--bt-navy);overflow-wrap:anywhere}
+.tm-partners li img{display:block;height:clamp(40px,4.6vw,64px);width:auto;max-width:86%;object-fit:contain;margin:0 auto 12px}
+.tm-partners li img.sq{border-radius:10px}
+.tm-partners p{margin:clamp(18px,2.4vw,28px) 0 0}
+@media (max-width:900px){.tm-partners ul{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* 2026-12-03：第七張 Leadership 拿掉了（Paul 貼著那一張：「take out leadership」，問他那些人放哪裡，回「Remove them from the page」）。
    這一頁只有六個 team。Founder、President 與 Senior Adviser 不在這一頁出現，除非他另外有一筆 team 裡的職位。 */
 @media (max-width:820px){
@@ -648,6 +683,10 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
       <picture><source srcset="../photos/talking-laptop.webp" type="image/webp"><img src="../photos/talking-laptop.jpg" alt="一位橘髮的男生抱著筆電，正在跟對面的人說話" width="1200" height="800" loading="lazy"></picture>
       <figcaption><h2>Mentorship</h2><span>導生配對。配一位走過同一條路的學長姐。</span></figcaption>
     </figure>
+    <figure class="slide" data-team="marketing">
+      <picture><source srcset="../photos/group-photo.webp" type="image/webp"><img src="../photos/group-photo.jpg" alt="近三十位 BT 幹部在舞台上的大合照，每個人用手比出同一個手勢" width="1200" height="800" loading="lazy"></picture>
+      <figcaption><h2>Marketing</h2><span>對外的內容與視覺。</span></figcaption>
+    </figure>
     <figure class="slide plain" data-team="internship">
       <svg class="orbit" viewBox="0 0 800 500" aria-hidden="true" focusable="false"><ellipse class="o1" cx="400" cy="250" rx="380" ry="200"/><ellipse class="o2" cx="400" cy="250" rx="260" ry="118"/><circle cx="651" cy="219" r="7"/></svg>
       <figcaption><h2>Internship</h2><span>實習。履歷上有真的做過的事。</span></figcaption>
@@ -660,19 +699,15 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
       <svg class="orbit" viewBox="0 0 800 500" aria-hidden="true" focusable="false"><ellipse class="o1" cx="400" cy="250" rx="380" ry="200"/><ellipse class="o2" cx="400" cy="250" rx="260" ry="118"/><circle cx="651" cy="219" r="7"/></svg>
       <figcaption><h2>Sponsorship</h2><span>贊助與合作。讓這一切對學員維持 0 元。</span></figcaption>
     </figure>
-    <figure class="slide" data-team="marketing">
-      <picture><source srcset="../photos/group-photo.webp" type="image/webp"><img src="../photos/group-photo.jpg" alt="近三十位 BT 幹部在舞台上的大合照，每個人用手比出同一個手勢" width="1200" height="800" loading="lazy"></picture>
-      <figcaption><h2>Marketing</h2><span>對外的內容與視覺。</span></figcaption>
-    </figure>
   </div>
   <div class="ctl">
     <div class="rail" role="group" aria-label="選一個 team">
       <button type="button" aria-label="Curriculum"><i></i><span>Curriculum</span></button>
       <button type="button" aria-label="Mentorship"><i></i><span>Mentorship</span></button>
+      <button type="button" aria-label="Marketing"><i></i><span>Marketing</span></button>
       <button type="button" aria-label="Internship"><i></i><span>Internship</span></button>
       <button type="button" aria-label="Community Relations"><i></i><span>Community Relations</span></button>
       <button type="button" aria-label="Sponsorship"><i></i><span>Sponsorship</span></button>
-      <button type="button" aria-label="Marketing"><i></i><span>Marketing</span></button>
     </div>
     <button type="button" class="arw prev" aria-label="上一個 team"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg></button>
     <button type="button" class="arw next" aria-label="下一個 team"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7"/></svg></button>
@@ -707,6 +742,21 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
     <div class="tm-live" hidden></div>
     <div class="tm-people" hidden></div>
     <div class="tm-history" hidden></div>
+    <div class="tm-posts" hidden></div>
+  </article>
+  <article class="tm" data-team="marketing">
+    <h3>Marketing</h3>
+    <div class="tm-about">
+      <p>Instagram、大學介紹系列、官網的照片與影片。活動公告以 Instagram 為第一管道。</p>
+    </div>
+    <div class="tm-live" hidden></div>
+    <div class="tm-people" hidden></div>
+    <div class="tm-history" hidden></div>
+    <div class="tm-ig">
+      <h4>Instagram 最新貼文</h4>
+      <div class="tm-ig-box" data-ig="beyondtaiwan"><a href="https://www.instagram.com/beyondtaiwan/" target="_blank" rel="noopener">到 Instagram 看 @beyondtaiwan</a></div>
+      <p class="tm-ig-note">上面那一格是 Instagram 的內容，打開 Marketing 這一頁才會載入。</p>
+    </div>
   </article>
   <article class="tm" data-team="internship">
     <h3>Internship</h3>
@@ -718,6 +768,7 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
     <div class="tm-live" hidden></div>
     <div class="tm-people" hidden></div>
     <div class="tm-history" hidden></div>
+    <div class="tm-posts" hidden></div>
   </article>
   <article class="tm" data-team="cr">
     <h3>Community Relations</h3>
@@ -727,6 +778,13 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
     <div class="tm-live" hidden></div>
     <div class="tm-people" hidden></div>
     <div class="tm-history" hidden></div>
+    <div class="tm-serv">
+      <h4>現有服務</h4>
+      <ul>
+        <li><b>學長姐回公立高中演講</b><span>安排學長姐回公立高中演講，讓資訊到達本來到不了的地方。</span></li>
+        <li><b>校園大使</b><span>校園大使把消息帶進自己的學校。2021 年十月第一批校園大使 18 位。</span></li>
+      </ul>
+    </div>
   </article>
   <article class="tm" data-team="sponsorship">
     <h3>Sponsorship</h3>
@@ -736,15 +794,16 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
     <div class="tm-live" hidden></div>
     <div class="tm-people" hidden></div>
     <div class="tm-history" hidden></div>
-  </article>
-  <article class="tm" data-team="marketing">
-    <h3>Marketing</h3>
-    <div class="tm-about">
-      <p>Instagram、大學介紹系列、官網的照片與影片。活動公告以 Instagram 為第一管道。</p>
+    <div class="tm-partners">
+      <h4>合作過誰</h4>
+      <ul>
+        <li><img src="../partner/logos/ait.png" alt="" width="100" height="100" loading="lazy">美國在臺協會 AIT</li>
+        <li><img src="../partner/logos/educationusa.png" alt="" width="850" height="170" loading="lazy">EducationUSA</li>
+        <li><img class="sq" src="../partner/logos/tresbon.png" alt="" width="392" height="392" loading="lazy">TRÈS BON 好伴 café</li>
+        <li><img src="../partner/logos/tfg.png" alt="" width="581" height="100" loading="lazy">臺北市立第一女子高級中學</li>
+      </ul>
+      <p><a class="cta" href="../partner/">跟我們合作</a></p>
     </div>
-    <div class="tm-live" hidden></div>
-    <div class="tm-people" hidden></div>
-    <div class="tm-history" hidden></div>
   </article>
 </section>
 
@@ -764,6 +823,10 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
       <picture><source srcset="../photos/talking-laptop.webp" type="image/webp"><img src="../photos/talking-laptop.jpg" alt="A student with orange hair holding a laptop, mid-conversation" width="1200" height="800" loading="lazy"></picture>
       <figcaption><h2>Mentorship</h2><span>Matching and mentoring. One alumnus who has walked the same road.</span></figcaption>
     </figure>
+    <figure class="slide" data-team="marketing">
+      <picture><source srcset="../photos/group-photo.webp" type="image/webp"><img src="../photos/group-photo.jpg" alt="Close to thirty Beyond Taiwan organisers on a stage, everyone making the same hand sign" width="1200" height="800" loading="lazy"></picture>
+      <figcaption><h2>Marketing</h2><span>Everything we say and show publicly.</span></figcaption>
+    </figure>
     <figure class="slide plain" data-team="internship">
       <svg class="orbit" viewBox="0 0 800 500" aria-hidden="true" focusable="false"><ellipse class="o1" cx="400" cy="250" rx="380" ry="200"/><ellipse class="o2" cx="400" cy="250" rx="260" ry="118"/><circle cx="651" cy="219" r="7"/></svg>
       <figcaption><h2>Internship</h2><span>Internships. Real work on a real CV.</span></figcaption>
@@ -776,19 +839,15 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
       <svg class="orbit" viewBox="0 0 800 500" aria-hidden="true" focusable="false"><ellipse class="o1" cx="400" cy="250" rx="380" ry="200"/><ellipse class="o2" cx="400" cy="250" rx="260" ry="118"/><circle cx="651" cy="219" r="7"/></svg>
       <figcaption><h2>Sponsorship</h2><span>Partnerships and funding. Keeps everything free for students.</span></figcaption>
     </figure>
-    <figure class="slide" data-team="marketing">
-      <picture><source srcset="../photos/group-photo.webp" type="image/webp"><img src="../photos/group-photo.jpg" alt="Close to thirty Beyond Taiwan organisers on a stage, everyone making the same hand sign" width="1200" height="800" loading="lazy"></picture>
-      <figcaption><h2>Marketing</h2><span>Everything we say and show publicly.</span></figcaption>
-    </figure>
   </div>
   <div class="ctl">
     <div class="rail" role="group" aria-label="Choose a team">
       <button type="button" aria-label="Curriculum"><i></i><span>Curriculum</span></button>
       <button type="button" aria-label="Mentorship"><i></i><span>Mentorship</span></button>
+      <button type="button" aria-label="Marketing"><i></i><span>Marketing</span></button>
       <button type="button" aria-label="Internship"><i></i><span>Internship</span></button>
       <button type="button" aria-label="Community Relations"><i></i><span>Community Relations</span></button>
       <button type="button" aria-label="Sponsorship"><i></i><span>Sponsorship</span></button>
-      <button type="button" aria-label="Marketing"><i></i><span>Marketing</span></button>
     </div>
     <button type="button" class="arw prev" aria-label="Previous team"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg></button>
     <button type="button" class="arw next" aria-label="Next team"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7"/></svg></button>
@@ -823,6 +882,21 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
     <div class="tm-live" hidden></div>
     <div class="tm-people" hidden></div>
     <div class="tm-history" hidden></div>
+    <div class="tm-posts" hidden></div>
+  </article>
+  <article class="tm" data-team="marketing">
+    <h3>Marketing</h3>
+    <div class="tm-about">
+      <p>Instagram, the college introduction series, the photos and video on this site. Instagram is the first channel for every announcement.</p>
+    </div>
+    <div class="tm-live" hidden></div>
+    <div class="tm-people" hidden></div>
+    <div class="tm-history" hidden></div>
+    <div class="tm-ig">
+      <h4>Latest on Instagram</h4>
+      <div class="tm-ig-box" data-ig="beyondtaiwan"><a href="https://www.instagram.com/beyondtaiwan/" target="_blank" rel="noopener">See @beyondtaiwan on Instagram</a></div>
+      <p class="tm-ig-note">The box above is Instagram's own content. It only loads when you open the Marketing team.</p>
+    </div>
   </article>
   <article class="tm" data-team="internship">
     <h3>Internship</h3>
@@ -834,6 +908,7 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
     <div class="tm-live" hidden></div>
     <div class="tm-people" hidden></div>
     <div class="tm-history" hidden></div>
+    <div class="tm-posts" hidden></div>
   </article>
   <article class="tm" data-team="cr">
     <h3>Community Relations</h3>
@@ -843,6 +918,13 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
     <div class="tm-live" hidden></div>
     <div class="tm-people" hidden></div>
     <div class="tm-history" hidden></div>
+    <div class="tm-serv">
+      <h4>Current services</h4>
+      <ul>
+        <li><b>Alumni talks at public high schools</b><span>We arrange alumni talks at public high schools so the information reaches places it never did.</span></li>
+        <li><b>Campus ambassadors</b><span>Campus ambassadors carry the news into their own schools. The first 18 ambassadors started in October 2021.</span></li>
+      </ul>
+    </div>
   </article>
   <article class="tm" data-team="sponsorship">
     <h3>Sponsorship</h3>
@@ -852,15 +934,16 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
     <div class="tm-live" hidden></div>
     <div class="tm-people" hidden></div>
     <div class="tm-history" hidden></div>
-  </article>
-  <article class="tm" data-team="marketing">
-    <h3>Marketing</h3>
-    <div class="tm-about">
-      <p>Instagram, the college introduction series, the photos and video on this site. Instagram is the first channel for every announcement.</p>
+    <div class="tm-partners">
+      <h4>Who we have worked with</h4>
+      <ul>
+        <li><img src="../partner/logos/ait.png" alt="" width="100" height="100" loading="lazy">The American Institute in Taiwan</li>
+        <li><img src="../partner/logos/educationusa.png" alt="" width="850" height="170" loading="lazy">EducationUSA</li>
+        <li><img class="sq" src="../partner/logos/tresbon.png" alt="" width="392" height="392" loading="lazy">TRÈS BON café</li>
+        <li><img src="../partner/logos/tfg.png" alt="" width="581" height="100" loading="lazy">Taipei First Girls' High School</li>
+      </ul>
+      <p><a class="cta" href="../partner/">Partner with us</a></p>
     </div>
-    <div class="tm-live" hidden></div>
-    <div class="tm-people" hidden></div>
-    <div class="tm-history" hidden></div>
   </article>
 </section>
 
@@ -953,11 +1036,12 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
 })();
 </script>
 
-<script type="module" src="./src/reel.js?v=2026-12-08-2352"></script>
-<script type="module" src="./src/main.js?v=2026-12-08-2352"></script>
-<script type="module" src="./src/programmes.js?v=2026-12-08-2352"></script>
-<script type="module" src="./src/past.js?v=2026-12-08-2352"></script>
+<script type="module" src="./src/reel.js?v=2026-12-08-2355"></script>
+<script type="module" src="./src/main.js?v=2026-12-08-2355"></script>
+<script type="module" src="./src/programmes.js?v=2026-12-08-2355"></script>
+<script type="module" src="./src/extras.js?v=2026-12-08-2355"></script>
+<script type="module" src="./src/past.js?v=2026-12-08-2355"></script>
 <!-- 捲動效果與募資橫條：每一個對外頁都載同一支，說明在那個檔的檔頭。沒載到也不影響這一頁的任何內容。 -->
-<script src="../shared/public.js?v=2026-12-08-2352" defer></script>
+<script src="../shared/public.js?v=2026-12-08-2355" defer></script>
 </body>
 </html>
