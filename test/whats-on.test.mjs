@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import * as L from "../year/src/logic.js";
-import { rowHTML } from "../team/src/programmes.js";
+import { rowHTML, teamHistory, historyDate, historyCardHTML, historyHTML } from "../team/src/programmes.js";
 import { split, fmtWhen, names, whenText, cardHTML, detailHTML } from "../events/src/ui.js";
 import * as AP from "../apply/src/ui.js";
 
@@ -238,4 +238,28 @@ test("★ 從活動頁按立即報名：/apply/?f= 只有那一張表，回去�
   assert.match(AP.formHTML(form, [], "needProfile", "", false, true, "", "", null, ev), /<p class="ap-pre">What this form asks \(fill in your details first, then you can answer\)<\/p>/);
   assert.match(AP.formHTML(form, [], "needProfile", "", false, true, "", "", null, ev), /This form is open\. Fill in your name, school and year first\. We need them to send your application\./);
   assert.doesNotMatch(AP.formHTML(form, [], "signedIn", "", false, false, "", "", null, ev), /class="ap-pre"/, "可以填的時候沒有那一行");
+});
+
+// ── 團隊頁的「活動歷史」（2026-12-08 Paul：「改成 活動歷史 每個 card 代表一個 past event」）──
+test("★ /team/ 的活動歷史：只收已經結束、有日期的活動，照 team 分，最近的在前；沒有就不出現", () => {
+  const ev = [
+    { slug: "a", team: "Curriculum Team", title_zh: "夏季探索營", title_en: "Summer Bootcamp", starts_at: "2025-07-05T01:00:00+00:00", place: "Taipei", is_past: true, cover_url: "https://x.test/a.jpg" },
+    { slug: "b", team: "Curriculum", title_zh: "<b>講座</b>", starts_at: "2026-01-10T01:00:00+00:00", place: " ", is_past: true, cover_url: "javascript:alert(1)" },
+    { slug: "c", team: "Curriculum Team", title_zh: "還沒辦", starts_at: "2027-01-03T01:00:00+00:00", is_past: false },
+    { slug: "d", team: "Mentorship Team", title_zh: "固定計畫沒有日期", starts_at: null, is_past: true },
+    { slug: "e", team: "不認得的 team", title_zh: "x", starts_at: "2025-01-01T00:00:00+00:00", is_past: true }, null,
+  ];
+  const by = teamHistory(ev);
+  assert.deepEqual(by.curriculum.map(e => e.slug), ["b", "a"], "最近的排前面；還沒辦的不算");
+  assert.deepEqual(by.mentorship, [], "沒有日期的不算"); assert.deepEqual(teamHistory(null).cr, []);
+  assert.equal(historyDate(by.curriculum[1], "zh"), "2025 年 7 月 5 日"); assert.equal(historyDate(by.curriculum[1], "en"), "5 Jul 2025"); assert.equal(historyDate({}, "zh"), "");
+  assert.equal(historyCardHTML(by.curriculum[1], "zh"), '<li><a href="../events/?lang=zh#a"><img src="https://x.test/a.jpg" alt="" loading="lazy"><span class="tm-h-t"><small>2025 年 7 月 5 日</small><b>夏季探索營</b><span>Taipei</span></span></a></li>');
+  const b = historyCardHTML(by.curriculum[0], "en");
+  assert.doesNotMatch(b, /<img|javascript:/, "封面只認 https"); assert.match(b, /<b>&lt;b&gt;講座&lt;\/b&gt;<\/b><\/span><\/a>/, "名稱逃脫；英文沒填退回中文；空白的地點不印");
+  assert.match(historyHTML(by.curriculum, "zh"), /^<h4>活動歷史<\/h4><ul class="tm-h-list"><li>/); assert.match(historyHTML(by.curriculum, "en"), /^<h4>Past events<\/h4>/);
+  assert.equal(historyHTML([], "zh"), ""); assert.equal(historyHTML(null, "en"), "");
+  const page = readFileSync("team/index.html", "utf8");
+  assert.equal((page.match(/<div class="tm-people" hidden><\/div>\n    <div class="tm-history" hidden><\/div>/g) || []).length, 12, "六個 team 中英各一格，在名單下面，預設收著");
+  assert.match(page, /html\[data-tm\] \.tm-history\{grid-column:1\/-1\}/);
+  assert.match(readFileSync("team/src/programmes.js", "utf8"), /if \(hist && hh\) \{ hist\.innerHTML = hh; hist\.hidden = false; \}/);
 });

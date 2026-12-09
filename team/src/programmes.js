@@ -6,7 +6,7 @@
 // 問不到資料庫（四秒）整頁照舊，六塊的介紹都還在。判斷在 ../../year/src/logic.js，跟「這一年」同一份。
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "../../shared/supabase-config.js";
 import { esc } from "../../events/src/ui.js";
-import { TEAMS, teamProgrammes, whenLabel } from "../../year/src/logic.js";
+import { TEAMS, teamProgrammes, whenLabel, teamKey, taipei } from "../../year/src/logic.js";
 
 const T = {
   zh: { head: "固定在做的", this: "這一屆：", tbc: "這一屆的時間還沒定", open: "開放報名中", past: "已結束" },
@@ -21,6 +21,39 @@ export function rowHTML(e, l) {
   return `<li><a href="../events/?lang=${l}#${esc(e.slug)}"><b>${esc(pick(e, "title", l))}</b><span>${line ? s.this + esc(line) : s.tbc}${tag}</span></a></li>`;
 }
 
+// ── 活動歷史（2026-12-08 Paul：「改成 活動歷史 每個 card 代表一個 past event」）──
+// 每個 team 的名單下面一排卡片，一張卡是一場**已經結束**的活動。資料跟上面同一次 public_events()：
+// 後台「網站上的活動」發布的活動裡，日期已經過了的（is_past），照 team 那一欄分到六個 team，最近的排前面。
+// 沒有日期的固定計畫不算（它沒有「哪一場」可言）。那個 team 沒有辦完的活動，那一格就維持 hidden，不留空位也不編內容。
+// 要讓某一場出現：到後台把它發布，填對 team 與日期。日期一過它自己會出現在這裡，不用改程式。
+const H = {
+  zh: { head: "活動歷史" },
+  en: { head: "Past events" },
+};
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+export function teamHistory(events) {
+  const out = {}; for (const k of TEAMS) out[k] = [];
+  for (const e of events || []) {
+    if (!e || !e.is_past || !e.starts_at || !e.slug) continue;
+    const key = teamKey(e.team); if (key && out[key]) out[key].push(e);
+  }
+  for (const k of TEAMS) out[k].sort((a, b) => String(b.starts_at).localeCompare(String(a.starts_at)));
+  return out;
+}
+export function historyDate(e, l) {
+  const t = taipei(e && e.starts_at); if (!t) return "";
+  return l === "en" ? `${t.d} ${MON[t.m - 1]} ${t.y}` : `${t.y} 年 ${t.m} 月 ${t.d} 日`;
+}
+// 一張卡：有封面圖就放上面（只認 https），下面日期、活動名稱、地點。整張卡連到那一場的活動頁。
+export function historyCardHTML(e, l) {
+  const cover = typeof e.cover_url === "string" && /^https:\/\//.test(e.cover_url) ? `<img src="${esc(e.cover_url)}" alt="" loading="lazy">` : "";
+  const place = typeof e.place === "string" ? e.place.trim() : "";
+  return `<li><a href="../events/?lang=${l}#${esc(e.slug)}">${cover}<span class="tm-h-t"><small>${esc(historyDate(e, l))}</small><b>${esc(pick(e, "title", l))}</b>${place ? `<span>${esc(place)}</span>` : ""}</span></a></li>`;
+}
+export function historyHTML(list, l) {
+  return list && list.length ? `<h4>${H[l].head}</h4><ul class="tm-h-list">${list.map(e => historyCardHTML(e, l)).join("")}</ul>` : "";
+}
+
 if (typeof document !== "undefined") (async () => {
   if (document.documentElement.hasAttribute("data-past")) return;   // 前幾屆那一頁（?term=）沒有這幾格，見 past.js
   const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 4000);
@@ -28,8 +61,11 @@ if (typeof document !== "undefined") (async () => {
     const r = await fetch(SUPABASE_URL + "/rest/v1/rpc/public_events", { method: "POST", body: "{}", signal: ctl.signal,
       headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: "Bearer " + SUPABASE_PUBLISHABLE_KEY, "Content-Type": "application/json" } });
     if (!r.ok) throw new Error("public_events " + r.status);
-    const by = teamProgrammes(await r.json(), new Date());
+    const events = await r.json();
+    const by = teamProgrammes(events, new Date()), past = teamHistory(events);
     for (const l of ["zh", "en"]) for (const k of TEAMS) {
+      const hist = document.querySelector(`.${l} .tm[data-team="${k}"] .tm-history`), hh = historyHTML(past[k], l);
+      if (hist && hh) { hist.innerHTML = hh; hist.hidden = false; }
       const box = document.querySelector(`.${l} .tm[data-team="${k}"] .tm-live`);
       if (!box || !by[k].length) continue;
       box.innerHTML = `<small>${T[l].head}</small><ul>${by[k].map(e => rowHTML(e, l)).join("")}</ul>`;
