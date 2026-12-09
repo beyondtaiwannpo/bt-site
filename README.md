@@ -1893,9 +1893,9 @@ Paul 2026-12-08 貼了一場活動那一頁右邊的卡片，與一張別人的�
 
 ## 團隊頁的照片：沒有自己傳的人用名單裡的那一張（2026-12-09，遷移檔 `2027-02-22-team-roster-photos.sql`）
 
-- Paul 把這一屆每個人交的照片（27 張）從後台傳進名單（records 裡每個人的頁面，照片存在 Storage 的 `people` bucket）。
+- Paul 把這一屆每個人交的照片（28 張，其中一張是 Paul 另外貼的）從後台傳進名單（records 裡每個人的頁面，照片存在 Storage 的 `people` bucket）。
 - 團隊頁讀的 `public_team()` 現在這樣挑照片：**帳號自己在設定傳的那一張優先，沒有才用名單裡的那一張**。
-- 誰會出現的規則沒有變：自己在設定打開「公開團隊頁」、Co-President 核可、是幹部、這一屆有職位。那支遷移檔另外把交照片的那 27 位一次設成公開並核可（Paul：資料夾裡的每一位都出現，每一位都同意了）。誰想下來，自己到設定關掉。
+- 誰會出現的規則沒有變：自己在設定打開「公開團隊頁」、Co-President 核可、是幹部、這一屆有職位。那支遷移檔另外把交照片的那 28 位一次設成公開並核可（Paul：資料夾裡的每一位都出現，每一位都同意了）。誰想下來，自己到設定關掉。
 - **下一屆怎麼做**：新的人自己打開公開、Co-President 核可就會出現。要替人放照片，到後台的 records，打開那個人，上傳照片。不用再寫遷移檔。
 - 資料夾裡有一位沒有處理：他這一屆沒有職位。
 
@@ -1995,7 +1995,7 @@ Paul 2026-12-08 貼了 `/partner/` 合作過的單位名單下面那一句：「
 
 驗證：`./check.sh` 全過，測試全過。
 
-## 計畫併進專案：專案有對外介紹，活動清單分三頁（2026-12-09 深夜，遷移檔 `2027-02-21-projects-are-programmes.sql`）
+## 計畫併進專案：專案有對外介紹，活動清單分三頁（2026-12-09 深夜，遷移檔 `2027-02-21-projects-are-programmes.sql` 與 `2027-02-23-shown-in-project-first.sql`）
 
 Paul 測了下面那一節的「計畫」之後：「where is program… It should not be in the events because they're not the same thing」，接著「instead of naming a program, I wanted it to be just a project… project and program they're basically the same thing… project can now add events into, or past events that live in records and events into this projects. So both front page and back page, we can see this.」同一則還講了活動清單：「I want all events to live in events… default in any of the future, like ongoing and future event. And then there's this maybe past and then all」。
 
@@ -2021,7 +2021,11 @@ Paul 測了下面那一節的「計畫」之後：「where is program… It shou
 
 ### 為什麼「列進專案」跟「放進專案」是兩件事
 
-權限是從專案往下傳到活動的。Records 的舊活動全部共用一個工作區，正式放進專案等於把所有人的出席與回饋交給那個專案的人，所以 2026-12-26 就擋了。網站上的活動正式放進專案也會改掉誰改得動它（team 是「改」的人不再跟著進去）。所以資料庫多一欄 `events.shown_in_project`，只管顯示、不傳權限；對外算一場活動在哪個專案，`project_id` 有值用它，沒有才看這一欄。搬資料的時候一律只寫這一欄，沒有動任何人的權限（Overseas Unpacked 也是，所以它的編輯頁會寫一句「對外列在專案探索營底下」）。
+權限是從專案往下傳到活動的。Records 的舊活動全部共用一個工作區，正式放進專案等於把所有人的出席與回饋交給那個專案的人，所以 2026-12-26 就擋了。網站上的活動正式放進專案也會改掉誰改得動它（team 是「改」的人不再跟著進去）。所以資料庫多一欄 `events.shown_in_project`，只管顯示、不傳權限。搬資料的時候一律只寫這一欄，沒有動任何人的權限。
+
+**對外算一場活動在哪個專案：`shown_in_project` 有值用它，沒有才看 `project_id`**（`2027-02-23-shown-in-project-first.sql`）。兩個可以不一樣：Overseas Unpacked 放在它那一屆自己的專案「留學探索營」裡（`project_id`，那個專案沒有對外），對外列在每年都有的「探索營」底下（`shown_in_project`）。它的編輯頁會寫一句「對外列在專案探索營底下」，探索營的專案頁裡它那一列後面寫「列在這裡」。
+
+02-21 第一版把順序寫反了（`project_id` 優先）。正式站跑完之後 Overseas Unpacked 算在沒對外的「留學探索營」底下，探索營介紹頁的「這一屆」空了，02-23 那一支修掉。本機試跑當時沒抓到，因為示範資料裡沒有「一場活動已經放在別的專案裡」這個狀況；`scripts/db/smoke.sh` 最後一段現在會先把這個狀況擺出來再跑。
 
 ### 資料庫那一支做了什麼
 
@@ -2033,7 +2037,7 @@ Paul 測了下面那一節的「計畫」之後：「where is program… It shou
 - 沒有動任何 RLS 政策、`ws_my_level`、`set_event_project`、`public_event_extras()`。沒有刪任何資料。
 - 最後一段搬資料：每一筆舊「計畫」活動開一個同代號的專案（探索營、Mentor 配對、Coffee chat、Essay ecosystem、高中生實習招募），介紹抄過去，原本在對外頁上的就勾對外；Overseas Unpacked 改列在探索營專案底下。第一次跑的時候另外照名字把認得出來的 Records 舊活動列進對應的專案（只是列進去，沒有替任何一場勾對外），結果印在驗收表最下面。
 - 舊的那幾筆「計畫」活動還在 `events` 裡，沒有刪也沒有改，只是對外不再回、後台清單不再列。
-- 本機試跑在 `scripts/db/smoke.sh` 最後一段；前端的測試在 `test/programme-pages.test.mjs` 與 `test/events.test.mjs`。
+- 本機試跑在 `scripts/db/smoke.sh` 最後兩段（02-21 與 02-23）；前端的測試在 `test/programme-pages.test.mjs` 與 `test/events.test.mjs`。
 
 ### 還沒做的
 
