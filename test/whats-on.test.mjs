@@ -299,3 +299,26 @@ test("★ /apply/「開放時程」的卡片連到哪個計畫：那個 team 的
   assert.equal(L.programmeFor(evs, now, "mentorship", "實習"), null, "名字對不上：不連，不要連到別的計畫");
   assert.equal(L.programmeFor(null, now, "nope", "x"), null);
 });
+
+test("★ /apply/「開放時程」下面的年曆（2026-12-09 從 /year/ 搬過來）：一個 team 一列、有日期的排進月份、沒日期的排最後；沒有資料就不出現", async () => {
+  const { yearHTML } = await import("../apply/src/year.js");
+  const now = new Date("2026-12-09T04:00:00Z");
+  const evs = [
+    { slug: "overseas-unpacked", team: "Curriculum Team", title_zh: "2026 冬季海外留學探索營", edition_zh: "Overseas Unpacked", starts_at: "2027-01-03T01:00:00Z", signup_open: true },
+    { slug: "intern-intake", team: "Internship Team", title_zh: "高中生實習招募", usual_month: 8 },
+    { slug: "coffee-chat", team: "Mentorship Team", title_zh: "Coffee chat" },
+  ];
+  const zh = yearHTML(evs, "zh", now);
+  assert.match(zh, /<p class="yr-term">2026 年 8 月到 2027 年 7 月<\/p>/);
+  assert.equal((zh.match(/<div class="yr-row">/g) || []).length, 6, "六個 team 各一列");
+  assert.match(zh, /<div class="yr-cell" style="grid-column:6 \/ span 3"><a class="yr-chip is-open" href="\.\.\/events\/\?lang=zh#overseas-unpacked"><b>Overseas Unpacked<\/b><span class="yr-sub">2026 冬季海外留學探索營<\/span><span class="yr-when">1 月 3 日<\/span><span class="yr-tag on">開放報名中<\/span>/, "一月是第六格，名字用這一屆的");
+  assert.match(zh, /is-past" href="\.\.\/events\/\?lang=zh#intern-intake">[\s\S]*?大約 8 月[\s\S]*?已結束/);
+  assert.match(zh, /<div class="yr-loose"><span>日期還沒定<\/span><a class="yr-chip is-upcoming" href="\.\.\/events\/\?lang=zh#coffee-chat">/);
+  assert.match(zh, /<div class="yr-list">/, "手機用的清單也一起畫");
+  assert.match(yearHTML(evs, "en", now), /August 2026 to July 2027/);
+  assert.equal(yearHTML([], "zh", now), "", "這一屆一筆都沒有：空字串，那一塊不佔位置");
+  const page = readFileSync("apply/index.html", "utf8");
+  assert.match(page, /<\/ul>\s*<!--[^>]*-->\s*<div class="zh yr-box" id="yr-zh"><\/div><div class="en yr-box" id="yr-en"><\/div>\s*<p class="acts2">/, "年曆在開放時程那排卡片下面、兩顆按鈕上面");
+  assert.match(page, /@media \(max-width:820px\)\{\.yr\{display:none\}\.yr-list\{display:block\}\}/);
+  assert.match(readFileSync("apply/src/upcoming.js", "utf8"), /y\.innerHTML = yearHTML\(data \|\| \[\], l, new Date\(\)\)/, "跟最上面那張票卡用同一次查到的資料");
+});

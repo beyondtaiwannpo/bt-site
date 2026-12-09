@@ -12,6 +12,7 @@
 import { supabase } from "../../shared/supabase.js";
 import { homeCardsHTML } from "../../events/src/ui.js";
 import { programmeFor } from "../../team/src/logic.js";
+import { yearHTML } from "./year.js";
 
 (async () => {
   if (!document.getElementById("upcoming")) return;
@@ -26,6 +27,9 @@ import { programmeFor } from "../../team/src/logic.js";
     }
     // 確定一場都沒有，才把「現在沒有開放報名的活動」那一句打開（平常藏著，免得資料還沒回來就先閃一下）。
     const none = document.getElementById("up-none"); if (none) none.hidden = any;
+
+    // 「開放時程」下面的年曆（2026-12-09 從 /year/ 搬過來，畫法在 ./year.js）。這一屆一筆都沒有就是空的，不佔位置。
+    for (const l of ["zh", "en"]) { const y = document.getElementById("yr-" + l); if (y) y.innerHTML = yearHTML(data || [], l, new Date()); }
 
     // 下面「開放時程」的卡片：後台有對應的固定計畫，整張卡就變成連結，連到那個計畫的介紹（/events/#<代號>），
     // 跟團隊頁「固定在做的」連的是同一頁。哪張卡對哪個計畫看卡片上的 data-team 與 data-name，規則在 team/src/logic.js 的 programmeFor。
