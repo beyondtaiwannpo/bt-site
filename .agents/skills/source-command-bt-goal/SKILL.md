@@ -20,7 +20,7 @@ Use this skill when the user asks to run the migrated source command `bt-goal`.
 先讀 `docs/2026-09-07-官網視覺方向.md`。那是設計系統（色票、字體、版面、動態原則、
 要避開的套路、舊守門怎麼處理）。這份講要做什麼與怎麼驗收，不重複那裡的內容。
 
-視覺原型在 `docs/prototypes/2026-09-07-hero.html`，Paul 看過。開一次來看，那是基準線，不是天花板。
+視覺原型在 Artifact https://claude.ai/code/artifact/7bac5956-22b9-4bf1-b3fb-db0f62b589fd（repo 裡的那份 2026-12-09 刪了），Paul 看過。開一次來看，那是基準線，不是天花板。
 
 ---
 
@@ -168,7 +168,7 @@ Paul 的原話：「比如我是新竹人現在在休士頓，點一下我就會
 
 1. 讀 `docs/2026-09-07-官網視覺方向.md`、`GOALS.md`、`README.md`、
    `BT-Site-交接規格.md`、`check.sh`、`shared/brand.css`、`index.html`。
-2. 開 `docs/prototypes/2026-09-07-hero.html` 看一次原型。
+2. 開上面那個 Artifact 看一次原型。
 3. 給 Paul 分批計畫。建議批次：
    - **批 1**：設計系統落地。`shared/brand.css` 換成七色四字體，`check.sh` 掃描規則重寫，
      menu bar，首頁六段版面與字級。**這一批結束首頁就要明顯變好看**，還沒有地圖。

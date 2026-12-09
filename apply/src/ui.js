@@ -97,10 +97,10 @@ export function listHTML(forms, en) {
     <ul class="alist">${forms.map(f => `<li>
       <h3>${esc(f.title)}</h3>
       ${f.intro ? `<p>${esc(f.intro)}</p>` : ""}
-      <div class="when">${[
+      <p class="ap-ev">${[
         f.closes_at ? esc(T("closesAt", en)) + fmtDate(f.closes_at, en) : "",
         f.notify_by ? esc(T("notify", en)) + fmtDate(f.notify_by, en) + esc(T("notify2", en)) : "",
-      ].filter(Boolean).join("・")}</div>
+      ].filter(Boolean).join("・")}</p>
       ${f.is_full ? `<span class="tagline">${esc(T("fullTag", en))}</span>` : `<a class="btn sm" href="?f=${encodeURIComponent(f.id)}">${esc(T("apply", en))}</a>`}
     </li>`).join("")}</ul>`;
   return block("program", group("program")) + block("board", group("board"));
@@ -133,7 +133,7 @@ export function ticketsHTML(tickets, picked, en) {
   const allFull = ts.every(ticketIsFull);
   return `<div class="warn">${esc(T(allFull ? "ticketAllFull" : "ticketPick", en))}</div>
     <ul class="tklist">${ts.map(t => `<li>
-      <span class="tk-t"><b>${esc(tkName(t, en))}</b>${tkNote(t, en) ? `<span>${esc(tkNote(t, en))}</span>` : ""}${!ticketIsFull(t) && ticketLeft(t, en) ? `<span class="when">${esc(ticketLeft(t, en))}</span>` : ""}</span>
+      <span class="tk-t"><b>${esc(tkName(t, en))}</b>${tkNote(t, en) ? `<span>${esc(tkNote(t, en))}</span>` : ""}${!ticketIsFull(t) && ticketLeft(t, en) ? `<span>${esc(ticketLeft(t, en))}</span>` : ""}</span>
       ${ticketIsFull(t) ? `<span class="tagline">${esc(T("ticketFullTag", en))}</span>` : `<button class="btn sm" data-act="ticket-pick" data-id="${esc(t.id)}">${esc(T("ticketChoose", en))}</button>`}
     </li>`).join("")}</ul>`;
 }
@@ -161,8 +161,8 @@ export function formHTML(form, questions, state, msg, busy, en, run, reason, tk,
     <h3 style="font-family:var(--display);font-size:clamp(24px,2.8vw,34px);margin:14px 0 8px">${esc(form.title)}</h3>
     ${eventLine(ev, en) ? `<p class="ap-ev">${esc(eventLine(ev, en))}</p>` : ""}
     ${form.intro ? `<p class="note" style="margin-bottom:16px">${esc(form.intro).replace(/\n/g, "<br>")}</p>` : ""}
-    ${form.notify_by ? `<p class="when">${esc(T("notify", en))}${fmtDate(form.notify_by, en)}${esc(T("notify2", en))}</p>` : ""}
-    ${form.closes_at && state !== "closed" ? `<p class="when">${esc(T("closesAt", en))}${fmtDate(form.closes_at, en)}</p>` : ""}
+    ${form.notify_by ? `<p class="ap-ev">${esc(T("notify", en))}${fmtDate(form.notify_by, en)}${esc(T("notify2", en))}</p>` : ""}
+    ${form.closes_at && state !== "closed" ? `<p class="ap-ev">${esc(T("closesAt", en))}${fmtDate(form.closes_at, en)}</p>` : ""}
     ${msg ? `<div class="warn" role="alert">${esc(msg)}</div>` : ""}`;
   const types = tk && state !== "already" && state !== "closed" ? ticketsHTML(tk.tickets, tk.picked, en) : "";
   if (types && !(tk.tickets || []).some(t => t.id === tk.picked)) return head + types;

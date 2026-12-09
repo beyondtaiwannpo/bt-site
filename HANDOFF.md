@@ -28,7 +28,7 @@ Beyond Taiwan 內部幹部用的數位護照。學年制，9 月到隔年 7 月�
 
 | 檔案 | 用途 |
 |---|---|
-| `BT-Passport.html` | **可運作的原型**。視覺與互動的權威參考，直接照這個做 |
+| ~~`BT-Passport.html`~~ | 最早的護照原型。2026-12-09 從 repo 刪掉了（它會被公開在網站上），要看去 git 歷史：`git show e01eca2:BT-Passport.html` |
 | `activities.json` | 33 格活動資料，唯一來源 |
 | `BT-Passport-規劃.md` | 團隊面的規劃書，含活動設計理由 |
 
