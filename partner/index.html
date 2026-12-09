@@ -313,7 +313,8 @@ footer.ft{margin-top:clamp(40px,6vh,80px);padding:18px var(--gut) 16px;backgroun
 
 /* ═════════ 合作頁（2026-11-24 改版）═════════ */
 /* Paul：「more attractive to our sponsors」。字沒有換，換的是順序與份量：
-   一張大照片加一顆「聯絡我們」的按鈕（捲到最下面的表格）→ 四個數字 → 合作過誰 → 價值與形式（2026-12-09 加的）→ 可以怎麼合作 → 錢用在哪 → 有話想對我們說（聯絡表單）。
+   一張大照片加一顆「聯絡我們」的按鈕（捲到最下面的表格）→ 四個數字 → 合作過誰 → 合作價值與形式（2026-12-09 加的）→ 有話想對我們說（聯絡表單）。
+   「可以怎麼合作」那四格與「贊助的錢用在哪」（三顆按鈕與探索營的預算圖）2026-12-09 Paul 說全部拿掉；要找回來看 git 歷史（49c16cb 之前的 partner/index.html）。
    ⚠ 這一頁的數字只准用 /impact/ 上已經有的那幾個，字也要一樣（test/public-pages-2026-11-24.test.mjs 守著）。
    ⚠ 用語的紅線照舊：只有「贊助」「支持」。 */
 /* 2026-12-09：最上面不再是一張大照片。字壓在人臉上、照片還得壓暗才讀得到，幹部說不搭；Paul 看過六個做法之後選了「邀請函」：
@@ -391,85 +392,25 @@ footer.ft{margin-top:clamp(40px,6vh,80px);padding:18px var(--gut) 16px;backgroun
 .p-names li img.sq{border-radius:10px}
 @media (max-width:900px){.p-names{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-/* 可以怎麼合作：四格。最後一格（贊助）是深藍底，是這一頁要人看到的那一格。 */
-/* 2026-12-08 Paul：「四個怎麼合作 改成 小方格同一排」。原本是兩排兩張的大卡，現在一排四個小方格（同一天稍晚 Paul：「矮一點」，所以不是正方形，是扁的，字多的那一格會自己長高、四格一樣高）；平板兩排兩個，手機也是兩排兩個但不硬撐成正方形。 */
-/* 價值與形式（2026-12-09）：兩欄，左邊寬一點。SDG 是兩顆文字標籤，贊助形式是四顆圓（簡報上也是四個圓）。窄螢幕疊成一欄。 */
+/* 合作價值與形式（2026-12-09）：兩欄，左邊寬一點。SDG 是兩張圖（Paul 給的，從合作提案簡報第 24 頁取出來），合作形式是六顆圓。窄螢幕疊成一欄。 */
 .p-val{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(26px,4.5vw,76px);align-items:start}
 .p-val h3{margin:0 0 12px;font-family:var(--han);font-weight:900;font-size:clamp(20px,1.9vw,28px);line-height:1.25;color:var(--bt-navy)}
 .en .p-val h3{font-family:var(--display);font-weight:700;font-size:clamp(22px,2.1vw,31px);line-height:1.1}
 .p-val p{margin:0 0 14px;max-width:34em;font-size:clamp(15.5px,1.15vw,17.5px);line-height:1.75}
 .p-val h4{margin:clamp(18px,2.4vh,28px) 0 12px;font-family:var(--body);font-weight:600;font-size:clamp(15px,1.1vw,17px);color:var(--bt-navy)}
 .p-sdg,.p-forms{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:10px}
-.p-sdg{margin-top:clamp(14px,2vh,22px)}
-.p-sdg li{display:flex;align-items:center;gap:10px;padding:10px 16px 10px 10px;border-radius:14px;background:rgba(151,183,201,.34);font-weight:600;font-size:15px;line-height:1.2}
-.p-sdg b{display:inline-block;padding:7px 10px;border-radius:9px;background:var(--bt-navy);color:var(--bt-cream);font-family:var(--display);font-weight:700;letter-spacing:.04em;white-space:nowrap}
+.p-sdg{margin-top:clamp(14px,2vh,22px);gap:clamp(10px,1.2vw,16px)}
+.p-sdg li{flex:none;width:clamp(104px,11vw,150px)}
+.p-sdg img{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:6px}
 .p-forms li{width:clamp(92px,9.5vw,128px);aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;text-align:center;padding:10px;
   background:var(--bt-sand);font-family:var(--han);font-weight:900;font-size:clamp(16px,1.5vw,21px);line-height:1.25}
 .en .p-forms li{font-family:var(--display);font-weight:700;font-size:clamp(14px,1.25vw,18px);line-height:1.1}
 .p-forms li:nth-child(1){background:var(--bt-orange)}
+/* 合作價值與形式最上面那兩段（2026-12-09 Paul 給的字）：整欄寬的兩段，跟下面兩欄隔開一點。 */
+.p-why{max-width:46em;margin:0 0 clamp(28px,4.5vh,54px)}
+.p-why p{margin:0 0 14px;font-size:clamp(16px,1.25vw,18.5px);line-height:1.8}
+.p-why p:last-child{margin-bottom:0}
 @media (max-width:820px){.p-val{grid-template-columns:1fr}}
-.p-ways{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,1.4vw,20px)}
-.p-ways li{border-radius:20px;padding:clamp(16px,1.8vw,26px);min-width:0;background:rgba(255,232,197,.7);
-  display:flex;flex-direction:column;justify-content:space-between;min-height:clamp(150px,13.5vw,200px)}
-.p-ways b{display:block;font-family:var(--han);font-weight:900;font-size:clamp(24px,2.7vw,42px);line-height:1;letter-spacing:-.02em}
-.en .p-ways b{font-family:var(--display);font-weight:700;letter-spacing:0;text-transform:uppercase;font-size:clamp(26px,3vw,46px);line-height:.9}
-.p-ways span{display:block;margin-top:14px;font-size:clamp(13px,1.02vw,15px);line-height:1.55;color:rgba(16,42,134,.86)}
-.p-ways li:nth-child(2){background:rgba(255,196,108,.62)}
-.p-ways li:nth-child(3){background:rgba(151,183,201,.34)}
-.p-ways li:last-child{background:var(--bt-navy);color:var(--bt-cream)}
-.p-ways li:last-child b{color:var(--bt-orange)}
-.p-ways li:last-child span{color:rgba(237,229,216,.92)}
-@media (max-width:900px){.p-ways{grid-template-columns:repeat(2,minmax(0,1fr))}.p-ways li{min-height:clamp(130px,30vw,190px)}}
-
-/* 錢用在哪：一整條深藍，三件事用大字。 */
-.p-band{margin-top:clamp(46px,7.5vh,110px);padding:clamp(44px,8vh,110px) var(--gut);background:var(--bt-navy);color:var(--bt-cream)}
-.p-band h2{color:var(--bt-cream);font-size:clamp(30px,4.6vw,68px)}
-.en .p-band h2{font-size:clamp(34px,5.2vw,76px)}
-.p-band .p-count{margin:clamp(18px,3vh,30px) 0 0;color:rgba(237,229,216,.8);font-weight:600}
-.p-three{list-style:none;margin:8px 0 clamp(24px,4vh,44px);padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,2.4vw,40px)}
-.p-three li{border-top:2px solid var(--bt-orange);padding-top:14px;font-family:var(--han);font-weight:900;
-  font-size:clamp(24px,3.3vw,50px);line-height:1.12;letter-spacing:-.01em;color:var(--bt-orange)}
-.en .p-three li{font-family:var(--display);font-weight:700;letter-spacing:0;font-size:clamp(26px,3.6vw,54px);line-height:1}
-.p-band p{color:rgba(237,229,216,.92);font-size:clamp(16.5px,1.3vw,19px);max-width:38em}
-@media (max-width:700px){.p-three{grid-template-columns:1fr;gap:16px}}
-/* 2026-12-09 Paul：「贊助的錢用哪裡 那邊要改成 Button 每點一個 button 都回跑出一個 event 或 team」。
-   三項各是一顆按鈕，點了下面出現那一項是哪個 team 在做、一顆連過去的按鈕；再點一次收起來，一次只開一個。
-   那幾句話都是站上本來就有的（/team/ 與 /impact/），這裡沒有新的數字。沒有 JavaScript 的時候按鈕點了沒反應，三項的名字照樣看得到。 */
-.p-pick{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
-.p-pick::after{content:"+";flex:none;font-family:var(--body);font-weight:400;font-size:.6em;line-height:1.2;opacity:.8}
-.p-pick[aria-expanded="true"]::after{content:"\2212"}
-.p-pick:hover,.p-pick[aria-expanded="true"]{color:var(--bt-cream)}
-.p-pick:focus-visible{outline:2px solid var(--bt-orange);outline-offset:6px}
-.p-shown{margin:0 0 clamp(24px,4vh,44px);padding:clamp(18px,2.4vw,30px);border-radius:18px;background:rgba(255,255,255,.1);
-  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 28px}
-.p-shown[hidden]{display:none}
-/* 2026-12-09 Paul：「暑期探索營打開會是這個預算，日常營運出來會是另一個」。預算圖放在它那一格裡面，點開才看得到，獨佔一整行。 */
-.p-shown .p-budget{flex:1 0 100%;margin:8px 0 0;padding-top:clamp(20px,3vh,32px)}
-/* 預算圖（Paul 2026-12-09 給了去年一場探索營的預算表：「先幫我做一個預算圖丟上去讓我看看」）。
-   七項由大到小，每一項一條橫的長條，最長那一條（24.1%）畫滿，其他照比例。數字寫在這個檔裡，改預算就改下面那七行與總額。 */
-.p-budget{margin:clamp(34px,6vh,70px) 0 clamp(30px,5vh,56px);padding-top:clamp(26px,4vh,44px);border-top:1px solid rgba(237,229,216,.22)}
-.p-budget h3{margin:0;font-family:var(--display);font-weight:700;font-size:clamp(20px,2vw,28px);color:var(--bt-cream)}
-.p-budget .b-total{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;margin:clamp(10px,1.6vh,16px) 0 clamp(22px,3.4vh,36px);max-width:none}
-.p-budget .b-total b{font-family:var(--display);font-weight:700;font-size:clamp(40px,6vw,84px);line-height:1;color:var(--bt-orange);font-variant-numeric:tabular-nums}
-.p-budget .b-total span{color:rgba(237,229,216,.8);font-size:clamp(14.5px,1.1vw,16.5px)}
-.p-budget ul{list-style:none;margin:0;padding:0;display:grid;gap:clamp(12px,1.8vh,18px)}
-.p-budget li{display:grid;grid-template-columns:minmax(9em,15em) minmax(0,1fr) 6.2em 3.6em;align-items:center;gap:0 clamp(12px,1.6vw,22px);font-size:clamp(15px,1.15vw,17.5px)}
-.p-budget .b-name{font-weight:600;color:var(--bt-cream)}
-.p-budget .b-bar{display:block;height:clamp(12px,1.3vw,16px);border-radius:99px;background:rgba(237,229,216,.12);overflow:hidden}
-.p-budget .b-bar i{display:block;height:100%;border-radius:99px;background:var(--bt-orange)}
-.p-budget .b-amt,.p-budget .b-pct{text-align:right;font-variant-numeric:tabular-nums}
-.p-budget .b-amt{color:var(--bt-cream);font-weight:600}
-.p-budget .b-pct{color:rgba(237,229,216,.7)}
-.p-budget .b-note{margin:clamp(20px,3vh,30px) 0 0;color:rgba(237,229,216,.7);font-size:clamp(13.5px,1vw,15px)}
-@media (max-width:700px){
-  .p-budget li{grid-template-columns:minmax(0,1fr) auto auto;gap:6px 12px}
-  .p-budget .b-name{grid-column:1}
-  .p-budget .b-amt{grid-column:2;grid-row:1}
-  .p-budget .b-pct{grid-column:3;grid-row:1}
-  .p-budget .b-bar{grid-column:1 / -1;grid-row:2}
-}
-.p-shown p{margin:0;max-width:34em;font-size:clamp(16px,1.3vw,19px)}
-.p-shown .cta{margin-top:0;white-space:nowrap}
 
 /* 有話想對我們說（原本叫「怎麼開始」）：一張聯絡表單（2026-12-08 Paul：「這邊改成一個 build in 一個 contact form」）。原本這裡是一個很大的 email。
    桌機左邊是說明與 email，右邊是表單；手機上下疊。送出的事在這一頁最下面那一段腳本，資料庫那一半在
@@ -554,7 +495,7 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
 <header class="p-hero">
   <div class="p-hero-in">
     <h1>加入我們</h1>
-    <p class="lead">BT 仍持續在尋找願意加入我們願景的個人、企業與學校。合作不一定是金錢，很多時候是一個場地、一段時段，或是一次曝光機會。</p>
+    <p class="lead">一起陪伴更多台灣學生，看見世界、改變未來</p>
     <p class="p-acts"><a class="cta warm" href="#contact">聯絡我們</a></p>
   </div>
   <div class="p-card"><small>Invitation</small><b><em>謹邀</em>下一位合作夥伴</b><p>Beyond Taiwan 2026-2027</p></div>
@@ -583,66 +524,31 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
   </div>
 </section>
 
-<!-- 價值與形式（2026-12-09 Paul：合作提案簡報那一頁放進來，「字都不要改」）。中文跟簡報一字不差、粗體也照簡報，只改了一個錯字（活動金費 → 活動經費）與全形冒號。
-     SDG 那兩格是文字標籤，不放聯合國的圖示（那兩張圖有自己的使用規範）。英文是照中文翻的。 -->
+<!-- 合作價值與形式（2026-12-09 Paul：合作提案簡報那一頁放進來，「字都不要改」）。中文跟簡報一字不差、粗體也照簡報，只改了一個錯字（活動金費 → 活動經費）與全形冒號。
+     同一天稍晚 Paul 再改：標題加「合作」兩個字；最上面加兩段他給的字；SDG 改放他給的兩張圖（partner/sdg-4.png、sdg-10.png，從簡報第 24 頁取出來）；
+     「贊助形式」改成「合作形式」，多「講者」「學校合作」兩顆。英文是照中文翻的。 -->
 <section class="sec" id="value">
   <div class="sec-in one">
-    <h2>價值與形式</h2>
+    <h2>合作價值與形式</h2>
+    <div class="p-why">
+      <p>Beyond Taiwan 的每一位幹部，都是曾走過留學申請路的台灣高中生與大學生。我們因為深知那段過程中的迷惘與掙扎，想把自己的經驗分享給學弟妹們，讓他們在追尋夢想的路上，能獲得更多機會與支持。</p>
+      <p>從創立以來，我們用課餘與假期的時間，一起打造出這個溫暖的社群。身為非營利組織，Beyond Taiwan 幾乎所有活動皆為免費，只希望每位高中生都能不受經濟條件限制，獲得平等的教育與留學資源。如今，為了讓這份影響力能持續擴散，我們希望邀請更多夥伴加入，成為 Beyond Taiwan 社群的一份子。</p>
+    </div>
     <div class="p-val">
       <div>
         <h3>提升品牌形象與社會影響力</h3>
         <p>企業透過支持 Beyond Taiwan 的教育計畫與公益活動，不僅能展現對<b>教育平權、青年發展與國際交流</b>的長期承諾，更能塑造具前瞻性與社會責任感的品牌形象。Beyond Taiwan 匯聚全台公立高中學生、海外留學生與年輕專業人才，合作宣傳可有效觸及<b>具潛力的青年族群</b>，擴大品牌於教育與青年議題領域的正向影響。</p>
         <p>此外，此類合作也能協助企業<b>實際落實聯合國永續發展目標</b>（特別是 SDG 4：優質教育、SDG 10：減少不平等），共同推動教育資源的公平分配，打造兼具社會價值與長遠影響力的合作模式。</p>
-        <ul class="p-sdg"><li><b>SDG 4</b>優質教育</li><li><b>SDG 10</b>減少不平等</li></ul>
+        <ul class="p-sdg"><li><img src="./sdg-4.png" alt="SDG 4 優質教育" width="450" height="450" loading="lazy" decoding="async"></li><li><img src="./sdg-10.png" alt="SDG 10 減少不平等" width="450" height="450" loading="lazy" decoding="async"></li></ul>
       </div>
       <div>
         <h3>青年人才連結與培育</h3>
         <p>Beyond Taiwan 擁有活躍的學生與校友網絡，涵蓋多所<b>國內外大學及跨國產業</b>。企業可透過<b>合作計畫、講座、或贊助活動</b>，提前與具國際視野、主動學習力強的青年人才<b>建立連結</b>，打造企業未來的<b>人才儲備基礎</b>。</p>
-        <h4>贊助形式包括但不限於：</h4>
-        <ul class="p-forms"><li>活動經費</li><li>場地</li><li>飲食</li><li>技能服務</li></ul>
+        <h4>合作形式包括但不限於：</h4>
+        <ul class="p-forms"><li>活動經費</li><li>場地</li><li>飲食</li><li>技能服務</li><li>講者</li><li>學校合作</li></ul>
       </div>
     </div>
   </div>
-</section>
-
-<section class="sec" id="ways">
-  <div class="sec-in one">
-    <h2>可以怎麼合作</h2>
-    <ul class="p-ways">
-      <li><b>場地</b><span>一場探索營是兩天，需要一個能坐下幾十個高中生的空間。</span></li>
-      <li><b>講者</b><span>你如果走過海外升學這條路，回來講一個下午。對現場的高中生來說，那是一個真的存在的樣本，比任何簡報都有用。</span></li>
-      <li><b>學校</b><span>把 BT 帶進你的學校，讓學生在校內就問得到。</span></li>
-      <li><b>贊助</b><span>直接支持我們把活動辦下去。</span></li>
-    </ul>
-  </div>
-</section>
-
-<section class="p-band">
-  <h2>贊助的錢用在哪</h2>
-  <p class="p-count">三件事：</p>
-  <ul class="p-three">
-    <li><button type="button" class="p-pick" data-pick="ops" aria-expanded="false">日常營運</button></li>
-    <li><button type="button" class="p-pick" data-pick="camp" aria-expanded="false">暑期探索營</button></li>
-    <li><button type="button" class="p-pick" data-pick="mentor" aria-expanded="false">導生配對計畫</button></li>
-  </ul>
-  <div class="p-shown" data-shown="ops" hidden><p>接近三十位幹部，全部是學生，分布在七個國家。</p><a class="cta warm" href="../team/">看六個 team</a></div>
-  <div class="p-shown" data-shown="camp" hidden><p>每年寒暑假各一場，兩天，免費。Curriculum team 排每一堂課。</p><a class="cta warm" href="../team/#curriculum">看探索營與 Curriculum team</a>
-    <div class="p-budget">
-      <h3>一場探索營的預算</h3>
-      <p class="b-total"><b>NT$131,200</b><span>一場，兩天，60 位學員，15 位工作人員</span></p>
-      <ul>
-        <li><span class="b-name">教材與教學道具</span><span class="b-bar"><i style="width:100.0%"></i></span><span class="b-amt">NT$31,600</span><span class="b-pct">24.1%</span></li>
-        <li><span class="b-name">工作人員與講者交通</span><span class="b-bar"><i style="width:80.9%"></i></span><span class="b-amt">NT$25,600</span><span class="b-pct">19.5%</span></li>
-        <li><span class="b-name">場地與保險</span><span class="b-bar"><i style="width:71.0%"></i></span><span class="b-amt">NT$22,500</span><span class="b-pct">17.1%</span></li>
-        <li><span class="b-name">學員與工作人員餐飲</span><span class="b-bar"><i style="width:71.0%"></i></span><span class="b-amt">NT$22,500</span><span class="b-pct">17.1%</span></li>
-        <li><span class="b-name">學員交通與住宿補助</span><span class="b-bar"><i style="width:63.1%"></i></span><span class="b-amt">NT$20,000</span><span class="b-pct">15.2%</span></li>
-        <li><span class="b-name">活動紀錄與宣傳</span><span class="b-bar"><i style="width:19.1%"></i></span><span class="b-amt">NT$6,000</span><span class="b-pct">4.6%</span></li>
-        <li><span class="b-name">預備金</span><span class="b-bar"><i style="width:9.5%"></i></span><span class="b-amt">NT$3,000</span><span class="b-pct">2.3%</span></li>
-      </ul>
-      <p class="b-note">這是去年一場探索營的預算。一年辦兩場，寒假與暑假各一場。</p>
-    </div>
-  </div>
-  <div class="p-shown" data-shown="mentor" hidden><p>一學期配對一次，免費。你會有一位走過同一條路的學長姐。</p><a class="cta warm" href="../team/#mentorship">看導生配對與 Mentorship team</a></div>
 </section>
 
 <section class="p-start" id="contact">
@@ -671,7 +577,7 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
 <header class="p-hero">
   <div class="p-hero-in">
     <h1>Build this with us.</h1>
-    <p class="lead">Beyond Taiwan is still looking for individuals, companies and schools who want to join our vision. It does not have to be money. Often it is a venue, a block of time, or a chance to be seen.</p>
+    <p class="lead">Help us walk alongside more students in Taiwan as they see the world and change their future.</p>
     <p class="p-acts"><a class="cta warm" href="#contact-en">Contact us</a></p>
   </div>
   <div class="p-card"><small>Invitation</small><b><em>TO</em>Our next partner</b><p>Beyond Taiwan 2026-2027</p></div>
@@ -702,62 +608,26 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
 
 <section class="sec" id="value-en">
   <div class="sec-in one">
-    <h2>Value and forms</h2>
+    <h2>Why partner with us, and how</h2>
+    <div class="p-why">
+      <p>Everyone on the Beyond Taiwan team is a high school or university student from Taiwan who has been through the overseas application process. We know how lost and how hard that stretch can feel, so we want to pass on what we learned to the students coming after us, and give them more opportunities and support as they go after what they want.</p>
+      <p>Since we started, we have built this warm community together in the time we have outside class and during school breaks. As a non-profit, nearly everything Beyond Taiwan runs is free. We want every high school student to have equal access to education and study-abroad resources, whatever their family can afford. Now, to keep that impact spreading, we would like to invite more partners to join us and become part of the Beyond Taiwan community.</p>
+    </div>
     <div class="p-val">
       <div>
         <h3>Brand image and social impact</h3>
         <p>By supporting Beyond Taiwan's education programmes and public-interest activities, a company shows a long-term commitment to <b>equal access to education, youth development and international exchange</b>, and builds a brand seen as forward-looking and socially responsible. Beyond Taiwan brings together public high school students from across Taiwan, students studying overseas and young professionals. Joint promotion reaches <b>young people with real potential</b> and widens the brand's positive influence in education and youth issues.</p>
         <p>This kind of partnership also helps a company <b>put the UN Sustainable Development Goals into practice</b> (especially SDG 4: Quality Education and SDG 10: Reduced Inequalities), working together towards a fairer distribution of educational resources and a partnership with both social value and lasting impact.</p>
-        <ul class="p-sdg"><li><b>SDG 4</b>Quality Education</li><li><b>SDG 10</b>Reduced Inequalities</li></ul>
+        <ul class="p-sdg"><li><img src="./sdg-4.png" alt="SDG 4 Quality Education" width="450" height="450" loading="lazy" decoding="async"></li><li><img src="./sdg-10.png" alt="SDG 10 Reduced Inequalities" width="450" height="450" loading="lazy" decoding="async"></li></ul>
       </div>
       <div>
         <h3>Connecting with and developing young talent</h3>
         <p>Beyond Taiwan has an active network of students and alumni across many <b>universities in Taiwan and overseas, and across international industries</b>. Through <b>joint programmes, talks or sponsored events</b>, a company can <b>build connections</b> early with young people who have an international outlook and a strong drive to learn, laying the foundation of its future <b>talent pool</b>.</p>
-        <h4>Forms of sponsorship include, but are not limited to:</h4>
-        <ul class="p-forms"><li>Event funding</li><li>Venue</li><li>Food and drink</li><li>Skills and services</li></ul>
+        <h4>Forms of partnership include, but are not limited to:</h4>
+        <ul class="p-forms"><li>Event funding</li><li>Venue</li><li>Food and drink</li><li>Skills and services</li><li>Speakers</li><li>School partnerships</li></ul>
       </div>
     </div>
   </div>
-</section>
-
-<section class="sec" id="ways-en">
-  <div class="sec-in one">
-    <h2>Ways to work with us</h2>
-    <ul class="p-ways">
-      <li><b>A venue</b><span>College Bootcamp runs for two days and needs a room that seats a few dozen teenagers.</span></li>
-      <li><b>Speaking</b><span>If you have walked this path, come and spend an afternoon. To the students in the room you are a real example, which beats any slide deck.</span></li>
-      <li><b>Your school</b><span>Bring Beyond Taiwan into your school so students can ask their questions on campus. School talks are alumni going back to their own high schools to explain how they applied. For many students that talk is the first time they hear the road exists.</span></li>
-      <li><b>Sponsorship</b><span>Support us so the programmes keep running.</span></li>
-    </ul>
-  </div>
-</section>
-
-<section class="p-band">
-  <h2>Where sponsorship goes</h2>
-  <p class="p-count">Three things:</p>
-  <ul class="p-three">
-    <li><button type="button" class="p-pick" data-pick="ops" aria-expanded="false">Day to day operations</button></li>
-    <li><button type="button" class="p-pick" data-pick="camp" aria-expanded="false">The summer College Bootcamp</button></li>
-    <li><button type="button" class="p-pick" data-pick="mentor" aria-expanded="false">The mentorship programme</button></li>
-  </ul>
-  <div class="p-shown" data-shown="ops" hidden><p>Close to thirty organisers, all students, across seven countries.</p><a class="cta warm" href="../team/">Meet the six teams</a></div>
-  <div class="p-shown" data-shown="camp" hidden><p>Twice a year, winter and summer. Two days. Free. The Curriculum team plans every session.</p><a class="cta warm" href="../team/#curriculum">See the bootcamp and the Curriculum team</a>
-    <div class="p-budget">
-      <h3>The budget for one bootcamp</h3>
-      <p class="b-total"><b>NT$131,200</b><span>One bootcamp, two days, 60 students, 15 staff</span></p>
-      <ul>
-        <li><span class="b-name">Materials and teaching aids</span><span class="b-bar"><i style="width:100.0%"></i></span><span class="b-amt">NT$31,600</span><span class="b-pct">24.1%</span></li>
-        <li><span class="b-name">Staff and speaker travel</span><span class="b-bar"><i style="width:80.9%"></i></span><span class="b-amt">NT$25,600</span><span class="b-pct">19.5%</span></li>
-        <li><span class="b-name">Venue and insurance</span><span class="b-bar"><i style="width:71.0%"></i></span><span class="b-amt">NT$22,500</span><span class="b-pct">17.1%</span></li>
-        <li><span class="b-name">Meals for students and staff</span><span class="b-bar"><i style="width:71.0%"></i></span><span class="b-amt">NT$22,500</span><span class="b-pct">17.1%</span></li>
-        <li><span class="b-name">Travel and lodging aid for students</span><span class="b-bar"><i style="width:63.1%"></i></span><span class="b-amt">NT$20,000</span><span class="b-pct">15.2%</span></li>
-        <li><span class="b-name">Photos and video</span><span class="b-bar"><i style="width:19.1%"></i></span><span class="b-amt">NT$6,000</span><span class="b-pct">4.6%</span></li>
-        <li><span class="b-name">Contingency</span><span class="b-bar"><i style="width:9.5%"></i></span><span class="b-amt">NT$3,000</span><span class="b-pct">2.3%</span></li>
-      </ul>
-      <p class="b-note">This is last year's budget for one bootcamp. We run two a year, one in winter and one in summer.</p>
-    </div>
-  </div>
-  <div class="p-shown" data-shown="mentor" hidden><p>One matching round per semester. Free. You are paired with someone who has been down the same road.</p><a class="cta warm" href="../team/#mentorship">See mentorship and the Mentorship team</a></div>
 </section>
 
 <section class="p-start" id="contact-en">
@@ -907,19 +777,6 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
 })();
 </script>
 <script>
-/* 「贊助的錢用在哪」三顆按鈕：點一顆，出現它那一格，其他的收起來；再點一次收起來。中英兩版各管各的。 */
-(function () {
-  document.querySelectorAll(".p-band").forEach(function (band) {
-    var picks = band.querySelectorAll(".p-pick");
-    picks.forEach(function (b) {
-      b.addEventListener("click", function () {
-        var open = b.getAttribute("aria-expanded") !== "true";
-        picks.forEach(function (o) { o.setAttribute("aria-expanded", String(open && o === b)); });
-        band.querySelectorAll(".p-shown").forEach(function (box) { box.hidden = !(open && box.getAttribute("data-shown") === b.getAttribute("data-pick")); });
-      });
-    });
-  });
-})();
 /* 聯絡表單送出（2026-12-08 Paul：「這邊改成一個 build in 一個 contact form」，送出之後選「存後台，並寄通知信」）。
    按「送出」之後：先在這裡看三格必填有沒有填，再把內容送到資料庫的 send_partner_inquiry()。那一支會存一份，並寄一封通知到 main@。
    真正的門在資料庫（supabase/migrations/2027-02-17-partner-inquiries.sql）：必填、email 格式、同一個 email 一天 3 則、全部一小時 30 則。這裡的檢查只是讓人早一點看到哪一格沒填。

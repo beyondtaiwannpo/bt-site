@@ -15,8 +15,7 @@ test("★ /partner/ 上的數字每一格都跟 /impact/ 一字不差（不在�
 
 test("★ /partner/ 的用語紅線：只有贊助與支持", () => {
   for (const w of ["捐款", "善款", "愛心", "donat", "charity"]) assert.ok(!body(partner).toLowerCase().includes(w), "出現了不准用的字：" + w);
-  for (const s of ["美國在臺協會 AIT", "EducationUSA", "TRÈS BON 好伴 café", "臺北市立第一女子高級中學", "日常營運", "暑期探索營", "導生配對計畫",
-    "Support us so the programmes keep running."])
+  for (const s of ["美國在臺協會 AIT", "EducationUSA", "TRÈS BON 好伴 café", "臺北市立第一女子高級中學"])
     assert.ok(partner.includes(s), "原本的字不見了：" + s);
   assert.equal((partner.match(/href="mailto:main@beyondtaiwannpo\.com"/g) || []).length, 3, "中英各一個寫信的地方：表單旁邊那一條；第三個是 2026-12-09 新頁尾的信箱，中英共用一個");
   // 2026-12-09 Paul：「寫信給我們改成聯絡我們，然後直接拉到下面的有話對我們說的這個表格…看可以怎麼合作，刪掉，沒有必要」。
@@ -30,11 +29,7 @@ test("★ /partner/ 的用語紅線：只有贊助與支持", () => {
   assert.match(body(partner), /<img src="logos\/educationusa\.png" alt="" width="377" height="167"/, "EducationUSA 只留星星與字樣（2026-12-09）");
   assert.match(body(partner), /<img src="logos\/tfg\.png" alt="" width="113" height="100"/, "北一女只留校徽（2026-12-09）");
   assert.match(partner, /\.p-names li\{[^}]*text-wrap:balance\}/, "名字換行的時候兩行一樣長");
-  // 預算圖（2026-12-09）：七項加起來等於總額，中英各一張
-  const amts = [...body(partner).matchAll(/<span class="b-amt">NT\$([\d,]+)<\/span>/g)].map(m => +m[1].replace(/,/g, ""));
-  assert.equal(amts.length, 14, "中英各七項");
-  assert.equal(amts.slice(0, 7).reduce((a, b) => a + b, 0), 131200, "七項加起來是 NT$131,200");
-  assert.equal((body(partner).match(/<b>NT\$131,200<\/b>/g) || []).length, 2);
+  // 預算圖與「贊助的錢用在哪」2026-12-09 稍晚 Paul 說全部拿掉，見下面那一條測試。
   const teamPage = readFileSync("team/index.html", "utf8");
   for (const [pg, tag] of [[partner, "h2"], [teamPage, "h4"]]) { assert.ok(pg.includes(`<${tag}>合作夥伴</${tag}>`) && pg.includes(`<${tag}>Our partners</${tag}>`), "標題是「合作夥伴」（2026-12-09 Paul）"); assert.ok(!pg.includes("合作過誰</h")); }
   assert.equal((teamPage.match(/logos\/educationusa\.png" alt="" width="377" height="167"/g) || []).length, 2, "/team/ 用同一張圖，尺寸跟著改");
@@ -118,20 +113,29 @@ test("★ /about/ 的捲動故事關得掉：減少動態效果、?motion=off、
 });
 
 // ── 聯絡表單（2026-12-08 Paul：「這邊改成一個 build in 一個 contact form」，送出之後選「存後台，並寄通知信」）──
-test("★ /partner/「價值與形式」：字照合作提案簡報，中英各一塊，排在合作夥伴與可以怎麼合作中間", () => {
+test("★ /partner/「合作價值與形式」：字照合作提案簡報與 Paul 給的兩段，中英各一塊，排在合作夥伴與聯絡表單中間", () => {
   // 2026-12-09 Paul：「字都不要改用我上面的字」。只改了一個錯字（活動金費 → 活動經費）與全形冒號。
   const flat = partner.replace(/<\/?b>/g, "");
-  for (const t of ["<h2>價值與形式</h2>", "<h3>提升品牌形象與社會影響力</h3>", "<h3>青年人才連結與培育</h3>",
+  for (const t of ["<h2>合作價值與形式</h2>", "<h3>提升品牌形象與社會影響力</h3>", "<h3>青年人才連結與培育</h3>",
     "企業透過支持 Beyond Taiwan 的教育計畫與公益活動，不僅能展現對教育平權、青年發展與國際交流的長期承諾，更能塑造具前瞻性與社會責任感的品牌形象。Beyond Taiwan 匯聚全台公立高中學生、海外留學生與年輕專業人才，合作宣傳可有效觸及具潛力的青年族群，擴大品牌於教育與青年議題領域的正向影響。",
     "此外，此類合作也能協助企業實際落實聯合國永續發展目標（特別是 SDG 4：優質教育、SDG 10：減少不平等），共同推動教育資源的公平分配，打造兼具社會價值與長遠影響力的合作模式。",
     "Beyond Taiwan 擁有活躍的學生與校友網絡，涵蓋多所國內外大學及跨國產業。企業可透過合作計畫、講座、或贊助活動，提前與具國際視野、主動學習力強的青年人才建立連結，打造企業未來的人才儲備基礎。",
-    "<h4>贊助形式包括但不限於：</h4>", '<ul class="p-forms"><li>活動經費</li><li>場地</li><li>飲食</li><li>技能服務</li></ul>',
-    "<h2>Value and forms</h2>", '<ul class="p-forms"><li>Event funding</li><li>Venue</li><li>Food and drink</li><li>Skills and services</li></ul>'])
+    // 2026-12-09 稍晚 Paul：標題加「合作」、最上面加這兩段（一字不改）、「贊助形式」改「合作形式」、多「講者」「學校合作」。
+    "<p>Beyond Taiwan 的每一位幹部，都是曾走過留學申請路的台灣高中生與大學生。我們因為深知那段過程中的迷惘與掙扎，想把自己的經驗分享給學弟妹們，讓他們在追尋夢想的路上，能獲得更多機會與支持。</p>",
+    "<p>從創立以來，我們用課餘與假期的時間，一起打造出這個溫暖的社群。身為非營利組織，Beyond Taiwan 幾乎所有活動皆為免費，只希望每位高中生都能不受經濟條件限制，獲得平等的教育與留學資源。如今，為了讓這份影響力能持續擴散，我們希望邀請更多夥伴加入，成為 Beyond Taiwan 社群的一份子。</p>",
+    "<h4>合作形式包括但不限於：</h4>", '<ul class="p-forms"><li>活動經費</li><li>場地</li><li>飲食</li><li>技能服務</li><li>講者</li><li>學校合作</li></ul>',
+    "<h2>Why partner with us, and how</h2>", '<ul class="p-forms"><li>Event funding</li><li>Venue</li><li>Food and drink</li><li>Skills and services</li><li>Speakers</li><li>School partnerships</li></ul>'])
     assert.ok(flat.includes(t), "價值與形式少了或改了：" + t.slice(0, 24));
   const at = k => partner.indexOf(k);
-  assert.ok(at("<h2>合作夥伴</h2>") < at('id="value"') && at('id="value"') < at('id="ways"'), "中文：合作夥伴 → 價值與形式 → 可以怎麼合作");
-  assert.ok(at("<h2>Our partners</h2>") < at('id="value-en"') && at('id="value-en"') < at('id="ways-en"'), "英文同一個順序");
-  assert.doesNotMatch(partner, /<img[^>]*sdg/i, "SDG 是文字標籤，不放聯合國的圖示");
+  assert.ok(at("<h2>合作夥伴</h2>") < at('id="value"') && at('id="value"') < at('id="contact"'), "中文：合作夥伴 → 合作價值與形式 → 聯絡表單");
+  assert.ok(at("<h2>Our partners</h2>") < at('id="value-en"') && at('id="value-en"') < at('id="contact-en"'), "英文同一個順序");
+  assert.ok(at('<div class="p-why">') > at("<h2>合作價值與形式</h2>") && at('<div class="p-why">') < at('<div class="p-val">'), "那兩段在標題下面、兩欄上面");
+  // SDG 是 Paul 給的兩張圖（2026-12-09 稍晚：「用這兩張圖」），檔在 partner/ 裡，中英共用。
+  assert.deepEqual([...partner.matchAll(/<li><img src="\.\/(sdg-\d+)\.png" alt="SDG \d+ [^"]+" width="450" height="450" loading="lazy" decoding="async"><\/li>/g)].map(m => m[1]), ["sdg-4", "sdg-10", "sdg-4", "sdg-10"]);
+  for (const f of ["partner/sdg-4.png", "partner/sdg-10.png"]) assert.ok(readFileSync(f).length > 5000, f + " 在");
+  // 第一屏那一句也換了
+  assert.ok(partner.includes('<h1>加入我們</h1>\n    <p class="lead">一起陪伴更多台灣學生，看見世界、改變未來</p>'));
+  assert.doesNotMatch(partner, /仍持續在尋找|still looking for individuals/, "原本那一句拿掉了");
 });
 
 test("★ /partner/「有話想對我們說」是一張聯絡表單，中英各一張，欄位與資料庫那一支對得上", () => {
@@ -176,22 +180,12 @@ test("★ 聯絡表單那張表：前端誰都讀不到，沒登入的人只叫�
   assert.ok(readFileSync("scripts/db/smoke.sh", "utf8").includes("PIM=supabase/migrations/2027-02-17-partner-inquiries.sql"), "本機資料庫測試有跑這一支");
 });
 
-// ── 「贊助的錢用在哪」三項是按鈕（2026-12-09 Paul：「那邊要改成 Button 每點一個 button 都回跑出一個 event 或 team」）──
-test("★ /partner/「贊助的錢用在哪」：三項各一顆按鈕，點了出現那一項的 team 與連結；沒有新的數字", () => {
-  for (const cls of ["zh", "en"]) {
-    const band = partner.slice(partner.indexOf('<section class="p-band">', cls === "en" ? partner.indexOf("Where sponsorship goes") - 60 : 0)).split("</section>")[0];
-    assert.deepEqual([...band.matchAll(/<li><button type="button" class="p-pick" data-pick="([a-z]+)" aria-expanded="false">[^<]+<\/button><\/li>/g)].map(m => m[1]), ["ops", "camp", "mentor"], cls);
-    // 2026-12-09 Paul：「暑期探索營打開會是這個預算，日常營運出來會是另一個」。探索營那一格裡面多了預算圖，點開才看得到。
-    const camp = band.slice(band.indexOf('data-shown="camp"'), band.indexOf('data-shown="mentor"'));
-    assert.ok(camp.includes('<div class="p-budget">') && camp.includes("NT$131,200"), cls + "：預算圖在探索營那一格裡面");
-    assert.equal((band.match(/class="p-budget"/g) || []).length, 1, cls + "：只有探索營有預算圖（日常營運的數字 Paul 還沒給）");
-    assert.deepEqual([...band.matchAll(/<div class="p-shown" data-shown="([a-z]+)" hidden><p>[^<]+<\/p><a class="cta warm" href="([^"]+)">[^<]+<\/a>/g)].map(m => m[1] + " " + m[2]),
-      ["ops ../team/", "camp ../team/#curriculum", "mentor ../team/#mentorship"], cls + "：三格一開始都收著，各連到對的地方");
-  }
-  const team = readFileSync("team/index.html", "utf8"), imp = impact;
-  for (const s of ["每年寒暑假各一場，兩天，免費。", "一學期配對一次，免費。", "Twice a year, winter and summer. Two days. Free.", "One matching round per semester. Free."]) { assert.ok(partner.includes(s)); assert.ok(team.includes(s), "這一句是 /team/ 上本來就有的：" + s); }
-  assert.ok(imp.includes("Close to thirty organisers, all students, across seven countries.") && partner.includes("Close to thirty organisers, all students, across seven countries."));
-  assert.match(partner, /picks\.forEach\(function \(o\) \{ o\.setAttribute\("aria-expanded", String\(open && o === b\)\); \}\);/, "一次只開一個，再點一次收起來");
+// ── 「可以怎麼合作」與「贊助的錢用在哪」（2026-12-09 稍晚 Paul：「可以怎麼合作就全部拿掉」「贊助的錢用在哪 全部拿掉」）──
+test("★ /partner/：「可以怎麼合作」四格與「贊助的錢用在哪」（三顆按鈕、預算圖）都拿掉了，樣式與程式一起", () => {
+  assert.doesNotMatch(partner, /可以怎麼合作<\/h2>|贊助的錢用在哪<\/h2>|Ways to work with us<\/h2>|Where sponsorship goes<\/h2>/);
+  assert.doesNotMatch(partner, /id="ways|class="p-(ways|band|three|pick|shown|budget)"|\.p-(ways|band|three|pick|shown|budget)[ {.:]|NT\$131,200/, "標記、樣式、預算的數字都不留");
+  assert.doesNotMatch(partner, /querySelectorAll\("\.p-band"\)/, "那三顆按鈕的程式也拿掉了");
+  assert.match(partner, /<\/section>\s*<section class="p-start" id="contact">/, "合作價值與形式下面直接是聯絡表單");
 });
 
 // ── 首頁「BT 遍及」那一排大學（2026-12-09 Paul：「我要在 home 做一個像這樣的校友行列」）──
