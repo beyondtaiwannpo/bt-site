@@ -414,8 +414,14 @@ export function signupHTML(e, extras, l) {
 // 每一張固定 4:3（寬高在 CSS 裡定死，照片還沒載到版面也不會跳）、捲到才載（lazy）、沒有說明文字所以 alt 是空的；某一張連結壞掉就只拿掉那一張。
 // 左右兩顆是真的按鈕（有名字、鍵盤按得到），桌機才出現；手機用手滑。那一排自己也能用鍵盤的左右鍵捲（tabindex）。
 // 沒有照片、載不到、函式還不在，回空字串。
-export function galleryHTML(extras, l) {
-  const ps = ((extras && Array.isArray(extras.photos) && extras.photos) || []).filter(p => p && /^https:\/\//.test(String(p.url || "")));
+// 同一張照片傳了兩次（例如專案的相簿一次、底下的活動一次），網址不一樣，但檔案一樣大。
+// keys[i] 是第 i 張的檔案大小（main.js 問來的）；一樣的只留前面那一張，問不到的（空字串）照樣留著。
+export function dropSame(photos, keys) {
+  const seen = new Set();
+  return (Array.isArray(photos) ? photos : []).filter((p, i) => { const k = keys && keys[i]; if (!k) return true; if (seen.has(k)) return false; seen.add(k); return true; });
+}
+export function galleryHTML(extras, l, skip) {
+  const ps = ((extras && Array.isArray(extras.photos) && extras.photos) || []).filter(p => p && /^https:\/\//.test(String(p.url || "")) && !(skip && p.url === skip));
   if (!ps.length) return "";
   const s = T[l === "en" ? "en" : "zh"];
   return `<h3>${s.photos}</h3><div class="ev-strip"><button type="button" class="ev-strip-b" data-act="strip" data-dir="-1" aria-label="${s.prev}">←</button><ul class="ev-strip-list" tabindex="0" aria-label="${s.photos}">${
@@ -490,35 +496,40 @@ export function detailHTML(e, l, x, o) {
 // o.editions 是 { current, past }（team/src/logic.js 的 editionsOf，main.js 算好傳進來）。內容都是後台專案頁「對外介紹」的欄位，這裡不寫任何介紹的字。
 export function programmeHTML(e, l, x, o) {
   const s = T[l], opt = o || {}, ed = opt.editions || { current: [], past: [] };
-  const title = pick(e, "title", l), sum = pick(e, "summary", l), body = pick(e, "body", l), photos = galleryHTML(x, l);
+  const title = pick(e, "title", l), sum = pick(e, "summary", l), body = pick(e, "body", l);
   const blocks = blocksHTML(x && x.blocks, l);
   const ms = usualMonths(e), by = [s.prog, e.team].filter(Boolean).join("・");
   // 專案沒有自己的照片時，資料庫會借底下最新一場活動的封面給清單上的卡片用。這一頁不放借來的：放了就像那一場活動的頁。
   const borrowed = !!e.cover_url && ed.current.concat(ed.past).some(c => c.cover_url === e.cover_url);
-  const cover = e.cover_url && !borrowed ? `<img class="ev-cover" src="${esc(e.cover_url)}" alt="" onerror="this.remove()">` : "";
+  const own = e.cover_url && !borrowed ? e.cover_url : "";
+  const cover = own ? `<div class="pg-hero-p"><img class="ev-cover" src="${esc(own)}" alt="" onerror="this.closest('.pg-hero').classList.add('solo');this.parentNode.remove()"></div>` : "";
+  // 專案的封面就是它相簿的第一張（資料庫這樣給的）。上面放過了，下面的相簿就跳過那一張，不然同一張出現兩次。
+  const photos = galleryHTML(x, l, own);
+  // 簡介跟名稱一樣的時候不重複印一次（後台兩格填了同樣的字）。
+  const lead = sum && sum.trim().toLowerCase() !== String(title || "").trim().toLowerCase() ? `<p class="lead">${esc(sum)}</p>` : "";
   const when = ms.length ? esc(s.usually(ms.join("、"), aroundText(ms, l))) : ed.current.length ? "" : s.edTbc;
-  const own = signupHTML(e, x, l);
-  const side = when || own ? `<aside class="ev-side"><div class="ev-card2"><p class="ev-ed-by">${s.progWhen}</p>${when ? `<p class="ev-ed-t">${when}</p>` : ""}${own}</div></aside>` : "";
+  const signup = signupHTML(e, x, l);
+  const whenBox = when || signup ? `<div class="pg-when"><p class="ev-ed-by">${s.progWhen}</p>${when ? `<p class="ev-ed-t">${when}</p>` : ""}${signup}</div>` : "";
   const now = ed.current.length ? `<div class="ev-now"><h3>${s.progNow}</h3><div class="ev-cards">${ed.current.map(c => cardHTML(c, l, `./?lang=${l}`)).join("")}</div></div>` : "";
-  const past = ed.past.length ? `<h3>${s.pastEd}</h3><ul class="ev-past">${ed.past.map(c => { const n = names(c, l);
-    return `<li><a href="./?lang=${l}#${esc(c.slug)}"><small>${esc(stampText(c.starts_at, l, true) || whenText(c, l))}</small><b>${esc(n.main)}</b>${n.sub ? `<span>${esc(n.sub)}</span>` : ""}${c.place ? `<span>${esc(c.place)}</span>` : ""}</a></li>`; }).join("")}</ul>` : "";
+  const past = ed.past.length ? `<div class="ev-editions"><h3>${s.pastEd}</h3><ul class="ev-past">${ed.past.map(c => { const n = names(c, l);
+    return `<li><a href="./?lang=${l}#${esc(c.slug)}"><small>${esc(stampText(c.starts_at, l, true) || whenText(c, l))}</small><b>${esc(n.main)}</b>${n.sub ? `<span>${esc(n.sub)}</span>` : ""}${c.place ? `<span>${esc(c.place)}</span>` : ""}</a></li>`; }).join("")}</ul></div>` : "";
+  // 從上到下：第一屏（左邊名稱、簡介、什麼時候；右邊封面）→ 這一屆的活動與歷屆（並排）→ 說明 → 區塊 → 照片。
+  // 這一屆的活動只有一場、又有歷屆的時候才並排；不然一欄（.solo），活動卡自己排成一排。
+  const run = now || past ? `<section class="pg-run${now && past && ed.current.length === 1 ? "" : " solo"}">${now}${past}</section>` : "";
   return `<article class="ev-page ev-prog body">
     <p class="ev-back"><a href="../apply/?lang=${l}">← ${s.back}</a></p>
-    <div class="ev-grid${side ? "" : " solo"}${blocks ? " wide" : ""}">
-      <header class="ev-head">
-        <p class="ev-by">${esc(by)}</p><h1>${esc(title)}</h1>${sum ? `<p class="lead">${esc(sum)}</p>` : ""}
-        ${cover}
-      </header>
-      ${side}
-      <div class="ev-rest">
-        ${body ? `<div class="ev-text">${richText(body)}</div>` : ""}
-        ${blocks ? `<div class="ev-blocks">${blocks}</div>` : ""}
-        ${photos ? `<div class="ev-photos">${photos}</div>` : ""}
-        ${now}
-        ${past ? `<div class="ev-editions">${past}</div>` : ""}
-        ${body || blocks || photos || now || past ? `<p class="ev-back"><a href="../apply/?lang=${l}">← ${s.back}</a></p>` : ""}
+    <header class="pg-hero${cover ? "" : " solo"}">
+      <div class="pg-hero-t">
+        <p class="ev-by">${esc(by)}</p><h1>${esc(title)}</h1>${lead}
+        ${whenBox}
       </div>
-    </div>
+      ${cover}
+    </header>
+    ${run}
+    ${body ? `<div class="ev-text">${richText(body)}</div>` : ""}
+    ${blocks ? `<div class="ev-blocks">${blocks}</div>` : ""}
+    ${photos ? `<div class="ev-photos">${photos}</div>` : ""}
+    ${run || body || blocks || photos ? `<p class="ev-back"><a href="../apply/?lang=${l}">← ${s.back}</a></p>` : ""}
   </article>`;
 }
 export function notFoundHTML(l) { return `<section class="sec"><div class="sec-in"><div class="body"><p>${T[l].notFound}</p><p><a href="./">← ${T[l].back}</a></p></div></div></section>`; }

@@ -443,14 +443,38 @@ html[data-lang="zh"] .ev-ed-by{font-family:var(--body);letter-spacing:.06em}
 .ev-ed .ev-go{margin-bottom:0}
 .ev-part{margin:14px 0 0;font-size:15px;max-width:none}
 .ev-editions{margin:clamp(26px,4vh,44px) 0 30px}
-/* 2026-12-09 晚：專案介紹頁重排。封面在名稱與簡介下面（只放專案自己的照片）；「這一屆的活動」是一排活動卡（跟活動清單同一種卡）；
-   右邊那張小卡只講什麼時候。右邊沒有東西的時候（.solo）整頁一欄。 */
-.ev-prog .ev-cover{margin:22px 0 0}
-.ev-prog .ev-card2 .ev-ed-t{margin:0}
-.ev-prog .ev-card2 .ev-ed-t + *{margin-top:14px}
-.ev-now{margin:clamp(26px,4vh,44px) 0 0}
+/* 專案介紹頁（2026-12-09 第二次重排，events/src/ui.js 的 programmeHTML）。Paul：「看起來很奇怪，可以重新做一次嗎」。
+   第一屏分左右（.pg-hero）：左邊名稱、一句簡介、什麼時候（.pg-when，計畫自己收報名的話按鈕也在這裡）；右邊是專案自己的封面，固定 4:3。
+   沒有封面（.solo）就一欄。再來是「這一屆的活動」與「歷屆」並排（.pg-run；只有其中一樣、或這一屆不只一場的時候一欄），
+   然後才是說明、區塊、照片，都是整頁寬。手機全部一欄，順序就是 DOM 的順序。 */
+.pg-hero{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;align-items:center}
+.pg-hero-t,.pg-hero-p{min-width:0}
+.pg-hero h1{font-size:clamp(32px,4.6vw,62px);line-height:1.1;letter-spacing:-.01em;max-width:none;text-wrap:balance}
+.en .pg-hero h1{font-size:clamp(35px,5vw,68px);line-height:1.02}
+.pg-hero .lead{margin-top:14px;font-size:clamp(16px,1.3vw,20px);max-width:32em}
+.pg-hero-p .ev-cover{margin:0;aspect-ratio:4/3;max-height:none;object-fit:cover;border-radius:22px;box-shadow:0 18px 44px rgba(16,42,134,.14)}
+.pg-when{margin-top:clamp(18px,3vh,28px);padding:14px 0 0;border-top:2px solid var(--bt-orange);width:fit-content;max-width:100%}
+.pg-when .ev-ed-by{margin:0 0 4px}
+.pg-when .ev-ed-t{margin:0}
+.pg-when .ev-ed-t + *{margin-top:14px}
+.pg-when .ev-note{margin:0 0 5px;max-width:none}
+.pg-run{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(26px,4vh,40px);margin:clamp(34px,6vh,68px) 0 0}
+.pg-run > *{min-width:0;margin:0}
 .ev-now .ev-cards{margin-top:14px}
-.ev-prog .ev-text{margin-top:clamp(18px,3vh,30px)}
+/* 「這一屆的活動」「歷屆」的標題跟下面區塊、照片的標題同一個樣子（左邊一道橘色的邊）。 */
+.pg-run h3{font-family:var(--han);font-weight:900;font-size:clamp(20px,1.9vw,25px);line-height:1.3;letter-spacing:0;margin:0 0 14px;padding:1px 0 1px 14px;border-left:6px solid var(--bt-orange)}
+.en .pg-run h3{font-family:var(--display);font-weight:700;font-size:clamp(24px,2.2vw,30px);line-height:1.15}
+.pg-run .ev-past{margin-top:0}
+.ev-prog > .ev-photos h3{margin-top:0}
+.ev-prog > .ev-text,.ev-prog > .ev-blocks,.ev-prog > .ev-photos{margin-top:clamp(34px,6vh,68px)}
+.ev-prog > .ev-text + .ev-blocks{margin-top:clamp(22px,3.4vh,34px)}
+@media (min-width:900px){
+  .pg-hero{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);column-gap:clamp(28px,4vw,64px)}
+  .pg-hero.solo{grid-template-columns:minmax(0,1fr)}
+  .pg-run{grid-template-columns:minmax(0,360px) minmax(0,1fr);column-gap:clamp(28px,4vw,64px);align-items:start}
+  .pg-run.solo{grid-template-columns:minmax(0,1fr)}
+  .pg-run:not(.solo) .ev-past{max-width:none}
+}
 /* 專案介紹的區塊（2026-12-09，events/src/ui.js 的 blocksHTML，後台專案頁「區塊」排的）。樣子照合作提案簡報上探索營那兩頁：
    小卡是並排的圓角色塊，數字是一排大字，特色是圓形的照片配標題與一段字，引言是左邊一道橘線。顏色只用品牌色。
    每個區塊的標題跟說明裡的大標題同一個樣子（左邊一道橘色的邊）。窄螢幕每一種都疊成一欄或兩欄。 */
@@ -535,10 +559,6 @@ button.cta{border:0;font-family:var(--body);line-height:inherit;cursor:pointer}
   .ev-side{grid-area:side;align-self:stretch}
   .ev-card2{position:sticky;top:92px;max-height:calc(100vh - 108px);overflow-y:auto}
   .ev-grid.solo{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "rest"}
-  /* 有區塊的專案頁：說明以下整頁寬，右邊的小卡只陪著標題與封面（不跟著捲）。 */
-  .ev-grid.wide{grid-template-areas:"head side" "rest rest"}
-  .ev-grid.wide .ev-card2{position:static;max-height:none}
-  .ev-grid.wide .ev-rest{margin-top:clamp(8px,2vh,22px)}
 }
 /* 說明的排版（events/src/ui.js 的 richText）。大標題左邊一道橘色的邊、小標題底下一道綠色的線，看起來是一段一段的，不是一整面字。
    螢光是橘底或綠底配深藍字；「不同顏色的字」是深藍底配橘字（橘色與綠色在米白底上當字色讀不清楚，所以只當底色）。

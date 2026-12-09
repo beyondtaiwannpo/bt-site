@@ -60,20 +60,30 @@ test("★ 計畫介紹頁：上面是專案自己的介紹，下面列這一屆�
   // 2026-12-09 晚（Paul：「they still show up as the events」）：這一屆的活動不再是右邊那張報名卡，是下面「這一屆的活動」裡的一張活動卡，點了到那一場的頁。
   assert.match(h, /<div class="ev-now"><h3>這一屆的活動<\/h3><div class="ev-cards"><a class="ev-card" href="\.\/\?lang=zh#overseas-unpacked"/, "報名在那一場的頁，這裡只連過去");
   assert.doesNotMatch(h, /ev-go|class="ev-ed"/, "沒有那張像活動頁的報名卡");
-  assert.ok(h.indexOf("<h1>探索營</h1>") < h.indexOf("這是什麼") && h.indexOf("這是什麼") < h.indexOf('class="ev-now"') && h.indexOf('class="ev-now"') < h.indexOf("歷屆"), "名稱 → 說明 → 這一屆的活動 → 歷屆");
-  // 沒有月份、有這一屆的活動：右邊沒有東西，整頁一欄。
-  assert.match(h, /<div class="ev-grid solo">/); assert.doesNotMatch(h, /ev-side/);
+  // 2026-12-09 第二次重排（Paul：「看起來很奇怪，可以重新做一次嗎」）：名稱 → 這一屆的活動 → 歷屆 → 說明。報名的票不用捲過整頁才看得到。
+  assert.ok(h.indexOf("<h1>探索營</h1>") < h.indexOf('class="ev-now"') && h.indexOf('class="ev-now"') < h.indexOf("歷屆") && h.indexOf("歷屆") < h.indexOf("這是什麼"), "名稱 → 這一屆的活動 → 歷屆 → 說明");
+  // 這一屆只有一場、又有歷屆：兩樣並排（.pg-run 沒有 solo）。沒有封面：第一屏一欄（.pg-hero solo）。沒有月份、有這一屆的活動：沒有「什麼時候」。
+  assert.match(h, /<section class="pg-run"><div class="ev-now">[\s\S]*<\/div><div class="ev-editions"><h3>歷屆<\/h3>/);
+  assert.match(h, /<header class="pg-hero solo">/); assert.doesNotMatch(h, /pg-when|pg-hero-p|ev-grid|ev-side|ev-card2/);
+  assert.match(EV.programmeHTML(evs[0], "zh", null, { editions: { current: [], past: L.editionsOf(evs, "bootcamp").past } }), /<section class="pg-run solo"><div class="ev-editions">/, "只有歷屆：一欄");
   // 封面：專案自己的才放；借用底下活動海報的那一張不放（放了整頁就像那一場活動）。
   const ed = L.editionsOf(evs.map(e => e.slug === "overseas-unpacked" ? { ...e, cover_url: "https://x.test/ou.jpg" } : e), "bootcamp");
   assert.doesNotMatch(EV.programmeHTML({ ...evs[0], cover_url: "https://x.test/ou.jpg" }, "zh", null, { editions: ed }), /class="ev-cover"/, "借來的海報不當這一頁的大圖");
-  assert.match(EV.programmeHTML({ ...evs[0], cover_url: "https://x.test/own.jpg" }, "zh", null, { editions: ed }), /<img class="ev-cover" src="https:\/\/x\.test\/own\.jpg"/);
+  assert.match(EV.programmeHTML({ ...evs[0], cover_url: "https://x.test/own.jpg" }, "zh", null, { editions: ed }), /<header class="pg-hero">[\s\S]*<div class="pg-hero-p"><img class="ev-cover" src="https:\/\/x\.test\/own\.jpg"/, "有自己的封面：第一屏分左右，封面在右邊");
+  // 封面就是相簿的第一張（資料庫這樣給的）：上面放過了，下面的相簿不再出現那一張。
+  const dup = EV.programmeHTML({ ...evs[0], cover_url: "https://x.test/own.jpg" }, "zh", { photos: [{ url: "https://x.test/own.jpg" }, { url: "https://x.test/b.jpg" }] }, { editions: ed });
+  assert.equal(dup.split("https://x.test/own.jpg").length - 1, 1, "封面那一張整頁只出現一次"); assert.match(dup, /ev-strip-list[^>]*><li><img src="https:\/\/x\.test\/b\.jpg"/);
+  assert.doesNotMatch(EV.programmeHTML({ ...evs[0], cover_url: "https://x.test/own.jpg" }, "zh", { photos: [{ url: "https://x.test/own.jpg" }] }, { editions: ed }), /ev-photos/, "相簿只有封面那一張：整段不畫");
+  // 簡介跟名稱一樣（後台兩格填了同樣的字）：不印第二次。
+  assert.doesNotMatch(EV.programmeHTML({ ...evs[0], summary_zh: " 探索營 " }, "zh", null, {}), /class="lead"/);
+  assert.match(EV.programmeHTML({ ...evs[0], summary_zh: "給高中生的兩天" }, "zh", null, {}), /<h1>探索營<\/h1><p class="lead">給高中生的兩天<\/p>/);
   assert.match(h, /<h3>歷屆<\/h3><ul class="ev-past"><li><a href="\.\/\?lang=zh#camp-2024"><small>2024\.07\.06（六）<\/small><b>2024 夏季探索營<\/b><span>台中<\/span><\/a><\/li><li><a href="\.\/\?lang=zh#camp-2023">/);
   assert.doesNotMatch(h, /fair-2024/, "沒掛在這個計畫底下的舊活動不在歷屆裡");
   assert.doesNotMatch(h, /ev-cal|ev-mapbtn|data-ev-signup/, "不是某一場，所以沒有加入行事曆、地圖、報名區塊");
   assert.match(h, /&lt;b&gt;介紹&lt;\/b&gt;/, "說明裡打的 HTML 只是字");
   assert.match(h, /<h3>這是什麼<\/h3>/, "說明認得「## 」的標題，跟活動頁同一套");
   // 這一屆還沒開成一場活動：講通常幾月，或一句還沒定。
-  assert.match(EV.programmeHTML(evs[5], "zh", null, { editions: L.editionsOf(evs, "intern-intake") }), /<aside class="ev-side"><div class="ev-card2"><p class="ev-ed-by">什麼時候<\/p><p class="ev-ed-t">通常在 8 月<\/p><\/div><\/aside>/);
+  assert.match(EV.programmeHTML(evs[5], "zh", null, { editions: L.editionsOf(evs, "intern-intake") }), /<div class="pg-when"><p class="ev-ed-by">什麼時候<\/p><p class="ev-ed-t">通常在 8 月<\/p><\/div>/);
   assert.match(EV.programmeHTML({ ...evs[5], usual_months: [6, 1] }, "zh", null, {}), /<p class="ev-ed-t">通常在 1、6 月<\/p>/, "好幾個月");
   assert.match(EV.programmeHTML(evs[5], "en", null, {}), /<p class="ev-by">Programme・Internship Team<\/p><h1>High school intern intake<\/h1>[\s\S]*Usually around August/);
   assert.match(EV.programmeHTML(evs[6], "zh", null, null), /這一屆的時間還沒定。/);
@@ -369,18 +379,21 @@ test("★ 對外：區塊照後台排的順序畫，五種各有樣子；空的�
   assert.match(EV.blocksHTML([{ type: "text", title_zh: "只有標題" }], "zh"), /<section class="pb is-text"><h3>只有標題<\/h3><\/section>/);
 });
 
-test("★ 對外的專案介紹頁：區塊排在說明後面、照片前面；資料庫還沒回 blocks 那一格，頁面照舊", () => {
+test("★ 對外的專案介紹頁：區塊排在說明後面、照片前面，都是整頁寬；資料庫還沒回 blocks 那一格，頁面照舊", () => {
   const prog = evs.find(e => e.slug === "bootcamp");
   const withB = EV.programmeHTML({ ...prog, body_zh: "說明" }, "zh", { photos: [], blocks: demoBlocks }, { editions: { current: [], past: [] } });
   assert.match(withB, /<div class="ev-text"><p>說明<\/p><\/div>\s*<div class="ev-blocks"><section class="pb is-text">/);
   const without = EV.programmeHTML({ ...prog, body_zh: "說明" }, "zh", { photos: [] }, { editions: { current: [], past: [] } });
-  assert.match(withB, /<div class="ev-grid(?: solo)? wide">/, "有區塊：說明以下整頁寬，小卡與數字才排得開");
-  assert.doesNotMatch(without, /ev-blocks|ev-grid[^"]* wide/);
+  assert.doesNotMatch(withB + without, /ev-grid|ev-rest/, "專案介紹頁不用一場活動那一頁的左右兩欄：第一屏以下每一段都是整頁寬");
+  assert.doesNotMatch(without, /ev-blocks/);
   assert.doesNotMatch(EV.programmeHTML({ ...prog, body_zh: "說明" }, "zh", null, { editions: { current: [], past: [] } }), /ev-blocks/, "extras 沒載到也不會壞");
   const page = read("events/index.html");
   for (const c of [".ev-blocks{", "ul.pb-cards{", "ul.pb-stats{", "ul.pb-feats{", "ul.pb-quotes{"]) assert.ok(page.includes(c), "少了樣式 " + c);
   assert.match(page, /\.pb-feats img\{[^}]*border-radius:50%/, "特色的照片是圓的（照簡報）");
-  assert.match(page, /\.ev-grid\.wide\{grid-template-areas:"head side" "rest rest"\}/);
+  assert.doesNotMatch(page, /\.ev-grid\.wide/, "上一版的樣式拿掉了");
+  assert.match(page, /@media \(min-width:900px\)\{\s*\.pg-hero\{grid-template-columns:minmax\(0,1fr\) minmax\(0,1\.05fr\);[^}]*\}\s*\.pg-hero\.solo\{grid-template-columns:minmax\(0,1fr\)\}\s*\.pg-run\{grid-template-columns:minmax\(0,360px\) minmax\(0,1fr\);/, "桌機：第一屏分左右，這一屆與歷屆並排");
+  assert.match(page, /\n\.pg-hero\{display:grid;grid-template-columns:minmax\(0,1fr\);/, "手機一欄");
+  assert.match(page, /\.pg-hero-p \.ev-cover\{[^}]*aspect-ratio:4\/3;[^}]*object-fit:cover/, "封面固定 4:3，不會再撐滿一整個螢幕");
 });
 
 test("★ 後台：區塊的整理（只留認得的、最多 12 個）、加減移動、把畫面上的字蓋回去", () => {
@@ -476,4 +489,16 @@ test("★ 直接開專案介紹頁的網址（還不知道它是專案的時候�
   assert.doesNotMatch(m, /Promise\.all\(\[load\(\), slug \? loadExtras\(slug\) : null\]\)/, "清單還沒回來就叫 loadExtras，它分不出是不是專案");
   assert.match(m, /Promise\.all\(\[load\(\), ask\("public_project_extras"\), ask\("public_event_extras"\)\]\)/);
   assert.match(m, /if \(e && e\.records !== true\) extras\.set\(slug, \(e\.recurring === true && px\) \|\| ex \|\| null\);/, "專案用專案那一份（有區塊）；Records 的舊活動不記，交給 loadExtras 問它自己那一支");
+});
+
+test("★ 相簿裡同一個檔只留一張：專案與底下的活動各傳一次，網址不一樣但檔案一樣大", () => {
+  const ps = [{ url: "https://x/a.jpg" }, { url: "https://x/b.jpg" }, { url: "https://x/c.jpg" }, { url: "https://x/d.jpg" }];
+  assert.deepEqual(EV.dropSame(ps, ["100", "200", "100", "200"]).map(p => p.url), ["https://x/a.jpg", "https://x/b.jpg"], "一樣大的留前面那一張");
+  assert.deepEqual(EV.dropSame(ps, ["", "", "", ""]).length, 4, "大小問不到的全部留著");
+  assert.deepEqual(EV.dropSame(ps, ["100", "", "100", ""]).map(p => p.url), ["https://x/a.jpg", "https://x/b.jpg", "https://x/d.jpg"]);
+  assert.deepEqual(EV.dropSame(ps, null).length, 4); assert.deepEqual(EV.dropSame(null, []), []);
+  const m = read("events/src/main.js");
+  assert.match(m, /fetch\(u, \{ method: "HEAD", signal: AbortSignal\.timeout\(4000\) \}\)/, "只問檔頭，不把照片下載一次");
+  assert.match(m, /if \(\(cache \|\| \[\]\)\.some\(v => v\.slug === slug && v\.recurring === true\)\) dropSamePhotos\(slug\);/, "只有專案介紹頁做（一場活動的照片只有一個來源）；不等它，頁面先畫");
+  assert.match(m, /if \(ps\.length < 2 \|\| x\.same\) return; x\.same = true;/, "一筆只問一次");
 });

@@ -40,6 +40,20 @@ async function loadExtras(slug) {
   extras.set(slug, x);
   return x;
 }
+// 專案介紹頁的相簿是「專案自己的照片」加「底下活動的照片」。同一張兩邊各傳一次，網址不一樣，相簿就會出現兩張一樣的。
+// 畫完之後問每一張的檔案大小（只問檔頭，不下載），一樣大的只留前面那一張，後面那幾格從畫面上拿掉；問不到就照舊。
+// 記在那一筆上（x.same），換語言重畫的時候不再問一次。
+async function dropSamePhotos(slug) {
+  const x = extras.get(slug), ps = x && Array.isArray(x.photos) ? x.photos : [];
+  if (ps.length < 2 || x.same) return; x.same = true;
+  const size = async u => { try { const r = await fetch(u, { method: "HEAD", signal: AbortSignal.timeout(4000) }); return (r.ok && r.headers.get("content-length")) || ""; } catch (e) { return ""; } };
+  const keep = UI.dropSame(ps, await Promise.all(ps.map(p => size(p && p.url))));
+  if (keep.length === ps.length) return;
+  x.photos = keep;
+  const urls = new Set(keep.map(p => p.url));
+  for (const img of document.querySelectorAll(".ev-prog .ev-strip-list img")) if (!urls.has(img.getAttribute("src"))) img.closest("li").remove();
+  for (const list of document.querySelectorAll(".ev-strip-list")) stripEnds(list);
+}
 // 這一頁的網址（行事曆的說明裡放的那一條）：不帶 ?lang=，只有路徑與 #代號。
 const pageUrl = slug => location.origin + location.pathname + "#" + slug;
 
@@ -74,6 +88,7 @@ async function render() {
   paint(cache, slug, x);
   if (shown !== null && shown !== slug) window.scrollTo({ top: 0, behavior: "auto" });
   shown = slug;
+  if ((cache || []).some(v => v.slug === slug && v.recurring === true)) dropSamePhotos(slug);
 }
 // 照片那一排捲到頭或尾，那一邊的按鈕就按不了。
 function stripEnds(list) {
