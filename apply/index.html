@@ -206,16 +206,17 @@ p{margin:0 0 17px;max-width:34em}
    這一段與下面的開放時程都不用左窄右寬的兩欄，標題在上面、內容用整個寬度（.ap-wide）。 */
 .ap-wide .sec-in{grid-template-columns:1fr;gap:clamp(18px,3vh,34px)}
 .ap-wide .body{max-width:none}
-.flow{--c:clamp(82px,13vw,176px);list-style:none;margin:0 auto;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:920px}
+/* 2026-12-08 Paul 看了上線的樣子：「這個是不是要小一點」。圓最大從 176 縮到 112，整排最寬從 920 縮到 680，字與虛線跟著縮。要再調大小只改 --c 與 max-width。 */
+.flow{--c:clamp(68px,9vw,112px);list-style:none;margin:0 auto;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:680px}
 .flow li{position:relative;text-align:center}
-.flow li:not(:last-child)::after{content:"";position:absolute;top:calc(var(--c) / 2 - 1.5px);left:calc(50% + var(--c) / 2);width:calc(100% - var(--c));border-top:3px dashed var(--bt-navy)}
+.flow li:not(:last-child)::after{content:"";position:absolute;top:calc(var(--c) / 2 - 1px);left:calc(50% + var(--c) / 2);width:calc(100% - var(--c));border-top:2px dashed var(--bt-navy)}
 .flow-s{display:block;color:var(--ink);text-decoration:none}
 .flow-c{display:grid;place-items:center;width:var(--c);height:var(--c);border-radius:50%;margin:0 auto;transition:transform var(--dur-2) var(--ease)}
 .flow-c svg{width:54%;height:54%;fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .flow-c.c1{background:var(--bt-orange)}
 .flow-c.c2{background:#B5C7E5}
 .flow-c.c3{background:#F2B6A0}
-.flow-t{display:block;margin-top:clamp(10px,1.6vw,20px);font-family:var(--han);font-weight:900;font-size:clamp(15px,2.1vw,29px);line-height:1.25}
+.flow-t{display:block;margin-top:clamp(8px,1.1vw,14px);font-family:var(--han);font-weight:900;font-size:clamp(14px,1.5vw,19px);line-height:1.25}
 .en .flow-t,.flow-t .en{font-family:var(--display);font-weight:700}
 .body a.flow-s{text-decoration:none}
 .body a.flow-s:hover .flow-c{transform:scale(1.05)}
