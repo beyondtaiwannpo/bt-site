@@ -39,8 +39,21 @@ function render() {
     : UI.pageHTML(S.items, S.sections, S.signedIn, isEn(), S.cards);
   if (RID && S.article && S.article.title) document.title = S.article.title + " | Beyond Taiwan";
   if (RID && S.article) watchToc(el);
+  if (!RID) applyCat(el);
   // 捲動效果（shared/public.js）：新畫出來的那幾列也要浮上來。那一支沒載到就算了。
   if (window.btRise) window.btRise(el);
+}
+
+// 分類（2026-12-09）：格子上面那一排。點了只留那一類的卡，網址的 # 跟著換，舊的 /resources/#s-1a2b3c4d 打開就是那一類。
+// 網址上的分類不在這一頁（大標改名或刪了）就當成「全部」。沒有 JavaScript 的時候這一排根本不會畫出來，卡片全部都在。
+let CAT = typeof location !== "undefined" ? location.hash.slice(1) : "";
+function applyCat(el) {
+  const chips = [...el.querySelectorAll(".rs-chip")];
+  if (!chips.some(c => c.dataset.cat === CAT)) CAT = "";
+  for (const c of chips) c.setAttribute("aria-pressed", String(c.dataset.cat === CAT));
+  const grid = el.querySelector(".rgrid");
+  if (grid) grid.classList.toggle("is-filtered", !!CAT);
+  for (const li of el.querySelectorAll(".rgrid > li")) li.hidden = !!CAT && li.dataset.cat !== CAT;
 }
 
 // 右邊那張卡的目錄：捲到哪一段，那一段的名字就亮起來。瀏覽器沒有 IntersectionObserver 就不亮，連結照樣能點。
@@ -149,6 +162,13 @@ async function boot() {
 
 if (typeof document !== "undefined") {
 document.addEventListener("click", e => {
+  const chip = e.target.closest(".rs-chip");
+  if (chip && root()) {
+    CAT = chip.dataset.cat || "";
+    history.replaceState(null, "", location.pathname + location.search + (CAT ? "#" + CAT : ""));
+    applyCat(root());
+    return;
+  }
   const b = e.target.closest('[data-act="signin"]');
   if (!b) return;
   // 2026-11-09：鑰匙「resources」（app/src/nav.js），不送整條路徑（對不到表，登入完會停在 dashboard）。

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>資源 / Beyond Taiwan</title>
+<title>免費資源 / Beyond Taiwan</title>
 
 <!-- 對外的內容頁（2026-09-07 新增）。
      這一頁講 BT 的使命與時間軸。數字來自 BT 的既有紀錄。
@@ -23,8 +23,8 @@
      ⚠ 這一頁不准出現佔位文案，check.sh 有守門。
      ⚠ 對外檔案不放內部筆記，維護者要講的話寫在 README。 -->
 
-<meta name="description" content="Beyond Taiwan 整理的免費資源：申請文書怎麼寫、選校怎麼看、時程怎麼排。開一個免費帳號就拿得到。">
-<meta property="og:title" content="資源 / Beyond Taiwan">
+<meta name="description" content="Beyond Taiwan 整理的免費資源，給想出國念書的台灣高中生。開一個免費帳號就拿得到。">
+<meta property="og:title" content="免費資源 / Beyond Taiwan">
 <meta property="og:description" content="Beyond Taiwan 整理的免費資源。開一個免費帳號就拿得到。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://beyondtaiwannpo.com/resources/">
@@ -259,6 +259,35 @@ html[data-lang="zh"] .en,html[data-lang="en"] .zh{display:none}
   .note{font-size:14px;line-height:1.7;color:rgba(16,42,134,.85);max-width:34em}
   .loading{padding:40px 0;color:rgba(16,42,134,.75)}
 
+
+  /* ---------- 清單的新版面（2026-12-09）：一片格子、上面一排分類、第一張大卡 ----------
+     Paul：「重新架構 面費資源這個 page… 現在看起來好醜」。原本一個大標一大塊、每塊只有一兩張卡，右邊大半是空的。
+     現在大標變成 .rs-chips 那一排可以點的分類，卡片全部在 .rgrid 一片格子裡（src/ui.js 的 pageHTML）。 */
+  .rs-list{padding:clamp(10px,2vh,24px) var(--gut) 0}
+  .rs-chips{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 clamp(20px,3vh,32px)}
+  .rs-chip{font:600 15px/1.2 var(--body);color:var(--ink);background:none;border:1.5px solid rgba(16,42,134,.25);
+    border-radius:999px;padding:10px 18px;min-height:44px;transition:background var(--dur-2) var(--ease),border-color var(--dur-2) var(--ease)}
+  .rs-chip:hover{border-color:var(--bt-navy)}
+  .rs-chip[aria-pressed="true"]{background:var(--bt-navy);border-color:var(--bt-navy);color:var(--bt-cream)}
+  .rgrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:clamp(16px,2vw,26px)}
+  .rgrid > li[hidden]{display:none}
+  .rgrid.is-few{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+  /* 第一張：橫跨整排，左邊封面（或色塊）右邊字。篩選的時候大家一樣大。 */
+  @media (min-width:760px){
+    .rgrid:not(.is-filtered) > li.is-lead{grid-column:1/-1}
+    .rgrid:not(.is-filtered) > li.is-lead .rcard{flex-direction:row}
+    .rgrid:not(.is-filtered) > li.is-lead .rcover,
+    .rgrid:not(.is-filtered) > li.is-lead .rtile{flex:0 0 58%;aspect-ratio:16/9;border-bottom:0}
+    .rgrid:not(.is-filtered) > li.is-lead .rtile h3{font-size:clamp(30px,3.4vw,48px)}
+    .rgrid:not(.is-filtered) > li.is-lead .rcard-t{justify-content:center;padding:clamp(22px,3vw,40px)}
+    .rgrid:not(.is-filtered) > li.is-lead .rcard p{-webkit-line-clamp:5;font-size:16px}
+  }
+  .rs-gate{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin:clamp(34px,5vh,56px) 0 0;
+    padding-top:clamp(20px,3vh,30px);border-top:1px solid rgba(16,42,134,.15)}
+  .rs-gate > p:first-child{margin:0;font-size:16px;font-weight:600;max-width:26em}
+  .rs-gate .note{flex-basis:100%;margin:0}
+  .rs-gate .note a{color:var(--ink);font-weight:600}
+  .rs-wait{border:0}
   /* ---------- 清單：一筆一張卡（2027-02-16）。整張卡是一條連結，點下去是那一篇自己的頁。 ---------- */
   .rcards{margin:0;padding:0;list-style:none;display:grid;gap:18px;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr))}
   .rcards li{min-width:0}
@@ -278,7 +307,7 @@ html[data-lang="zh"] .en,html[data-lang="en"] .zh{display:none}
      骨架跟活動那一頁一樣（events/index.html 的 .ev-grid）：桌機兩欄，右邊那張卡 sticky；手機一欄，卡接在標題下面。
      最上面一整條淺橘色的底（切到畫面兩邊），標題靠左；有封面的時候封面壓在那條底的下緣上。
      每一段開頭是一張圖，或一張色塊加那個名字的大字（.a-plate），所以沒有圖的時候也不是一整面字。
-     顏色都是品牌色，深淺只調透明度。上面那一塊大標題與最下面那一塊「為什麼要登入」收起來。 */
+     顏色都是品牌色，深淺只調透明度。上面那一塊大標題收起來（最下面那一塊登入說明 2026-12-09 拿掉了）。 */
   .is-article .hero,.is-article #rs-root ~ section.sec,.is-article section.sec ~ section.sec{display:none}
   .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   .a-top{background:var(--bt-sand);padding:clamp(20px,3.4vh,40px) var(--gut) clamp(34px,6vh,72px)}
@@ -476,25 +505,13 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
 
 <main id="main">
 <header class="hero">
-  <h1><span class="zh">我們整理過的東西</span><span class="en">What we have written down</span></h1>
-  <p class="lead"><span class="zh">申請文書怎麼寫、選校怎麼看、時程怎麼排。這些是 BT 五年下來一次一次講給學生聽的東西，寫下來讓更多人拿得到。全部免費。</span><span class="en">How to write your essays, how to read a school list, how to plan the timeline. Five years of things we have explained one student at a time, written down so more people can have them. All free.</span></p>
+  <!-- 2026-12-09 Paul：「開頭改 免費資源 就好」。原本下面那一句介紹（講文書、選校、時程那一句）拿掉了（頁面上沒有那三樣，講的跟拿到的對不起來）。 -->
+  <h1><span class="zh">免費資源</span><span class="en">Free resources</span></h1>
 </header>
 <!-- 資源區。資料載到之後，src/main.js 把這一整塊換掉：後台有加大標（例如「大學介紹」）就一個大標一塊，
      沒有大標就還是這一塊（大標叫「資源」）。大標在後台「資源」那一頁改，不用動這個檔。 -->
-<section class="sec">
-  <div class="sec-in">
-    <h2><span class="zh">資源</span><span class="en">Resources</span></h2>
-    <div class="body"><div id="rs-root"><div class="loading"><span class="zh">載入中…</span><span class="en">Loading…</span></div></div></div>
-  </div>
-</section>
-<section class="sec">
-  <div class="sec-in">
-    <h2><span class="zh">為什麼要登入</span><span class="en">Why sign in</span></h2>
-    <div class="body">
-      <p class="note"><span class="zh">東西是免費的，但我們想知道拿的人是誰、在哪一間學校。那決定我們明年把營隊辦在哪裡、辦給誰。開帳號兩分鐘，不用付錢，也不會有人打電話給你。</span><span class="en">The material is free, but we want to know who is taking it and which school they are at. That is what decides where we run next year's camp and for whom. An account takes two minutes, costs nothing, and nobody will call you.</span></p>
-      <p class="note"><span class="zh">我們保存哪些資料、誰看得到，寫在<a href="../privacy/">隱私政策</a>裡。你隨時可以自己把帳號刪掉。</span><span class="en">What we keep and who can see it is in the <a href="../privacy/">privacy policy</a>. You can delete your account yourself at any time.</span></p>
-    </div>
-  </div>
+<section class="sec rs-wait">
+  <div id="rs-root"><div class="loading"><span class="zh">載入中…</span><span class="en">Loading…</span></div></div>
 </section>
 </main>
 

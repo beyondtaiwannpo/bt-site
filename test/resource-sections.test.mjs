@@ -50,39 +50,46 @@ test("分組：排序一樣的大標照名字，排序一樣的資源維持原�
   assert.equal(JSON.stringify([same, rows]), before);
 });
 
-test("★ 一個大標都沒有：整頁跟原本一樣，一塊「資源」，裡面就是原本那一排", () => {
+test("★ 一個大標都沒有：一片格子，沒有分類那一排；每一筆都在，第一張是大卡", () => {
   const flat = items.map(r => ({ ...r, section_id: null }));
   for (const sections of [[], null, undefined]) {
     const h = R.pageHTML(flat, sections, false, false);
-    assert.equal((h.match(/<section class="sec"/g) || []).length, 1);
-    assert.match(h, /<h2><span class="zh">資源<\/span><span class="en">Resources<\/span><\/h2>/);
-    assert.ok(h.includes(R.listHTML(flat.slice().sort((a, b) => a.ord - b.ord), false, false).trim().split("\n").pop().trim()), "那一排資源跟 listHTML 畫的一樣");
-    assert.doesNotMatch(h, /id="s-/);
+    assert.equal((h.match(/<section class="rs-list">/g) || []).length, 1);
+    assert.doesNotMatch(h, /rs-chip/, "只有一類就不畫分類");
+    assert.equal((h.match(/class="rcard" href=/g) || []).length, flat.length);
+    assert.equal((h.match(/class="is-lead"/g) || []).length, 1, "第一張是大卡");
   }
-  // 讀到了 section_id 但大標那張表讀不到（或一時連不上）：一樣是一整排，一筆都不少
   const h = R.pageHTML(items, [], false, false);
-  assert.equal((h.match(/<section class="sec"/g) || []).length, 1);
   for (const r of items) assert.ok(h.includes(r.title), r.title);
 });
 
-test("有大標：一個大標一塊，大標是 h2，每一塊有錨點；清單上是一張一張的卡，沒有連結也沒有「要先登入」", () => {
+test("★ 有大標（2026-12-09 新版面）：一片格子，上面一排分類，每一張卡標著自己是哪一類；沒有連結", () => {
   const h = R.pageHTML(items, secs, false, false);
-  assert.equal((h.match(/<section class="sec"/g) || []).length, 3);
-  assert.deepEqual([...h.matchAll(/<h2>(.*?)<\/h2>/g)].map(m => m[1]),
-    ["大學介紹", "Mentee 與 Mentor 的故事", `<span class="zh">資源</span><span class="en">Resources</span>`]);
-  assert.match(h, /<section class="sec" id="s-aaaaaaaa">/);
-  assert.match(h, /<section class="sec" id="s-bbbbbbbb">/);
-  // 2027-02-16：清單上每一筆是一張卡，點下去是那一篇自己的頁。「要先登入」那一塊搬到那一篇裡面（有鎖著的連結才出現）。
-  assert.doesNotMatch(h, /這些東西是免費的/);
+  assert.equal((h.match(/<section class="rs-list">/g) || []).length, 1, "不再一個大標一大塊");
+  assert.doesNotMatch(h, /<h2>/, "大標不是 h2 了，是分類鈕");
+  assert.deepEqual([...h.matchAll(/<button type="button" class="rs-chip" data-cat="([^"]*)" aria-pressed="(true|false)">([^<]*)<\/button>/g)].map(m => m[1] + "|" + m[2] + "|" + m[3]),
+    ["|true|全部", "s-aaaaaaaa|false|大學介紹", "s-bbbbbbbb|false|Mentee 與 Mentor 的故事", "s-other|false|其他資源"]);
   assert.equal((h.match(/class="rcard" href="\.\/\?r=/g) || []).length, 5, "五筆資源五張卡");
+  assert.equal((h.match(/<li data-cat="s-aaaaaaaa"/g) || []).length + (h.match(/<li data-cat="s-bbbbbbbb"/g) || []).length + (h.match(/<li data-cat="s-other"/g) || []).length, 5);
+  assert.equal((h.match(/class="is-lead"/g) || []).length, 1, "三篇以上第一張是大卡");
+  const two = R.pageHTML(items.slice(0, 2), secs, false, false);
+  assert.doesNotMatch(two, /is-lead/, "一兩篇沒有大卡");
+  assert.match(two, /<ul class="rcards rgrid is-few">/, "一兩篇並排平分");
   assert.doesNotMatch(h, /還沒有東西的大標/, "底下沒有資源的大標不畫");
+});
+
+test("★ 沒登入：格子底下一行「要先登入」加一顆按鈕與隱私政策；登入了就沒有", () => {
+  const out = R.pageHTML(items, secs, false, false), inn = R.pageHTML(items, secs, true, false);
+  assert.match(out, /<div class="rs-gate">[\s\S]*這些東西是免費的[\s\S]*data-act="signin"[\s\S]*href="\.\.\/privacy\/"/);
+  assert.doesNotMatch(inn, /rs-gate|data-act="signin"/);
 });
 
 test("英文版用英文名，沒填英文名就用中文名", () => {
   const h = R.pageHTML(items, secs, false, true);
-  assert.match(h, /<h2>College intro<\/h2>/);
-  assert.match(h, /<h2>Mentee 與 Mentor 的故事<\/h2>/);
-  assert.doesNotMatch(h, /<h2>大學介紹<\/h2>/);
+  assert.match(h, /aria-pressed="false">College intro<\/button>/);
+  assert.match(h, /aria-pressed="false">Mentee 與 Mentor 的故事<\/button>/);
+  assert.match(h, /aria-pressed="true">All<\/button>/);
+  assert.doesNotMatch(h, />大學介紹</);
   assert.equal(R.sectionName({ name_zh: "甲", name_en: "  " }, true), "甲");
 });
 
@@ -95,9 +102,9 @@ test("★ 沒登入：分了大標之後連結還是不在畫面上；登入了�
   assert.match(R.articleHTML(Object.assign({ url: "https://drive.google.com/x" }, one), true, false), /href="https:\/\/drive\.google\.com\/x"/);
 });
 
-test("什麼都沒有：一塊「資源」加那一句話；連不上資料庫：一塊「資源」加錯誤那一句", () => {
-  assert.match(R.pageHTML([], secs, false, false), /<h2><span class="zh">資源<\/span>[\s\S]*還沒有放上來的東西/);
-  assert.match(R.errorPageHTML("現在連不上資料庫"), /<h2><span class="zh">資源<\/span>[\s\S]*class="warn">現在連不上資料庫/);
+test("什麼都沒有：那一句話；連不上資料庫：錯誤那一句", () => {
+  assert.match(R.pageHTML([], secs, false, false), /<section class="rs-list">[\s\S]*還沒有放上來的東西/);
+  assert.match(R.errorPageHTML("現在連不上資料庫"), /<section class="rs-list">[\s\S]*class="warn">現在連不上資料庫/);
 });
 
 test("跳脫：大標的名字是人打的字", () => {
@@ -145,13 +152,17 @@ test("★ 大標讀不到（那張表還不在、或連不上）：當作沒有�
   assert.deepEqual(await RM.loadSections(async () => ({ data: [secs[0]], error: null })), [secs[0]]);
 });
 
-test("對外頁的 HTML 沒有改結構（快取裡的舊程式照樣畫得對）；新程式第一次畫的時候把那一整塊換掉", () => {
+test("對外頁的 HTML 跟新舊程式都對得上；新程式第一次畫的時候把那一整塊換掉", () => {
+  // 2026-12-09 版面改了，但 #rs-root 還是在一個 section.sec 裡：快取裡的舊程式也是找 section.sec 換掉，畫得出來。
   const h = read("resources/index.html");
-  assert.match(h, /<section class="sec">\s*<div class="sec-in">\s*<h2><span class="zh">資源<\/span><span class="en">Resources<\/span><\/h2>\s*<div class="body"><div id="rs-root"><div class="loading">/);
+  assert.match(h, /<section class="sec rs-wait">\s*<div id="rs-root"><div class="loading">/);
   assert.equal((h.match(/id="rs-root"/g) || []).length, 1);
+  assert.match(h, /<h1><span class="zh">免費資源<\/span><span class="en">Free resources<\/span><\/h1>/, "Paul 2026-12-09：「開頭改 免費資源 就好」");
+  assert.doesNotMatch(h, /申請文書怎麼寫|為什麼要登入/, "那一句與那一塊拿掉了");
   const src = read("resources/src/main.js");
   assert.match(src, /const host = el\.closest\("section\.sec"\);/);
   assert.match(src, /host\.replaceWith\(box\);/);
+  assert.match(src, /function applyCat\(el\)/, "分類鈕會篩選，網址的 # 是哪一類");
 });
 
 // ── 後台 ──────────────────────────────────────────────────────────────

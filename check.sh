@@ -1587,7 +1587,7 @@ leakOut=$(node -e '
       mustHide: ["維護者要講的話寫在 README"]
     },
     "resources/index.html": {
-      mustShow: ["跳到主要內容", "我們整理過的東西", "© Beyond Taiwan",
+      mustShow: ["跳到主要內容", "免費資源", "© Beyond Taiwan",
                  "main@beyondtaiwannpo.com"],
       mustHide: ["維護者要講的話寫在 README"]
     },

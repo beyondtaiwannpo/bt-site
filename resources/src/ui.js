@@ -27,6 +27,10 @@ const T = {
   readTime:["讀完大約 {n} 分鐘。", "About {n} min to read."],
   more:    ["其他資源", "More resources"],
   parts:   ["{n} 段", "{n} sections"],
+  all:     ["全部", "All"],
+  cats:    ["分類", "Categories"],
+  privacy: ["我們保存哪些資料、誰看得到，寫在<a href=\"../privacy/\">隱私政策</a>裡。",
+            "What we keep and who can see it is in the <a href=\"../privacy/\">privacy policy</a>."],
 };
 const t = (k, en) => T[k][en ? 1 : 0];
 const kindLabel = (k, en) => (KIND[k] || KIND.link)[en ? 1 : 0];
@@ -105,22 +109,37 @@ export function sectionName(s, en) {
 export function sectionAnchor(id) {
   return "s-" + String(id || "").replace(/[^0-9a-z]/gi, "").slice(0, 8).toLowerCase();
 }
-const DEFAULT_HEAD = `<span class="zh">資源</span><span class="en">Resources</span>`;
-const blockHTML = (id, head, body) => `<section class="sec"${id ? ` id="${esc(id)}"` : ""}>
-  <div class="sec-in">
-    <h2>${head}</h2>
-    <div class="body">${body}</div>
-  </div>
-</section>`;
-// 整個資源區。「要先登入」那一塊只出現一次，在第一個大標底下。
+// 整個資源區（2026-12-09 重新架構，Paul：「重新架構 面費資源這個 page… 現在看起來好醜」）。
+// 原本一個大標一大塊（左邊大標、右邊一排卡），資源少的時候每一塊只有一張卡，三分之二是空的。現在：
+//   - 所有資源排在同一片格子裡，照大標的順序排。三篇以上，第一張是橫跨整排的大卡（.is-lead）；
+//     一兩篇的時候沒有大卡，並排平分整排（.is-few），不然大卡底下會剩一張孤零零的。
+//   - 大標變成格子上面一排可以點的分類（全部、探索科系……），點了只看那一類。只有一類的時候這一排不出現。
+//     每一類的錨點照舊是 s-xxxxxxxx（舊連結 /resources/#s-1a2b3c4d 打開就是那一類），main.js 負責點與讀網址。
+//   - 沒登入的人，格子底下一行字加一顆「登入或註冊」。登入的人看不到。
+// 沒有封面的卡用色塊配大字，顏色照整片格子的順序輪流（不是每一類從頭數，不然每一類第一張都是深藍）。
 export function pageHTML(items, sections, signedIn, en, cards) {
   const groups = groupBySection(items, sections);
-  if (!groups.length) return blockHTML("", DEFAULT_HEAD, listHTML([], signedIn, en));
-  return groups.map(g => blockHTML(
-    g.section ? sectionAnchor(g.section.id) : "",
-    g.section ? esc(sectionName(g.section, en)) : DEFAULT_HEAD,
-    rowsHTML(g.items, signedIn, en, cards))).join("\n");
+  if (!groups.length) return listBlockHTML(`<p class="note">${esc(t("none", en))}</p>`);
+  const named = groups.filter(g => g.section);
+  const chips = named.length > 1 || (named.length === 1 && groups.length > 1)
+    ? `<div class="rs-chips" role="group" aria-label="${esc(t("cats", en))}">
+      <button type="button" class="rs-chip" data-cat="" aria-pressed="true">${esc(t("all", en))}</button>${
+      groups.map(g => `<button type="button" class="rs-chip" data-cat="${g.section ? sectionAnchor(g.section.id) : "s-other"}" aria-pressed="false">${
+        g.section ? esc(sectionName(g.section, en)) : esc(t("more", en))}</button>`).join("")}
+    </div>` : "";
+  const flat = [];
+  for (const g of groups) for (const r of g.items) flat.push([r, g.section ? sectionAnchor(g.section.id) : "s-other"]);
+  const grid = rowsHTML(flat.map(x => x[0]), signedIn, en, cards)
+    .replace('<ul class="rcards">', `<ul class="rcards rgrid${flat.length < 3 ? " is-few" : ""}">`)
+    .replace(/<li>/g, (() => { let i = 0; return () => { const cat = flat[i][1]; return `<li data-cat="${cat}"${i++ === 0 && flat.length >= 3 ? ' class="is-lead"' : ""}>`; }; })());
+  const gate = signedIn ? "" : `<div class="rs-gate">
+      <p>${esc(t("needIn", en))}</p>
+      <button class="btn" data-act="signin">${esc(t("signin", en))}</button>
+      <p class="note">${t("privacy", en)}</p>
+    </div>`;
+  return listBlockHTML(chips + grid + gate);
 }
+const listBlockHTML = body => `<section class="rs-list">${body}</section>`;
 
 // ── 內文的排版 ─────────────────────────────────────────────────────────
 // 跟活動的說明同一套記號（events/src/ui.js 的 richInline 與 richText，那裡有完整的說明）：
@@ -261,5 +280,5 @@ export function errorHTML(text) {
 }
 // 連不上資料庫的時候：原本那個「資源」大標還在，底下是那一句話。
 export function errorPageHTML(text) {
-  return blockHTML("", DEFAULT_HEAD, errorHTML(text));
+  return listBlockHTML(errorHTML(text));
 }
