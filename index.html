@@ -524,11 +524,10 @@ footer .foot-links{display:flex;flex-wrap:wrap;gap:8px 22px;margin:0 0 20px}
 small{font-family:var(--display);font-weight:700;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:rgba(16,42,134,.7)}
 
 /* 從哪裡開始：三條路。這一頁到這裡結束。
-   2026-12-08 Paul 貼了一張圖：底從深藍換成淺色的暖橘漸層（右上角最橘，往左下淡成頁面的米色），字全部深藍。
-   之前是一整塊深藍配米色字。漸層的三個顏色都是品牌色（主橘、淺橘、米色），要調濃淡改後面的百分比。
+   2026-12-08 Paul：「highlight 拿掉」。這一段原本是一整塊深藍的色塊，現在沒有自己的底色、沒有圓角的框，
+   直接排在頁面的底色上，字全部深藍，跟上面的第一屏是同一個畫面延續下來的。不要再給它另外一塊底。
    第一條（高中生）的連結是橘色實心的，另外兩條是底線：三條路不一樣重，這一頁最想讓人按的是第一條。 */
-.paths{margin:clamp(52px,8.5vh,124px) var(--gut) 0;border-radius:28px;color:var(--bt-navy);padding:clamp(34px,6vw,84px) clamp(28px,5vw,68px);
-  background:linear-gradient(200deg,var(--bt-orange) -12%,var(--bt-sand) 30%,var(--bt-cream) 78%)}
+.paths{margin:clamp(52px,8.5vh,124px) 0 0;color:var(--bt-navy);padding:0 var(--gut)}
 .paths small{color:var(--bt-navy);font-size:clamp(15px,1.5vw,20px)}
 .paths h2{color:var(--bt-navy);font-size:clamp(34px,4.8vw,68px);margin:8px 0 clamp(20px,3.6vh,40px)}
 .path-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
