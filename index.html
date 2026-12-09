@@ -309,12 +309,20 @@ h1{
    最後一組（自己教育的權利。）前四個字「自己教育」底下墊一條斜的橘色。那一條是畫在字後面的色塊，不是另外包一層標籤：
    寬 4.1em 是四個字，要換成墊別的字數就改這個數字（一個字大約 1em）；rotate 是斜的角度；height 是色塊多高。
    ⚠ 這兩條是照「第一組」「最後一組」的位置認的，標題改了分組或改了文案，要回來看這兩條還對不對。 */
-.zh h1 .nb:first-child{display:block;font-size:.56em;line-height:1.2;letter-spacing:0;margin-bottom:.14em}
-.zh h1 .nb:last-child{position:relative;isolation:isolate}
-.zh h1 .nb:last-child::before{
+.zh h1 .nb:first-child,.en h1 .nb:first-child{display:block;font-size:.56em;line-height:1.2;letter-spacing:0;margin-bottom:.14em}
+.zh h1 .nb:last-child,.en h1 .nb:last-child{position:relative;isolation:isolate}
+.zh h1 .nb:last-child::before,.en h1 .nb:last-child::before{
   content:"";position:absolute;z-index:-1;left:-.14em;bottom:-.07em;width:4.1em;height:.5em;
   background:var(--bt-orange);transform:rotate(-3deg);transform-origin:left bottom;
 }
+/* 英文版同一天跟著改（Paul：「先改英文版標題」）：We believe that 小一號自己一行，最後一組 their own education. 整組墊那條斜的橘色。
+   英文字寬不固定，所以色塊不是用「幾個字寬」算，是從那一組的左邊墊到句點前面（right 那個數字是留給句點的）。
+   行寬 9.6em 是量出來的：中間那一組斷成 everyone has the / right to choose 兩行，最後一組自己一行不會被拆開。
+   窄的手機字級跟著螢幕縮，最後一組才不會斷成兩行（斷了色塊會蓋到兩行）。 */
+.en h1{max-width:9.6em}
+.en h1 .nb:last-child{white-space:nowrap}
+.en h1 .nb:last-child::before{width:auto;right:.22em;transform:rotate(-2deg)}
+@media (max-width:420px){.en h1{font-size:min(38px,calc((100vw - 44px) / 8.6))}}
 /* 標題下面那一句副標 2026-12-08 拿掉了（Paul 貼首頁的畫面圈起那一句：「拿掉」），中英兩版一起。第一屏現在是標題加一顆按鈕。
    搜尋結果用的那一句（最上面的 meta description）沒有動。 */
 
@@ -638,7 +646,7 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
       <p class="hero-act"><a class="cta warm" href="./apply/">現正開放</a></p>
     </div>
     <div class="en" lang="en">
-      <h1>We believe that everyone has the right to choose their own education.</h1>
+      <h1><span class="nb">We believe that</span> <span class="nb">everyone has the right to choose</span> <span class="nb">their own education.</span></h1>
       <p class="hero-act"><a class="cta warm" href="./apply/">See what's open</a></p>
     </div>
   </div>

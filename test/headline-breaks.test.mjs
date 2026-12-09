@@ -21,10 +21,18 @@ test("★ 首頁與 /about/ 的中文大標題分好組：只會斷在兩組中�
   }
   for (const [name, html] of [["首頁", home], ["/about/", about]]) {
     assert.match(html, /\n\.nb\{display:inline-block\}/, name + " 有 .nb 的樣式");
-    assert.equal((html.match(/class="nb"/g) || []).length, 3, name + " 只有中文大標題用 .nb");
+    // 2026-12-08（Paul：「先改英文版標題」）：首頁的英文大標題也分成三組，所以首頁是六個，/about/ 還是三個。
+    assert.equal((html.match(/class="nb"/g) || []).length, name === "首頁" ? 6 : 3, name + " 只有大標題用 .nb");
   }
-  // 英文標題沒有動
-  for (const html of [home, about]) assert.ok(html.includes("<h1>We believe that everyone has the right to choose their own education.</h1>"));
+  // /about/ 的英文標題沒有動；首頁的分成三組，組與組中間是空白，接起來還是定稿那一句
+  assert.ok(about.includes("<h1>We believe that everyone has the right to choose their own education.</h1>"));
+  const enH1 = (home.match(/<h1>(<span class="nb">We believe that[\s\S]*?)<\/h1>/) || [])[1] || "";
+  assert.deepEqual(groups(enH1), ["We believe that", "everyone has the right to choose", "their own education."], "首頁英文的三組");
+  assert.equal(enH1.replace(/<[^>]+>/g, ""), "We believe that everyone has the right to choose their own education.", "首頁英文接起來一字沒改");
+  // 「我們相信，」與 We believe that 小一號自己一行；最後一組墊一條斜的橘色（中文只墊前四個字，英文墊到句點前面）
+  assert.match(home, /\.zh h1 \.nb:first-child,\.en h1 \.nb:first-child\{display:block;font-size:\.56em/);
+  assert.match(home, /\.zh h1 \.nb:last-child::before,\.en h1 \.nb:last-child::before\{\s*content:"";position:absolute;z-index:-1;[^}]*background:var\(--bt-orange\);transform:rotate\(-3deg\)/);
+  assert.match(home, /\.en h1 \.nb:last-child\{white-space:nowrap\}/, "最後一組不拆成兩行，色塊才不會蓋到兩行");
 });
 
 test("最長那一組（八個字）在每一種寬度都放得下", () => {
