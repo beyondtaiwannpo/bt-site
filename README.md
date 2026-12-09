@@ -2047,6 +2047,8 @@ Paul 給了合作提案簡報上探索營那兩頁，問「可以做的這麼好
 
 **那一支 SQL 還沒跑的時候**：後台「區塊」那一塊只顯示一句「要先在 Supabase 跑 2027-02-25-project-blocks.sql」，其他照舊可以存。對外頁沒有區塊，跟原本一樣。所以程式可以先上線，SQL 之後再跑。
 
+**直接開專案介紹頁的網址也看得到區塊**（上線當天修的）：開頁那一刻活動清單還沒回來，程式不知道這個代號是專案還是一場活動，原本只問了活動那一支，那一支沒有區塊，所以從清單點進去看得到、直接開網址看不到。現在 `events/src/main.js` 的 `boot()` 兩支一起問（`public_project_extras` 與 `public_event_extras`），清單回來再挑對的那一份。Records 的舊活動兩份都不用，交給 `loadExtras()` 問它自己那一支。
+
 **要加第六種區塊**，三個地方要一起改，測試會檢查三邊的清單一樣：
 1. 資料庫 `project_blocks_problem()` 認得的種類（新開一支遷移檔）。
 2. 對外的畫法：`events/src/ui.js` 的 `BLOCK_TYPES` 與 `blocksHTML()`，樣式在 `events/index.html` 的 `.pb` 那一段。

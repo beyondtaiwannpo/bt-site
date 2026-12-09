@@ -354,7 +354,7 @@ test("★ 後台 main.js：按工具列的按鈕改字、留住選取、丟一�
 // ── 6. 約定 ────────────────────────────────────────────────────────────
 test("★ 對外 main.js：一場活動等資料回來才畫（版面不會再跳）、清單不用等、網址上有代號就跟清單同時問；行事曆檔在瀏覽器裡產生", () => {
   const m = read("events/src/main.js");
-  assert.match(m, /const \[events\] = await Promise\.all\(\[load\(\), slug \? loadExtras\(slug\) : null\]\);/, "兩個同時問，不多等一趟");
+  assert.match(m, /const \[events, px, ex\] = await Promise\.all\(\[load\(\), ask\("public_project_extras"\), ask\("public_event_extras"\)\]\);/, "清單與額外資料同時問，不多等一趟（2026-12-09：專案與活動的兩支一起問，清單回來再挑）");
   assert.match(m, /if \(!slug\) \{ paint\(cache, "", null\); shown = ""; return; \}\s*const x = \(cache \|\| \[\]\)\.some\(v => v\.slug === slug\) \? await loadExtras\(slug\) : null;\s*if \(slugOf\(\) !== slug\) return;\s*paint\(cache, slug, x\);/, "等的時候人已經換到別場，就不畫");
   assert.match(m, /if \(shown !== null && shown !== slug\) window\.scrollTo\(\{ top: 0, behavior: "auto" \}\);/, "從清單點進來回到最上面（第一次載入不動）");
   assert.match(m, /if \(extras\.has\(slug\)\) return extras\.get\(slug\);/, "問過的不再問（換語言、按上一頁）");

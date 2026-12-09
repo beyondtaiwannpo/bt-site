@@ -468,3 +468,12 @@ test("★ 遷移檔 2027-02-25：只加一個欄位、舊的存檔轉給新的�
   assert.doesNotMatch(sql.replace(/--.*$/gm, ""), /create policy|drop policy|alter policy|grant select|public_events\(\)\s*returns|delete from|update public\./i, "不動政策、不動 public_events()、不改不刪任何資料");
   assert.match(read("scripts/db/smoke.sh"), /2027-02-25-project-blocks\.sql/, "本機試跑的腳本有這一支");
 });
+
+test("★ 直接開專案介紹頁的網址（還不知道它是專案的時候）：兩支額外資料一起問，清單回來再挑專案那一份", () => {
+  // 2026-12-09 上線後才發現：開頁那一刻活動清單還沒回來，不知道這個代號是專案，
+  // 就只問了 public_event_extras()，那一支沒有區塊。從清單點進去看得到，直接開網址看不到。
+  const m = read("events/src/main.js");
+  assert.doesNotMatch(m, /Promise\.all\(\[load\(\), slug \? loadExtras\(slug\) : null\]\)/, "清單還沒回來就叫 loadExtras，它分不出是不是專案");
+  assert.match(m, /Promise\.all\(\[load\(\), ask\("public_project_extras"\), ask\("public_event_extras"\)\]\)/);
+  assert.match(m, /if \(e && e\.records !== true\) extras\.set\(slug, \(e\.recurring === true && px\) \|\| ex \|\| null\);/, "專案用專案那一份（有區塊）；Records 的舊活動不記，交給 loadExtras 問它自己那一支");
+});

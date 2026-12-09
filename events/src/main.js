@@ -118,9 +118,17 @@ document.addEventListener("click", ev => {
 async function boot() {
   try {
     // 網址上已經有代號的話，那一場的講者、報名類型、照片跟活動清單同時問，不多等一趟。
+    // 這一刻清單還沒回來，不知道這個代號是專案還是一場活動，所以兩支一起問，清單回來再挑：
+    // 專案用 public_project_extras() 那一份（區塊只有它有），一場活動用 public_event_extras() 那一份。
+    // Records 的舊活動兩份都不是，不記，render() 裡的 loadExtras 會問它自己那一支。
+    // （2026-12-09 之前這裡直接叫 loadExtras，它分不出是不是專案，直接開專案的網址就看不到區塊。）
     const slug = slugOf();
-    const [events] = await Promise.all([load(), slug ? loadExtras(slug) : null]);
-    cache = events; await render();
+    const ask = name => slug ? rpc(name, { p_slug: slug }, 2500).catch(() => null) : null;
+    const [events, px, ex] = await Promise.all([load(), ask("public_project_extras"), ask("public_event_extras")]);
+    cache = events;
+    const e = slug && (events || []).find(v => v.slug === slug);
+    if (e && e.records !== true) extras.set(slug, (e.recurring === true && px) || ex || null);
+    await render();
   }
   catch (e) {
     for (const l of ["zh", "en"]) { const el = document.getElementById("ev-" + l); if (el) el.innerHTML = `<section class="sec"><div class="sec-in"><div class="body"><p>${l === "zh" ? "活動載不到，等一下再來。" : "Could not load events. Please try again shortly."}</p></div></div></section>`; }
