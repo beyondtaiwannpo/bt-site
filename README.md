@@ -11898,3 +11898,14 @@ Paul：「/year/ 清掉」。
 - `year/src/main.js`（畫時間軸的程式）刪了。舊版要看：`git show 0914f9d:year/index.html`、`git show 0914f9d:year/src/main.js`。
 - BT 島上「探索營」「導生配對計畫」兩顆按鈕原本連 `/year/`，改連 `/team/#curriculum` 與 `/team/#mentorship`（打開就是那個 team）。
 - 頁尾的連結頁尾那一批已經拿掉了，這一節沒有再動頁尾。
+
+## 2026-12-09 /stories/ 刪掉了；/about/ 最後多一顆「現正開放」
+
+**/stories/**（嘖嘖的互動頁 demo，2026-11-16 做的）：Paul：「刪掉」。
+- 整個資料夾刪掉，沒有留轉址。這一頁從來沒有對外連結，也還沒公布過，不會有舊連結。
+- 一起拿掉的：`test/stories.test.mjs`；`check.sh` 裡它的三條守門（GSAP、motion()、Three）和島座標比對裡 stories 那一行；`check-motion.mjs`、`scripts/check-icons.mjs`、`scripts/check-mobile.mjs`、`test/modules-parse.test.mjs` 清單裡的它。
+- BT 島「嘖嘖募資 2027」那一格原本連到 `/stories/`，現在沒有連結（`link` 是空的，卡片照樣打得開）。嘖嘖的頁面上線之後，把嘖嘖的網址填回 `island/teams.json` 那一格。
+- 舊版要看：`git show 8d7e4dd:stories/index.html`。劇本範例 `stories/script.json`、人物 `stories/people.json` 也在那一筆裡。
+- ⚠ 嘖嘖募資頁要在網站上做什麼（GOALS 目標 6）因此又回到「還沒定」。
+
+**/about/**：Paul：「about 加 現正開放」。最後一格「免費是刻意的」底下多一顆「現正開放」（英文是 Open now），連到 `/apply/`。原本那兩顆在「五年下來」那一格裡，那一格跟 `/impact/` 一起拿掉之後，`/about/` 結尾就沒有下一步可以點了。

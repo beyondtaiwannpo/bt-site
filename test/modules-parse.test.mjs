@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readdirSync } from "node:fs";
 
 const files = [];
-for (const dir of ["history/src", "island/src", "stories/src", "shared"]) { try { for (const f of readdirSync(new URL("../" + dir + "/", import.meta.url))) if (f.endsWith(".js")) files.push(dir + "/" + f); } catch { /* 沒有這個資料夾就跳過 */ } }
+for (const dir of ["history/src", "island/src", "shared"]) { try { for (const f of readdirSync(new URL("../" + dir + "/", import.meta.url))) if (f.endsWith(".js")) files.push(dir + "/" + f); } catch { /* 沒有這個資料夾就跳過 */ } }
 
 test("頁面模組都解析得過（" + files.length + " 支）", async () => {
   assert.ok(files.length > 10);
