@@ -120,15 +120,18 @@ BRAND_HEX="#EDE5D8 #FFE8C5 #FFC46C #C6C6C6 #102A86 #97B7C9 #FFF789"
 hexfilter=$(printf '%s\n' $BRAND_HEX | tr 'a-f' 'A-F' | sed 's/^/^/;s/$/$/' | paste -sd'|' -)
 strayA=$(sed '/ESTAMP-PALETTE-BEGIN/,/ESTAMP-PALETTE-END/d' passport/index.html \
          | grep -ohI '#[0-9A-Fa-f]\{3,8\}\b')
-strayB=$(grep -rhIo '#[0-9A-Fa-f]\{3,8\}\b' index.html about programs team events join alumni history privacy reset shared passport/src passport/activities.json intern-passport 2>/dev/null)
-stray=$(printf '%s\n%s\n' "$strayA" "$strayB" \
+# 首頁地球的兩個顏色（GLOBE-PALETTE 區塊）是第二個例外（Paul 2026-12-08），做法跟入境章色盤一樣：
+# 先把那個區塊剝掉再掃首頁，不是把那兩色加進允許值。區塊本身守在下面「GLOBE-PALETTE」那一段。
+strayC=$(sed '/GLOBE-PALETTE-BEGIN/,/GLOBE-PALETTE-END/d' index.html | grep -ohI '#[0-9A-Fa-f]\{3,8\}\b')
+strayB=$(grep -rhIo '#[0-9A-Fa-f]\{3,8\}\b' about programs team events join alumni history privacy reset shared passport/src passport/activities.json intern-passport 2>/dev/null)
+stray=$(printf '%s\n%s\n%s\n' "$strayA" "$strayB" "$strayC" \
         | tr 'a-f' 'A-F' | sort -u | grep -v '^$' \
         | grep -vE "$hexfilter")
 if [ -n "$stray" ]; then
   bad "§11-14 出現不允許的色碼（白名單是 Brand Book 七色）："
   printf '%s\n' "$stray"
 else
-  ok "§11-14 只有 Brand Book 七色（ESTAMP-PALETTE 區塊是唯一例外，另外守在下面）"
+  ok "§11-14 只有 Brand Book 七色（例外只有 ESTAMP-PALETTE 與 GLOBE-PALETTE 兩個區塊，各自守在下面）"
 fi
 
 # 反向：白名單那七色**每一色都必須真的定義在 shared/brand.css 裡**。
@@ -184,6 +187,49 @@ for c in $ESTAMP_PALETTE; do
   fi
 done
 [ "$outsidebad" = "0" ] && ok "季節色沒有出現在色盤區塊之外"
+
+# 首頁地球的兩個顏色：站點的點與站名的底色（Paul 2026-12-08：「上面的座標可以換成 F2b6a0 跟 b5c7e5 嗎」）。
+# 跟入境章色盤同一套守法：哨兵各一個、區塊裡的色碼剛好等於這一行、區塊外面不准出現。
+# 要換顏色就同時改 index.html 那個區塊與這一行。
+GLOBE_PALETTE="#F2B6A0 #B5C7E5"
+gb=$(grep -c 'GLOBE-PALETTE-BEGIN' index.html)
+ge=$(grep -c 'GLOBE-PALETTE-END' index.html)
+if [ "$gb" = "1" ] && [ "$ge" = "1" ]; then
+  ok "GLOBE-PALETTE 的哨兵各一個"
+else
+  bad "GLOBE-PALETTE 的哨兵不是各一個（${gb} / ${ge}）"
+fi
+ginside=$(sed -n '/GLOBE-PALETTE-BEGIN/,/GLOBE-PALETTE-END/p' index.html \
+          | grep -ohI '#[0-9A-Fa-f]\{6\}' | tr 'a-f' 'A-F' | sort -u)
+gwant=$(printf '%s\n' $GLOBE_PALETTE | tr 'a-f' 'A-F' | sort -u)
+if [ "$ginside" = "$gwant" ]; then
+  ok "GLOBE-PALETTE 區塊裡的色碼剛好等於寫死的清單"
+else
+  bad "地球色盤區塊裡的色碼跟 check.sh 寫死的清單對不上"
+fi
+goutside=$(sed '/GLOBE-PALETTE-BEGIN/,/GLOBE-PALETTE-END/d' index.html; cat about/index.html programs/index.html team/index.html events/index.html join/index.html alumni/index.html privacy/index.html shared/*.css shared/*.js 2>/dev/null)
+goutbad=0
+for c in $GLOBE_PALETTE; do
+  if printf '%s' "$goutside" | grep -qiF "$c"; then
+    bad "地球的顏色 $c 出現在色盤區塊之外"
+    goutbad=1
+  fi
+done
+[ "$goutbad" = "0" ] && ok "地球的兩個顏色沒有出現在色盤區塊之外"
+
+# 首頁的地球：陸地的形狀放在 repo 裡，不從別的網站載。
+# 守則只准從外面載 GSAP 與 Google Fonts；地圖資料如果改成從 CDN 抓，那個 CDN 一掛地球就少掉陸地，
+# 而且每一位訪客的瀏覽器都會去敲一個我們沒講過的網站。
+if [ -s globe/land-110m.json ] && grep -q 'fetch("./globe/land-110m.json")' index.html; then
+  ok "首頁地球的陸地資料在 globe/land-110m.json，首頁讀的是這一份"
+else
+  bad "首頁地球找不到 globe/land-110m.json，或首頁不是讀這一份"
+fi
+if grep -q 'jsdelivr\|unpkg' index.html; then
+  bad "首頁出現 jsdelivr 或 unpkg：地圖資料不可以從外面的 CDN 抓"
+else
+  ok "首頁沒有從 jsdelivr 或 unpkg 載東西"
+fi
 
 # §11-14 rgba 的底色只允許品牌七色加白
 #

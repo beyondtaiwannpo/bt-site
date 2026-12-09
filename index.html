@@ -549,6 +549,46 @@ small{font-family:var(--display);font-weight:700;font-size:13px;letter-spacing:.
 }
 
 
+
+/* ═════════ 第一屏的地球（2026-12-08） ═════════
+   這一段放在樣式的最後面，是因為它要蓋過上面手機那一段對 .hero 的設定。畫地球的程式在這一頁最下面。 */
+/* GLOBE-PALETTE-BEGIN
+   地球上站點的點與站名的底色。這兩個顏色不在 Brand Book 的七色裡，是 Paul 2026-12-08 指定的
+   （「上面的座標可以換成 F2b6a0 跟 b5c7e5 嗎」），記為例外。只准在這個區塊裡出現，check.sh 守著。 */
+:root{--globe-dot:#F2B6A0;--globe-tag:#B5C7E5}
+/* GLOBE-PALETTE-END */
+/* 背景的漸層（Paul 貼了 Canva 的示意圖：「背景感覺怪怪的如果加一個漸層呢？」）：上面是米色，往下慢慢變成橘色。
+   第一屏的底是最橘的地方；再往下 260px 接著同一個橘淡回米色，中間才不會有一條線。
+   漸層是底色，地球疊在它上面，是實心的，不會被染成橘色（Paul：「還是待在下面」「在地球下面」）。 */
+.hero{position:relative;background:linear-gradient(180deg, rgba(255,196,108,0) 0, rgba(255,196,108,0) 24%, rgba(255,196,108,.62) 100%)}
+/* 淡回米色的那一段掛在第一屏自己身上、往下伸 260px，所以下一段換成什麼都接得起來。z-index:-1 是讓它墊在下一段的字後面。 */
+.hero::after{content:"";position:absolute;left:0;right:0;top:100%;height:260px;z-index:-1;pointer-events:none;
+  background:linear-gradient(180deg, rgba(255,196,108,.62) 0, rgba(255,196,108,0) 100%)}
+/* 地球那一層蓋滿整個第一屏、疊在文字後面。往上多伸 220px，球的頂端才伸得到頂欄後面。
+   球比第一屏高，下面會超出去。不淡出、不切（Paul：「地球就讓他延續就好」），整顆實心地往下延續到下一段的字後面，
+   所以第一屏後面的每一段都要疊在地球上面（.hero ~ * 那一條）。 */
+.hero-globe{position:absolute;inset:-220px 0 0 0;z-index:1;pointer-events:none}
+.hero ~ *{position:relative;z-index:2}
+/* --D 是球的直徑：比螢幕高，圓心靠右，右邊大約三分之一在畫面外面（Paul：「要大一點…球的右半邊要出去」）。
+   畫布比球大（航線會飛出球的外面），邊長是 D 的 1.5 倍。要左右移改 left，要大小改 --D。 */
+.globe-wrap{
+  --D:min(130svh,86vw,1300px);
+  position:absolute;left:88%;top:calc(220px + (100% - 220px) * .54);
+  width:calc(var(--D) * 1.5);height:calc(var(--D) * 1.5);
+  transform:translate(-50%,-50%);opacity:0;
+}
+.globe-wrap canvas{width:100%;height:100%;display:block}
+.globe-wrap.on{opacity:1}
+@media (prefers-reduced-motion:no-preference){
+  .globe-wrap{transition:opacity 1.2s ease, scale 1.8s cubic-bezier(.2,.7,.2,1);scale:1.06}
+  .globe-wrap.on{scale:1}
+}
+/* 手機：地球不疊在字後面，排在標題與按鈕的下面，自己佔一塊。 */
+@media (max-width:900px){
+  .hero{padding-bottom:0}
+  .hero-globe{position:relative;inset:auto;height:104vw;margin:0 calc(var(--gut) * -1)}
+  .globe-wrap{--D:140vw;left:74%;top:66%}
+}
 </style>
 </head>
 <body>
@@ -603,6 +643,10 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
     </div>
   </div>
 
+  <!-- 地球。畫它的程式在這一頁最下面「第一屏的地球與航線」。 -->
+  <div class="hero-globe">
+    <div class="globe-wrap"><canvas role="img" aria-label="一顆慢慢轉動的地球，好幾條航線從台灣出發，一站一站飛到其他國家"></canvas></div>
+  </div>
 </header>
 
 <!-- 第一屏以下。
@@ -892,5 +936,314 @@ var VIDEO_ID = "";
 
 <!-- 捲動效果與募資橫條：每一個對外頁都載同一支，說明在那個檔的檔頭。沒載到也不影響這一頁的任何內容。 -->
 <script src="./shared/public.js" defer></script>
+<script>
+/* ═══════════ 第一屏的地球與航線 ═══════════
+   2026-12-08 Paul：「可以改放一顆旋轉中的地球嗎」，貼了一張參考圖（一顆很大、右邊切出畫面的地球，上面有航線）：
+   「像這樣 然後上面有線有在轉 從台灣離開飛到其他國家又飛到國家」。看過六版 demo 之後回「可以，做進首頁」。
+
+   陸地是真的海岸線，畫在一張 canvas 上。投影與航線都是這裡自己算的，沒有用任何函式庫，也不從別的網站載東西：
+   陸地的形狀在 globe/land-110m.json（Natural Earth 1:110m，公有領域，55 KB），放在這個 repo 裡。
+   那一份讀不到的話只會少掉陸地，剩一顆有經緯線的球，頁面其他地方不受影響。
+
+   地球自己慢慢轉（一圈 110 秒）。五架飛機都從台灣出發，各飛各的路線，飛到一站再飛下一站，最後回台灣重來。
+   五架分散在整顆球上，所以看得到的這一面隨時有兩三條線在飛。
+   ┌──────────────────────────────────────────────────────────────────────┐
+   │  要加一站、改一站：改下面的 STOPS。要改誰飛到哪：改 ROUTES。          │
+   │  其他的是畫圖的程式，不用動。                                         │
+   └──────────────────────────────────────────────────────────────────────┘
+   開了「減少動態效果」就不動：停在台灣那一面，五條從台灣出發的線直接畫好。分頁不在前景或捲出畫面也會停。
+   這一段沒有用到開場動畫那一套函式庫，所以不在 motion() 裡面；會不會動只看上面那一條「減少動態效果」。 */
+(function () {
+  var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  /* ── 資料 ──
+     官網講的「分布七國」是台、美、加、歐、澳、日、韓（歐洲算一項）。點的位置是那個國家大概的中間，不是哪一個城市。
+     left 是名字放在點的左邊（韓國與日本靠太近，名字要分兩邊）。 */
+  var STOPS = [
+    { zh: "台灣",   en: "Taiwan",    p: [120.96, 23.7], left: true },
+    { zh: "日本",   en: "Japan",     p: [138.3, 36.2] },
+    { zh: "加拿大", en: "Canada",    p: [-113.5, 53.5] },
+    { zh: "美國",   en: "USA",       p: [-98.5, 39.5] },
+    { zh: "歐洲",   en: "Europe",    p: [10.0, 50.0] },
+    { zh: "澳洲",   en: "Australia", p: [134.0, -25.0] },
+    { zh: "韓國",   en: "Korea",     p: [127.8, 36.4], left: true }
+  ];
+  /* 每一架飛機的路線：STOPS 的第幾個（從 0 數），都從台灣出發，走完回台灣。start 是開場後第幾秒起飛。 */
+  var ROUTES = [
+    { via: [0, 1, 2, 3], start: 0.8 },   /* 台灣、日本、加拿大、美國 */
+    { via: [0, 5, 6, 4], start: 1.3 },   /* 台灣、澳洲、韓國、歐洲 */
+    { via: [0, 3, 4, 1], start: 1.8 },   /* 台灣、美國、歐洲、日本 */
+    { via: [0, 4, 2, 5], start: 3.2 },   /* 台灣、歐洲、加拿大、澳洲 */
+    { via: [0, 6, 3, 5], start: 4.4 }    /* 台灣、韓國、美國、澳洲 */
+  ];
+  var TURN = 110;     /* 地球轉一圈幾秒 */
+  var PAUSE = 0.6;    /* 到站之後停多久再飛下一段 */
+
+  var wrap = document.querySelector(".globe-wrap"), cv = wrap.querySelector("canvas"), ctx = cv.getContext("2d");
+  var css = getComputedStyle(document.documentElement);
+  function col(n) { return css.getPropertyValue(n).trim(); }
+  var NAVY = col("--bt-navy"), SAND = col("--bt-sand"), ORANGE = col("--bt-orange"), TEAL = col("--bt-teal"), YELLOW = col("--bt-yellow"), CREAM = col("--bt-cream");
+  var FONT = col("--body") || "sans-serif";
+  /* Paul 2026-12-08 指定的兩個顏色：站點的點用 PEACH，站名的底用 SKY。這兩個不在 Brand Book 的七色裡，
+     是記下來的例外，色碼只住在上面樣式裡的 GLOBE-PALETTE 區塊，這裡用名字拿。 */
+  var PEACH = col("--globe-dot"), SKY = col("--globe-tag");
+  /* 調淡：六位數的色碼後面接兩位數的透明度（00 到 ff）。a 是 0 到 1。 */
+  function tint(hex, a) { return hex + ("0" + Math.round(Math.max(0, Math.min(1, a)) * 255).toString(16)).slice(-2); }
+
+  var RAD = Math.PI / 180;
+  var rings = [];         /* 海岸線，一圈一個 Float32Array [x,y,z, …]（單位球上的點） */
+  var grat = [];
+  var S = 0, R = 0, dpr = 1;
+
+  function vec(lon, lat) { var l = lon * RAD, p = lat * RAD, c = Math.cos(p); return [c * Math.sin(l), Math.sin(p), c * Math.cos(l)]; }
+  function pack(pts) { var a = new Float32Array(pts.length * 3); for (var i = 0; i < pts.length; i++) { var v = vec(pts[i][0], pts[i][1]); a[i * 3] = v[0]; a[i * 3 + 1] = v[1]; a[i * 3 + 2] = v[2]; } return a; }
+  STOPS.forEach(function (s) { s.v = vec(s.p[0], s.p[1]); });
+
+  (function () {
+    var i, j, line;
+    for (i = -180; i < 180; i += 30) { line = []; for (j = -80; j <= 80; j += 4) line.push([i, j]); grat.push(pack(line)); }
+    for (j = -60; j <= 60; j += 30) { line = []; for (i = -180; i <= 180; i += 4) line.push([i, j]); grat.push(pack(line)); }
+  })();
+
+  /* TopoJSON 解開成一圈一圈的經緯度：arcs 是一段一段的線（存的是跟前一點的差），
+     每個多邊形列出它用到哪幾段，負數表示那一段要倒著走。 */
+  function decode(topo) {
+    var sc = topo.transform.scale, tr = topo.transform.translate;
+    var arcs = topo.arcs.map(function (arc) {
+      var x = 0, y = 0;
+      return arc.map(function (d) { x += d[0]; y += d[1]; return [x * sc[0] + tr[0], y * sc[1] + tr[1]]; });
+    });
+    var out = [];
+    function ring(ids) {
+      var pts = [];
+      ids.forEach(function (id) {
+        var a = id < 0 ? arcs[~id].slice().reverse() : arcs[id];
+        for (var k = pts.length ? 1 : 0; k < a.length; k++) pts.push(a[k]);
+      });
+      if (pts.length > 3) out.push(pack(pts));
+    }
+    function geom(g) {
+      if (g.type === "GeometryCollection") g.geometries.forEach(geom);
+      else if (g.type === "Polygon") g.arcs.forEach(ring);
+      else if (g.type === "MultiPolygon") g.arcs.forEach(function (p) { p.forEach(ring); });
+    }
+    geom(topo.objects.land);
+    return out;
+  }
+
+  function size() {
+    S = wrap.clientWidth; R = S / 1.5 / 2;
+    /* 畫布最大邊長 3200 點。球很大，高解析度螢幕照兩倍畫的話一張畫布會超過一千萬點，每一格都重畫太吃力。 */
+    dpr = Math.min(window.devicePixelRatio || 1, 2, 3200 / (S || 1));
+    cv.width = Math.round(S * dpr); cv.height = Math.round(S * dpr);
+  }
+
+  /* ── 鏡頭 ── 看得到的是左半顆。開場時台灣在左半邊靠外面，之後跟著地球慢慢往右轉，大約 18 秒後轉出畫面。 */
+  var LON0 = STOPS[0].p[0] + 50, LAT0 = 18;
+  var cl = 1, sl = 0, ct = Math.cos(LAT0 * RAD), st = Math.sin(LAT0 * RAD);
+  /* 單位球上的一點（可以帶高度 h，1 是地面）轉到畫面上。回傳 [x, y, z]，z 大於 0 是朝著我們的那一面。 */
+  var o3 = [0, 0, 0];
+  function proj(vx, vy, vz, h) {
+    var x = vx * cl - vz * sl, z = vx * sl + vz * cl;
+    o3[0] = x * h; o3[1] = (vy * ct - z * st) * h; o3[2] = (vy * st + z * ct) * h;
+    return o3;
+  }
+  var px = new Float32Array(4096), py = new Float32Array(4096), pz = new Float32Array(4096);
+  function project(a) {
+    var n = a.length / 3;
+    if (n > px.length) { px = new Float32Array(n); py = new Float32Array(n); pz = new Float32Array(n); }
+    for (var i = 0; i < n; i++) {
+      var vx = a[i * 3], vy = a[i * 3 + 1], vz = a[i * 3 + 2];
+      var x = vx * cl - vz * sl, z = vx * sl + vz * cl;
+      px[i] = x; py[i] = vy * ct - z * st; pz[i] = vy * st + z * ct;
+    }
+    return n;
+  }
+
+  /* ── 航線 ── 每一段是兩站之間最短的那條弧，中間拱起來離開地面。 */
+  function mkLeg(ia, ib) {
+    var a = STOPS[ia].v, b = STOPS[ib].v;
+    var dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2], ang = Math.acos(Math.max(-1, Math.min(1, dot)));
+    return { a: a, b: b, to: ib, ang: ang, lift: Math.min(0.4, 0.06 + ang * 0.19), dur: 2.6 + ang * 1.9 };
+  }
+  ROUTES.forEach(function (r) {
+    r.legs = r.via.map(function (ia, i) { return mkLeg(ia, r.via[(i + 1) % r.via.length]); });
+    r.loop = r.legs.reduce(function (n, l) { return n + l.dur + PAUSE; }, 0);
+  });
+  var w3 = [0, 0, 0, 1];
+  function along(leg, u) {            /* 那一段走到 u（0 到 1）的位置：單位向量加高度 */
+    var s = Math.sin(leg.ang) || 1, ka = Math.sin((1 - u) * leg.ang) / s, kb = Math.sin(u * leg.ang) / s;
+    w3[0] = leg.a[0] * ka + leg.b[0] * kb; w3[1] = leg.a[1] * ka + leg.b[1] * kb; w3[2] = leg.a[2] * ka + leg.b[2] * kb;
+    w3[3] = 1 + leg.lift * Math.sin(Math.PI * u);
+    return w3;
+  }
+  function ease(u) { return u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2; }
+  /* 被球擋住，或已經繞到球的後面去了（不切掉的話線會在球的邊緣折回來，像一個尖角） */
+  function hidden(p) { return p[2] < -0.05 || (p[2] < 0 && p[0] * p[0] + p[1] * p[1] < 1); }
+  function strokeLeg(leg, u0, u1, alpha, width) {
+    if (u1 <= u0 || alpha <= 0.01) return;
+    var N = Math.max(8, Math.ceil(leg.ang / RAD / 2)), pen = false;
+    ctx.beginPath();
+    for (var i = 0; i <= N; i++) {
+      var u = u0 + (u1 - u0) * i / N, w = along(leg, u), p = proj(w[0], w[1], w[2], w[3]);
+      if (hidden(p)) { pen = false; continue; }
+      if (pen) ctx.lineTo(p[0] * R, -p[1] * R); else { ctx.moveTo(p[0] * R, -p[1] * R); pen = true; }
+    }
+    ctx.strokeStyle = tint(NAVY, alpha * 0.6); ctx.lineWidth = width; ctx.stroke();
+  }
+
+  function label(x, y, text, a, left) {
+    ctx.font = "600 12px " + FONT;
+    var w = ctx.measureText(text).width + 16, h = 22, lx = left ? x - 10 - w : x + 10, ly = y - h - 6;
+    ctx.globalAlpha = a;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(lx, ly, w, h, 5); else ctx.rect(lx, ly, w, h);
+    ctx.fillStyle = SKY; ctx.fill();
+    ctx.fillStyle = NAVY; ctx.textBaseline = "middle";
+    ctx.fillText(text, lx + 8, ly + h / 2 + 0.5);
+    ctx.globalAlpha = 1;
+  }
+
+  /* t 是從開場算起的秒數。 */
+  function draw(t) {
+    var i, k, n;
+    var lon = LON0 - (reduce ? 0 : t * 360 / TURN);
+    cl = Math.cos(lon * RAD); sl = Math.sin(lon * RAD);
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, S, S);
+    ctx.translate(S / 2, S / 2);
+    ctx.lineJoin = "round"; ctx.lineCap = "round";
+
+    /* 海 */
+    ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2);
+    ctx.fillStyle = CREAM; ctx.fill(); ctx.fillStyle = tint(TEAL, 0.24); ctx.fill();
+
+    ctx.save(); ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.clip();
+
+    /* 經緯線 */
+    ctx.beginPath();
+    for (k = 0; k < grat.length; k++) {
+      n = project(grat[k]);
+      var pen = false;
+      for (i = 0; i < n; i++) {
+        if (pz[i] > 0) { if (pen) ctx.lineTo(px[i] * R, -py[i] * R); else { ctx.moveTo(px[i] * R, -py[i] * R); pen = true; } }
+        else pen = false;
+      }
+    }
+    ctx.strokeStyle = tint(NAVY, 0.06); ctx.lineWidth = 1; ctx.stroke();
+
+    /* 陸地：背面的點推到球的邊緣上，這樣跨過地平線的大陸填色還是對的。 */
+    ctx.beginPath();
+    var coast = [];
+    for (k = 0; k < rings.length; k++) {
+      n = project(rings[k]);
+      var any = false;
+      for (i = 0; i < n; i++) if (pz[i] > 0) { any = true; break; }
+      if (!any) continue;
+      for (i = 0; i < n; i++) {
+        var x = px[i], y = py[i];
+        if (pz[i] <= 0) { var h = Math.sqrt(x * x + y * y) || 1; x /= h; y /= h; }
+        if (i) ctx.lineTo(x * R, -y * R); else ctx.moveTo(x * R, -y * R);
+      }
+      ctx.closePath();
+      var seg = null;   /* 海岸線只描看得到的那幾段，不然球的邊緣會多一圈線 */
+      for (i = 0; i < n; i++) {
+        if (pz[i] > 0.015) { if (!seg) { seg = []; coast.push(seg); } seg.push(px[i] * R, -py[i] * R); }
+        else seg = null;
+      }
+    }
+    ctx.fillStyle = SAND; ctx.fill("evenodd");
+    ctx.beginPath();
+    for (k = 0; k < coast.length; k++) { var c = coast[k]; ctx.moveTo(c[0], c[1]); for (i = 2; i < c.length; i += 2) ctx.lineTo(c[i], c[i + 1]); }
+    /* 海岸線調得很淡（Paul：大陸旁邊的線也要淺一點），只剩一點點輪廓 */
+    ctx.strokeStyle = tint(NAVY, 0.2); ctx.lineWidth = 1; ctx.stroke();
+    ctx.restore();
+
+    /* 球沒有外框（Paul：「地球深藍色邊拿掉」），靠海的顏色跟底色分開。 */
+
+    /* 航線。每一架：正在飛的那一段畫到飛機的位置；上一段留著，隨著這一段飛完慢慢淡掉。 */
+    var heads = [], arrive = [];
+    for (k = 0; k < ROUTES.length; k++) {
+      var r = ROUTES[k];
+      if (reduce) { strokeLeg(r.legs[0], 0, 1, 0.8, 1.7); continue; }
+      var tt = t - r.start;
+      if (tt < 0) continue;
+      var lap = Math.floor(tt / r.loop), li = 0, u = 1, rest = -1;
+      tt = tt % r.loop;
+      for (i = 0; i < r.legs.length; i++) {
+        var span = r.legs[i].dur + PAUSE;
+        if (tt < span) { li = i; u = Math.min(1, tt / r.legs[i].dur); if (tt >= r.legs[i].dur) rest = (tt - r.legs[i].dur) / PAUSE; break; }
+        tt -= span;
+      }
+      var e = ease(u), leg = r.legs[li];
+      if (li > 0 || lap > 0) strokeLeg(r.legs[(li + r.legs.length - 1) % r.legs.length], 0, 1, 0.7 * (1 - e), 1.6);
+      strokeLeg(leg, 0, e, 0.92, 1.9);
+      if (rest >= 0) arrive.push([leg.to, rest]);
+      else { var w = along(leg, e); heads.push([w[0], w[1], w[2], w[3]]); }
+    }
+
+    /* 每一站的點與名字：轉到正面才出現，靠近邊緣時淡出 */
+    var en = document.documentElement.getAttribute("data-lang") === "en";
+    for (i = 0; i < STOPS.length; i++) {
+      var sp = STOPS[i], p = proj(sp.v[0], sp.v[1], sp.v[2], 1);
+      if (p[2] <= 0) continue;
+      var vis = Math.min(1, p[2] / 0.22), X = p[0] * R, Y = -p[1] * R, home = i === 0;
+      for (k = 0; k < arrive.length; k++) if (arrive[k][0] === i) {   /* 剛到站：一圈往外散開的光 */
+        var ph = arrive[k][1];
+        ctx.beginPath(); ctx.arc(X, Y, 6 + ph * 22, 0, Math.PI * 2);
+        ctx.strokeStyle = tint(PEACH, (1 - ph) * vis); ctx.lineWidth = 2.4; ctx.stroke();
+      }
+      ctx.globalAlpha = vis;
+      ctx.beginPath(); ctx.arc(X, Y, home ? 6.5 : 4.8, 0, Math.PI * 2);
+      ctx.fillStyle = PEACH; ctx.fill();
+      ctx.strokeStyle = CREAM; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.globalAlpha = 1;
+      label(X, Y, en ? sp.en : sp.zh, vis, sp.left);
+    }
+
+    /* 飛機：每一條航線最前面那一顆亮點 */
+    for (k = 0; k < heads.length; k++) {
+      var hp = proj(heads[k][0], heads[k][1], heads[k][2], heads[k][3]);
+      if (hidden(hp)) continue;
+      var HX = hp[0] * R, HY = -hp[1] * R;
+      ctx.beginPath(); ctx.arc(HX, HY, 9, 0, Math.PI * 2); ctx.fillStyle = tint(PEACH, 0.4); ctx.fill();
+      ctx.beginPath(); ctx.arc(HX, HY, 4.4, 0, Math.PI * 2); ctx.fillStyle = PEACH; ctx.fill();
+      ctx.strokeStyle = CREAM; ctx.lineWidth = 1.4; ctx.stroke();
+    }
+  }
+
+  var shown = true, raf = 0, tAcc = 0, last = 0;
+  function frame(now) {
+    raf = 0;
+    if (!shown || document.hidden) { last = 0; return; }
+    if (last) tAcc += Math.min(0.1, (now - last) / 1000);
+    last = now;
+    draw(tAcc);
+    raf = requestAnimationFrame(frame);
+  }
+  function kick() { if (reduce) { draw(0); return; } if (!raf) { last = 0; raf = requestAnimationFrame(frame); } }
+
+  size(); draw(0); wrap.classList.add("on");
+  new ResizeObserver(function () { size(); draw(tAcc); }).observe(wrap);
+  if ("IntersectionObserver" in window) new IntersectionObserver(function (e) { shown = e[0].isIntersecting; if (shown) kick(); }).observe(wrap);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) kick(); });
+  /* 切換中英文：站名跟著換，給螢幕閱讀器的那一句說明也換。 */
+  function relabel() {
+    var en = document.documentElement.getAttribute("data-lang") === "en";
+    cv.setAttribute("aria-label", en
+      ? "A slowly turning globe. Several flight paths leave Taiwan and hop from one country to the next."
+      : "一顆慢慢轉動的地球，好幾條航線從台灣出發，一站一站飛到其他國家");
+    draw(tAcc);
+  }
+  new MutationObserver(relabel).observe(document.documentElement, { attributes: true, attributeFilter: ["data-lang"] });
+  relabel();
+  kick();
+
+  fetch("./globe/land-110m.json")
+    .then(function (r) { return r.json(); })
+    .then(function (topo) { rings = decode(topo); draw(tAcc); })
+    .catch(function () { /* 讀不到就只有經緯線的球，頁面其他地方不受影響 */ });
+})();
+</script>
 </body>
 </html>
