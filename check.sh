@@ -337,7 +337,7 @@ while IFS= read -r d; do
   # 第一版寫 M* 就把它一起數進去，變成 9 條。
   case "$d" in M[0-9]*) ;; *) continue ;; esac
   n_path=$((n_path+1))
-  grep -qF "$d" index.html          || missing_path="${missing_path} 首頁第${n_path}條"
+  # 2026-12-08：首頁的島整個拿掉了（Paul：「把台灣整個拿掉」），這裡不再比首頁。加回來的話把首頁那一行也加回來。
   grep -qF "$d" alumni/index.html   || missing_path="${missing_path} alumni第${n_path}條"
   # 2026-11-16：/stories/ 的島在 stories/src/island.js（ES module，不是 index.html），同一份座標。
   grep -qF "$d" stories/src/island.js || missing_path="${missing_path} stories第${n_path}條"
@@ -347,7 +347,7 @@ if [ "$n_path" != "8" ]; then
 elif [ -n "$missing_path" ]; then
   bad "島的座標跟 scripts/taiwan/coastline.txt 對不上：${missing_path}（不要手改座標，改腳本重跑）"
 else
-  ok "首頁、alumni 與 stories 的島都跟 coastline.txt 完全一致（本島 1 條 + 離島 7 條）"
+  ok "alumni 與 stories 的島都跟 coastline.txt 完全一致（本島 1 條 + 離島 7 條）"
 fi
 
 # ════════ /alumni/ 航線圖（官網改版批 3，2026-09-07；先讀資料庫，2026-09-11）════════
@@ -420,7 +420,8 @@ GSAP_CORE="sha512-7eHRwcbYkK4d9g/6tD/mhkf++eoTHwpNM9woBxtPUBWm67zeAfFC+HrdoE2Gan
 GSAP_ST="sha512-onMTRKJBKz8M1TnqqDuGBlowlH0ohFzMXYRNebz+yOcc5TQr/zAKsthzhuv0hiyUKEiQEQXEynnXCvNTOk50dg=="
 sri_bad=""
 grep -qF "integrity=\"${GSAP_CORE}\"" index.html || sri_bad="${sri_bad} gsap.min.js"
-grep -qF "integrity=\"${GSAP_ST}\"" index.html   || sri_bad="${sri_bad} ScrollTrigger.min.js"
+# 2026-12-08：首頁不載 ScrollTrigger 了（它只用在島的視差，島拿掉了）。GSAP_ST 這個雜湊 /history/ 還在用，不要刪。
+grep -q "ScrollTrigger.min.js" index.html && sri_bad="${sri_bad} 首頁又載了ScrollTrigger（要載就把這裡的檢查加回來）"
 # 數的是**載入標籤本身**，不是 cdnjs 這個字出現幾次 ——
 # 2026-09-07 加了 preconnect 與 preload 之後，後者從 2 變成 4，守門誤判。
 n_tag=$(grep -c '^<script src="https://cdnjs.cloudflare.com' index.html)
@@ -444,8 +445,8 @@ pre_sri=$(grep -A2 'rel="preload" as="script"' index.html | grep -cF "integrity=
 pre_ref=$(grep -c 'rel="preload" as="script".*referrerpolicy="no-referrer"' index.html)
 if [ -n "$sri_bad" ]; then
   bad "cdnjs 的 script 少了正確的 integrity：${sri_bad}"
-elif [ "$n_tag" != "2" ] || [ "$n_anon" -lt "2" ]; then
-  bad "cdnjs 的 script 不是兩支、或少了 crossorigin=anonymous（標籤 ${n_tag} 支、crossorigin ${n_anon} 次）"
+elif [ "$n_tag" != "1" ] || [ "$n_anon" -lt "2" ]; then
+  bad "cdnjs 的 script 不是一支、或少了 crossorigin=anonymous（標籤 ${n_tag} 支、crossorigin ${n_anon} 次；預載與 script 各一次）"
 elif [ "$n_pre" != "1" ] || [ "$pre_ok" != "1" ]; then
   bad "GSAP 的 preload 不見了、或指到的版本跟真正載入的那一支不一樣（預載白做一次）"
 elif [ "$pre_sri" != "1" ]; then
@@ -453,7 +454,7 @@ elif [ "$pre_sri" != "1" ]; then
 elif [ "$pre_ref" != "1" ]; then
   bad "GSAP 的 preload 少了 referrerpolicy=\"no-referrer\"，跟 script 標籤對不起來"
 else
-  ok "GSAP 兩支都有正確的 integrity 與 crossorigin，preload 的版本與屬性也跟 script 對得上"
+  ok "首頁的 GSAP 有正確的 integrity 與 crossorigin，preload 的版本與屬性也跟 script 對得上"
 fi
 
 # modulepreload 指到的檔案要真的存在。
