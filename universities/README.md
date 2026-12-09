@@ -16,3 +16,17 @@
 - 數量：美國最多 30 所，其他國家各最多 10 所。超過的時候照大學排名取前面的（美國看 US News，其他國家看 QS）。
 - logo 是各大學的商標，從各校官方網站抓，不改色、不變形。哪一所大學要求不要放，把那一行刪掉。
 - `list.json` 是空的（`[]`）時，首頁那一段不會出現。
+
+## 現在這一份名單（2026-12-09）
+
+- 87 所，16 個國家。名單是從後台 records 的學校那一頁讀的（只讀「哪一所大學、哪個國家、幾個人」），那一天 records 裡有人讀的大學是 150 所。
+- 美國 76 所取 30 所（照 US News 全美排名）、英國 12 所取 10 所、台灣 18 所取 10 所，其他國家不到 10 所，全放。
+- 排的順序是各國交錯，不是照排名：`list.json` 裡的順序就是首頁上的順序。
+- **還缺 6 所**，名單裡該有但沒有放：University College London 與 University of British Columbia（抓到的圖放上去看不清楚）、University of Alberta、University of Melbourne、National University of Singapore、Yale-NUS College（官方網站擋機器，抓不到）。要補就自己到那幾所的官方網站下載 logo，照上面「加一所大學」做。
+
+## logo 的來源
+
+- 大部分是從各校自己的官方網站抓的（網站頁首或品牌頁）。
+- 下面這些官方網站抓不到深色版或擋機器，用的是 Wikimedia Commons 上的檔：Princeton、Yale、Duke、Penn、Columbia、UCLA、Vanderbilt、Michigan、Georgetown、NYU、Florida、Bayes、Brock、Waterloo、Monash、RSM、Leiden、HEC、FU Berlin、TUM、Nova SBE、陽明交大、Waseda、Kyoto。
+- Johns Hopkins 與 NYU Abu Dhabi 兩張是英文維基百科上的檔（那裡標的是「非自由授權的商標」）。
+- 沒有改色、沒有變形。有幾張只裁掉四周的空白。
