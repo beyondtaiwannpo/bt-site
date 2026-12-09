@@ -163,7 +163,7 @@ test("★ 首頁搬走的六段長文與原本 /programs/ 的字，每一句都�
     "我們會事先問你想讀什麼，再去找對應背景的人回來。", "有些配對從申請季開始，到現在超過兩年還在聯絡。", "第一屆在 2023 年六月，超過 80 位高中生參加。", "導生制度從 2020 年九月開始，第一批 36 人。",
     "不定期舉辦，也不收費。場次同樣會在 Instagram 公布。", "實習生進 BT 的各個 team 做真的事，有自己的實習護照記錄做過什麼。",
     "追蹤 <a href=\"https://www.instagram.com/beyondtaiwan/\">@beyondtaiwan</a>，或直接私訊問我們，看到都會回。",
-    "BT 仍持續尋找願意分享 BT 願景的個人、企業與學校。", "BT 每年 7 到 8 月都會招募志同道合的幹部，歡迎你的加入。", "看看開放的活動與活動時程。", "That impression is not baseless.", "That gap is the reason Beyond Taiwan exists.", "No two years have the same line-up.",
+    "BT 仍持續尋找願意分享 BT 願景的</span><span class=\"nb\">個人、企業與學校。", "BT 每年 7 到 8 月都會招募志同道合的幹部，</span><span class=\"nb\">歡迎你的加入。", "看看開放的活動與活動時程。", "That impression is not baseless.", "That gap is the reason Beyond Taiwan exists.", "No two years have the same line-up.",
     "We read everything."]) assert.ok(pages.includes(s), "找不到：" + s);
   // 2026-12-08 晚上：Paul 貼了團隊頁整塊深藍（引言加三張卡：每年換一批人、校友去了哪、想一起做這件事）的截圖說「這個先拿掉」。
   // 那一塊當天做了兩版又整塊拿掉，HTML 不在了，樣式留著（他說的是「先」）。要放回來見 team/index.html 樣式裡 .tm-quote 上面那段說明。

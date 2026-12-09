@@ -584,7 +584,10 @@ small{font-family:var(--display);font-weight:700;font-size:13px;letter-spacing:.
 .pcard:first-child{border-left:0;padding-left:0}
 .pcard h3{font-family:var(--display);font-weight:700;font-size:clamp(24px,2.5vw,34px);line-height:1.1;margin:0;color:var(--bt-navy)}
 .pcard h3 .zh{font-family:var(--han);font-weight:900;font-size:.86em;line-height:1.25}
+/* 一句話要換行的時候（Paul 2026-12-09：「可以不要亂換行嗎」）先在一段話與一段話之間換，不會只剩「加入。」「校。」掉到第二行，
+   也不會把「志同道合」切成兩半。做法：中文那兩句各分成兩段（.nb），一段放不下一行才會在段裡面換。改這兩句的字記得把 .nb 留著。 */
 .pcard p{margin:0;flex:1;font-size:15.5px;line-height:1.6;color:rgba(16,42,134,.82)}
+.pcard p .nb{display:inline-block}
 .pcard .go{align-self:flex-start;margin-top:10px;font-weight:600;font-size:15.5px;padding-bottom:3px;border-bottom:2px solid var(--bt-orange);transition:background var(--dur-2) var(--ease),color var(--dur-2) var(--ease)}
 /* 2026-12-09 Paul：三顆原本不一樣（高中生那顆是橘色藥丸，另外兩顆是底線），他問「這些 Button 怎麼長不一樣？」，選了「都改成底線連結」。 */
 .pcard:hover .go{border-bottom-color:var(--bt-navy)}
@@ -766,12 +769,12 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
     </a>
     <a class="pcard" href="./team/">
       <h3><span class="zh">我想加入團隊</span><span class="en">I want to join the team</span></h3>
-      <p><span class="zh">BT 每年 7 到 8 月都會招募志同道合的幹部，歡迎你的加入。</span><span class="en">Every July and August, BT recruits organizers who care about the same things. Come join us.</span></p>
+      <p><span class="zh"><span class="nb">BT 每年 7 到 8 月都會招募志同道合的幹部，</span><span class="nb">歡迎你的加入。</span></span><span class="en">Every July and August, BT recruits organizers who care about the same things. Come join us.</span></p>
       <span class="go"><span class="zh">認識團隊</span><span class="en">Meet the team</span></span>
     </a>
     <a class="pcard" href="./partner/">
       <h3><span class="zh">我想合作或贊助</span><span class="en">I want to partner or sponsor</span></h3>
-      <p><span class="zh">BT 仍持續尋找願意分享 BT 願景的個人、企業與學校。</span><span class="en">BT is still looking for individuals, companies and schools who share our vision.</span></p>
+      <p><span class="zh"><span class="nb">BT 仍持續尋找願意分享 BT 願景的</span><span class="nb">個人、企業與學校。</span></span><span class="en">BT is still looking for individuals, companies and schools who share our vision.</span></p>
       <span class="go"><span class="zh">看怎麼合作</span><span class="en">Ways to partner</span></span>
     </a>
   </div>
