@@ -18,7 +18,7 @@ import { splitGroups, crewHTML, teamSlug, toPerson, rankWeight } from "./ui.js";
 // 中英兩版**畫同一批人**，只有標題不一樣。
 // 2026-12-08 Paul 貼了名單下面那一句（「這裡列的是這一屆願意具名的幹部…」）：「拿掉」。中英兩版一起，所以名單下面不再有說明。
 const T = {
-  zh: { people: "這一屆的人" },
+  zh: { people: "當屆成員" },
   en: { people: "This year's team" },
 };
 

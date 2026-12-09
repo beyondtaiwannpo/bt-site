@@ -472,7 +472,7 @@ export const MINE = {
   "tm.count":         { zh: "{n} 人（{m} 位沒有帳號）", en: "{n} {n:person|people} ({m} without an account)" },
   "tm.empty":         { zh: "還沒有任何一屆", en: "No terms yet" },
   // 每一屆打開看得到有誰、可以加人（2026-11-26）
-  "tm.people":        { zh: "這一屆的人（{n}）", en: "People in this term ({n})" },
+  "tm.people":        { zh: "當屆成員（{n}）", en: "People in this term ({n})" },
   "tm.noPeople":      { zh: "這一屆還沒有任何人。", en: "Nobody is recorded in this term yet." },
   "tm.noAccount":     { zh: "沒有帳號", en: "no account" },
   "tm.dropPerson":    { zh: "從這一屆拿掉", en: "Remove from term" },

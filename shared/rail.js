@@ -1638,7 +1638,7 @@ export const TOURS = [
     { at: AT_HEAD, t: { zh: "屆別", en: "Terms" },
       b: { zh: "BT 一年一屆，每個人每一屆的職位都記在這裡。", en: "BT runs one term a year, and each person's position in each term is kept here." } },
     { at: [".main .section > ul.flist", ".main .section .empty"], t: { zh: "每一屆的人", en: "People in each term" },
-      b: { zh: "展開「這一屆的人」看名單，可以加人或拿掉。", en: "Open People in this term to see the list, add someone or take them off." } },
+      b: { zh: "展開「當屆成員」看名單，可以加人或拿掉。", en: "Open People in this term to see the list, add someone or take them off." } },
     { at: "#tm-paste > summary", t: { zh: "貼一整屆", en: "Paste a term" },
       b: { zh: "一行一個人：中文名、英文名、職位、team。先按「先看一下」，沒問題再按「存」。", en: "One person per line: Chinese name, English name, position, team. Press Preview first, then Save." } },
     { at: "#tm-new > summary", t: { zh: "補過去的一屆", en: "Add a past term" },
