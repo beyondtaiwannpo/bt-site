@@ -7,7 +7,7 @@ const T = {
   zh: { past: "過去的活動", upcoming: "近期活動", none: "現在沒有公開的活動。", signup: "報名", full: "額滿", closed: "報名已截止", ended: "已結束",
         opens: d => `${d} 開放報名`, cap: (n, c) => c ? `${n} / ${c} 人` : `${n} 人報名`, login: "報名要先登入，一分鐘。", back: "所有活動", notFound: "找不到這場活動。", place: "地點", map: "在 Google 地圖上看", when: "時間", around: m => `大約 ${m} 月`, tbc: "日期還沒定", by: t => `${t.replace(/\s*Team$/i, "")} 主辦`,
         speakers: "講者", types: "報名類型", left: n => `還有 ${n} 個名額`,
-        register: "立即報名", deadline: d => `報名到 ${d} 截止`, cal: "加入行事曆", gcal: "Google 日曆", ics: "下載行事曆檔（Apple、Outlook）",
+        register: "立即報名", deadline: d => `報名到 ${d} 截止`, cal: "加入行事曆", gcal: "Google 日曆", apple: "Apple 行事曆", outlook: "Outlook", mapShow: "顯示地圖", mapNote: "地圖是 Google 的，按了才會載入。", mapTitle: "地點的地圖",
         photos: "活動照片", prev: "看前面的照片", next: "看後面的照片",
         starts: "開始", noTime: "時間還沒定", tw: "台灣時間", view: "看這場活動", opensShort: d => `${d} 開放報名`,
         spMore: "看他的經歷", spClose: "關上", spStory: "他的故事",
@@ -15,7 +15,7 @@ const T = {
   en: { past: "Past events", upcoming: "Upcoming", none: "No public events right now.", signup: "Sign up", full: "Full", closed: "Sign-up closed", ended: "Ended",
         opens: d => `Sign-up opens ${d}`, cap: (n, c) => c ? `${n} / ${c} signed up` : `${n} signed up`, login: "Signing up takes a one-minute login.", back: "All events", notFound: "Event not found.", place: "Place", map: "Open in Google Maps", when: "When", around: m => `Around ${["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][m - 1]}`, tbc: "Date to be confirmed", by: t => `Hosted by ${t.replace(/\s*Team$/i, "")}`,
         speakers: "Speakers", types: "Sign-up types", left: n => `${n} ${n === 1 ? "place" : "places"} left`,
-        register: "Register now", deadline: d => `Sign-up closes ${d}`, cal: "Add to calendar", gcal: "Google Calendar", ics: "Download calendar file (Apple, Outlook)",
+        register: "Register now", deadline: d => `Sign-up closes ${d}`, cal: "Add to calendar", gcal: "Google Calendar", apple: "Apple Calendar", outlook: "Outlook", mapShow: "Show map", mapNote: "The map comes from Google and loads only when you press this.", mapTitle: "Map of the place",
         photos: "Photos", prev: "Previous photos", next: "Next photos",
         starts: "Starts", noTime: "Time to be confirmed", tw: "Taiwan time", view: "View event", opensShort: d => `Opens ${d}`,
         spMore: "Read their story", spClose: "Close", spStory: "Their story",
@@ -254,11 +254,27 @@ export function icsText(c, now) {
     c.url ? `URL:${c.url}` : "", "END:VEVENT", "END:VCALENDAR"].filter(Boolean);
   return lines.map(icsFold).join("\r\n") + "\r\n";
 }
-// 卡片最下面那一段。Google 是連結（開新分頁），.ics 是按鈕（main.js 聽 data-act="ics"，在瀏覽器裡產生檔案）。沒有日期回空字串。
+// 卡片最下面那一段：三條路各一列，各有自己的圖案（2026-12-08 Paul 貼了一張別人的「Add to Calendar」選單：「這裡可以有自己的圖案嗎」）。
+// Google 是連結（開新分頁）；Apple 與 Outlook 是按鈕（main.js 聽 data-act="ics"，在瀏覽器裡產生同一份 .ics 檔，兩邊都收）。沒有日期回空字串。
+// 圖案是自己畫的單色線條（月曆、蘋果、信封），不是那三家的商標：站上只准品牌七色（check.sh 在守），別人的商標也不該自己改色。只是裝飾，讀螢幕的人聽不到。
+const CAL_ICON = {
+  g: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 10h16M8.5 3v4M15.5 3v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M8 14h2M14 14h2M8 17h2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+  a: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8c-1.3-1.3-3.1-1.6-4.5-.9-1.9.9-2.9 2.9-2.6 5.4.3 2.6 1.6 5.2 3.3 6.4 1 .7 2 .5 3.8-.1 1.8.6 2.8.8 3.8.1 1.7-1.2 3-3.8 3.3-6.4.3-2.5-.7-4.5-2.6-5.4-1.4-.7-3.2-.4-4.5.9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 7.6c0-1.7.9-3.1 2.6-3.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+  o: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6" width="17" height="12.5" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4.5 8.2l7.5 5.4 7.5-5.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+};
 export function calendarHTML(e, l, url) {
   const c = calData(e, l, url); if (!c) return "";
-  const s = T[l];
-  return `<div class="ev-cal"><b>${s.cal}</b><span class="ev-cal-b"><a class="ev-cal-a" href="${esc(gcalUrl(c))}" target="_blank" rel="noopener">${s.gcal}</a><button type="button" class="ev-cal-a" data-act="ics" data-slug="${esc(e.slug)}" data-l="${l}">${s.ics}</button></span></div>`;
+  const s = T[l], ics = (icon, label) => `<button type="button" class="ev-cal-a" data-act="ics" data-slug="${esc(e.slug)}" data-l="${l}">${icon}<span>${label}</span></button>`;
+  return `<div class="ev-cal"><b>${s.cal}</b><span class="ev-cal-b"><a class="ev-cal-a" href="${esc(gcalUrl(c))}" target="_blank" rel="noopener">${CAL_ICON.g}<span>${s.gcal}</span></a>${ics(CAL_ICON.a, s.apple)}${ics(CAL_ICON.o, s.outlook)}</span></div>`;
+}
+// 地圖嵌在卡片裡（2026-12-08 Paul：「goolge map 可以 embeded 嗎」）。有地點的字才有。
+// ⚠ **按了才載入**：這裡只印一顆按鈕，按了 main.js 才放進 Google 地圖的 iframe（用地點那幾個字去找）。
+// 一打開頁面就載入的話，每一個來看活動的人（多半是高中生）都會被 Google 記一筆，而頁尾寫的是「本網站不使用任何追蹤或廣告工具」。
+// 要改成一打開就載入，先改頁尾那一句與隱私政策，再來改這裡。mapEmbedSrc 也給 main.js 用。
+export const mapEmbedSrc = place => "https://www.google.com/maps?q=" + encodeURIComponent(String(place || "").trim()) + "&output=embed";
+export function mapEmbedHTML(e, l) {
+  const place = String((e && e.place) || "").trim(); if (!place) return "";
+  return `<div class="ev-mapbox" data-ev-map><button type="button" class="ev-mapbtn" data-act="map-show" data-q="${esc(place)}" data-t="${esc(T[l].mapTitle)}">${T[l].mapShow}</button><small>${T[l].mapNote}</small></div>`;
 }
 
 // ── 一場活動那一頁 ─────────────────────────────────────────────────────
@@ -385,6 +401,7 @@ export function detailHTML(e, l, x, o) {
       <aside class="ev-side"><div class="ev-card2" data-ev-card>
         <p class="ev-card-by">${esc(s.by(e.team))}</p><p class="ev-card-t">${esc(n.main)}</p>
         <ul class="rows"><li><b>${s.when}</b><span>${esc(whenLong(e, l))}</span></li>${placeHTML(e, x, l)}</ul>
+        ${mapEmbedHTML(e, l)}
         <div class="ev-signup" data-ev-signup>${signupHTML(e, x, l)}</div>
         ${calendarHTML(e, l, opt.url)}
       </div></aside>

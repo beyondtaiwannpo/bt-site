@@ -190,10 +190,12 @@ test("★ .ics：整天與有時間的、CRLF、逗號分號反斜線換行都�
 test("★ 卡片上的「加入行事曆」：有日期才有；Google 是開新分頁的連結、.ics 是真的按鈕；沒有日期整段不畫", () => {
   const h = PUB.calendarHTML(E, "zh", URL_);
   assert.match(h, /^<div class="ev-cal"><b>加入行事曆<\/b>/);
-  assert.match(h, /<a class="ev-cal-a" href="https:\/\/calendar\.google\.com\/calendar\/render\?action=TEMPLATE&amp;text=Overseas\+Unpacked&amp;dates=[^"]+" target="_blank" rel="noopener">Google 日曆<\/a>/, "& 在 HTML 裡寫成 &amp;");
-  assert.match(h, /<button type="button" class="ev-cal-a" data-act="ics" data-slug="overseas-unpacked" data-l="zh">下載行事曆檔（Apple、Outlook）<\/button>/);
+  assert.match(h, /<a class="ev-cal-a" href="https:\/\/calendar\.google\.com\/calendar\/render\?action=TEMPLATE&amp;text=Overseas\+Unpacked&amp;dates=[^"]+" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true">.*?<\/svg><span>Google 日曆<\/span><\/a>/, "& 在 HTML 裡寫成 &amp;");
+  // 2026-12-08：三條路各一列、各有自己的圖案（Paul：「這裡可以有自己的圖案嗎」）。Apple 與 Outlook 下載的是同一份 .ics。
+  assert.deepEqual([...h.matchAll(/<button type="button" class="ev-cal-a" data-act="ics" data-slug="overseas-unpacked" data-l="zh"><svg viewBox="0 0 24 24" aria-hidden="true">.*?<\/svg><span>([^<]+)<\/span><\/button>/g)].map(m => m[1]), ["Apple 行事曆", "Outlook"]);
+  assert.equal((h.match(/<svg /g) || []).length, 3); assert.ok(!/#[0-9a-fA-F]{3,6}\b|fill="(?!none|currentColor)/.test(h), "圖案是單色線條，跟著字的顏色");
   const en = PUB.calendarHTML(E, "en", URL_);
-  assert.match(en, /<b>Add to calendar<\/b>/); assert.match(en, />Google Calendar<\/a>/); assert.match(en, /data-l="en">Download calendar file \(Apple, Outlook\)<\/button>/);
+  assert.match(en, /<b>Add to calendar<\/b>/); assert.match(en, /<span>Google Calendar<\/span><\/a>/); assert.match(en, /data-l="en"><svg[^>]*>.*?<\/svg><span>Apple Calendar<\/span><\/button>/); assert.match(en, /<span>Outlook<\/span><\/button>/);
   assert.equal(PUB.calendarHTML(NO_DATE, "zh", URL_), ""); assert.match(PUB.calendarHTML(DATE_ONLY, "zh", URL_), /dates=20270103%2F20270104/);
 });
 
@@ -461,4 +463,21 @@ test("★ 講者的經歷：他本人同意的才有職稱與故事；有故事�
 test("★ 一場活動的頁：封面的框跟著圖的比例，不裁", () => {
   const css = readFileSync("events/index.html", "utf8").match(/\n\.ev-cover\{[^}]*\}/)[0];
   assert.match(css, /width:100%;height:auto;max-height:80vh;object-fit:contain/); assert.ok(!/aspect-ratio|object-fit:cover/.test(css), "不再固定 16:9、不再裁");
+});
+
+// ── 地圖嵌在卡片裡，按了才載入（2026-12-08 Paul：「goolge map 可以 embeded 嗎」）──
+test("★ 一場活動的頁：有地點就有一顆「顯示地圖」，頁面畫出來的時候沒有任何 Google 的 iframe", async () => {
+  const U = await import("../events/src/ui.js");
+  const e = { slug: "x", title_zh: "測試", team: "Curriculum Team", starts_at: "2027-01-03T01:00:00Z", place: 'NTU "Hall" & <b>' };
+  const h = U.mapEmbedHTML(e, "zh");
+  assert.equal(h, '<div class="ev-mapbox" data-ev-map><button type="button" class="ev-mapbtn" data-act="map-show" data-q="NTU &quot;Hall&quot; &amp; &lt;b&gt;" data-t="地點的地圖">顯示地圖</button><small>地圖是 Google 的，按了才會載入。</small></div>');
+  assert.match(U.mapEmbedHTML(e, "en"), />Show map<\/button><small>The map comes from Google and loads only when you press this\.<\/small>/);
+  assert.equal(U.mapEmbedHTML({ ...e, place: "  " }, "zh"), "", "沒有地點的字就沒有");
+  assert.equal(U.mapEmbedSrc(" 台北 車站&x "), "https://www.google.com/maps?q=%E5%8F%B0%E5%8C%97%20%E8%BB%8A%E7%AB%99%26x&output=embed");
+  const page = U.detailHTML(e, "zh", null, {});
+  assert.ok(page.indexOf('class="rows"') < page.indexOf("data-ev-map") && page.indexOf("data-ev-map") < page.indexOf("data-ev-signup"), "在時間地點下面、報名上面");
+  assert.ok(!/<iframe|google\.com\/maps/.test(page), "★ 畫出來的頁面裡沒有 iframe：沒按之前不跟 Google 連線");
+  const m = readFileSync("events/src/main.js", "utf8");
+  assert.match(m, /if \(act === "map-show"\) \{[\s\S]{0,420}f\.src = UI\.mapEmbedSrc\(q\);[^\n]*f\.referrerPolicy = "no-referrer";[\s\S]{0,120}box\.replaceChildren\(f\);/);
+  assert.ok(!/<iframe/.test(readFileSync("events/index.html", "utf8")), "HTML 裡也沒有寫死的 iframe");
 });

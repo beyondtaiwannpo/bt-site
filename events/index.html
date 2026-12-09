@@ -463,10 +463,19 @@ button.cta{border:0;font-family:var(--body);line-height:inherit;cursor:pointer}
 /* 加入行事曆：兩條路都是字的連結，不跟「立即報名」搶。 */
 .ev-cal{display:flex;flex-direction:column;gap:5px;margin-top:14px;padding-top:13px;border-top:1px solid rgba(16,42,134,.14);font-size:14.5px}
 .ev-cal b{font-family:var(--display);font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:rgba(16,42,134,.7)}
-.ev-cal-b{display:flex;flex-wrap:wrap;gap:6px 16px}
-.ev-cal-a{font:inherit;font-weight:600;color:var(--ink);background:none;border:0;padding:0;cursor:pointer;text-align:left;
-  text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
-.ev-cal-a:hover{text-decoration-color:var(--bt-orange)}
+/* 2026-12-08：三條路各一列，前面是各自的圖案（Paul：「這裡可以有自己的圖案嗎」）。以前是兩條有底線的字。 */
+.ev-cal-b{display:flex;flex-direction:column;gap:6px;margin-top:3px}
+.ev-cal-a{display:flex;align-items:center;gap:10px;width:100%;font:inherit;font-weight:600;color:var(--ink);background:var(--bt-white);border:1px solid rgba(16,42,134,.16);
+  border-radius:10px;padding:9px 12px;cursor:pointer;text-align:left;text-decoration:none}
+.ev-cal-a svg{flex:none;width:20px;height:20px}
+.ev-cal-a:hover{border-color:var(--bt-navy);background:rgba(255,196,108,.2)}
+/* 地圖：先是一顆按鈕，按了才換成 Google 地圖（見 src/ui.js 的 mapEmbedHTML 為什麼）。 */
+.ev-mapbox{margin:2px 0 14px}
+.ev-mapbtn{display:block;width:100%;font:inherit;font-weight:600;font-size:14.5px;color:var(--ink);background:rgba(255,196,108,.2);border:1px dashed rgba(16,42,134,.35);
+  border-radius:12px;padding:16px 12px;cursor:pointer}
+.ev-mapbtn:hover{border-style:solid;border-color:var(--bt-navy)}
+.ev-mapbox small{display:block;margin-top:5px;font-size:12px;color:rgba(16,42,134,.7)}
+.ev-mapframe{display:block;width:100%;aspect-ratio:4/3;border:0;border-radius:12px;background:rgba(16,42,134,.06)}
 @media (min-width:900px){
   .ev-grid{grid-template-columns:minmax(0,1fr) minmax(300px,360px);grid-template-areas:"head side" "rest side";column-gap:clamp(28px,4vw,64px);row-gap:0;align-items:start}
   .ev-head{grid-area:head}
