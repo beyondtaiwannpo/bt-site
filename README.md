@@ -12205,3 +12205,12 @@ Paul：「寫信給我們改成聯絡我們，然後直接拉到下面的有話�
 - 信箱還找得到：表格旁邊「聯絡我們」底下那一條，還有頁尾。
 - 驗證：`node --test test/public-pages-2026-11-24.test.mjs`。
 
+## 2026-12-09 團隊頁：Curriculum Team 的介紹
+
+Paul 給了一段 Curriculum Team 的介紹，說「放 Curriculum team description」。
+- 放在 `team/index.html` 裡 Curriculum 那一塊（`.tm[data-team="curriculum"] .tm-about`）的最上面，中文一字未改，只分成三段。原本「探索營」「講座」那幾段還在，排在它下面。
+- 英文那一塊是照這三段翻的。之後中文改了，英文要跟著改，兩塊都在同一個檔案裡。
+- 裡面提到的事在事實資料庫都有：2021 年 6 月的線上博覽會、探索營、「數百名學生」（資料庫記的是 250+ 位學員）。
+- 其他五個 team 還沒有這樣的介紹，要加就照同一個位置放。
+
+
