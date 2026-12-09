@@ -14,6 +14,13 @@ test("浮著的照片：在游標右邊，不蓋住左邊的名字，也不超�
   assert.equal(shotX(1400, 1440, 374), 1440 - 187 - 12, "游標很靠右：照片貼著右邊界，不超出去");
   assert.ok(shotX(300, 800, 220) + 110 <= 800, "窄一點的螢幕也不超出去");
 });
+test("★ 照片從名字裡彈出來、移開被吸回去（Paul 2026-12-09）：平常縮在名字的中心，位置由 reel.js 寫進 --ox、--oy", () => {
+  assert.match(page, /\.shot\{position:fixed;[^}]*opacity:0;translate:calc\(-50% \+ var\(--ox,0px\)\) calc\(-50% \+ var\(--oy,0px\)\);scale:\.04 \.02/);
+  assert.match(page, /\.row a:hover~\.shot,\.row a:focus-visible~\.shot\{opacity:1;translate:-50% -50%;scale:1;rotate:-4deg/);
+  const js = readFileSync("team/src/reel.js", "utf8");
+  assert.match(js, /row\.style\.setProperty\("--ox"/); assert.match(js, /row\.style\.setProperty\("--oy"/);
+  assert.match(page, /@media \(prefers-reduced-motion:reduce\)\{\.shot,\.row a\{transition:none\}\}/, "減少動態效果的人不看這段動畫");
+});
 test("上一個、下一個到頭就停，不繞回去", () => {
   assert.equal(step(0, -1, 6), 0); assert.equal(step(5, 1, 6), 5); assert.equal(step(2, 1, 6), 3);
 });

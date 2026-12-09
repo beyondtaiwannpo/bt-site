@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="bt-version" content="2026-12-09-0609">
+<meta name="bt-version" content="2026-12-09-0811">
 <!-- 版本號與 importmap（2026-11-24）：這一段由 scripts/bump-version.sh 整段改寫，不要手改。
      這一頁的 HTML 跟 team/src/ 的程式是成對的。GitHub Pages 把每個檔案快取 10 分鐘，
      沒有版本號的話，剛改版的那十分鐘有人會拿到新的 HTML 配舊的程式，每個 team 的人就全部疊在一起。
      所以這一頁載的每一個自己的檔案、與這張 importmap，都帶同一個版本號，版本一換整組一起換。見 README「後台速度」。 -->
 <!-- bt-importmap -->
-<script type="importmap">{ "imports": { "/team/src/extras.js": "/team/src/extras.js?v=2026-12-09-0609", "/team/src/logic.js": "/team/src/logic.js?v=2026-12-09-0609", "/team/src/main.js": "/team/src/main.js?v=2026-12-09-0609", "/team/src/past.js": "/team/src/past.js?v=2026-12-09-0609", "/team/src/programmes.js": "/team/src/programmes.js?v=2026-12-09-0609", "/team/src/reel.js": "/team/src/reel.js?v=2026-12-09-0609", "/team/src/ui.js": "/team/src/ui.js?v=2026-12-09-0609", "/events/src/ui.js": "/events/src/ui.js?v=2026-12-09-0609", "/shared/auth.js": "/shared/auth.js?v=2026-12-09-0609", "/shared/supabase.js": "/shared/supabase.js?v=2026-12-09-0609", "/shared/supabase-config.js": "/shared/supabase-config.js?v=2026-12-09-0609", "/shared/nav.js": "/shared/nav.js?v=2026-12-09-0609", "/shared/rail.js": "/shared/rail.js?v=2026-12-09-0609", "/vendor/supabase-js.js": "/vendor/supabase-js.js?v=2026-12-09-0609" } }</script>
+<script type="importmap">{ "imports": { "/team/src/extras.js": "/team/src/extras.js?v=2026-12-09-0811", "/team/src/logic.js": "/team/src/logic.js?v=2026-12-09-0811", "/team/src/main.js": "/team/src/main.js?v=2026-12-09-0811", "/team/src/past.js": "/team/src/past.js?v=2026-12-09-0811", "/team/src/programmes.js": "/team/src/programmes.js?v=2026-12-09-0811", "/team/src/reel.js": "/team/src/reel.js?v=2026-12-09-0811", "/team/src/ui.js": "/team/src/ui.js?v=2026-12-09-0811", "/events/src/ui.js": "/events/src/ui.js?v=2026-12-09-0811", "/shared/auth.js": "/shared/auth.js?v=2026-12-09-0811", "/shared/supabase.js": "/shared/supabase.js?v=2026-12-09-0811", "/shared/supabase-config.js": "/shared/supabase-config.js?v=2026-12-09-0811", "/shared/nav.js": "/shared/nav.js?v=2026-12-09-0811", "/shared/rail.js": "/shared/rail.js?v=2026-12-09-0811", "/vendor/supabase-js.js": "/vendor/supabase-js.js?v=2026-12-09-0811" } }</script>
 <!-- /bt-importmap -->
 <title>團隊 / Beyond Taiwan</title>
 
@@ -55,7 +55,7 @@
       href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Inter:wght@400;500;600&family=Noto+Sans+TC:wght@900&family=Iansui&display=swap">
 <noscript><link rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Inter:wght@400;500;600&family=Noto+Sans+TC:wght@900&family=Iansui&display=swap"></noscript>
-<link rel="stylesheet" href="../shared/brand.css?v=2026-12-09-0609">
+<link rel="stylesheet" href="../shared/brand.css?v=2026-12-09-0811">
 
 <!-- 語言的判斷要在這裡，不能等到頁尾。中英兩版都在 HTML 裡，
      在瀏覽器套上 data-lang 之前畫面上是兩版接在一起；
@@ -211,13 +211,17 @@ html[data-tm] .row a[aria-current] h2::after{content:"";display:inline-block;wid
 .orbit circle{fill:var(--bt-navy)}
 .row[data-team="curriculum"] .shot img{object-position:center 6%}
 .row[data-team="marketing"] .shot img{object-position:center 46%}
+/* 照片是從那個名字裡「吐」出來的（Paul 2026-12-09：「the picture was in the word and then… expanded into the photos」）：
+   平常縮成一個點、藏在名字的正中間（--ox、--oy 是名字中心離照片位置多遠，src/reel.js 每次滑鼠移動都重算）；
+   滑鼠移上去，它從名字裡彈出來、放大到游標旁邊（放大有一點點過頭再回來）；移開就被吸回名字裡。
+   位移、大小、角度分開寫（translate / scale / rotate 三個獨立的屬性），這樣三樣可以各走各的速度。 */
 @media (hover:hover) and (min-width:761px){
   .shot{position:fixed;z-index:40;left:var(--mx,72vw);top:var(--my,50vh);width:clamp(220px,26vw,400px);aspect-ratio:4/3;pointer-events:none;
-    opacity:0;transform:translate(-50%,-50%) rotate(-4deg) scale(.9);box-shadow:0 20px 50px rgba(16,42,134,.28);
-    transition:opacity .25s var(--ease),transform .35s var(--ease)}
-  .row:nth-child(even) .shot{transform:translate(-50%,-50%) rotate(3deg) scale(.9)}
-  .row a:hover~.shot,.row a:focus-visible~.shot{opacity:1;transform:translate(-50%,-50%) rotate(-4deg)}
-  .row:nth-child(even) a:hover~.shot,.row:nth-child(even) a:focus-visible~.shot{transform:translate(-50%,-50%) rotate(3deg)}
+    opacity:0;translate:calc(-50% + var(--ox,0px)) calc(-50% + var(--oy,0px));scale:.04 .02;rotate:0deg;box-shadow:0 20px 50px rgba(16,42,134,.28);
+    transition:opacity .14s ease-in .2s,translate .34s cubic-bezier(.6,0,.9,.4),scale .34s cubic-bezier(.6,0,.9,.4),rotate .34s ease-in}
+  .row a:hover~.shot,.row a:focus-visible~.shot{opacity:1;translate:-50% -50%;scale:1;rotate:-4deg;
+    transition:opacity .1s,translate .55s cubic-bezier(.16,1,.3,1),scale .62s cubic-bezier(.2,1.3,.3,1),rotate .62s cubic-bezier(.2,1.3,.3,1)}
+  .row:nth-child(even) a:hover~.shot,.row:nth-child(even) a:focus-visible~.shot{rotate:3deg}
 }
 /* 手機與沒有游標的螢幕：選到的那個 team 的照片排在名字底下。 */
 @media (hover:none),(max-width:760px){
@@ -998,12 +1002,12 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
 })();
 </script>
 
-<script type="module" src="./src/reel.js?v=2026-12-09-0609"></script>
-<script type="module" src="./src/main.js?v=2026-12-09-0609"></script>
-<script type="module" src="./src/programmes.js?v=2026-12-09-0609"></script>
-<script type="module" src="./src/extras.js?v=2026-12-09-0609"></script>
-<script type="module" src="./src/past.js?v=2026-12-09-0609"></script>
+<script type="module" src="./src/reel.js?v=2026-12-09-0811"></script>
+<script type="module" src="./src/main.js?v=2026-12-09-0811"></script>
+<script type="module" src="./src/programmes.js?v=2026-12-09-0811"></script>
+<script type="module" src="./src/extras.js?v=2026-12-09-0811"></script>
+<script type="module" src="./src/past.js?v=2026-12-09-0811"></script>
 <!-- 捲動效果與募資橫條：每一個對外頁都載同一支，說明在那個檔的檔頭。沒載到也不影響這一頁的任何內容。 -->
-<script src="../shared/public.js?v=2026-12-09-0609" defer></script>
+<script src="../shared/public.js?v=2026-12-09-0811" defer></script>
 </body>
 </html>

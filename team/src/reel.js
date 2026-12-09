@@ -6,6 +6,7 @@
 //   2. 鍵盤上下左右鍵：換到上一個、下一個。
 //   3. 網址的 #代號（例如 /team/#mentorship）直接開那個 team，換了也寫回網址，連結傳給別人會開同一個。
 //   4. 滑鼠在這一塊上移動的時候，把位置寫進 --mx、--my。那個 team 的照片是照這兩個數字浮在游標旁邊的（CSS 在 index.html）。
+//      同時把每個名字的中心離照片多遠寫進那一列的 --ox、--oy：照片是從名字裡彈出來、再被吸回去的。
 // 沒有 JavaScript 的時候：六個名字都在、六句介紹都在，六塊介紹全部排在下面，沒有東西會不見。
 //
 // 中英兩版各有一張目錄（兩版的字都在 HTML 裡），同一時間只看得到一張。
@@ -46,8 +47,15 @@ if (typeof document !== "undefined") (() => {
       tick = requestAnimationFrame(() => {
         tick = 0;
         const shot = st.querySelector(".shot");
-        st.style.setProperty("--mx", shotX(x, innerWidth, shot ? shot.offsetWidth || 320 : 320) + "px");
+        const mx = shotX(x, innerWidth, shot ? shot.offsetWidth || 320 : 320);
+        st.style.setProperty("--mx", mx + "px");
         st.style.setProperty("--my", y + "px");
+        // 每個名字的正中間離照片的位置多遠：照片平常縮在那裡，滑鼠移上去從那裡彈出來，移開被吸回去（CSS 在 index.html）。
+        for (const row of st.querySelectorAll(".row")) {
+          const r = row.querySelector("h2").getBoundingClientRect();
+          row.style.setProperty("--ox", Math.round(r.left + r.width / 2 - mx) + "px");
+          row.style.setProperty("--oy", Math.round(r.top + r.height / 2 - y) + "px");
+        }
       });
     }, { passive: true });
   }
