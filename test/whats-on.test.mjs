@@ -160,6 +160,14 @@ test("★ 首頁搬走的六段長文與原本 /programs/ 的字，每一句都�
     "追蹤 <a href=\"https://www.instagram.com/beyondtaiwan/\">@beyondtaiwan</a>，或直接私訊問我們，看到都會回。",
     "我們持續在找願意一起做這件事的個人、企業與學校。", "That impression is not baseless.", "That gap is the reason Beyond Taiwan exists.", "No two years have the same line-up.",
     "We read everything."]) assert.ok(pages.includes(s), "找不到：" + s);
+  // 2026-12-08：團隊頁那一句引言換成深藍那一塊（Paul 的示意圖），中英兩版各一塊，字體全部是 Inter。
+  const teamPage = readFileSync("team/index.html", "utf8");
+  assert.equal((teamPage.match(/<section class="tm-quote">/g) || []).length, 2);
+  for (const t of ["<p class=\"tm-q-1\">我們不是老師，也不是顧問。</p>", "<span>多數人只比你早走一兩步，</span><span>有些人剛申請完不久，還記得那種不知道從哪裡開始的感覺。</span>",
+    "<p class=\"tm-q-1\">We are not teachers and we are not consultants.</p>", "Some finished their own applications recently enough to still remember not knowing where to start.</p>"]) assert.ok(teamPage.includes(t), "找不到：" + t);
+  assert.match(teamPage, /\.tm-quote\{[^}]*background:var\(--bt-navy\)/);
+  for (const c of [".tm-q-mark", ".tm-q-1", ".tm-q-2"]) assert.ok(teamPage.includes(c + "{") && new RegExp(c.replace(".", "\\.") + "\\{[^}]*font-family:var\\(--body\\)").test(teamPage), c + " 要用 Inter");
+  assert.doesNotMatch(teamPage, /願意具名的幹部/, "名單下面那一句說明沒有放回來");
 });
 
 test("★ 首頁的動畫：沒有任何一段會把捲動停住；module 只發訊號不碰動畫", () => {
