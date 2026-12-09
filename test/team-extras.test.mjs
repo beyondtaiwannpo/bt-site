@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { POSTS, teamPosts, postCardHTML, postsHTML, igEmbedSrc } from "../team/src/extras.js";
+import { POSTS, teamPosts, postCardHTML, postsHTML, igEmbedSrc, igScale } from "../team/src/extras.js";
 
 const page = readFileSync("team/index.html", "utf8");
 const part = l => page.slice(page.indexOf(`<div class="${l}" lang=`), l === "zh" ? page.indexOf('<div class="en" lang=') : page.indexOf("</main>"));
@@ -81,7 +81,10 @@ test("★ Instagram 那一格：HTML 裡是空的而且整塊先藏著，iframe 
   assert.doesNotMatch(src, /embed\.js/);
   assert.match(src, /blk\.hidden = false/, "程式要把那一塊打開");
   // 「不能是三則貼文分開嗎」：帳號的頭往上推出去，一排縮圖上面挖出三個圓角方塊
-  assert.match(page, /\.tm-ig-clip iframe\{[^}]*margin-top:calc\(-1 \* var\(--ig-head\)\)\}/);
+  assert.match(page, /\.tm-ig-clip iframe\{[^}]*margin-top:calc\(-1 \* var\(--ig-head\)\);transform:scale\(var\(--ig-s\)\);transform-origin:0 var\(--ig-head\)\}/);
+  // 「spread out 為什麼都壓在左邊」：三張鋪滿整排，寬過 540 就整個放大
+  assert.doesNotMatch(page, /\.tm-ig-box\{[^}]*max-width/, "那一排不設寬度上限");
+  assert.deepEqual([igScale(335), igScale(540), igScale(810), igScale(1152), igScale(0)], [1, 1, 1.5, 2.133, 1]);
   assert.match(page, /\.tm-ig-clip\{height:180px;height:calc\(100cqw \/ 3\);overflow:hidden;\s*-webkit-mask:url\([^)]+\) 0 0\/calc\(\(100% - 2 \* var\(--ig-gap\)\) \/ 3\) 100% space no-repeat;\s*mask:/);
   assert.match(src, /IntersectionObserver/); assert.match(src, /referrerPolicy = "no-referrer"/);
 });

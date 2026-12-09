@@ -51,6 +51,8 @@ export function postsHTML(key, list, covers, l) {
 
 // Instagram 的嵌入框：一個 iframe，網址是那個帳號自己的嵌入頁，Instagram 會放上最新六則貼文，不用有人去換。
 // 這一頁只露出第一排（最新三則），切成三張分開的卡，怎麼切的在 index.html 的 .tm-ig-clip。
+// 嵌入框要放大幾倍：寬度不到 540 不放大，超過就是寬度除以 540（小數三位）。
+export const igScale = w => Math.max(1, Math.round((Number(w) || 0) / 540 * 1000) / 1000);
 export const igEmbedSrc = handle => "https://www.instagram.com/" + encodeURIComponent(String(handle || "").trim()) + "/embed/";
 
 if (typeof document !== "undefined") {
@@ -69,6 +71,9 @@ if (typeof document !== "undefined") {
       f.referrerPolicy = "no-referrer"; f.setAttribute("scrolling", "no");
       const clip = document.createElement("div"); clip.className = "tm-ig-clip";   // 只露出最新三則，一則一格，見 index.html 的 .tm-ig-clip
       clip.append(f); box.append(clip);
+      // 三張鋪滿整排：那一排寬過 540（Instagram 嵌入框的上限）就整個放大，幾倍寫進 --ig-s，樣式在 index.html 的 .tm-ig-clip iframe。
+      const fit = () => box.style.setProperty("--ig-s", String(igScale(box.clientWidth)));
+      fit(); if ("ResizeObserver" in window) new ResizeObserver(fit).observe(box);
     };
     if ("IntersectionObserver" in window) {
       const io = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { io.unobserve(e.target); load(e.target); } }, { rootMargin: "300px" });

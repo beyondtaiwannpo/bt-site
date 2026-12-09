@@ -118,6 +118,15 @@ export function teamProgrammes(events, now) {
   return out;
 }
 
+// ── /apply/「開放時程」的卡片要連到哪一個計畫（2026-12-09）──
+// Paul：「這跟 team pages 固定在做的應該是要 Link 出一樣的」。所以用同一份 teamProgrammes：那個 team 的固定計畫裡，
+// 名字（計畫的名字或這一屆的名字，中英都看）有 name 這幾個字的那一個；name 沒給就拿第一個。找不到回 null，那張卡就不變成連結。
+export function programmeFor(events, now, team, name) {
+  const list = teamProgrammes(events, now)[team] || [];
+  const n = String(name || "").trim().toLowerCase(); if (!n) return list[0] || null;
+  return list.find(e => [e.title_zh, e.title_en, e.edition_zh, e.edition_en].some(t => String(t || "").toLowerCase().includes(n))) || null;
+}
+
 // ── 首頁「活動與計畫」（2026-11-25）：全部 team 的固定計畫，一個 team 一組 ──
 // Paul：「at homepage, there's going to be programs from all the teams」。資料跟團隊頁同一份（teamProgrammes），只是六個 team 排在一起。
 // 回 [{ key, label, items: [{ slug, title, line, state }] }]，沒有計畫的 team 不在裡面；line 是「這一屆叫什麼，哪一天或大約幾月」，兩樣都沒有就是空字串。

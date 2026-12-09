@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="bt-version" content="2026-12-09-0022">
+<meta name="bt-version" content="2026-12-09-0030">
 <!-- 版本號與 importmap（2026-11-24）：這一段由 scripts/bump-version.sh 整段改寫，不要手改。
      這一頁的 HTML 跟 team/src/ 的程式是成對的。GitHub Pages 把每個檔案快取 10 分鐘，
      沒有版本號的話，剛改版的那十分鐘有人會拿到新的 HTML 配舊的程式，每個 team 的人就全部疊在一起。
      所以這一頁載的每一個自己的檔案、與這張 importmap，都帶同一個版本號，版本一換整組一起換。見 README「後台速度」。 -->
 <!-- bt-importmap -->
-<script type="importmap">{ "imports": { "/team/src/extras.js": "/team/src/extras.js?v=2026-12-09-0022", "/team/src/logic.js": "/team/src/logic.js?v=2026-12-09-0022", "/team/src/main.js": "/team/src/main.js?v=2026-12-09-0022", "/team/src/past.js": "/team/src/past.js?v=2026-12-09-0022", "/team/src/programmes.js": "/team/src/programmes.js?v=2026-12-09-0022", "/team/src/reel.js": "/team/src/reel.js?v=2026-12-09-0022", "/team/src/ui.js": "/team/src/ui.js?v=2026-12-09-0022", "/events/src/ui.js": "/events/src/ui.js?v=2026-12-09-0022", "/shared/auth.js": "/shared/auth.js?v=2026-12-09-0022", "/shared/supabase.js": "/shared/supabase.js?v=2026-12-09-0022", "/shared/supabase-config.js": "/shared/supabase-config.js?v=2026-12-09-0022", "/shared/nav.js": "/shared/nav.js?v=2026-12-09-0022", "/shared/rail.js": "/shared/rail.js?v=2026-12-09-0022", "/vendor/supabase-js.js": "/vendor/supabase-js.js?v=2026-12-09-0022" } }</script>
+<script type="importmap">{ "imports": { "/team/src/extras.js": "/team/src/extras.js?v=2026-12-09-0030", "/team/src/logic.js": "/team/src/logic.js?v=2026-12-09-0030", "/team/src/main.js": "/team/src/main.js?v=2026-12-09-0030", "/team/src/past.js": "/team/src/past.js?v=2026-12-09-0030", "/team/src/programmes.js": "/team/src/programmes.js?v=2026-12-09-0030", "/team/src/reel.js": "/team/src/reel.js?v=2026-12-09-0030", "/team/src/ui.js": "/team/src/ui.js?v=2026-12-09-0030", "/events/src/ui.js": "/events/src/ui.js?v=2026-12-09-0030", "/shared/auth.js": "/shared/auth.js?v=2026-12-09-0030", "/shared/supabase.js": "/shared/supabase.js?v=2026-12-09-0030", "/shared/supabase-config.js": "/shared/supabase-config.js?v=2026-12-09-0030", "/shared/nav.js": "/shared/nav.js?v=2026-12-09-0030", "/shared/rail.js": "/shared/rail.js?v=2026-12-09-0030", "/vendor/supabase-js.js": "/vendor/supabase-js.js?v=2026-12-09-0030" } }</script>
 <!-- /bt-importmap -->
 <title>團隊 / Beyond Taiwan</title>
 
@@ -55,7 +55,7 @@
       href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Inter:wght@400;500;600&family=Noto+Sans+TC:wght@900&family=Iansui&display=swap">
 <noscript><link rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Inter:wght@400;500;600&family=Noto+Sans+TC:wght@900&family=Iansui&display=swap"></noscript>
-<link rel="stylesheet" href="../shared/brand.css?v=2026-12-09-0022">
+<link rel="stylesheet" href="../shared/brand.css?v=2026-12-09-0030">
 
 <!-- 語言的判斷要在這裡，不能等到頁尾。中英兩版都在 HTML 裡，
      在瀏覽器套上 data-lang 之前畫面上是兩版接在一起；
@@ -475,37 +475,24 @@ summary{cursor:pointer}
    每一頁各一份（外殼各自一份的代價），改一頁就要每一頁都改，check.sh 守著每一頁的頂欄一模一樣。
    手機上它本來就排第一個。 */
 .navlinks .nav-cta{opacity:1;font-weight:600}
-/* ═════════ 頁尾（2026-12-09 重新設計）═════════
-   Paul 2026-12-09：「幫我去 research 人家網站 footer 怎麼做的 幫我重新設計 footer」，看了三個示意版本之後：
-   「不要最下面那個黃色 Beyond taiwan」（所以是淺色那一版），以及「把 /year/、/alumni/、/island/、/history/、/impact/ 都從 footer 拿掉」。
-   左邊：logo（連回首頁）、信念那一句（跟首頁大標題同一句）、Instagram 與信箱。右邊：兩組連結。最下面一條：版權與隱私政策。
-   手機是上下排：左邊那一塊在上，兩組連結並排在下。
-   八頁各一份，內容一模一樣（只有連結前面的 ./ 或 ../ 不同），test/footer.test.mjs 守著。
-   要加一條連結：在 .ft-cols 裡那一組的 <ul> 加一個 <li>，八頁都要加。要加一組：照抄一個 <div>，再把 .ft-cols 的 repeat(2,…) 改成 3。 */
-footer.ft{margin-top:clamp(56px,9vh,120px);padding:clamp(40px,6vh,72px) var(--gut) 0;background:var(--bt-sand);color:var(--ink);font-size:15px;line-height:1.6}
-.ft p{margin:0;max-width:none}
+/* ═════════ 頁尾（2026-12-09 重新設計，同一天壓矮）═════════
+   Paul 2026-12-09：「幫我重新設計 footer」，第一版是淺橘色、左邊 logo 加信念那一句、右邊兩組連結。他看了之後：
+   「Footer 用正常的米白色呀 然後還是太高了 弄矮很多」。所以現在只有兩行：
+   上面一行：logo（點了回首頁）與五條連結排成一排。下面一行：© Beyond Taiwan、Instagram、信箱、隱私政策。
+   底色就是頁面的米白色（--paper），上面一條細線跟內容分開。信念那一句與「給學生」「認識我們」兩個小標為了矮拿掉了。
+   活動與計畫、校友航線圖、BT 島、歷史之路、數字這五條不放（Paul 同一天：「都從 footer 拿掉」）。
+   七頁各一份，內容一模一樣（只有連結前面的 ./ 或 ../ 不同），test/footer.test.mjs 守著。
+   要加一條連結：在 .ft-links 裡加一個 <a>，七頁都要加。 */
+footer.ft{margin-top:clamp(40px,6vh,80px);padding:18px var(--gut) 16px;background:var(--paper);border-top:1px solid rgba(16,42,134,.16);color:var(--ink);font-size:14px;line-height:1.5}
 .ft a{color:inherit;text-decoration:none}
 .ft a:focus-visible{outline:var(--ring);outline-offset:3px;border-radius:4px}
-.ft-top{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);column-gap:clamp(28px,6vw,110px);align-items:start}
-.ft-home{display:inline-block;margin:0 0 20px}
-.ft-home img{display:block;height:54px;width:auto}
-.ft-brand p{font-family:var(--han);font-weight:900;font-size:clamp(20px,1.9vw,27px);line-height:1.35;letter-spacing:-.01em}
-.ft-brand p span span{display:inline-block}
-.ft-brand p .en{font-family:var(--display);font-weight:700;font-size:clamp(23px,2.2vw,31px);line-height:1.15;letter-spacing:.005em;max-width:15em}
-html[data-lang="en"] .ft-brand p .en{display:block}
-.ft-reach{list-style:none;margin:26px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
-.ft-reach a{display:inline-flex;align-items:center;gap:10px;font-weight:600;overflow-wrap:anywhere}
-.ft-reach svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.ft-reach a:hover span,.ft-cols a:hover,.ft-base a:hover{text-decoration:underline;text-decoration-color:var(--bt-orange);text-underline-offset:4px;text-decoration-thickness:2px}
-.ft-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(18px,3vw,56px)}
-.ft-cols h2{margin:0 0 14px;font-family:var(--body);font-weight:700;font-size:13px;line-height:1.4;letter-spacing:.08em;text-transform:uppercase;color:rgba(16,42,134,.62)}
-html[data-lang="zh"] .ft-cols h2{letter-spacing:.12em}
-.ft-cols ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
-.ft-cols a{font-weight:600;font-size:16px}
-.ft-base{display:flex;flex-wrap:wrap;gap:8px 26px;justify-content:space-between;margin-top:clamp(36px,6vh,68px);padding:18px 0 22px;border-top:1px solid rgba(16,42,134,.16);font-size:13.5px}
-.ft-base span{color:rgba(16,42,134,.72)}
-.ft-base a{font-weight:600}
-@media (max-width:820px){.ft-top{grid-template-columns:1fr;row-gap:36px}}
+.ft-links a:hover,.ft-base a:hover{text-decoration:underline;text-decoration-color:var(--bt-orange);text-underline-offset:4px;text-decoration-thickness:2px}
+.ft-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 32px}
+.ft-home img{display:block;height:40px;width:auto}
+.ft-links{display:flex;flex-wrap:wrap;gap:6px clamp(16px,2.4vw,34px);font-weight:600;font-size:15px}
+.ft-base{display:flex;flex-wrap:wrap;align-items:center;gap:4px 24px;margin-top:10px;font-size:13px}
+.ft-base span{margin-right:auto;color:rgba(16,42,134,.72)}
+.ft-base a{font-weight:600;overflow-wrap:anywhere}
 
 /* ═════════ 照片下面那一塊：現在這個 team 的介紹、固定在做的、這一屆的人（2026-11-22，2026-11-24 改）═════════ */
 /* 六塊都在 HTML 裡。<html data-tm="代號"> 是哪一個，就只出現那一塊（下面那一長串選擇器）；
@@ -577,20 +564,19 @@ html[data-tm] .tm-posts,html[data-tm] .tm-ig,html[data-tm] .tm-serv,html[data-tm
    東西還是 Instagram 自己的嵌入框（一個 iframe，裡面是「帳號的頭 + 最新六則」，不用有人去換貼文），這裡只是決定露出哪一塊：
    1) iframe 往上推 --ig-head，帳號的頭就被切掉；.tm-ig-clip 的高度是一排縮圖（寬度的三分之一），第二排也切掉。
    2) mask 那兩行在這一排上面挖出三個圓角方塊，中間各留 --ig-gap 的空隙，看起來就是三張分開的卡。點哪一張就開那一則貼文。
-   3) 寬螢幕把整個嵌入框放大 1.5 倍（Instagram 的嵌入框自己最寬只到 540，三張會太小）。
+   3) 2026-12-09 Paul 看了之後：「能不能是 post 正常大小 … 然後 spread out 為什麼都壓在左邊」。所以三張鋪滿整排：
+      Instagram 的嵌入框自己最寬只到 540，寬過 540 的時候 iframe 維持 540，再整個放大到那一排的寬度；
+      放大幾倍是 src/extras.js 量寬度算的（--ig-s），樣式這邊算不出「寬度除以 540」這種沒有單位的數字。
+      ⚠ 圖是正方形的：帳號的嵌入框給的就是裁成正方形的縮圖，這裡拿不到原本比例的圖。
    不載 Instagram 的程式，所以它沒辦法告訴我們帳號的頭多高，--ig-head 是量出來的（2026-12-09：寬 540 是 158px，窄的時候 147px）。
    Instagram 改了嵌入框的樣子、三張圖上面露出一條白邊或被切到的話，改 --ig-head。 */
-.tm-ig-box{--ig-head:158px;--ig-gap:12px;margin-top:clamp(16px,2.2vw,28px);max-width:540px;container-type:inline-size}
+.tm-ig-box{--ig-head:158px;--ig-gap:clamp(10px,1.8cqw,22px);--ig-s:1;margin-top:clamp(16px,2.2vw,28px);container-type:inline-size}
 .tm-ig-clip{height:180px;height:calc(100cqw / 3);overflow:hidden;
   -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='100%25' height='100%25' rx='14'/%3E%3C/svg%3E") 0 0/calc((100% - 2 * var(--ig-gap)) / 3) 100% space no-repeat;
   mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='100%25' height='100%25' rx='14'/%3E%3C/svg%3E") 0 0/calc((100% - 2 * var(--ig-gap)) / 3) 100% space no-repeat}
-.tm-ig-clip iframe{display:block;width:100%;height:620px;border:0;margin-top:calc(-1 * var(--ig-head))}
+.tm-ig-clip iframe{display:block;width:calc(100cqw / var(--ig-s));height:620px;border:0;margin-top:calc(-1 * var(--ig-head));transform:scale(var(--ig-s));transform-origin:0 var(--ig-head)}
 /* 嵌入框窄的時候 Instagram 把帳號的頭排得矮一點（2026-12-09 量到：寬 335 與 432 是 147px，寬 540 是 158px）。 */
 @container (max-width:480px){.tm-ig-clip iframe{--ig-head:147px}}
-@media (min-width:1100px){
-  .tm-ig-box{max-width:none;width:810px;--ig-gap:18px}
-  .tm-ig-clip iframe{width:540px;transform:scale(1.5);transform-origin:0 var(--ig-head)}
-}
 /* 現有服務：一項一張淡橘色的卡，跟人物卡同一個底色。要加一項：照抄一個 <li>（中英兩版各一次）。 */
 .tm-serv ul{list-style:none;margin:0;padding:clamp(16px,2.2vw,28px) 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,1.8vw,26px)}
 .tm-serv li{border-radius:18px;background:rgba(255,196,108,.32);padding:clamp(18px,2vw,28px) clamp(18px,2.2vw,30px)}
@@ -974,34 +960,19 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
 
 <footer class="ft">
   <div class="ft-top">
-    <div class="ft-brand">
-      <a class="ft-home" href="../"><img src="../shared/logo.png" alt="Beyond Taiwan" width="386" height="191" loading="lazy"></a>
-      <p><span class="zh"><span>我們相信，</span><span>人人都有選擇自己教育的權利。</span></span><span class="en">We believe that everyone has the right to choose their own education.</span></p>
-      <ul class="ft-reach">
-        <li><a href="https://www.instagram.com/beyondtaiwan/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".6" fill="currentColor"/></svg><span>@beyondtaiwan</span></a></li>
-        <li><a href="mailto:main@beyondtaiwannpo.com"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M4 7.5l8 6 8-6"/></svg><span>main@beyondtaiwannpo.com</span></a></li>
-      </ul>
-    </div>
-    <nav class="ft-cols" aria-label="頁尾 / Footer">
-      <div>
-        <h2><span class="zh">給學生</span><span class="en">For students</span></h2>
-        <ul>
-          <li><a href="../apply/"><span class="zh">現正開放</span><span class="en">Open now</span></a></li>
-          <li><a href="../resources/"><span class="zh">免費資源</span><span class="en">Resources</span></a></li>
-        </ul>
-      </div>
-      <div>
-        <h2><span class="zh">認識我們</span><span class="en">About us</span></h2>
-        <ul>
-          <li><a href="../about/"><span class="zh">關於我們</span><span class="en">About</span></a></li>
-          <li><a href="../team/"><span class="zh">團隊</span><span class="en">Teams</span></a></li>
-          <li><a href="../partner/"><span class="zh">合作</span><span class="en">Partner</span></a></li>
-        </ul>
-      </div>
+    <a class="ft-home" href="../"><img src="../shared/logo.png" alt="Beyond Taiwan" width="386" height="191" loading="lazy"></a>
+    <nav class="ft-links" aria-label="頁尾 / Footer">
+      <a href="../apply/"><span class="zh">現正開放</span><span class="en">Open now</span></a>
+      <a href="../resources/"><span class="zh">免費資源</span><span class="en">Resources</span></a>
+      <a href="../about/"><span class="zh">關於我們</span><span class="en">About</span></a>
+      <a href="../team/"><span class="zh">團隊</span><span class="en">Teams</span></a>
+      <a href="../partner/"><span class="zh">合作</span><span class="en">Partner</span></a>
     </nav>
   </div>
   <div class="ft-base">
     <span>© Beyond Taiwan</span>
+    <a href="https://www.instagram.com/beyondtaiwan/" target="_blank" rel="noopener">Instagram</a>
+    <a href="mailto:main@beyondtaiwannpo.com">main@beyondtaiwannpo.com</a>
     <a href="../privacy/">隱私政策 / Privacy Policy</a>
   </div>
 </footer>
@@ -1081,12 +1052,12 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
 })();
 </script>
 
-<script type="module" src="./src/reel.js?v=2026-12-09-0022"></script>
-<script type="module" src="./src/main.js?v=2026-12-09-0022"></script>
-<script type="module" src="./src/programmes.js?v=2026-12-09-0022"></script>
-<script type="module" src="./src/extras.js?v=2026-12-09-0022"></script>
-<script type="module" src="./src/past.js?v=2026-12-09-0022"></script>
+<script type="module" src="./src/reel.js?v=2026-12-09-0030"></script>
+<script type="module" src="./src/main.js?v=2026-12-09-0030"></script>
+<script type="module" src="./src/programmes.js?v=2026-12-09-0030"></script>
+<script type="module" src="./src/extras.js?v=2026-12-09-0030"></script>
+<script type="module" src="./src/past.js?v=2026-12-09-0030"></script>
 <!-- 捲動效果與募資橫條：每一個對外頁都載同一支，說明在那個檔的檔頭。沒載到也不影響這一頁的任何內容。 -->
-<script src="../shared/public.js?v=2026-12-09-0022" defer></script>
+<script src="../shared/public.js?v=2026-12-09-0030" defer></script>
 </body>
 </html>

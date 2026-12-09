@@ -154,7 +154,7 @@ test("票卡的樣式兩頁各一份（/events/、/apply/），一個字都要�
   const ap = read("apply/index.html");
   assert.match(ap, /\.now-body\{[^}]*container-type:inline-size\}[^]*@container \(min-width:620px\)\{\s*\.ev-card\.feat\{flex-direction:row/, "/apply/ 那一張大的：那一欄夠寬就變橫的");
   assert.match(ap, /<header class="hero now" id="upcoming">\s*<div class="now-head">[\s\S]*?<h1><span class="zh">現正開放<\/span><span class="en">Open now<\/span><\/h1>/);
-  assert.match(ap, /<div class="zh" id="up-zh"><\/div><div class="en" id="up-en"><\/div>\s*<p class="now-note">/, "兩個空的容器後面接著沒有活動時也對的那一句");
+  assert.match(ap, /<div class="zh" id="up-zh"><\/div><div class="en" id="up-en"><\/div>\s*<p class="now-none" id="up-none" hidden>/, "兩個空的容器後面接著確定沒有活動才打開的那一句");
   assert.match(read("apply/src/upcoming.js"), /homeCardsHTML\(data \|\| \[\], l, `\.\.\/events\/\?lang=\$\{l\}`\)/, "只放一張，挑法與畫法在 events/src/ui.js");
   assert.match(U.homeCardsHTML([{ slug: "a", title: "A", starts_at: "2099-01-01T00:00:00Z" }, { slug: "b", title: "B", starts_at: "2099-02-01T00:00:00Z" }], "zh", "../events/"), /class="ev-card feat" href="\.\.\/events\/#a"[\s\S]*<p class="tk-more"><a class="more" href="\.\.\/events\/">/, "一張大的，還有別場多一行，連結照給的 base");
   assert.match(U.listHTML([], "zh"), /<section class="sec sec-cards">/);

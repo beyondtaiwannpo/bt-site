@@ -281,3 +281,21 @@ test("★ /partner/ 的大數字會跑動，但 HTML 裡寫的還是最後那個
     assert.match(h, /if \(!end\) return;/, f + "：0 不跑"); assert.match(h, /io\.unobserve\(b\)/, f + "：一格只跑一次");
   }
 });
+
+test("★ /apply/「開放時程」的卡片連到哪個計畫：那個 team 的固定計畫裡名字對得上的那一個，對不上就不連（2026-12-09）", () => {
+  const now = new Date("2026-12-09T04:00:00Z");
+  const evs = [
+    { slug: "coffee-chat", team: "Mentorship Team", title_zh: "Coffee chat", recurring: true },
+    { slug: "mentor-matching", team: "Mentorship Team", title_zh: "Mentor 配對", title_en: "Mentor matching", recurring: true },
+    { slug: "overseas-unpacked", team: "Curriculum Team", title_zh: "2026 冬季海外留學探索營", edition_en: "Overseas Unpacked", starts_at: "2027-01-03T01:00:00Z", recurring: true },
+    { slug: "one-off", team: "Curriculum Team", title_zh: "探索營說明會", starts_at: "2026-12-20T01:00:00Z", recurring: false },
+  ];
+  assert.equal(L.programmeFor(evs, now, "mentorship", "配對").slug, "mentor-matching", "三個計畫裡挑名字有「配對」的，不是第一個");
+  assert.equal(L.programmeFor(evs, now, "mentorship", "MATCHING").slug, "mentor-matching", "英文名字也看，大小寫不分");
+  assert.equal(L.programmeFor(evs, now, "curriculum", "探索營").slug, "overseas-unpacked", "只認勾了「多數年份都會辦」的，單場活動不算");
+  assert.equal(L.programmeFor(evs, now, "curriculum", "unpacked").slug, "overseas-unpacked", "這一屆的名字也看");
+  assert.equal(L.programmeFor(evs, now, "mentorship", "").slug, "coffee-chat", "沒給名字就拿那個 team 的第一個");
+  assert.equal(L.programmeFor(evs, now, "cr", "講座"), null, "那個 team 沒有計畫：不連");
+  assert.equal(L.programmeFor(evs, now, "mentorship", "實習"), null, "名字對不上：不連，不要連到別的計畫");
+  assert.equal(L.programmeFor(null, now, "nope", "x"), null);
+});
