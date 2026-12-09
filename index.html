@@ -573,14 +573,20 @@ small{font-family:var(--display);font-weight:700;font-size:13px;letter-spacing:.
 .hero::after{content:"";position:absolute;left:0;right:0;top:100%;height:260px;z-index:-1;pointer-events:none;
   background:linear-gradient(180deg, rgba(255,196,108,.62) 0, rgba(255,196,108,0) 100%)}
 /* 地球那一層蓋滿整個第一屏、疊在文字後面。往上多伸 220px，球的頂端才伸得到頂欄後面。
-   球比第一屏高，下面會超出去。不淡出、不切（Paul：「地球就讓他延續就好」），整顆實心地往下延續到下一段的字後面，
-   所以第一屏後面的每一段都要疊在地球上面（.hero ~ * 那一條）。 */
+   球比第一屏高，下面會超出去一截。不淡出、不切（Paul：「地球就讓他延續就好」），整顆實心地往下延續。
+   第一屏後面的每一段都疊在地球上面（.hero ~ * 那一條），哪天版面變了字也不會被球蓋住。 */
 .hero-globe{position:absolute;inset:-220px 0 0 0;z-index:1;pointer-events:none}
 .hero ~ *{position:relative;z-index:2}
-/* --D 是球的直徑：比螢幕高，圓心靠右，右邊大約三分之一在畫面外面（Paul：「要大一點…球的右半邊要出去」）。
-   畫布比球大（航線會飛出球的外面），邊長是 D 的 1.5 倍。要左右移改 left，要大小改 --D。 */
+/* --globe-d 是球的直徑：比螢幕高，圓心靠右，右邊大約三分之一在畫面外面（Paul：「要大一點…球的右半邊要出去」）。
+   畫布比球大（航線會飛出球的外面），邊長是直徑的 1.5 倍。要左右移改 .globe-wrap 的 left，要大小改 --globe-d。 */
+:root{--globe-d:min(130svh,86vw,1300px)}
+/* 地球跟下一段之間留空間（Paul 2026-12-08：「現在地球跟下一步…太近了 留多點空間可以嗎」）。
+   球心在第一屏高度的 54%，第一屏的高度是 100svh - 76px，所以球超出第一屏的那一截是「半徑 - 46svh + 35px」。
+   下一段往下讓出這一截，再多留一段空白（最後那個 clamp，要更鬆就把它調大）。
+   球沒有超出去的時候（螢幕很高很窄），就用那一段原本的間距，所以外面包一層 max。 */
+.hero ~ .paths{margin-top:max(clamp(52px,8.5vh,124px), calc(var(--globe-d) / 2 - 46svh + 35px + clamp(56px,10vh,120px)))}
 .globe-wrap{
-  --D:min(130svh,86vw,1300px);
+  --D:var(--globe-d);
   position:absolute;left:88%;top:calc(220px + (100% - 220px) * .54);
   width:calc(var(--D) * 1.5);height:calc(var(--D) * 1.5);
   transform:translate(-50%,-50%);opacity:0;
@@ -591,11 +597,13 @@ small{font-family:var(--display);font-weight:700;font-size:13px;letter-spacing:.
   .globe-wrap{transition:opacity 1.2s ease, scale 1.8s cubic-bezier(.2,.7,.2,1);scale:1.06}
   .globe-wrap.on{scale:1}
 }
-/* 手機：地球不疊在字後面，排在標題與按鈕的下面，自己佔一塊。 */
+/* 手機：地球不疊在字後面，排在標題與按鈕的下面，自己佔一塊。
+   這一塊的高度剛好放得下整顆球的下緣（球心在 68.6vw、半徑 70vw），球不會伸到下一段，下一段用原本的間距。 */
 @media (max-width:900px){
   .hero{padding-bottom:0}
-  .hero-globe{position:relative;inset:auto;height:104vw;margin:0 calc(var(--gut) * -1)}
-  .globe-wrap{--D:140vw;left:74%;top:66%}
+  .hero-globe{position:relative;inset:auto;height:139vw;margin:0 calc(var(--gut) * -1)}
+  .globe-wrap{--D:140vw;left:74%;top:49.4%}
+  .hero ~ .paths{margin-top:clamp(52px,8.5vh,124px)}
 }
 </style>
 </head>
