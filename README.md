@@ -12048,3 +12048,9 @@ Paul：「take away this picture can go public… Whenever I upload, it's gonna 
 - **還沒跑 SQL 之前不要 push**：後台已經沒有那一格可以勾，資料庫卻還在擋，新傳的圖會卡在看不到的狀態。
 - 想把同意加回來：刪掉那幾個 `photos_public` 觸發器，把後台那一格加回來（git 歷史裡找得到原本的樣子）。理由與 Paul 的原話也記在 GOALS.md「明確不做」。
 - 驗證：`node --test test/*.test.mjs`（`test/photos-go-public.test.mjs` 守著），`scripts/db/smoke.sh` 在本機資料庫跑過這一支，重跑也 PASS。
+
+## 2026-12-09 /partner/：拿掉「學員不收費」那一段，表單改米白底
+
+Paul：「拿掉學員不收費是刻意的設計…」「下面那個 form 我不要這個橘色 我就直接背景米白就好」。
+- 「贊助的錢用在哪」最下面那一段（「學員不收費是刻意的設計，不是還沒開始收…」，英文 Students pay nothing, and that is deliberate…）中英都拿掉了。`/about/` 裡講付費牆的那一句沒動。
+- 「有話想對我們說」那一塊的底色從橘色改成米白（`--bt-cream`），跟整頁同一個顏色，表單直接放在頁面上。

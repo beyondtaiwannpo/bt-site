@@ -438,7 +438,7 @@ footer.ft{margin-top:clamp(40px,6vh,80px);padding:18px var(--gut) 16px;backgroun
    supabase/migrations/2027-02-17-partner-inquiries.sql（存一份、寄一封通知到 main@）。
    .p-hp 是給亂填表單的程式踩的那一格：人看不到、鍵盤也走不到，不要拿掉。 */
 .p-start{margin:clamp(46px,7.5vh,110px) var(--gut) 0;padding:clamp(24px,3.6vw,52px);border-radius:28px;
-  background:rgba(255,196,108,.62);
+  background:var(--bt-cream); /* 2026-12-09 Paul：「下面那個 form 我不要這個橘色 我就直接背景米白就好」 */
   display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(22px,4vw,64px);align-items:start}
 .p-start h2{margin-bottom:clamp(12px,1.6vh,20px)}
 .p-start p{max-width:30em}
@@ -582,7 +582,6 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
     </ul>
     <p class="b-note">這是去年一場探索營的預算。一年辦兩場，寒假與暑假各一場。</p>
   </div>
-  <p>學員不收費是刻意的設計，不是還沒開始收。我們處理的是資訊落差，把資訊放在付費牆後面就變成我們原本要解決的那個問題。所以這些活動能不能辦下去，靠的是願意支持的人。</p>
 </section>
 
 <section class="p-start">
@@ -677,7 +676,6 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
     </ul>
     <p class="b-note">This is last year's budget for one bootcamp. We run two a year, one in winter and one in summer.</p>
   </div>
-  <p>Students pay nothing, and that is deliberate. We work on an information gap, and putting information behind a paywall would recreate the very problem we set out to solve. So whether these programmes keep running depends on people willing to support them.</p>
 </section>
 
 <section class="p-start">

@@ -16,7 +16,7 @@ test("★ /partner/ 上的數字每一格都跟 /impact/ 一字不差（不在�
 test("★ /partner/ 的用語紅線：只有贊助與支持", () => {
   for (const w of ["捐款", "善款", "愛心", "donat", "charity"]) assert.ok(!body(partner).toLowerCase().includes(w), "出現了不准用的字：" + w);
   for (const s of ["美國在臺協會 AIT", "EducationUSA", "TRÈS BON 好伴 café", "臺北市立第一女子高級中學", "日常營運", "暑期探索營", "導生配對計畫",
-    "學員不收費是刻意的設計，不是還沒開始收。", "Support us so the programmes keep running."])
+    "Support us so the programmes keep running."])
     assert.ok(partner.includes(s), "原本的字不見了：" + s);
   assert.equal((partner.match(/href="mailto:main@beyondtaiwannpo\.com"/g) || []).length, 5, "中英各兩個寫信的地方：最上面那顆、表單旁邊那一句（大字的信箱 2026-12-08 換成聯絡表單了）；第五個是 2026-12-09 新頁尾的信箱，中英共用一個");
   // 2026-12-09 Paul：「這個 logo 可以幫我直接去找丟上去嗎」。AIT、EducationUSA、北一女是各自官方網站上的；TRÈS BON 的是 Paul 給的圖。
@@ -123,6 +123,9 @@ test("★ /partner/「有話想對我們說」是一張聯絡表單，中英各�
   assert.equal((partner.match(/<ul class="p-contact">\s*<li><a href="https:\/\/www\.instagram\.com\/beyondtaiwan\/" target="_blank" rel="noopener">Instagram @beyondtaiwan<\/a><\/li>\s*<li><a href="mailto:main@beyondtaiwannpo\.com">main@beyondtaiwannpo\.com<\/a><\/li>/g) || []).length, 2, "中英各一份：IG 與信箱");
   for (const s of ["填這張表", "我們是學生組織", "你填的內容只有 BT 的幹部看得到", "想怎麼合作", "<h2>怎麼開始</h2>"]) assert.ok(!partner.includes(s), "應該拿掉了：" + s);
   assert.doesNotMatch(partner.slice(partner.indexOf(".p-start{"), partner.indexOf("}", partner.indexOf(".p-start{"))), /gradient/, "聯絡表單那一塊不要漸層");
+  // 2026-12-09 Paul：「拿掉學員不收費是刻意的設計…」「下面那個 form 我不要這個橘色 我就直接背景米白就好」。
+  assert.ok(!partner.includes("學員不收費是刻意的設計") && !partner.includes("Students pay nothing, and that is deliberate"), "那一段中英都拿掉了");
+  assert.match(partner.slice(partner.indexOf(".p-start{"), partner.indexOf("}", partner.indexOf(".p-start{"))), /background:var\(--bt-cream\)/, "表單那一塊是米白");
   assert.ok(!partner.includes('class="p-mail"'), "大字的信箱拿掉了");
 });
 test("★ 聯絡表單送出：不載 supabase 套件，送不出去請他改寄 email，字不清掉", () => {
