@@ -15,10 +15,11 @@
 import { supabase } from "../../shared/supabase.js";
 import { splitGroups, crewHTML, teamSlug, toPerson, rankWeight } from "./ui.js";
 
-// 中英兩版**畫同一批人**，只有標題與那一句說明不一樣。
+// 中英兩版**畫同一批人**，只有標題不一樣。
+// 2026-12-08 Paul 貼了名單下面那一句（「這裡列的是這一屆願意具名的幹部…」）：「拿掉」。中英兩版一起，所以名單下面不再有說明。
 const T = {
-  zh: { people: "這一屆的人", note: "這裡列的是這一屆願意具名的幹部。沒有出現的人一樣在做事，只是選擇不公開。" },
-  en: { people: "This year's team", note: "These are the organisers who chose to be named. The others do the same work; they simply chose not to be public." },
+  zh: { people: "這一屆的人" },
+  en: { people: "This year's team" },
 };
 
 (async () => {
@@ -43,7 +44,7 @@ const T = {
     for (const lang of ["zh", "en"]) {
       const fill = (slug, html) => {
         const box = document.querySelector(`.${lang} .tm[data-team="${slug}"] .tm-people`);
-        if (box && html) { box.innerHTML = html + `<p class="tm-note">${T[lang].note}</p>`; box.hidden = false; }
+        if (box && html) { box.innerHTML = html; box.hidden = false; }
       };
       for (const g of teams) fill(teamSlug(g.key), `<h4>${T[lang].people}</h4>${crewHTML(g.people)}`);
     }
