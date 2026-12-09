@@ -558,12 +558,19 @@ small{font-family:var(--display);font-weight:700;font-size:13px;letter-spacing:.
    名單是空的、載不到、沒有 JavaScript：這一整段不出現（HTML 上寫著 hidden，下面那段 script 放好圖才拿掉）。
    關掉動態效果的人：不跑，變成一排可以自己左右滑的。滑鼠移上去或鍵盤走到這一排會停。 */
 /* 2026-12-09 Paul：「下面一點跟地球有點空間」「可以變成兩排嗎」：上面多留空間；兩排，第二排往反方向跑。 */
-.unis{margin:clamp(84px,13vh,170px) 0 0;color:var(--bt-navy)}
+/* 再往下（Paul 同一天：「放到白色那個地方要離地球跟漸層有空間」）：第一屏底下那一段橘色漸層（.hero::after）高 260px，
+   這一段整個排在漸層結束之後的米白底上，再留一點空間。漸層的高度改了，這裡的 260px 要跟著改。
+   地球超出第一屏的那一截比漸層還長的時候（寬螢幕），讓的是地球那一截：算法跟下面 .hero ~ .paths 那一條一樣。手機上地球不超出去，只讓漸層。 */
+.unis{margin:max(calc(260px + clamp(36px,6vh,80px)), calc(var(--globe-d) / 2 - 46svh + 35px + clamp(56px,10vh,120px))) 0 0;color:var(--bt-navy)}
+.unis:not([hidden]) + .paths{margin-top:clamp(56px,9vh,110px)}
 .unis h2{padding:0 var(--gut);font-size:clamp(26px,3.2vw,44px);margin:0 0 clamp(16px,3vh,30px)}
 .unis-win{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,rgba(255,255,255,1) 7%,rgba(255,255,255,1) 93%,transparent);mask-image:linear-gradient(90deg,transparent,rgba(255,255,255,1) 7%,rgba(255,255,255,1) 93%,transparent)}
 .unis-row{display:flex;align-items:center;width:max-content;margin:0;padding:10px 0;list-style:none;animation:unis-go var(--unis-s,60s) linear infinite}
-.unis-row li{flex:none;padding:0 clamp(22px,3.4vw,52px)}
-.unis-row img{display:block;width:auto;height:clamp(34px,4.2vw,54px);max-width:clamp(120px,15vw,200px);object-fit:contain}
+/* 每一格的寬度是固定的，圖在格子裡置中。原本格子的寬度跟著圖走，圖是捲到才載入的，每載入一張整排就變寬一次，
+   跑到一半會跳一下（Paul 2026-12-09：「現在動畫會卡一下」）。固定寬度之後，圖有沒有載入整排都一樣長。 */
+.unis-row{will-change:transform}
+.unis-row li{flex:none;width:clamp(170px,19vw,280px);display:flex;align-items:center;justify-content:center}
+.unis-row img{display:block;width:auto;height:clamp(34px,4.2vw,54px);max-width:clamp(120px,14vw,200px);object-fit:contain}
 .unis-row.rev{animation-direction:reverse}
 .unis-win + .unis-win{margin-top:clamp(8px,1.6vh,18px)}
 .unis-win:hover .unis-row,.unis-win:focus-within .unis-row{animation-play-state:paused}
@@ -637,6 +644,7 @@ small{font-family:var(--display);font-weight:700;font-size:13px;letter-spacing:.
   .hero-globe{position:relative;inset:auto;height:139vw;margin:0 calc(var(--gut) * -1)}
   .globe-wrap{--D:140vw;left:74%;top:49.4%}
   .hero ~ .paths{margin-top:clamp(52px,8.5vh,124px)}
+  .unis{margin-top:calc(260px + clamp(28px,5vh,60px))}
 }
 </style>
 </head>

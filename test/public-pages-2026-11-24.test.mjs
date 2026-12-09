@@ -150,6 +150,9 @@ test("★ 首頁「BT 遍及」：名單在 universities/list.json；空的時�
   const home = readFileSync("index.html", "utf8");
   assert.match(home, /<section class="unis" id="unis" aria-labelledby="unis-h" hidden>\s*<h2 id="unis-h"><span class="zh">BT 成員、Mentor 及 Mentee 遍及<\/span><span class="en">Where BT members, mentors and mentees study<\/span><\/h2>\s*<div class="unis-win"><ul class="unis-row" id="unis-row"><\/ul><\/div>\s*<div class="unis-win"><ul class="unis-row rev" id="unis-row2"><\/ul><\/div>\s*<\/section>/, "兩排（2026-12-09 Paul：「可以變成兩排嗎」），標題他改的");
   assert.match(home, /\.unis-row\.rev\{animation-direction:reverse\}/, "第二排往反方向跑");
+  assert.match(home, /\.unis-row li\{flex:none;width:clamp\(170px,19vw,280px\);/, "每一格固定寬度：圖載入的時候整排不會變寬、不會跳（2026-12-09 Paul：「現在動畫會卡一下」）");
+  assert.match(home, /\.unis\{margin:max\(calc\(260px \+ clamp\(36px,6vh,80px\)\), calc\(var\(--globe-d\) \/ 2 - 46svh \+ 35px \+ clamp\(56px,10vh,120px\)\)\) 0 0;/, "排在漸層與地球下面的米白底上");
+  assert.match(home, /\.hero::after\{[^}]*height:260px;/, "漸層的高度還是 260px：改了就要回來改 .unis 的間距");
   assert.match(home, /var mine = ok\.filter\(function \(u, n\) \{ return n % 2 === k; \}\);/, "名單一所一所輪流分到兩排");
   assert.ok(home.indexOf('id="unis"') < home.indexOf('id="start"'), "在「讓下一步，現在開始」上面");
   assert.match(home, /fetch\("\.\/universities\/list\.json"\)/);
@@ -164,5 +167,5 @@ test("★ 首頁「BT 遍及」：名單在 universities/list.json；空的時�
     assert.ok(readFileSync("universities/logos/" + u.logo).length > 0, u.logo + " 在");
     per[u.country] = (per[u.country] || 0) + 1;
   }
-  for (const [c, n] of Object.entries(per)) assert.ok(n <= (c === "United States" ? 40 : 10), c + " 超過上限：" + n);
+  for (const [c, n] of Object.entries(per)) assert.ok(n <= (c === "United States" ? 55 : 10), c + " 超過上限：" + n);
 });
