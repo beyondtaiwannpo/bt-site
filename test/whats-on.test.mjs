@@ -160,20 +160,11 @@ test("★ 首頁搬走的六段長文與原本 /programs/ 的字，每一句都�
     "追蹤 <a href=\"https://www.instagram.com/beyondtaiwan/\">@beyondtaiwan</a>，或直接私訊問我們，看到都會回。",
     "我們持續在找願意一起做這件事的個人、企業與學校。", "That impression is not baseless.", "That gap is the reason Beyond Taiwan exists.", "No two years have the same line-up.",
     "We read everything."]) assert.ok(pages.includes(s), "找不到：" + s);
-  // 2026-12-08：團隊頁那一句引言換成深藍那一塊（Paul 的示意圖），中英兩版各一塊，字體全部是 Inter。
-  const teamPage = readFileSync("team/index.html", "utf8");
-  assert.equal((teamPage.match(/<section class="tm-quote">/g) || []).length, 2);
-  for (const t of ["<p class=\"tm-q-1\">我們不是老師，也不是顧問。</p>", "<span>多數人只比你早走一兩步，</span><span>有些人剛申請完不久，還記得那種不知道從哪裡開始的感覺。</span>",
-    "<p class=\"tm-q-1\">We are not teachers and we are not consultants.</p>", "Some finished their own applications recently enough to still remember not knowing where to start.</p>"]) assert.ok(teamPage.includes(t), "找不到：" + t);
-  assert.match(teamPage, /\.tm-quote\{[^}]*background:var\(--bt-navy\)/);
-  for (const c of [".tm-q-1", ".tm-q-2"]) assert.ok(teamPage.includes(c + "{") && new RegExp(c.replace(".", "\\.") + "\\{[^}]*font-family:var\\(--body\\)").test(teamPage), c + " 要用 Inter");
-  assert.doesNotMatch(teamPage, /願意具名的幹部/, "名單下面那一句說明沒有放回來");
-  // 同一天再晚一點（Paul 第二張示意圖：「做成這樣」）：下面三段收進深藍裡，變成三張淺藍的圓角卡，第三張一整排、按鈕在右邊。引號換成一小張 SVG（圓的那種）。
-  assert.equal((teamPage.match(/<svg class="tm-q-mark" viewBox="0 0 106 80" aria-hidden="true">/g) || []).length, 2);
-  assert.equal((teamPage.match(/<div class="tm-cards">/g) || []).length, 2); assert.equal((teamPage.match(/<section class="tm-card">\n/g) || []).length, 4); assert.equal((teamPage.match(/<section class="tm-card wide">/g) || []).length, 2);
-  assert.match(teamPage, /<section class="tm-quote">[^]*?<div class="tm-cards">[^]*?<h2>每年換一批人<\/h2>[^]*?<h2>校友去了哪<\/h2>[^]*?<section class="tm-card wide">\s*<h2>想一起做這件事<\/h2>[^]*?<p class="body tm-card-go"><a class="cta" href="\.\.\/partner\/">一起做這件事<\/a><\/p>\s*<\/section>\s*<\/div>\s*<\/section>/, "三張卡在深藍那一塊裡面");
-  assert.match(teamPage, /\.tm-card\{background:rgba\(255,255,255,\.7\);/, "淺藍是深藍上蓋一層白，沒有多一個色碼");
-  assert.match(teamPage, /@media \(max-width:720px\)\{\.tm-cards\{grid-template-columns:1fr\}/, "手機一排一張");
+  // 2026-12-08 晚上：Paul 貼了團隊頁整塊深藍（引言加三張卡：每年換一批人、校友去了哪、想一起做這件事）的截圖說「這個先拿掉」。
+  // 那一塊當天做了兩版又整塊拿掉，HTML 不在了，樣式留著（他說的是「先」）。要放回來見 team/index.html 樣式裡 .tm-quote 上面那段說明。
+  const teamPage = readFileSync("team/index.html", "utf8"), teamBody = teamPage.slice(teamPage.indexOf("</style>"));
+  for (const t of ["tm-quote", "tm-card", "我們不是老師", "We are not teachers", "<h2>每年換一批人</h2>", "<h2>校友去了哪</h2>", "<h2>想一起做這件事</h2>", "願意具名的幹部"])
+    assert.ok(!teamBody.includes(t), "團隊頁又出現了：" + t);
 });
 
 test("★ 首頁的動畫：沒有任何一段會把捲動停住；module 只發訊號不碰動畫", () => {

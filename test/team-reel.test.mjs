@@ -47,7 +47,9 @@ test("★ 現在是哪一個 team 在 <head> 就定好，六個代號跟照片�
 test("★ Paul 2026-11-24 拿掉的三樣不要回來：三十個人的大標、BT 島那一塊、怎麼運作", () => {
   for (const s of ["三十個人，全部是學生", "Thirty people. All students.", "isle-block", "走進 BT 島", "Step onto BT Island", "<h2>怎麼運作</h2>", "<h2>How it works</h2>"])
     assert.ok(!page.includes(s), "又出現了：" + s);
-  assert.match(part("zh"), /<h2>校友去了哪<\/h2>/); assert.match(part("en"), /<h2>Where they went<\/h2>/);
+  // 2026-12-08 起「校友去了哪」那一段也不在這一頁了（Paul：「這個先拿掉」，整塊深藍連同三張卡）。校友航線圖從頁尾連過去。
+  assert.doesNotMatch(part("zh"), /<h2>校友去了哪<\/h2>/); assert.doesNotMatch(part("en"), /<h2>Where they went<\/h2>/);
+  assert.match(page.slice(page.indexOf("<footer")), /<a href="\.\.\/alumni\/">/, "頁尾還連得到校友航線圖");
 });
 
 test("★ 人分兩個地方：六個 team 的進那個 team，Co-President 與沒填 team 的進 Leadership 那一張", () => {
