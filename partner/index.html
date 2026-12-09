@@ -317,21 +317,21 @@ footer:has(.foot-links) > .foot-links{grid-column:2;grid-row:1 / span 8;display:
 .p-hero{position:relative;margin-top:-66px;min-height:clamp(520px,84svh,880px);display:flex;align-items:flex-end;
   background:var(--bt-navy);color:var(--bt-cream);overflow:hidden}
 .p-hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 40%}
-.p-hero::after{content:"";position:absolute;inset:0;pointer-events:none;
-  background:linear-gradient(100deg,rgba(16,42,134,.95) 0%,rgba(16,42,134,.86) 38%,rgba(16,42,134,.42) 100%)}
+/* 2026-12-08 Paul：「把 合作 那張圖的藍色拿掉」。照片上原本蓋一整層深藍（.p-hero::after），那一層整個拿掉了，照片是原本的顏色。
+   字是米色的、直接壓在照片上，所以照片整張壓暗一點（filter，不是蓋顏色），字後面再加一圈深色的影子，亮的地方字才讀得到。
+   要照片更亮：把 brightness 的 .7 調大。調之前先看過字還讀不讀得到。 */
+.p-hero img{filter:brightness(.7)}
 .p-hero-in{position:relative;z-index:2;padding:clamp(120px,18vh,200px) var(--gut) clamp(40px,7vh,84px);max-width:min(100%,1100px)}
-.p-hero h1{color:var(--bt-cream);font-size:clamp(46px,9.4vw,150px);max-width:none}
+.p-hero h1{color:var(--bt-cream);font-size:clamp(46px,9.4vw,150px);max-width:none;text-shadow:0 2px 26px rgba(16,42,134,.55)}
 .en .p-hero h1{font-size:clamp(56px,11.5vw,180px);line-height:.88;text-transform:uppercase;max-width:none}
-.p-hero .lead{color:rgba(237,229,216,.92);font-size:clamp(17px,1.5vw,22px);max-width:32em}
+.p-hero .lead{color:var(--bt-cream);text-shadow:0 1px 3px rgba(16,42,134,.9),0 0 16px rgba(16,42,134,.7);font-size:clamp(17px,1.5vw,22px);max-width:32em}
 .p-acts{display:flex;flex-wrap:wrap;align-items:center;gap:14px 26px;margin:clamp(22px,3.4vh,36px) 0 0;max-width:none}
 .p-acts .cta{margin-top:0;font-size:17px;padding:16px 30px}
 .cta.warm{background:var(--bt-orange);color:var(--bt-navy)}
 .cta.warm:hover{background:var(--bt-cream);color:var(--bt-navy)}
-.p-more{color:var(--bt-cream);font-weight:600;text-underline-offset:4px;text-decoration-thickness:1px}
+.p-more{color:var(--bt-cream);font-weight:600;text-shadow:0 1px 3px rgba(16,42,134,.9),0 0 16px rgba(16,42,134,.7);text-underline-offset:4px;text-decoration-thickness:1px}
 .p-more:hover{text-decoration-color:var(--bt-orange)}
-@media (max-width:700px){
-  .p-hero::after{background:linear-gradient(180deg,rgba(16,42,134,.5) 0%,rgba(16,42,134,.8) 40%,rgba(16,42,134,.96) 100%)}
-}
+@media (max-width:700px){.p-hero img{filter:brightness(.6)}}
 
 /* 四個數字。跟 /impact/ 同一份字，這裡只挑贊助的人最先想知道的四個。 */
 .p-nums{padding:clamp(34px,6vh,76px) var(--gut) 0}
