@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const PAGES = ["index.html", "apply/index.html", "year/index.html", "team/index.html", "resources/index.html", "about/index.html", "partner/index.html", "events/index.html"];
+const PAGES = ["index.html", "apply/index.html", "team/index.html", "resources/index.html", "about/index.html", "partner/index.html", "events/index.html"];
 const read = f => readFileSync(f, "utf8");
 const footer = h => h.slice(h.indexOf("<footer"), h.indexOf("</footer>") + 9);
 // 首頁的連結是 ./ 開頭，其他頁是 ../ 開頭；換成同一個記號之後八頁應該一字不差。

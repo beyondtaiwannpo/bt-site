@@ -3,10 +3,10 @@
 // 資料是後台「網站上的活動」發布的那幾筆裡，勾了「多數年份都會辦」的（public_events() 的 recurring）。
 // 一個計畫一列：上面是計畫的名字，下面一行是這一屆的版本（這一屆叫什麼、哪一天或大約幾月、現在報不報得了名）。
 // 那個 team 在後台還沒有這種資料，那一格就維持 hidden：不留空位，也不編內容。
-// 問不到資料庫（四秒）整頁照舊，六塊的介紹都還在。判斷在 ../../year/src/logic.js，跟「這一年」同一份。
+// 問不到資料庫（四秒）整頁照舊，六塊的介紹都還在。判斷在 ./logic.js（2026-12-09 從 year/src/ 搬過來，/year/ 拿掉了）。
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "../../shared/supabase-config.js";
 import { esc } from "../../events/src/ui.js";
-import { TEAMS, teamProgrammes, whenLabel, teamKey, taipei } from "../../year/src/logic.js";
+import { TEAMS, teamProgrammes, whenLabel, teamKey, taipei } from "./logic.js";
 
 const T = {
   zh: { head: "固定在做的", this: "這一屆：", tbc: "這一屆的時間還沒定", open: "開放報名中", past: "已結束" },

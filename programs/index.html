@@ -7,14 +7,14 @@
 
 <!-- 這一頁在 2026-11-22 拆掉了，只留轉址。
      Paul 2026-11-22：頂欄改成「現在開放、這一年、團隊、資源、關於我們、合作」。原本這一頁的東西分到兩頁：
-     四個計畫在做什麼 → /team/（每個計畫寫在它那個 team 底下）；辦過的活動 → /year/（這一年的時間軸上已經結束的那幾顆）。
+     四個計畫在做什麼 → /team/（每個計畫寫在它那個 team 底下）；辦過的活動 → 原本在 /year/，2026-12-09 /year/ 也拿掉了，這一頁改成直接轉到 /apply/（這一年的時間軸上已經結束的那幾顆）。
      為什麼不刪資料夾：這個網址在 IG、簡報與信件裡被貼過，刪掉會變成 404。
      GitHub Pages 沒有伺服器可以設 301，所以跟 /join/ 一樣寫在頁面裡：
      meta refresh 給沒有 JavaScript 的瀏覽器，location.replace 給有的。
      ⚠ 之後再改目標的話**三個都要改**（meta refresh、location.replace、下面那個連結），漏一個的表現是「有時候會跳到別頁」。 -->
 
-<meta http-equiv="refresh" content="0; url=../year/">
-<link rel="canonical" href="https://beyondtaiwannpo.com/year/">
+<meta http-equiv="refresh" content="0; url=../apply/">
+<link rel="canonical" href="https://beyondtaiwannpo.com/apply/">
 <meta name="theme-color" content="#EDE5D8">
 
 <link rel="icon" type="image/png" sizes="32x32" href="../shared/favicon-32.png">
@@ -90,8 +90,8 @@ summary{cursor:pointer}
   <a href="../"><img src="../shared/logo.png" alt="Beyond Taiwan" width="386" height="191"></a>
   <p>這一頁搬家了。</p>
   <p lang="en">This page has moved.</p>
-  <p><a href="../year/">前往「活動與計畫」 / Go to Programmes</a></p>
+  <p><a href="../apply/">前往「現正開放」 / Go to Open now</a></p>
 </main>
-<script>location.replace("../year/" + location.search);</script>
+<script>location.replace("../apply/" + location.search);</script>
 </body>
 </html>

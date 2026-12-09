@@ -314,7 +314,7 @@ fi
 # 跟 ESTAMP_PALETTE 同一個做法。
 FONT_ALLOWED="Barlow+Condensed Inter Noto+Sans+TC Iansui"
 FONT_CJK="Noto+Sans+TC Iansui"
-FONT_CJK_PAGES="index.html about/index.html year/index.html impact/index.html team/index.html events/index.html partner/index.html apply/index.html feedback/index.html profile/index.html resources/index.html alumni/index.html history/index.html stories/index.html island/index.html"
+FONT_CJK_PAGES="index.html about/index.html team/index.html events/index.html partner/index.html apply/index.html feedback/index.html profile/index.html resources/index.html alumni/index.html history/index.html stories/index.html island/index.html"
 # brand.css 裡准出現的家族名（含後備字體）。集合相等，多一個少一個都 FAIL。
 FONT_IN_BRAND="Barlow Condensed|Inter|Noto Sans TC|Iansui|PingFang TC|Klee One"
 FONT_TOKENS="--display --body --han --hand"
@@ -1558,16 +1558,15 @@ leakOut=$(node -e '
                  "main@beyondtaiwannpo.com"],
       mustHide: ["維護者要講的話寫在 README"]
     },
-// programs/ 2026-11-22 拆掉了，只剩轉址到 /year/（跟 join/ 同一個做法）。四個計畫的字在 /team/，辦過的活動在 /year/。
+// programs/ 2026-11-22 拆掉了，只剩轉址（跟 join/ 同一個做法）。原本轉到 /year/，2026-12-09 /year/ 也拿掉了，改成轉到 /apply/。
     "programs/index.html": {
       mustShow: ["這一頁搬家了。", "This page has moved."],
       mustHide: ["漏一個的表現是「有時候會跳到別頁」"]
     },
-    // /year/ 這一年（2026-11-22）。時間軸是 JavaScript 畫的，錨點取靜態的那幾句。
+    // /year/ 2026-12-09 Paul 拿掉了（「/year/ 清掉」），跟 join/ 一樣只剩轉址到 /apply/。
     "year/index.html": {
-      mustShow: ["跳到主要內容", "活動與計畫。", "這一屆的行程還在排。", "© Beyond Taiwan",
-                 "main@beyondtaiwannpo.com"],
-      mustHide: ["維護者要講的話寫在 README"]
+      mustShow: ["這一頁搬家了。", "前往「現正開放」"],
+      mustHide: ["漏一個的表現是「有時候會跳到別頁」"]
     },
     "team/index.html": {
       mustShow: ["跳到主要內容", "探索營 College Bootcamp", "© Beyond Taiwan",
@@ -2113,7 +2112,7 @@ fi
 # 換屆的時候下拉裡那兩屆要換（十一頁各一份），這一條會確認十一頁換成一樣的，而且每一個都是 /team/?term=年份 的樣子。
 navOut=$(node -e '
   const fs = require("fs");
-  const pages = ["index.html","about/index.html","alumni/index.html","apply/index.html","events/index.html","year/index.html","partner/index.html","resources/index.html","team/index.html","island/index.html"];
+  const pages = ["index.html","about/index.html","alumni/index.html","apply/index.html","events/index.html","partner/index.html","resources/index.html","team/index.html","island/index.html"];
   const block = f => { const s = fs.readFileSync(f, "utf8"), a = s.indexOf("<div class=\"navlinks\" id=\"navlinks\">"), b = s.indexOf("<button class=\"lang\"", a);
     return a < 0 || b < 0 ? null : s.slice(a, b); };
   const norm = f => { const m = block(f);
@@ -2160,7 +2159,7 @@ pubOut=$(node -e '
   if (stop < 0) bad.push("shared/public.js 找不到「開了減少動態效果就整段不做」那一行");
   else if ((raf >= 0 && raf < stop) || (io >= 0 && io < stop)) bad.push("shared/public.js 有會動的東西排在「減少動態效果就不做」那一行前面");
   if (!/url: ""/.test(code) && !/url: "https:\/\/(www\.)?zeczec\.com\//.test(code)) bad.push("shared/public.js 募資橫條的 url 只准是空的或嘖嘖（zeczec.com）的網址");
-  for (const f of ["index.html","about/index.html","alumni/index.html","apply/index.html","events/index.html","year/index.html","partner/index.html","resources/index.html","team/index.html"]) {
+  for (const f of ["index.html","about/index.html","alumni/index.html","apply/index.html","events/index.html","partner/index.html","resources/index.html","team/index.html"]) {
     const h = fs.readFileSync(f, "utf8"), p = f === "index.html" ? "./" : "../";
     // 2026-11-24：/team/ 的檔案帶版本號（?v=…，見 scripts/bump-version.sh），比對之前先剝掉。
     if (!h.replace(/(shared\/public\.js)\?v=[\w-]+/, "$1").includes("<script src=\"" + p + "shared/public.js\" defer></script>")) bad.push(f + " 沒有載 shared/public.js");

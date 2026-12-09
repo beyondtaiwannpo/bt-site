@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import * as L from "../year/src/logic.js";
+import * as L from "../team/src/logic.js";
 import { rowHTML, teamHistory, historyDate, historyCardHTML, historyHTML, HISTORY_TEAMS } from "../team/src/programmes.js";
 import { split, fmtWhen, names, whenText, cardHTML, detailHTML } from "../events/src/ui.js";
 import * as AP from "../apply/src/ui.js";
@@ -93,7 +93,7 @@ test("活動卡：只知道日期的不印 00:00；沒有日期的計畫不排�
 test("★ 頂欄：十一個檔同一份，現在開放、團隊（下拉）、免費資源、關於我們、合作；沒有藥丸也沒有圖示", () => {
   const want = ["apply|現正開放|Open now", "team|現在的團隊|Current team", "team?term=2025-26|2025-26 那一屆|2025-26 alumni", "team?term=2024-25|2024-25 那一屆|2024-25 alumni",
     "resources|免費資源|Resources", "about|關於我們|About", "partner|合作|Partner"];
-  for (const p of ["index.html", "about/index.html", "alumni/index.html", "apply/index.html", "events/index.html", "year/index.html", "partner/index.html", "resources/index.html", "team/index.html", "island/index.html"]) {
+  for (const p of ["index.html", "about/index.html", "alumni/index.html", "apply/index.html", "events/index.html", "partner/index.html", "resources/index.html", "team/index.html", "island/index.html"]) {
     const h = readFileSync(p, "utf8"), a = h.indexOf('<div class="navlinks" id="navlinks">'), nav = h.slice(a, h.indexOf('<button class="lang"', a));
     const got = [...nav.matchAll(/href="\.\.?\/([a-z]+)\/(\?term=[\d-]+)?"[^>]*><span class="zh">([^<]*)<\/span><span class="en">([^<]*)<\/span>/g)].map(m => m[1] + (m[2] || "") + "|" + m[3] + "|" + m[4]);
     assert.deepEqual(got, want, p); assert.doesNotMatch(nav, /<svg|flame/, p);
@@ -112,10 +112,12 @@ test("★ 頂欄：十一個檔同一份，現在開放、團隊（下拉）、�
 });
 
 test("★ 每一頁只做一件事：現在開放、這一年、團隊、關於我們、數字；/programs/ 只剩轉址", () => {
-  const ap = readFileSync("apply/index.html", "utf8"), yr = readFileSync("year/index.html", "utf8"), tm = readFileSync("team/index.html", "utf8");
+  const ap = readFileSync("apply/index.html", "utf8"), yr = readFileSync("year/index.html", "utf8") /* 2026-12-09 起只剩轉址 */, tm = readFileSync("team/index.html", "utf8");
   const ab = readFileSync("about/index.html", "utf8"), im = readFileSync("test/fixtures/impact-2026-12-09.html", "utf8"), pr = readFileSync("programs/index.html", "utf8"), home = readFileSync("index.html", "utf8");
   assert.match(ap, /<title>現正開放 \/ Beyond Taiwan<\/title>/); assert.match(ap, /<h2><span class="zh">開放時程<\/span>/, "什麼都沒開的時候還是有下一步");
-  assert.match(yr, /<div id="yr-zh">\s*<p>這一屆的行程還在排。/, "沒有資料的時候是幾句話，不是一張空表"); assert.match(yr, /<script type="module" src="\.\/src\/main\.js"><\/script>/);
+  // 2026-12-09 Paul：「/year/ 清掉」。網址留著轉址到 /apply/，三個地方都要對；/programs/ 也直接轉到 /apply/。
+  for (const r of [yr, pr]) { assert.match(r, /<meta http-equiv="refresh" content="0; url=\.\.\/apply\/">/); assert.match(r, /location\.replace\("\.\.\/apply\/" \+ location\.search\)/); assert.match(r, /<a href="\.\.\/apply\/">/); }
+  assert.ok(!existsSync("year/src"), "/year/ 底下沒有程式了");
   for (const k of L.TEAMS) assert.equal((tm.match(new RegExp(`<article class="tm" data-team="${k}">`, "g")) || []).length, 2, k + " 中英各一塊");
   assert.equal((tm.match(/<div class="tm-live" hidden><\/div>/g) || []).length, 12, "後台畫的那一格預設不出現");
   // 2026-11-24：/team/ 的檔案帶版本號了（?v=…），這裡認得帶與不帶兩種。
@@ -130,8 +132,7 @@ test("★ 每一頁只做一件事：現在開放、這一年、團隊、關於�
   const ip = readFileSync("impact/index.html", "utf8");
   assert.match(ip, /<meta http-equiv="refresh" content="0; url=\.\.\/about\/">/); assert.match(ip, /location\.replace\("\.\.\/about\/" \+ location\.search\)/); assert.match(ip, /<a href="\.\.\/about\/">/);
   assert.doesNotMatch(home + ap + tm + ab + yr + readFileSync("partner/index.html", "utf8"), /href="\.\.?\/impact\//, "沒有連結還指到拿掉的 /impact/");
-  assert.match(pr, /<meta http-equiv="refresh" content="0; url=\.\.\/year\/">/); assert.match(pr, /location\.replace\("\.\.\/year\/" \+ location\.search\)/); assert.match(pr, /<a href="\.\.\/year\/">/);
-  assert.ok(!existsSync("programs/src"), "/programs/ 底下沒有程式了，判斷搬到 year/src/logic.js");
+  assert.ok(!existsSync("programs/src"), "/programs/ 底下沒有程式了，判斷在 team/src/logic.js（原本在 year/src/，2026-12-09 /year/ 拿掉時搬過來）");
   assert.equal((home.match(/<p class="hero-act"><a class="cta warm" href="\.\/apply\/">/g) || []).length, 2, "首頁第一屏的按鈕到現在開放");
   assert.doesNotMatch(home + ap + tm + ab + yr, /href="\.\.?\/programs\//, "沒有連結還指到拆掉的那一頁");
 });

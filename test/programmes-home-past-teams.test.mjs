@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { homeProgrammes, TEAMS } from "../year/src/logic.js";
+import { homeProgrammes, TEAMS } from "../team/src/logic.js";
 import { homeProgrammesHTML } from "../events/src/ui.js";
 import { isTerm, termsOf, groupsOf, rosterHTML, yearsHTML, emptyHTML } from "../team/src/past.js";
 

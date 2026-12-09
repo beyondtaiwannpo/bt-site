@@ -8,7 +8,7 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 # 2026-11-24：/team/ 也帶版本號了，連同它 import 的那兩支別的資料夾的模組（見 bump-version.sh 的 extra）。
-WATCH='^(admin|settings|passport|intern-passport|availability|app|shared|vendor|team)/|^events/src/ui\.js$|^year/src/logic\.js$'
+WATCH='^(admin|settings|passport|intern-passport|availability|app|shared|vendor|team)/|^events/src/ui\.js$'
 if ! git diff --cached --name-only | grep -Eq "$WATCH"; then exit 0; fi
 # 這次已經換過版本號（version.json 在暫存區）就不再換，不然每次 commit --amend 都會再跳一號。
 if git diff --cached --name-only | grep -q '^version.json$'; then exit 0; fi

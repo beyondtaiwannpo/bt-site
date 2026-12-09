@@ -30,7 +30,7 @@ SHARED="/shared/auth.js /shared/supabase.js /shared/supabase-config.js /shared/n
 # 2026-11-24：對外的 /team/ 也進來了。它那一頁的 HTML 跟 team/src/ 的程式是成對的（HTML 留位置、程式把人填進去），
 # 新 HTML 配到快取裡的舊程式，畫面就是「每個 team 的人全部疊在一起」（Paul 2026-11-24 遇到的）。
 # 它另外會 import 兩支別的資料夾的模組，那兩支也要帶版本號，寫在這裡。之後哪一頁要 import 別的資料夾的模組，加一行。
-extra() { case "$1" in team) echo "/events/src/ui.js /year/src/logic.js";; esac; }
+extra() { case "$1" in team) echo "/events/src/ui.js";; esac; }
 
 current() { sed -n 's/.*"v": *"\([^"]*\)".*/\1/p' version.json; }
 
