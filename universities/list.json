@@ -75,7 +75,7 @@
   {"name": "University of Southern California", "country": "United States", "logo": "usc.svg"},
   {"name": "國立中山大學", "country": "Taiwan", "logo": "nsysu.svg"},
   {"name": "University of Birmingham", "country": "United Kingdom", "logo": "birmingham.svg"},
-  {"name": "University of California, San Diego", "country": "United States", "logo": "ucsd.png"},
+  {"name": "University of Washington", "country": "United States", "logo": "uw.svg"},
   {"name": "Rotterdam University of Applied Sciences", "country": "Netherlands", "logo": "hr-nl.svg"},
   {"name": "國立中興大學", "country": "Taiwan", "logo": "nchu.png"},
   {"name": "New York University", "country": "United States", "logo": "nyu.svg"},
@@ -84,6 +84,6 @@
   {"name": "The University of Texas at Austin", "country": "United States", "logo": "utexas.svg"},
   {"name": "Bayes Business School", "country": "United Kingdom", "logo": "bayes.svg"},
   {"name": "國立臺北大學", "country": "Taiwan", "logo": "ntpu.png"},
-  {"name": "University of Florida", "country": "United States", "logo": "ufl.svg"},
+  {"name": "Purdue University", "country": "United States", "logo": "purdue.svg"},
   {"name": "國立臺灣海洋大學", "country": "Taiwan", "logo": "ntou.png"}
 ]
