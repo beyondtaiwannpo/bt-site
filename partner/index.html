@@ -361,10 +361,10 @@ footer:has(.foot-links) > .foot-links{grid-column:2;grid-row:1 / span 8;display:
 @media (max-width:900px){.p-names{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* 可以怎麼合作：四格。最後一格（贊助）是深藍底，是這一頁要人看到的那一格。 */
-/* 2026-12-08 Paul：「四個怎麼合作 改成 小方格同一排」。原本是兩排兩張的大卡，現在一排四個小方格；平板兩排兩個，手機也是兩排兩個但不硬撐成正方形。 */
+/* 2026-12-08 Paul：「四個怎麼合作 改成 小方格同一排」。原本是兩排兩張的大卡，現在一排四個小方格（同一天稍晚 Paul：「矮一點」，所以不是正方形，是扁的，字多的那一格會自己長高、四格一樣高）；平板兩排兩個，手機也是兩排兩個但不硬撐成正方形。 */
 .p-ways{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,1.4vw,20px)}
 .p-ways li{border-radius:20px;padding:clamp(16px,1.8vw,26px);min-width:0;background:rgba(255,232,197,.7);
-  display:flex;flex-direction:column;justify-content:space-between;aspect-ratio:1 / 1}
+  display:flex;flex-direction:column;justify-content:space-between;min-height:clamp(150px,13.5vw,200px)}
 .p-ways b{display:block;font-family:var(--han);font-weight:900;font-size:clamp(24px,2.7vw,42px);line-height:1;letter-spacing:-.02em}
 .en .p-ways b{font-family:var(--display);font-weight:700;letter-spacing:0;text-transform:uppercase;font-size:clamp(26px,3vw,46px);line-height:.9}
 .p-ways span{display:block;margin-top:14px;font-size:clamp(13px,1.02vw,15px);line-height:1.55;color:rgba(16,42,134,.86)}
@@ -373,7 +373,7 @@ footer:has(.foot-links) > .foot-links{grid-column:2;grid-row:1 / span 8;display:
 .p-ways li:last-child{background:var(--bt-navy);color:var(--bt-cream)}
 .p-ways li:last-child b{color:var(--bt-orange)}
 .p-ways li:last-child span{color:rgba(237,229,216,.92)}
-@media (max-width:900px){.p-ways{grid-template-columns:repeat(2,minmax(0,1fr))}.p-ways li{aspect-ratio:auto;min-height:clamp(150px,34vw,230px)}}
+@media (max-width:900px){.p-ways{grid-template-columns:repeat(2,minmax(0,1fr))}.p-ways li{min-height:clamp(130px,30vw,190px)}}
 
 /* 錢用在哪：一整條深藍，三件事用大字。 */
 .p-band{margin-top:clamp(46px,7.5vh,110px);padding:clamp(44px,8vh,110px) var(--gut);background:var(--bt-navy);color:var(--bt-cream)}
@@ -387,14 +387,44 @@ footer:has(.foot-links) > .foot-links{grid-column:2;grid-row:1 / span 8;display:
 .p-band p{color:rgba(237,229,216,.92);font-size:clamp(16.5px,1.3vw,19px);max-width:38em}
 @media (max-width:700px){.p-three{grid-template-columns:1fr;gap:16px}}
 
-/* 怎麼開始：信箱用大字，整個是一個寫信的連結。 */
-.p-start{margin:clamp(46px,7.5vh,110px) var(--gut) 0;padding:clamp(28px,5vw,72px);border-radius:28px;
-  background:linear-gradient(180deg,rgba(255,196,108,.78),rgba(255,232,197,.9))}
-.p-mail{display:block;margin:clamp(14px,2.4vh,26px) 0 clamp(18px,3vh,30px);color:var(--ink);font-family:var(--display);font-weight:700;
-  font-size:clamp(23px,5vw,76px);line-height:1.05;overflow-wrap:anywhere;text-decoration-thickness:2px;text-underline-offset:.12em;
-  text-decoration-color:rgba(16,42,134,.3);transition:text-decoration-color var(--dur-2) var(--ease)}
-.p-mail:hover{text-decoration-color:var(--bt-navy)}
+/* 怎麼開始：一張聯絡表單（2026-12-08 Paul：「這邊改成一個 build in 一個 contact form」）。原本這裡是一個很大的 email。
+   桌機左邊是說明與 email，右邊是表單；手機上下疊。送出的事在這一頁最下面那一段腳本，資料庫那一半在
+   supabase/migrations/2027-02-17-partner-inquiries.sql（存一份、寄一封通知到 main@）。
+   .p-hp 是給亂填表單的程式踩的那一格：人看不到、鍵盤也走不到，不要拿掉。 */
+.p-start{margin:clamp(46px,7.5vh,110px) var(--gut) 0;padding:clamp(24px,3.6vw,52px);border-radius:28px;
+  background:linear-gradient(180deg,rgba(255,196,108,.78),rgba(255,232,197,.9));
+  display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(22px,4vw,64px);align-items:start}
+.p-start h2{margin-bottom:clamp(12px,1.6vh,20px)}
+.p-start p{max-width:30em}
 .p-start p a{color:var(--ink);font-weight:600;text-underline-offset:3px}
+.p-form{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px;margin:0}
+.p-form label,.p-form fieldset{display:block;margin:0;padding:0;border:0;min-width:0;font-size:14px;font-weight:600;color:var(--ink)}
+.p-form .wide{grid-column:1 / -1}
+.p-form legend{padding:0;margin:0 0 8px}
+.p-form label>span i{font-style:normal;font-weight:400;opacity:.75}
+.p-form input[type=text],.p-form input[type=email],.p-form textarea{display:block;width:100%;margin-top:6px;padding:12px 14px;border-radius:12px;
+  border:1px solid rgba(16,42,134,.28);background:rgba(255,255,255,.72);color:var(--ink);font:inherit;font-weight:400;font-size:16px;line-height:1.5}
+.p-form textarea{min-height:120px;resize:vertical}
+.p-form input:focus-visible,.p-form textarea:focus-visible{outline:2px solid var(--bt-navy);outline-offset:1px;background:var(--bt-white)}
+.p-chips{display:flex;flex-wrap:wrap;gap:8px}
+.p-chips label{position:relative;cursor:pointer}
+.p-chips input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.p-chips span{display:block;padding:9px 16px;border-radius:999px;border:1px solid rgba(16,42,134,.28);background:rgba(255,255,255,.72);font-weight:600;font-size:14px}
+.p-chips input:checked+span{background:var(--bt-navy);border-color:var(--bt-navy);color:var(--bt-cream)}
+.p-chips input:focus-visible+span{outline:2px solid var(--bt-navy);outline-offset:2px}
+.p-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.p-form-foot{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px}
+.p-form-foot .cta{margin-top:0;border:0;cursor:pointer;font:inherit;font-weight:600;font-size:16px;padding:14px 30px}
+.p-form-foot .cta[disabled]{opacity:.55;cursor:default}
+.p-form-foot small{flex:1 1 220px;font-size:13px;font-weight:400;line-height:1.5}
+.p-form-msg{grid-column:1 / -1;margin:0;font-size:14.5px;font-weight:600}
+.p-form-msg:empty{display:none}
+.p-form-msg.bad{padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.8);border:1px solid var(--bt-navy)}
+.p-done{grid-column:1 / -1;padding:clamp(18px,2.4vw,30px);border-radius:18px;background:rgba(255,255,255,.72)}
+.p-done b{display:block;font-family:var(--display);font-size:clamp(24px,2.4vw,36px);line-height:1.1;margin-bottom:8px}
+.p-done p{margin:0;max-width:none}
+@media (max-width:900px){.p-start{grid-template-columns:1fr}}
+@media (max-width:520px){.p-form{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -489,10 +519,22 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
 </section>
 
 <section class="p-start">
-  <h2>怎麼開始</h2>
-  <a class="p-mail" href="mailto:main@beyondtaiwannpo.com">main@beyondtaiwannpo.com</a>
-  <p>寫一封信到 <a href="mailto:main@beyondtaiwannpo.com">main@beyondtaiwannpo.com</a>，講一下你是誰、想怎麼參與。不用寫得很正式。</p>
-  <p>我們是學生組織，幹部都在上學，回信可能不會太快，但每一封都會看。</p>
+  <div>
+    <h2>怎麼開始</h2>
+    <p>填這張表，講一下你是誰、想怎麼參與。不用寫得很正式。</p>
+    <p>我們是學生組織，幹部都在上學，回信可能不會太快，但每一封都會看。</p>
+    <p>也可以直接寫信到 <a href="mailto:main@beyondtaiwannpo.com">main@beyondtaiwannpo.com</a>。</p>
+  </div>
+  <form class="p-form" data-lang="zh" novalidate>
+    <label><span>你的名字</span><input type="text" name="name" maxlength="100" autocomplete="name" required></label>
+    <label><span>單位 <i>（公司、學校或組織，沒有可以不填）</i></span><input type="text" name="org" maxlength="200" autocomplete="organization"></label>
+    <label class="wide"><span>Email</span><input type="email" name="email" maxlength="200" autocomplete="email" inputmode="email" required></label>
+    <fieldset class="wide"><legend>想怎麼合作</legend><div class="p-chips"><label><input type="radio" name="way" value="venue"><span>場地</span></label><label><input type="radio" name="way" value="speaker"><span>講者</span></label><label><input type="radio" name="way" value="school"><span>學校</span></label><label><input type="radio" name="way" value="sponsor"><span>贊助</span></label><label><input type="radio" name="way" value="other" checked><span>其他</span></label></div></fieldset>
+    <label class="wide"><span>想跟我們說的話</span><textarea name="message" maxlength="4000" rows="4" required></textarea></label>
+    <div class="p-hp" aria-hidden="true"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+    <p class="p-form-msg" role="status" aria-live="polite"></p>
+    <div class="p-form-foot wide"><button class="cta" type="submit">送出</button><small>你填的內容只有 BT 的幹部看得到，只用來回覆你。</small></div>
+  </form>
 </section>
 </div>
 
@@ -554,10 +596,22 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
 </section>
 
 <section class="p-start">
-  <h2>How to start</h2>
-  <a class="p-mail" href="mailto:main@beyondtaiwannpo.com">main@beyondtaiwannpo.com</a>
-  <p>Write to <a href="mailto:main@beyondtaiwannpo.com">main@beyondtaiwannpo.com</a> and tell us who you are and how you would like to be involved. It does not need to be formal.</p>
-  <p>We are a student organisation and everyone is in school, so a reply may take a while, but we read all of them.</p>
+  <div>
+    <h2>How to start</h2>
+    <p>Fill this in and tell us who you are and how you would like to be involved. It does not need to be formal.</p>
+    <p>We are a student organisation and everyone is in school, so a reply may take a while, but we read all of them.</p>
+    <p>You can also write to <a href="mailto:main@beyondtaiwannpo.com">main@beyondtaiwannpo.com</a>.</p>
+  </div>
+  <form class="p-form" data-lang="en" novalidate>
+    <label><span>Your name</span><input type="text" name="name" maxlength="100" autocomplete="name" required></label>
+    <label><span>Organisation <i>(optional)</i></span><input type="text" name="org" maxlength="200" autocomplete="organization"></label>
+    <label class="wide"><span>Email</span><input type="email" name="email" maxlength="200" autocomplete="email" inputmode="email" required></label>
+    <fieldset class="wide"><legend>How would you like to work with us</legend><div class="p-chips"><label><input type="radio" name="way" value="venue"><span>A venue</span></label><label><input type="radio" name="way" value="speaker"><span>Speaking</span></label><label><input type="radio" name="way" value="school"><span>Your school</span></label><label><input type="radio" name="way" value="sponsor"><span>Sponsorship</span></label><label><input type="radio" name="way" value="other" checked><span>Something else</span></label></div></fieldset>
+    <label class="wide"><span>Your message</span><textarea name="message" maxlength="4000" rows="4" required></textarea></label>
+    <div class="p-hp" aria-hidden="true"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+    <p class="p-form-msg" role="status" aria-live="polite"></p>
+    <div class="p-form-foot wide"><button class="cta" type="submit">Send</button><small>Only Beyond Taiwan organisers see what you write, and we only use it to reply to you.</small></div>
+  </form>
 </section>
 </div>
 
@@ -672,6 +726,52 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
     });
   }, { threshold: 0.6 });
   document.querySelectorAll(".p-nums b, .nums b").forEach(function (b) { io.observe(b); });
+})();
+</script>
+<script>
+/* 聯絡表單送出（2026-12-08 Paul：「這邊改成一個 build in 一個 contact form」，送出之後選「存後台，並寄通知信」）。
+   按「送出」之後：先在這裡看三格必填有沒有填，再把內容送到資料庫的 send_partner_inquiry()。那一支會存一份，並寄一封通知到 main@。
+   真正的門在資料庫（supabase/migrations/2027-02-17-partner-inquiries.sql）：必填、email 格式、同一個 email 一天 3 則、全部一小時 30 則。這裡的檢查只是讓人早一點看到哪一格沒填。
+   ⚠ 這一頁照舊不載 supabase 套件：按了送出才去拿 shared/supabase-config.js 那兩個常數，用瀏覽器內建的 fetch 送。
+   送不出去（沒跑過那一支遷移檔、斷線、被擋）一律請他改寄 email，他寫的字留在格子裡不清掉。
+   要改畫面上的字：欄位的字在上面 HTML 的兩個 <form>（中英各一個），送出之後的字在下面 SAY。 */
+(function () {
+  var MAIL = "main@beyondtaiwannpo.com";
+  var SAY = {
+    zh: { empty_name: "請填你的名字。", bad_email: "這個 email 看起來不對，請再看一次。", empty_message: "請寫一下想跟我們說的話。",
+          too_many: "今天送出的次數太多了。請直接寄信到 " + MAIL + "。", fail: "現在送不出去。請直接寄信到 " + MAIL + "，你寫的字還留在上面，可以複製過去。",
+          sending: "送出中…", done_h: "收到了，謝謝你。", done_p: "我們看過之後會回信到 " },
+    en: { empty_name: "Please tell us your name.", bad_email: "That email does not look right. Please check it.", empty_message: "Please write a short message.",
+          too_many: "Too many messages today. Please email " + MAIL + " instead.", fail: "We could not send this right now. Please email " + MAIL + "; what you wrote is still above, so you can copy it.",
+          sending: "Sending…", done_h: "Got it, thank you.", done_p: "We will read it and reply to " }
+  };
+  document.querySelectorAll("form.p-form").forEach(function (f) {
+    var L = f.getAttribute("data-lang") === "en" ? "en" : "zh", T = SAY[L];
+    var out = f.querySelector(".p-form-msg"), btn = f.querySelector("button[type=submit]");
+    function say(text, bad) { out.textContent = text || ""; out.className = "p-form-msg" + (bad ? " bad" : ""); }
+    f.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var d = new FormData(f), v = function (k) { return String(d.get(k) || "").trim(); };
+      var body = { name: v("name"), org: v("org"), email: v("email"), way: v("way") || "other", message: v("message"), website: v("website"), lang: L };
+      var bad = !body.name ? "name" : !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(body.email) ? "email" : !body.message ? "message" : "";
+      if (bad) { say(T[bad === "email" ? "bad_email" : "empty_" + bad], true); f.elements[bad].focus(); return; }
+      btn.disabled = true; say(T.sending);
+      import("../shared/supabase-config.js").then(function (cfg) {
+        return fetch(cfg.SUPABASE_URL + "/rest/v1/rpc/send_partner_inquiry", { method: "POST",
+          headers: { "Content-Type": "application/json", apikey: cfg.SUPABASE_PUBLISHABLE_KEY, Authorization: "Bearer " + cfg.SUPABASE_PUBLISHABLE_KEY },
+          body: JSON.stringify({ p: body }) });
+      }).then(function (r) {
+        if (r.ok) return;
+        return r.json().then(function (j) { throw new Error((j && j.message) || "fail"); }, function () { throw new Error("fail"); });
+      }).then(function () {
+        var box = document.createElement("div"), h = document.createElement("b"), p = document.createElement("p");
+        box.className = "p-done"; box.setAttribute("role", "status"); h.textContent = T.done_h; p.textContent = T.done_p + body.email + (L === "zh" ? "。" : ".");
+        box.appendChild(h); box.appendChild(p); f.replaceWith(box);
+      }).catch(function (err) {
+        btn.disabled = false; say(T[err && err.message] || T.fail, true);
+      });
+    });
+  });
 })();
 </script>
 <script src="../shared/public.js" defer></script>

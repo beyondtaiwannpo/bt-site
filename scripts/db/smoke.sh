@@ -6992,5 +6992,64 @@ psql -d "${DB}" -X -A -t -q -c "delete from public.resources where id in ('${ARP
 chk "資源刪掉，內文與段落跟著刪" "0|0" "select (select count(*) from public.resource_articles where resource_id in ('${ARP}', '${ARD}')) || '|' || (select count(*) from public.resource_parts where resource_id in ('${ARP}', '${ARD}'))"
 chk "最後沒有任何一條 RLS 政策多出來或少掉" "${ARPOL}" "select count(*) from pg_policies where schemaname = 'public'"
 echo
+echo "── 合作頁的聯絡表單：存一份、排一封信給 main@（2027-02-17-partner-inquiries.sql）──"
+# Paul 2026-12-08：「這邊改成一個 build in 一個 contact form」，送出之後選「存後台，並寄通知信」。
+# 這一段在守：沒登入的人送得進來、門都擋得住、那張表誰都讀不到、信排給 main@、原本的信的種類沒有少。
+PIM=supabase/migrations/2027-02-17-partner-inquiries.sql
+PIPOL=$(psql -d "${DB}" -X -A -t -q -c "select count(*) from pg_policies where schemaname = 'public'" | tr -d ' \n')
+PIKSQL="select count(*) from regexp_matches((select pg_get_constraintdef(oid) from pg_constraint where conrelid = 'public.mail_outbox'::regclass and contype = 'c' and pg_get_constraintdef(oid) like '%kind%' limit 1), '[a-z_]+''', 'g')"
+PIKINDS=$(psql -d "${DB}" -X -A -t -q -c "${PIKSQL}" | tr -d ' \n')
+pi1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${PIM}" 2>&1 || true)
+if echo "${pi1}" | grep -q "OVERALL.*PASS" && ! echo "${pi1}" | grep -q "|FAIL"; then echo "  ok   聯絡表單那一支驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 聯絡表單那一支驗收表：${pi1}" | head -20; fail=$((fail+1)); fi
+chk "沒有任何一條 RLS 政策多出來或少掉" "${PIPOL}" "select count(*) from pg_policies where schemaname = 'public'"
+chk "★ 信的種類只多一種，原本的都在" "$((PIKINDS+1))" "${PIKSQL}"
+PISEND() { echo "select public.send_partner_inquiry('$1'::jsonb)"; }
+chkrole anon "" "★ 沒登入的人送得進來" "t" "$(PISEND '{"name":"  Test   Person ","org":"Fake Org","email":"Someone@Example.com","way":"venue","message":"hello there","lang":"en"}')"
+chk "存了一則，名字的空白收乾淨、email 變小寫" "TestPerson|FakeOrg|someone@example.com|venue|en" "select name || '|' || org || '|' || email || '|' || way || '|' || lang from public.partner_inquiries"
+chk "★ 排了一封信給 main@，種類是 partner_new" "main@beyondtaiwannpo.com|partner_new|1" "select max(to_email) || '|' || max(kind) || '|' || count(*) from public.mail_outbox where kind = 'partner_new'"
+chk "信裡有他的 email 與他寫的字，中英兩段都有" "t" "select body like '%someone@example.com%' and body like '%hello there%' and body like '%[[en]]%' and subject like '%場地%' and subject like '%Test Person%' from public.mail_outbox where kind = 'partner_new'"
+chkrole authenticated "${STU}" "登入的人也送得進來" "t" "$(PISEND '{"name":"學員","email":"stu@example.com","way":"other","message":"你好"}')"
+chk "沒寫語言就當中文、單位可以空白" "zh|" "select lang || '|' || org from public.partner_inquiries where email = 'stu@example.com'"
+# ── 門 ──
+chkraise "★ 名字空白被擋（empty_name）" "empty_name" "set local role anon; perform public.send_partner_inquiry('{\"name\":\"  \",\"email\":\"a@b.co\",\"way\":\"venue\",\"message\":\"x\"}'::jsonb);"
+chkraise "★ email 不像 email 被擋（bad_email）" "bad_email" "set local role anon; perform public.send_partner_inquiry('{\"name\":\"a\",\"email\":\"not-an-email\",\"way\":\"venue\",\"message\":\"x\"}'::jsonb);"
+chkraise "email 裡有空白被擋" "bad_email" "set local role anon; perform public.send_partner_inquiry('{\"name\":\"a\",\"email\":\"a b@c.co\",\"way\":\"venue\",\"message\":\"x\"}'::jsonb);"
+chkraise "★ 合作方式不在那五種被擋（bad_way）" "bad_way" "set local role anon; perform public.send_partner_inquiry('{\"name\":\"a\",\"email\":\"a@b.co\",\"way\":\"hack\",\"message\":\"x\"}'::jsonb);"
+chkraise "★ 內容空白被擋（empty_message）" "empty_message" "set local role anon; perform public.send_partner_inquiry('{\"name\":\"a\",\"email\":\"a@b.co\",\"way\":\"venue\",\"message\":\"   \"}'::jsonb);"
+chk "被擋的都沒有存進去" "2" "select count(*) from public.partner_inquiries"
+chkrole anon "" "★ 人看不到的那一格有東西：回 true" "t" "$(PISEND '{"name":"bot","email":"bot@example.com","way":"venue","message":"spam","website":"http://spam"}')"
+chk "★ 但什麼都沒存、沒排信" "2|2" "select (select count(*) from public.partner_inquiries) || '|' || (select count(*) from public.mail_outbox where kind = 'partner_new')"
+psql -d "${DB}" -X -A -t -q -c "select public.send_partner_inquiry(jsonb_build_object('name', 'long', 'email', 'long@example.com', 'way', 'sponsor', 'message', repeat('x', 5000)));" >/dev/null
+chk "內容超過 4000 字只留前 4000" "4000" "select length(message) from public.partner_inquiries where email = 'long@example.com'"
+# ── 那張表誰都讀不到 ──
+chkraise "★ 沒登入直接讀那張表被擋" "permission denied" "set local role anon; perform 1 from public.partner_inquiries;"
+chkraise "★ 沒登入直接寫那張表被擋" "permission denied" "set local role anon; insert into public.partner_inquiries (name, email, way, message) values ('x', 'x@y.co', 'venue', 'x');"
+chkraise "★ 登入的 Co-President 直接讀那張表也被擋" "permission denied" "perform set_config('test.uid','${PAUL}',true); set local role authenticated; perform 1 from public.partner_inquiries;"
+# ── 擋濫填 ──
+psql -d "${DB}" -X -A -t -q -c "select public.send_partner_inquiry('{\"name\":\"a\",\"email\":\"SOMEONE@example.com\",\"way\":\"venue\",\"message\":\"2\"}'::jsonb);" -c "select public.send_partner_inquiry('{\"name\":\"a\",\"email\":\"someone@example.com\",\"way\":\"venue\",\"message\":\"3\"}'::jsonb);" >/dev/null
+chkraise "★ 同一個 email 一天第 4 則被擋（too_many），大小寫不同也算同一個" "too_many" "set local role anon; perform public.send_partner_inquiry('{\"name\":\"a\",\"email\":\"Someone@Example.com\",\"way\":\"venue\",\"message\":\"4\"}'::jsonb);"
+psql -d "${DB}" -X -A -t -q -c "update public.partner_inquiries set created_at = now() - interval '25 hours' where email = 'someone@example.com';" >/dev/null
+chkrole anon "" "過了一天又可以送" "t" "$(PISEND '{"name":"a","email":"someone@example.com","way":"venue","message":"next day"}')"
+psql -d "${DB}" -X -A -t -q -c "insert into public.partner_inquiries (name, email, way, message) select 'flood', 'f' || g || '@example.com', 'other', 'x' from generate_series(1, 30) g;" >/dev/null
+chkraise "★ 所有人加起來一小時超過 30 則被擋（too_many）" "too_many" "set local role anon; perform public.send_partner_inquiry('{\"name\":\"a\",\"email\":\"fresh@example.com\",\"way\":\"venue\",\"message\":\"x\"}'::jsonb);"
+psql -d "${DB}" -X -A -t -q -c "delete from public.partner_inquiries where name = 'flood';" >/dev/null
+# ── 信排不進去也不擋 ──
+psql -d "${DB}" -X -A -t -q -c "alter table public.mail_outbox rename to mail_outbox_gone;" >/dev/null
+chkrole anon "" "★ 信排不進去（outbox 不見了），表單照樣存得進去" "t" "$(PISEND '{"name":"a","email":"nomail@example.com","way":"school","message":"x"}')"
+psql -d "${DB}" -X -A -t -q -c "alter table public.mail_outbox_gone rename to mail_outbox;" >/dev/null
+chk "那一則真的在" "1" "select count(*) from public.partner_inquiries where email = 'nomail@example.com'"
+# ── 破壞測試：把那張表開給沒登入的人讀，驗收表要變紅 ──
+BROKEN=$(mktemp)
+sed "s/^revoke all on public.partner_inquiries from public, anon, authenticated;/grant select on public.partner_inquiries to anon;/" "${PIM}" > "${BROKEN}"
+if cmp -s "${BROKEN}" "${PIM}"; then echo "  FAIL 破壞測試沒有改到檔（那一行的字變了）"; fail=$((fail+1)); fi
+bk=$(psql -d "${DB}" -X -A -t -q -f "${BROKEN}" 2>&1 || true)
+if echo "${bk}" | grep -q "OVERALL.*FAIL" && echo "${bk}" | grep -q "^3|.*|FAIL"; then echo "  ok   ★ 破壞測試：那張表開給沒登入的人，驗收表第 3 列變紅"; pass=$((pass+1)); else echo "  FAIL 破壞測試：表被打開了驗收表卻沒有變紅：${bk}" | head -12; fail=$((fail+1)); fi
+rm -f "${BROKEN}"
+pi2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${PIM}" 2>&1 || true)
+if echo "${pi2}" | grep -q "OVERALL.*PASS" && ! echo "${pi2}" | grep -q "|FAIL"; then echo "  ok   ★ 裝回去、重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後驗收表：${pi2}" | head -12; fail=$((fail+1)); fi
+chkraise "★ 重跑之後沒登入照舊讀不到那張表" "permission denied" "set local role anon; perform 1 from public.partner_inquiries;"
+chk "重跑不會洗掉已經收到的" "t" "select count(*) >= 5 from public.partner_inquiries"
+chk "最後沒有任何一條 RLS 政策多出來或少掉" "${PIPOL}" "select count(*) from pg_policies where schemaname = 'public'"
+echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi
 exit "$fail"

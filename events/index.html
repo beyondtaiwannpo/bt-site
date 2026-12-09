@@ -426,7 +426,9 @@ html.ev-single .ev-list-hero{display:none}
 .ev-back{font-size:14.5px;margin:0 0 clamp(14px,2.4vh,24px);max-width:none}
 .ev-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
 .ev-head,.ev-rest,.ev-side{min-width:0}
-.ev-cover{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:18px;margin:0 0 22px;background:rgba(255,196,108,.22)}
+/* 2026-12-08 Paul（海報右邊被切掉）選「海報要整張看得到」：這個框以前固定 16:9、超出去的裁掉，2:1 的海報左右兩邊的字就不見了。
+   現在框跟著圖的比例，整張都在，不裁。直的海報太長會很佔版面，所以最高 80vh，超過的等比例縮小、置中。 */
+.ev-cover{display:block;width:100%;height:auto;max-height:80vh;object-fit:contain;border-radius:18px;margin:0 0 22px;background:rgba(255,196,108,.22)}
 .ev-by,.ev-card-by{font-family:var(--display);font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:rgba(16,42,134,.7);margin:0 0 6px;max-width:none}
 /* 活動名稱比清單那一頁的大標題收斂（那個最大到 96px，這裡最大 48px），長的名稱可以排兩三行。 */
 .ev-head h1{font-size:clamp(28px,3.8vw,48px);line-height:1.14;letter-spacing:-.01em;max-width:none;text-wrap:balance}

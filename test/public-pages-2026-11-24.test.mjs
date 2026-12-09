@@ -18,7 +18,7 @@ test("★ /partner/ 的用語紅線：只有贊助與支持", () => {
   for (const s of ["美國在臺協會 AIT", "EducationUSA", "TRÈS BON 好伴 café", "臺北市立第一女子高級中學", "日常營運", "暑期探索營", "導生配對計畫",
     "學員不收費是刻意的設計，不是還沒開始收。", "我們是學生組織，幹部都在上學，回信可能不會太快，但每一封都會看。", "Support us so the programmes keep running."])
     assert.ok(partner.includes(s), "原本的字不見了：" + s);
-  assert.equal((partner.match(/href="mailto:main@beyondtaiwannpo\.com"/g) || []).length, 6, "中英各三個寫信的地方：最上面那顆、大字的信箱、句子裡的");
+  assert.equal((partner.match(/href="mailto:main@beyondtaiwannpo\.com"/g) || []).length, 4, "中英各兩個寫信的地方：最上面那顆、表單旁邊那一句（大字的信箱 2026-12-08 換成聯絡表單了）");
   assert.ok(!/<img[^>]*logo(?!\.png)/.test(body(partner)), "合作單位的 logo 要對方同意才放");
 });
 
@@ -89,4 +89,40 @@ test("★ /about/ 的捲動故事關得掉：減少動態效果、?motion=off、
   for (const rule of css.match(/[^{}]*\{[^{}]*\}/g) || [])
     if (/position:(sticky|absolute)[^}]*inset:0|opacity:0;pointer-events:none;will-change/.test(rule) && /\.(beat|stage|shot)\b/.test(rule.split("{")[0]))
       assert.match(rule.split("{")[0], /html\.story-on/, "這一條會把字疊起來或藏起來，要掛在 html.story-on 底下：" + rule.slice(0, 80));
+});
+
+// ── 聯絡表單（2026-12-08 Paul：「這邊改成一個 build in 一個 contact form」，送出之後選「存後台，並寄通知信」）──
+test("★ /partner/「怎麼開始」是一張聯絡表單，中英各一張，欄位與資料庫那一支對得上", () => {
+  const forms = [...partner.matchAll(/<form class="p-form" data-lang="(zh|en)" novalidate>[\s\S]*?<\/form>/g)];
+  assert.deepEqual(forms.map(m => m[1]), ["zh", "en"]);
+  const sql = readFileSync("supabase/migrations/2027-02-17-partner-inquiries.sql", "utf8");
+  for (const [f] of forms) {
+    for (const n of ["name", "org", "email", "message", "website"]) { assert.equal((f.match(new RegExp(`name="${n}"`, "g")) || []).length, 1, n); assert.ok(sql.includes(`p->>'${n}'`), "資料庫沒有讀 " + n); }
+    assert.deepEqual([...f.matchAll(/name="way" value="([a-z]+)"/g)].map(m => m[1]), ["venue", "speaker", "school", "sponsor", "other"]);
+    assert.match(f, /<div class="p-hp" aria-hidden="true"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"><\/label><\/div>/, "給程式踩的那一格：人看不到、鍵盤走不到");
+    assert.match(f, /name="email" maxlength="200" autocomplete="email" inputmode="email" required/); assert.match(f, /role="status" aria-live="polite"/);
+  }
+  assert.ok(sql.includes("check (way in ('venue', 'speaker', 'school', 'sponsor', 'other'))"));
+  assert.ok(partner.includes("你填的內容只有 BT 的幹部看得到，只用來回覆你。"));
+  assert.ok(!partner.includes('class="p-mail"'), "大字的信箱拿掉了");
+});
+test("★ 聯絡表單送出：不載 supabase 套件，送不出去請他改寄 email，字不清掉", () => {
+  const js = partner.slice(partner.indexOf("/* 聯絡表單送出"));
+  assert.match(js, /import\("\.\.\/shared\/supabase-config\.js"\)\.then\(function \(cfg\) \{\s*return fetch\(cfg\.SUPABASE_URL \+ "\/rest\/v1\/rpc\/send_partner_inquiry"/);
+  assert.match(js, /body: JSON\.stringify\(\{ p: body \}\)/); assert.match(js, /website: v\("website"\), lang: L/);
+  assert.ok(!/shared\/supabase\.js|vendor\/supabase-js/.test(partner), "這一頁照舊不載 supabase 套件");
+  assert.match(js, /\.catch\(function \(err\) \{\s*btn\.disabled = false; say\(T\[err && err\.message\] \|\| T\.fail, true\);/, "失敗：按鈕放開、字留著、印一句");
+  assert.ok(!/f\.reset\(\)/.test(js), "失敗不清表單");
+  for (const k of ["empty_name", "bad_email", "empty_message", "too_many"]) { assert.equal((js.match(new RegExp(k + ":", "g")) || []).length, 2, k + " 中英各一句"); assert.ok(readFileSync("supabase/migrations/2027-02-17-partner-inquiries.sql", "utf8").includes(`'${k}'`), "資料庫丟的錯誤碼：" + k); }
+  assert.match(js, /p\.textContent = T\.done_p \+ body\.email/, "他的 email 用 textContent 放，不是 innerHTML"); assert.ok(!/innerHTML/.test(js));
+});
+test("★ 聯絡表單那張表：前端誰都讀不到，沒登入的人只叫得到送出那一支", () => {
+  const sql = readFileSync("supabase/migrations/2027-02-17-partner-inquiries.sql", "utf8");
+  assert.match(sql, /alter table public\.partner_inquiries enable row level security;\nrevoke all on public\.partner_inquiries from public, anon, authenticated;/);
+  assert.ok(!/create policy/.test(sql), "沒有任何政策"); assert.ok(!/grant (select|insert|update|delete|all)/.test(sql), "沒有發任何表的權限");
+  assert.deepEqual([...sql.matchAll(/grant execute on function public\.(\w+)\([^)]*\) to ([a-z, ]+);/g)].map(m => m[1] + ":" + m[2]), ["send_partner_inquiry:anon, authenticated"]);
+  assert.match(sql, /interval '24 hours'\) >= 3/); assert.match(sql, /interval '1 hour'\) >= 30/);
+  assert.match(sql, /if btrim\(coalesce\(p->>'website', ''\)\) <> '' then return true; end if;/);
+  assert.match(sql, /v_to\s+constant text := 'main@beyondtaiwannpo\.com';/);
+  assert.ok(readFileSync("scripts/db/smoke.sh", "utf8").includes("PIM=supabase/migrations/2027-02-17-partner-inquiries.sql"), "本機資料庫測試有跑這一支");
 });

@@ -456,3 +456,9 @@ test("★ 講者的經歷：他本人同意的才有職稱與故事；有故事�
   assert.match(sql, /'name_zh', coalesce\(/); assert.match(sql, /'name_en', coalesce\(/); assert.match(sql, /select case when public\.rc_can_view\(\) then/);
   assert.match(read("scripts/db/smoke.sh"), /SPM=supabase\/migrations\/2027-01-07-speaker-profiles\.sql/, "smoke.sh 有跑這一支（它的清單是寫死的，新增遷移檔要自己加）");
 });
+
+// ── 封面整張看得到（2026-12-08 Paul 貼了右邊被切掉的海報，選「海報要整張看得到」）──
+test("★ 一場活動的頁：封面的框跟著圖的比例，不裁", () => {
+  const css = readFileSync("events/index.html", "utf8").match(/\n\.ev-cover\{[^}]*\}/)[0];
+  assert.match(css, /width:100%;height:auto;max-height:80vh;object-fit:contain/); assert.ok(!/aspect-ratio|object-fit:cover/.test(css), "不再固定 16:9、不再裁");
+});
