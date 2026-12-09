@@ -72,13 +72,22 @@ test("★ 計畫介紹頁：上面是專案自己的介紹，下面列這一屆�
   // 封面：專案自己的才放；借用底下活動海報的那一張不放（放了整頁就像那一場活動）。
   const ed = L.editionsOf(evs.map(e => e.slug === "overseas-unpacked" ? { ...e, cover_url: "https://x.test/ou.jpg" } : e), "bootcamp");
   assert.doesNotMatch(EV.programmeHTML({ ...evs[0], cover_url: "https://x.test/ou.jpg" }, "zh", null, { editions: ed }), /class="ev-cover"/, "借來的海報不當這一頁的大圖");
-  assert.match(EV.programmeHTML({ ...evs[0], cover_url: "https://x.test/own.jpg" }, "zh", null, { editions: ed }), /<section class="pg-intro"><div class="pg-intro-t"><div class="ev-text">[\s\S]*<div class="pg-intro-p"><img class="ev-cover" src="https:\/\/x\.test\/own\.jpg"/, "有自己的封面：跟介紹並排");
-  assert.doesNotMatch(EV.programmeHTML({ ...evs[0], body_zh: "", body_en: "", cover_url: "https://x.test/own.jpg" }, "zh", null, { editions: ed }), /class="ev-cover"|pg-intro/, "沒有介紹的字就不單獨放封面");
-  // 封面就是相簿的第一張（資料庫這樣給的）：上面放過了，下面的相簿不再出現那一張。
-  const dup = EV.programmeHTML({ ...evs[0], cover_url: "https://x.test/own.jpg" }, "zh", { photos: [{ url: "https://x.test/own.jpg" }, { url: "https://x.test/b.jpg" }] }, { editions: ed });
-  assert.equal(dup.split("https://x.test/own.jpg").length - 1, 1, "封面那一張整頁只出現一次"); assert.match(dup, /ev-strip-list[^>]*><li><img src="https:\/\/x\.test\/b\.jpg"/);
-  assert.doesNotMatch(EV.programmeHTML({ ...evs[0], cover_url: "https://x.test/own.jpg" }, "zh", { photos: [{ url: "https://x.test/own.jpg" }] }, { editions: ed }), /ev-photos/, "相簿只有封面那一張：整段不畫");
-  assert.match(EV.programmeHTML({ ...evs[0], body_zh: "", body_en: "", cover_url: "https://x.test/own.jpg" }, "zh", { photos: [{ url: "https://x.test/own.jpg" }] }, { editions: ed }), /ev-strip-list[^>]*><li><img src="https:\/\/x\.test\/own\.jpg"/, "封面沒有單獨放的時候，留在相簿裡");
+  // 2026-12-09 Paul：「活動照片就直接拉上來這邊可以嗎？就全部都這邊」。全部的照片都在介紹旁邊那一格（一排，一次看一張），最下面不再有「活動照片」。
+  const OWN = { ...evs[0], cover_url: "https://x.test/own.jpg" };
+  assert.match(EV.programmeHTML(OWN, "zh", null, { editions: ed }), /<section class="pg-intro"><div class="pg-intro-t"><div class="ev-text">[\s\S]*<div class="pg-intro-p"><div class="ev-strip">[\s\S]*<ul class="ev-strip-list"[^>]*><li><img src="https:\/\/x\.test\/own\.jpg"/, "只有自己的封面：那一格就放它");
+  const dup = EV.programmeHTML(OWN, "zh", { photos: [{ url: "https://x.test/own.jpg" }, { url: "https://x.test/b.jpg" }] }, { editions: ed });
+  assert.equal(dup.split("https://x.test/own.jpg").length - 1, 1, "封面那一張整頁只出現一次");
+  assert.match(dup, /<div class="pg-intro-p"><div class="ev-strip">[\s\S]*<li><img src="https:\/\/x\.test\/own\.jpg"[^>]*><\/li><li><img src="https:\/\/x\.test\/b\.jpg"/, "封面第一張，其他的接在後面，同一格");
+  assert.doesNotMatch(dup, /class="ev-photos"|活動照片<\/h3>/, "有介紹的字：最下面沒有「活動照片」那一段");
+  assert.ok(dup.indexOf('class="pg-intro-p"') < dup.indexOf('class="pg-run'), "照片在這一屆的活動上面");
+  // 借來的海報不另外補進那一格；底下活動的照片本來就在相簿裡，照樣放。
+  const lent = EV.programmeHTML({ ...evs[0], cover_url: "https://x.test/ou.jpg" }, "zh", { photos: [{ url: "https://x.test/b.jpg" }] }, { editions: ed });
+  assert.doesNotMatch(lent.slice(lent.indexOf('class="pg-intro-p"'), lent.indexOf('class="pg-run')), /ou\.jpg/); assert.match(lent, /<div class="pg-intro-p"><div class="ev-strip">[\s\S]*b\.jpg/);
+  assert.match(EV.programmeHTML(evs[0], "zh", null, { editions: ed }), /<section class="pg-intro solo">/, "一張照片都沒有：介紹自己一欄");
+  // 沒有介紹的字：照片自己一段（標題加一排），放在同一個位置（這一屆的活動上面）。
+  const bare = EV.programmeHTML({ ...OWN, body_zh: "", body_en: "" }, "zh", { photos: [{ url: "https://x.test/own.jpg" }] }, { editions: ed });
+  assert.doesNotMatch(bare, /pg-intro/); assert.match(bare, /<div class="ev-photos"><h3>活動照片<\/h3><div class="ev-strip">[\s\S]*own\.jpg/);
+  assert.ok(bare.indexOf('class="ev-photos"') < bare.indexOf('class="pg-run'));
   // 簡介跟名稱一樣（後台兩格填了同樣的字）：不印第二次。
   assert.doesNotMatch(EV.programmeHTML({ ...evs[0], summary_zh: " 探索營 " }, "zh", null, {}), /class="lead"/);
   assert.match(EV.programmeHTML({ ...evs[0], summary_zh: "給高中生的兩天" }, "zh", null, {}), /<h1>探索營<\/h1><p class="lead">給高中生的兩天<\/p>/);
@@ -404,8 +413,10 @@ test("★ 對外的專案介紹頁：區塊排在說明後面、照片前面，�
   assert.match(page, /\.body \.pg-band \.pg-cta\{[^}]*background:var\(--bt-orange\);color:var\(--bt-navy\)/, "橫幅上的按鈕是橘底深藍字（要蓋過 .body a.cta 的字色）");
   assert.match(page, /\n\.pg-facts\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\);/, "那一排重點：手機兩格一排");
   assert.match(page, /\.pg-facts\.n4,\.pg-facts\.n5\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)\}/, "寬螢幕四格一排");
-  assert.match(page, /@media \(min-width:900px\)\{\s*\.pg-intro\{grid-template-columns:minmax\(0,1\.15fr\) minmax\(0,1fr\);[^}]*\}\s*\.pg-intro\.solo\{[^}]*\}\s*\.pg-run\{grid-template-columns:minmax\(0,360px\) minmax\(0,1fr\);/, "桌機：介紹與封面並排，這一屆與歷屆並排");
-  assert.match(page, /\.pg-intro-p \.ev-cover\{[^}]*aspect-ratio:4\/3;[^}]*object-fit:cover/, "封面固定 4:3，不會再撐滿一整個螢幕");
+  assert.match(page, /@media \(min-width:900px\)\{\s*\.pg-intro\{grid-template-columns:minmax\(0,1\.15fr\) minmax\(0,1fr\);[^}]*\}\s*\.pg-intro\.solo\{[^}]*\}[^@]*\.pg-run\{grid-template-columns:minmax\(0,360px\) minmax\(0,1fr\);/, "桌機：介紹與照片並排，這一屆與歷屆並排");
+  assert.match(page, /\.pg-intro-p \.ev-strip-list li\{width:88%;border-radius:22px\}/, "介紹旁邊那一格：手機露出下一張的一點邊");
+  assert.match(page, /@media \(min-width:900px\)\{[^@]*\.pg-intro-p \.ev-strip-list li\{width:100%\}/, "桌機一次一張");
+  assert.match(page, /\.pg-intro-p \.ev-strip-b\[disabled\]\{opacity:0;pointer-events:none\}/, "到頭的那一顆按鈕不出現");
 });
 
 test("★ 後台：區塊的整理（只留認得的、最多 12 個）、加減移動、把畫面上的字蓋回去", () => {

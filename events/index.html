@@ -448,7 +448,7 @@ html[data-lang="zh"] .ev-ed-by{font-family:var(--body);letter-spacing:.06em}
    他們的第一屏都是一個整體，重點資訊排成一排。Paul 選了「版面 A」：
    .pg-band   深藍橫幅：哪個 team、名稱、一句簡介、一顆橘色按鈕（連到這一屆那一場；不只一場就捲到下面）。
    .pg-facts  橫幅下面壓著的一排白色格子：什麼時候、下一場、地點、名額（後台有的才列，一到四格；手機兩格一排）。
-   .pg-intro  介紹與封面並排（沒有封面就一欄）。
+   .pg-intro  介紹與照片並排（沒有照片就一欄）。全部的照片都在這一格，一次看一張。
    .pg-run    「這一屆的活動」與「歷屆」並排（只有其中一樣、或這一屆不只一場的時候一欄）。
    然後是區塊、照片，都是整頁寬。手機全部一欄，順序就是 DOM 的順序。 */
 .pg-band{background:var(--bt-navy);color:rgba(255,255,255,1);border-radius:26px;padding:clamp(26px,4.6vw,60px) clamp(22px,4.4vw,64px) clamp(44px,6.4vw,84px)}
@@ -470,7 +470,14 @@ html[data-lang="zh"] .ev-ed-by{font-family:var(--body);letter-spacing:.06em}
 .pg-intro-t,.pg-intro-p{min-width:0}
 .pg-intro .ev-text,.pg-intro .ev-blocks{margin:0}
 .pg-intro .ev-text{font-size:clamp(16.5px,1.3vw,19px)}
-.pg-intro-p .ev-cover{margin:0;aspect-ratio:4/3;max-height:none;object-fit:cover;border-radius:22px}
+/* 介紹旁邊那一格放全部的照片（2026-12-09）：一次一張，4:3。捲軸藏起來；手機露出下一張的一點邊，看得出還有；桌機是照片上面左右兩顆按鈕，到頭的那一顆不出現。 */
+.pg-intro-p .ev-strip-list{padding:0;scrollbar-width:none}
+.pg-intro-p .ev-strip-list::-webkit-scrollbar{display:none}
+.pg-intro-p .ev-strip-list li{width:88%;border-radius:22px}
+.pg-intro-p .ev-strip-list li:only-child{width:100%}
+.pg-intro-p .ev-strip-b[disabled]{opacity:0;pointer-events:none}
+.pg-intro:has(.ev-strip-list:empty){grid-template-columns:minmax(0,46em)}
+.pg-intro-p:has(.ev-strip-list:empty){display:none}
 .pg-run{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(26px,4vh,40px);margin:clamp(34px,6vh,68px) 0 0}
 .pg-run > *{min-width:0;margin:0}
 .ev-now .ev-cards{margin-top:14px}
@@ -490,6 +497,10 @@ html[data-lang="zh"] .ev-ed-by{font-family:var(--body);letter-spacing:.06em}
 @media (min-width:900px){
   .pg-intro{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);column-gap:clamp(28px,4vw,64px)}
   .pg-intro.solo{grid-template-columns:minmax(0,46em)}
+  .pg-intro-p .ev-strip-list li{width:100%}
+  .pg-intro-p .ev-strip-b{top:calc(50% - 22px)}
+  .pg-intro-p .ev-strip-b[data-dir="-1"]{left:14px}
+  .pg-intro-p .ev-strip-b[data-dir="1"]{right:14px}
   .pg-run{grid-template-columns:minmax(0,360px) minmax(0,1fr);column-gap:clamp(28px,4vw,64px);align-items:start}
   .pg-run.solo{grid-template-columns:minmax(0,1fr)}
   .pg-run:not(.solo) .ev-past{max-width:none}

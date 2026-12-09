@@ -432,13 +432,17 @@ export function dropSame(photos, keys) {
   const seen = new Set();
   return (Array.isArray(photos) ? photos : []).filter((p, i) => { const k = keys && keys[i]; if (!k) return true; if (seen.has(k)) return false; seen.add(k); return true; });
 }
-export function galleryHTML(extras, l, skip) {
-  const ps = ((extras && Array.isArray(extras.photos) && extras.photos) || []).filter(p => p && /^https:\/\//.test(String(p.url || "")) && !(skip && p.url === skip));
-  if (!ps.length) return "";
+// 一排照片（左右兩顆按鈕加那一排）。活動頁的「活動照片」與專案介紹頁介紹旁邊那一格用同一個。
+const okPhotos = extras => ((extras && Array.isArray(extras.photos) && extras.photos) || []).filter(p => p && /^https:\/\//.test(String(p.url || "")));
+function stripHTML(ps, l) {
   const s = T[l === "en" ? "en" : "zh"];
-  return `<h3>${s.photos}</h3><div class="ev-strip"><button type="button" class="ev-strip-b" data-act="strip" data-dir="-1" aria-label="${s.prev}">←</button><ul class="ev-strip-list" tabindex="0" aria-label="${s.photos}">${
+  return `<div class="ev-strip"><button type="button" class="ev-strip-b" data-act="strip" data-dir="-1" aria-label="${s.prev}">←</button><ul class="ev-strip-list" tabindex="0" aria-label="${s.photos}">${
     ps.map(p => `<li><img src="${esc(p.url)}" alt="" loading="lazy" decoding="async" onerror="this.closest('li').remove()"></li>`).join("")
   }</ul><button type="button" class="ev-strip-b" data-act="strip" data-dir="1" aria-label="${s.next}">→</button></div>`;
+}
+export function galleryHTML(extras, l) {
+  const ps = okPhotos(extras);
+  return ps.length ? `<h3>${T[l === "en" ? "en" : "zh"].photos}</h3>${stripHTML(ps, l)}` : "";
 }
 // 一場活動那一頁（2026-11-23 重排，Paul 拿 Accupass 的活動頁當樣子）：
 //   - 最上面沒有「活動」那一大塊標題，只有一行「← 所有活動」。
@@ -534,20 +538,22 @@ export function programmeHTML(e, l, x, o) {
   const first = !body && all[0] && all[0].type === "text" ? blocksHTML([all[0]], l) : "";
   const intro = body ? `<div class="ev-text">${richText(body)}</div>` : first ? `<div class="ev-blocks">${first}</div>` : "";
   const blocks = blocksHTML(first ? all.slice(1) : all, l);
-  // 專案沒有自己的照片時，資料庫會借底下最新一場活動的封面給清單上的卡片用。這一頁不放借來的：放了就像那一場活動的頁。
+  // 照片（2026-12-09 Paul：「活動照片就直接拉上來這邊可以嗎？就全部都這邊」）：全部的照片放在介紹旁邊那一格，一次看一張，左右兩顆按鈕換下一張；
+  // 最下面不再有「活動照片」那一段。順序照資料庫給的，封面本來就是第一張。
+  // 專案沒有自己的照片時，資料庫會借底下最新一場活動的封面給清單上的卡片用；那一張不另外補進來（那一場的照片本來就在相簿裡）。
   const borrowed = !!e.cover_url && ed.current.concat(ed.past).some(c => c.cover_url === e.cover_url);
-  // 封面跟介紹並排。沒有介紹的字就不單獨放封面（它是相簿的第一張，留在相簿裡）。
-  const own = e.cover_url && !borrowed && intro ? e.cover_url : "";
-  const cover = own ? `<div class="pg-intro-p"><img class="ev-cover" src="${esc(own)}" alt="" loading="lazy" decoding="async" onerror="this.closest('.pg-intro').classList.add('solo');this.parentNode.remove()"></div>` : "";
-  // 封面就是相簿的第一張（資料庫這樣給的）。上面放過了，下面的相簿就跳過那一張，不然同一張出現兩次。
-  const photos = galleryHTML(x, l, own);
+  const album = okPhotos(x);
+  if (e.cover_url && !borrowed && /^https:\/\//.test(e.cover_url) && !album.some(p => p.url === e.cover_url)) album.unshift({ url: e.cover_url });
+  const strip = album.length ? stripHTML(album, l) : "";
+  // 沒有介紹的字：照片自己一段（標題加一排），放在同一個位置。
+  const photos = strip && !intro ? `<h3>${s.photos}</h3>${strip}` : "";
   const now = ed.current.length ? `<div class="ev-now"><h3>${s.progNow}</h3><div class="ev-cards">${ed.current.map(c => cardHTML(c, l, `./?lang=${l}`)).join("")}</div></div>` : "";
   const past = ed.past.length ? `<div class="ev-editions"><h3>${s.pastEd}</h3><ul class="ev-past">${ed.past.map(c => { const n = names(c, l);
     return `<li><a href="./?lang=${l}#${esc(c.slug)}"><small>${esc(stampText(c.starts_at, l, true) || whenText(c, l))}</small><b>${esc(n.main)}</b>${n.sub ? `<span>${esc(n.sub)}</span>` : ""}${c.place ? `<span>${esc(c.place)}</span>` : ""}</a></li>`; }).join("")}</ul></div>` : "";
   // 這一屆的活動只有一場、又有歷屆的時候才並排；不然一欄（.solo），活動卡自己排成一排。
   const run = now || past ? `<section class="pg-run${now && past && ed.current.length === 1 ? "" : " solo"}">${now}${past}</section>` : "";
   // 從上到下（2026-12-09 第三次重排，Paul 選的「版面 A」）：深藍橫幅（名稱、一句簡介、一顆按鈕）→ 一排重點（什麼時候、下一場、地點、名額）
-  // → 介紹與封面並排 → 這一屆的活動與歷屆 → 區塊 → 照片。
+  // → 介紹與照片並排（全部的照片都在這一格）→ 這一屆的活動與歷屆 → 區塊。
   return `<article class="ev-page ev-prog body">
     <p class="ev-back"><a href="../apply/?lang=${l}">← ${s.back}</a></p>
     <header class="pg-band">
@@ -556,10 +562,10 @@ export function programmeHTML(e, l, x, o) {
     </header>
     ${factsHTML}
     ${signup ? `<div class="ev-card2 pg-signup">${signup}</div>` : ""}
-    ${intro ? `<section class="pg-intro${cover ? "" : " solo"}"><div class="pg-intro-t">${intro}</div>${cover}</section>` : ""}
+    ${intro ? `<section class="pg-intro${strip ? "" : " solo"}"><div class="pg-intro-t">${intro}</div>${strip ? `<div class="pg-intro-p">${strip}</div>` : ""}</section>` : ""}
+    ${photos ? `<div class="ev-photos">${photos}</div>` : ""}
     ${run}
     ${blocks ? `<div class="ev-blocks">${blocks}</div>` : ""}
-    ${photos ? `<div class="ev-photos">${photos}</div>` : ""}
     ${intro || run || blocks || photos ? `<p class="ev-back"><a href="../apply/?lang=${l}">← ${s.back}</a></p>` : ""}
   </article>`;
 }
