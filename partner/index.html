@@ -407,6 +407,8 @@ footer.ft{margin-top:clamp(40px,6vh,80px);padding:18px var(--gut) 16px;backgroun
 .p-shown{margin:0 0 clamp(24px,4vh,44px);padding:clamp(18px,2.4vw,30px);border-radius:18px;background:rgba(255,255,255,.1);
   display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 28px}
 .p-shown[hidden]{display:none}
+/* 2026-12-09 Paul：「暑期探索營打開會是這個預算，日常營運出來會是另一個」。預算圖放在它那一格裡面，點開才看得到，獨佔一整行。 */
+.p-shown .p-budget{flex:1 0 100%;margin:8px 0 0;padding-top:clamp(20px,3vh,32px)}
 /* 預算圖（Paul 2026-12-09 給了去年一場探索營的預算表：「先幫我做一個預算圖丟上去讓我看看」）。
    七項由大到小，每一項一條橫的長條，最長那一條（24.1%）畫滿，其他照比例。數字寫在這個檔裡，改預算就改下面那七行與總額。 */
 .p-budget{margin:clamp(34px,6vh,70px) 0 clamp(30px,5vh,56px);padding-top:clamp(26px,4vh,44px);border-top:1px solid rgba(237,229,216,.22)}
@@ -566,22 +568,23 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
     <li><button type="button" class="p-pick" data-pick="mentor" aria-expanded="false">導生配對計畫</button></li>
   </ul>
   <div class="p-shown" data-shown="ops" hidden><p>接近三十位幹部，全部是學生，分布在七個國家。</p><a class="cta warm" href="../team/">看六個 team</a></div>
-  <div class="p-shown" data-shown="camp" hidden><p>每年寒暑假各一場，兩天，免費。Curriculum team 排每一堂課。</p><a class="cta warm" href="../team/#curriculum">看探索營與 Curriculum team</a></div>
-  <div class="p-shown" data-shown="mentor" hidden><p>一學期配對一次，免費。你會有一位走過同一條路的學長姐。</p><a class="cta warm" href="../team/#mentorship">看導生配對與 Mentorship team</a></div>
-  <div class="p-budget">
-    <h3>一場探索營的預算</h3>
-    <p class="b-total"><b>NT$131,200</b><span>一場，兩天，60 位學員，15 位工作人員</span></p>
-    <ul>
-      <li><span class="b-name">教材與教學道具</span><span class="b-bar"><i style="width:100.0%"></i></span><span class="b-amt">NT$31,600</span><span class="b-pct">24.1%</span></li>
-      <li><span class="b-name">工作人員與講者交通</span><span class="b-bar"><i style="width:80.9%"></i></span><span class="b-amt">NT$25,600</span><span class="b-pct">19.5%</span></li>
-      <li><span class="b-name">場地與保險</span><span class="b-bar"><i style="width:71.0%"></i></span><span class="b-amt">NT$22,500</span><span class="b-pct">17.1%</span></li>
-      <li><span class="b-name">學員與工作人員餐飲</span><span class="b-bar"><i style="width:71.0%"></i></span><span class="b-amt">NT$22,500</span><span class="b-pct">17.1%</span></li>
-      <li><span class="b-name">學員交通與住宿補助</span><span class="b-bar"><i style="width:63.1%"></i></span><span class="b-amt">NT$20,000</span><span class="b-pct">15.2%</span></li>
-      <li><span class="b-name">活動紀錄與宣傳</span><span class="b-bar"><i style="width:19.1%"></i></span><span class="b-amt">NT$6,000</span><span class="b-pct">4.6%</span></li>
-      <li><span class="b-name">預備金</span><span class="b-bar"><i style="width:9.5%"></i></span><span class="b-amt">NT$3,000</span><span class="b-pct">2.3%</span></li>
-    </ul>
-    <p class="b-note">這是去年一場探索營的預算。一年辦兩場，寒假與暑假各一場。</p>
+  <div class="p-shown" data-shown="camp" hidden><p>每年寒暑假各一場，兩天，免費。Curriculum team 排每一堂課。</p><a class="cta warm" href="../team/#curriculum">看探索營與 Curriculum team</a>
+    <div class="p-budget">
+      <h3>一場探索營的預算</h3>
+      <p class="b-total"><b>NT$131,200</b><span>一場，兩天，60 位學員，15 位工作人員</span></p>
+      <ul>
+        <li><span class="b-name">教材與教學道具</span><span class="b-bar"><i style="width:100.0%"></i></span><span class="b-amt">NT$31,600</span><span class="b-pct">24.1%</span></li>
+        <li><span class="b-name">工作人員與講者交通</span><span class="b-bar"><i style="width:80.9%"></i></span><span class="b-amt">NT$25,600</span><span class="b-pct">19.5%</span></li>
+        <li><span class="b-name">場地與保險</span><span class="b-bar"><i style="width:71.0%"></i></span><span class="b-amt">NT$22,500</span><span class="b-pct">17.1%</span></li>
+        <li><span class="b-name">學員與工作人員餐飲</span><span class="b-bar"><i style="width:71.0%"></i></span><span class="b-amt">NT$22,500</span><span class="b-pct">17.1%</span></li>
+        <li><span class="b-name">學員交通與住宿補助</span><span class="b-bar"><i style="width:63.1%"></i></span><span class="b-amt">NT$20,000</span><span class="b-pct">15.2%</span></li>
+        <li><span class="b-name">活動紀錄與宣傳</span><span class="b-bar"><i style="width:19.1%"></i></span><span class="b-amt">NT$6,000</span><span class="b-pct">4.6%</span></li>
+        <li><span class="b-name">預備金</span><span class="b-bar"><i style="width:9.5%"></i></span><span class="b-amt">NT$3,000</span><span class="b-pct">2.3%</span></li>
+      </ul>
+      <p class="b-note">這是去年一場探索營的預算。一年辦兩場，寒假與暑假各一場。</p>
+    </div>
   </div>
+  <div class="p-shown" data-shown="mentor" hidden><p>一學期配對一次，免費。你會有一位走過同一條路的學長姐。</p><a class="cta warm" href="../team/#mentorship">看導生配對與 Mentorship team</a></div>
 </section>
 
 <section class="p-start">
@@ -660,22 +663,23 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
     <li><button type="button" class="p-pick" data-pick="mentor" aria-expanded="false">The mentorship programme</button></li>
   </ul>
   <div class="p-shown" data-shown="ops" hidden><p>Close to thirty organisers, all students, across seven countries.</p><a class="cta warm" href="../team/">Meet the six teams</a></div>
-  <div class="p-shown" data-shown="camp" hidden><p>Twice a year, winter and summer. Two days. Free. The Curriculum team plans every session.</p><a class="cta warm" href="../team/#curriculum">See the bootcamp and the Curriculum team</a></div>
-  <div class="p-shown" data-shown="mentor" hidden><p>One matching round per semester. Free. You are paired with someone who has been down the same road.</p><a class="cta warm" href="../team/#mentorship">See mentorship and the Mentorship team</a></div>
-  <div class="p-budget">
-    <h3>The budget for one bootcamp</h3>
-    <p class="b-total"><b>NT$131,200</b><span>One bootcamp, two days, 60 students, 15 staff</span></p>
-    <ul>
-      <li><span class="b-name">Materials and teaching aids</span><span class="b-bar"><i style="width:100.0%"></i></span><span class="b-amt">NT$31,600</span><span class="b-pct">24.1%</span></li>
-      <li><span class="b-name">Staff and speaker travel</span><span class="b-bar"><i style="width:80.9%"></i></span><span class="b-amt">NT$25,600</span><span class="b-pct">19.5%</span></li>
-      <li><span class="b-name">Venue and insurance</span><span class="b-bar"><i style="width:71.0%"></i></span><span class="b-amt">NT$22,500</span><span class="b-pct">17.1%</span></li>
-      <li><span class="b-name">Meals for students and staff</span><span class="b-bar"><i style="width:71.0%"></i></span><span class="b-amt">NT$22,500</span><span class="b-pct">17.1%</span></li>
-      <li><span class="b-name">Travel and lodging aid for students</span><span class="b-bar"><i style="width:63.1%"></i></span><span class="b-amt">NT$20,000</span><span class="b-pct">15.2%</span></li>
-      <li><span class="b-name">Photos and video</span><span class="b-bar"><i style="width:19.1%"></i></span><span class="b-amt">NT$6,000</span><span class="b-pct">4.6%</span></li>
-      <li><span class="b-name">Contingency</span><span class="b-bar"><i style="width:9.5%"></i></span><span class="b-amt">NT$3,000</span><span class="b-pct">2.3%</span></li>
-    </ul>
-    <p class="b-note">This is last year's budget for one bootcamp. We run two a year, one in winter and one in summer.</p>
+  <div class="p-shown" data-shown="camp" hidden><p>Twice a year, winter and summer. Two days. Free. The Curriculum team plans every session.</p><a class="cta warm" href="../team/#curriculum">See the bootcamp and the Curriculum team</a>
+    <div class="p-budget">
+      <h3>The budget for one bootcamp</h3>
+      <p class="b-total"><b>NT$131,200</b><span>One bootcamp, two days, 60 students, 15 staff</span></p>
+      <ul>
+        <li><span class="b-name">Materials and teaching aids</span><span class="b-bar"><i style="width:100.0%"></i></span><span class="b-amt">NT$31,600</span><span class="b-pct">24.1%</span></li>
+        <li><span class="b-name">Staff and speaker travel</span><span class="b-bar"><i style="width:80.9%"></i></span><span class="b-amt">NT$25,600</span><span class="b-pct">19.5%</span></li>
+        <li><span class="b-name">Venue and insurance</span><span class="b-bar"><i style="width:71.0%"></i></span><span class="b-amt">NT$22,500</span><span class="b-pct">17.1%</span></li>
+        <li><span class="b-name">Meals for students and staff</span><span class="b-bar"><i style="width:71.0%"></i></span><span class="b-amt">NT$22,500</span><span class="b-pct">17.1%</span></li>
+        <li><span class="b-name">Travel and lodging aid for students</span><span class="b-bar"><i style="width:63.1%"></i></span><span class="b-amt">NT$20,000</span><span class="b-pct">15.2%</span></li>
+        <li><span class="b-name">Photos and video</span><span class="b-bar"><i style="width:19.1%"></i></span><span class="b-amt">NT$6,000</span><span class="b-pct">4.6%</span></li>
+        <li><span class="b-name">Contingency</span><span class="b-bar"><i style="width:9.5%"></i></span><span class="b-amt">NT$3,000</span><span class="b-pct">2.3%</span></li>
+      </ul>
+      <p class="b-note">This is last year's budget for one bootcamp. We run two a year, one in winter and one in summer.</p>
+    </div>
   </div>
+  <div class="p-shown" data-shown="mentor" hidden><p>One matching round per semester. Free. You are paired with someone who has been down the same road.</p><a class="cta warm" href="../team/#mentorship">See mentorship and the Mentorship team</a></div>
 </section>
 
 <section class="p-start">

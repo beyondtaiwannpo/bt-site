@@ -154,7 +154,11 @@ test("★ /partner/「贊助的錢用在哪」：三項各一顆按鈕，點了�
   for (const cls of ["zh", "en"]) {
     const band = partner.slice(partner.indexOf('<section class="p-band">', cls === "en" ? partner.indexOf("Where sponsorship goes") - 60 : 0)).split("</section>")[0];
     assert.deepEqual([...band.matchAll(/<li><button type="button" class="p-pick" data-pick="([a-z]+)" aria-expanded="false">[^<]+<\/button><\/li>/g)].map(m => m[1]), ["ops", "camp", "mentor"], cls);
-    assert.deepEqual([...band.matchAll(/<div class="p-shown" data-shown="([a-z]+)" hidden><p>[^<]+<\/p><a class="cta warm" href="([^"]+)">[^<]+<\/a><\/div>/g)].map(m => m[1] + " " + m[2]),
+    // 2026-12-09 Paul：「暑期探索營打開會是這個預算，日常營運出來會是另一個」。探索營那一格裡面多了預算圖，點開才看得到。
+    const camp = band.slice(band.indexOf('data-shown="camp"'), band.indexOf('data-shown="mentor"'));
+    assert.ok(camp.includes('<div class="p-budget">') && camp.includes("NT$131,200"), cls + "：預算圖在探索營那一格裡面");
+    assert.equal((band.match(/class="p-budget"/g) || []).length, 1, cls + "：只有探索營有預算圖（日常營運的數字 Paul 還沒給）");
+    assert.deepEqual([...band.matchAll(/<div class="p-shown" data-shown="([a-z]+)" hidden><p>[^<]+<\/p><a class="cta warm" href="([^"]+)">[^<]+<\/a>/g)].map(m => m[1] + " " + m[2]),
       ["ops ../team/", "camp ../team/#curriculum", "mentor ../team/#mentorship"], cls + "：三格一開始都收著，各連到對的地方");
   }
   const team = readFileSync("team/index.html", "utf8"), imp = impact;
