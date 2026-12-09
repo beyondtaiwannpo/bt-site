@@ -50,7 +50,7 @@ export function postsHTML(key, list, covers, l) {
 }
 
 // Instagram 的嵌入框：一個 iframe，網址是那個帳號自己的嵌入頁，Instagram 會放上最新六則貼文，不用有人去換。
-// 這一頁只露出第一排（最新三則），怎麼切的在 index.html 的 .tm-ig-clip。
+// 這一頁只露出第一排（最新三則），切成三張分開的卡，怎麼切的在 index.html 的 .tm-ig-clip。
 export const igEmbedSrc = handle => "https://www.instagram.com/" + encodeURIComponent(String(handle || "").trim()) + "/embed/";
 
 if (typeof document !== "undefined") {
@@ -59,15 +59,16 @@ if (typeof document !== "undefined") {
 
     // ── Instagram：那一塊進到畫面附近才把 iframe 放進來 ──
     // 其他 team 開著的時候 Marketing 那一塊是 display:none，不會進到畫面，所以沒打開 Marketing 的人不會連到 Instagram。
-    // iframe 放進來之前，那一格裡是一條普通的連結（index.html），沒有 JavaScript 的人看到的就是那條連結。
+    // 那一塊在 HTML 裡是 hidden：沒有 JavaScript 就放不了 iframe，整塊不出現，免得只剩一個標題（2026-12-09 Paul 把原本墊底的那條連結拿掉了）。
     const boxes = [...document.querySelectorAll(".tm-ig-box[data-ig]")];
+    boxes.forEach(b => { const blk = b.closest(".tm-ig"); if (blk) blk.hidden = false; });
     const load = box => {
       if (box.dataset.on) return; box.dataset.on = "1";
       const f = document.createElement("iframe");
       f.src = igEmbedSrc(box.dataset.ig); f.title = "Instagram @" + box.dataset.ig; f.loading = "lazy";
       f.referrerPolicy = "no-referrer"; f.setAttribute("scrolling", "no");
-      const clip = document.createElement("div"); clip.className = "tm-ig-clip";   // 只露出最新三則，見 index.html 的 .tm-ig-clip
-      clip.append(f); box.prepend(clip);
+      const clip = document.createElement("div"); clip.className = "tm-ig-clip";   // 只露出最新三則，一則一格，見 index.html 的 .tm-ig-clip
+      clip.append(f); box.append(clip);
     };
     if ("IntersectionObserver" in window) {
       const io = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { io.unobserve(e.target); load(e.target); } }, { rootMargin: "300px" });

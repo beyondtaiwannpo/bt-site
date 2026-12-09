@@ -51,7 +51,7 @@ test("★ 頁面上每個 team 名單下面是哪一塊：位置對、預設收�
   for (const l of ["zh", "en"]) {
     for (const k of ["mentorship", "internship"]) assert.match(panel(l, k), /<div class="tm-history" hidden><\/div>\n    <div class="tm-posts" hidden><\/div>\n\s*$/, l + " " + k);
     for (const [k, cls] of [["marketing", "tm-ig"], ["cr", "tm-serv"], ["sponsorship", "tm-partners"]]) {
-      assert.match(panel(l, k), new RegExp(`<div class="tm-history" hidden></div>\\n    <div class="${cls}">`), l + " " + k);
+      assert.match(panel(l, k), new RegExp(`<div class="tm-history" hidden></div>\\n    <div class="${cls}"${cls === "tm-ig" ? " hidden" : ""}>`), l + " " + k);   // Instagram 那一塊先藏著，程式打開
       for (const other of ["tm-ig", "tm-serv", "tm-partners", "tm-posts"]) if (other !== cls) assert.doesNotMatch(panel(l, k), new RegExp(`class="${other}"`), l + " " + k + " 不該有 " + other);
     }
     assert.doesNotMatch(panel(l, "curriculum"), /tm-posts|tm-ig|tm-serv|tm-partners/, "Curriculum 那一塊是過往活動（.tm-history）");
@@ -67,16 +67,21 @@ test("★ 頁面上每個 team 名單下面是哪一塊：位置對、預設收�
   for (const m of page.matchAll(/src="\.\.\/partner\/(logos\/[\w.-]+)"/g)) assert.ok(partner.includes(`src="${m[1]}"`), m[1] + " 在 /partner/ 上已經沒有了");
 });
 
-test("★ Instagram 那一格：HTML 裡只有一條連結，iframe 是打開 Marketing 才由程式放進來，而且不載 Instagram 的程式", () => {
+test("★ Instagram 那一格：HTML 裡是空的而且整塊先藏著，iframe 是打開 Marketing 才由程式放進來，不載 Instagram 的程式；最新三則一則一格", () => {
   assert.equal(igEmbedSrc("beyondtaiwan"), "https://www.instagram.com/beyondtaiwan/embed/");
   assert.equal(igEmbedSrc(" a/b "), "https://www.instagram.com/a%2Fb/embed/");
   const src = readFileSync("team/src/extras.js", "utf8");
   for (const l of ["zh", "en"]) {
     const m = panel(l, "marketing");
-    assert.match(m, /<div class="tm-ig-box" data-ig="beyondtaiwan"><a href="https:\/\/www\.instagram\.com\/beyondtaiwan\/" target="_blank" rel="noopener">/);
-    assert.match(m, /<p class="tm-ig-note">/, "有一句說明這一格是 Instagram 的內容");
+    // 2026-12-09 Paul：下面那條「到 Instagram 看 @beyondtaiwan」與那句說明「拿掉」。整塊在 HTML 裡是 hidden，程式放得了 iframe 才打開。
+    assert.match(m, /<div class="tm-ig" hidden>\s*<h4>[^<]+<\/h4>\s*<div class="tm-ig-box" data-ig="beyondtaiwan"><\/div>\s*<\/div>/);
+    assert.doesNotMatch(m, /tm-ig-note|到 Instagram 看|See @beyondtaiwan/);
   }
   assert.doesNotMatch(page, /<iframe|instagram\.com\/embed\.js/, "HTML 裡沒有 iframe，也不載 Instagram 的 embed.js");
   assert.doesNotMatch(src, /embed\.js/);
+  assert.match(src, /blk\.hidden = false/, "程式要把那一塊打開");
+  // 「不能是三則貼文分開嗎」：帳號的頭往上推出去，一排縮圖上面挖出三個圓角方塊
+  assert.match(page, /\.tm-ig-clip iframe\{[^}]*margin-top:calc\(-1 \* var\(--ig-head\)\)\}/);
+  assert.match(page, /\.tm-ig-clip\{height:180px;height:calc\(100cqw \/ 3\);overflow:hidden;\s*-webkit-mask:url\([^)]+\) 0 0\/calc\(\(100% - 2 \* var\(--ig-gap\)\) \/ 3\) 100% space no-repeat;\s*mask:/);
   assert.match(src, /IntersectionObserver/); assert.match(src, /referrerPolicy = "no-referrer"/);
 });

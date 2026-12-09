@@ -2028,6 +2028,8 @@ Paul 2026-12-09：「我 team page 要改 首先 marketing 一到 internship 前
 - **過往活動**就是前一天做的「活動歷史」，改了名字，而且現在只有 Curriculum 有（`team/src/programmes.js` 的 `HISTORY_TEAMS`）。要讓別的 team 也有，把它的代號加進那個陣列。⚠ 正式資料裡到 2026-12-09 還沒有任何一場已結束的活動，所以這一塊現在看不到，要補一筆過去的活動才會出現。
 - **故事與專案怎麼出現**：到後台「對外網站 → 資源」加一個大標，名字裡有 Mentor、Mentee 或「導生」的歸 Mentorship（例如「Mentor 與 Mentee 的故事」），有 Intern 或「實習」的歸 Internship（例如「實習生做過的專案」）。把文章放進那個大標、上架，團隊頁就多一張卡（封面、標題、介紹），點進去是 `/resources/` 上的那一篇。不用改程式，規則在 `team/src/extras.js` 的 `POSTS`。沒有文章的時候那一塊不出現。⚠ 2026-12-09 正式資料裡只有「探索科系」一個大標，所以這兩塊現在都看不到。**這些文章同時也會出現在 `/resources/` 的清單上**，因為它們就是資源。有人的照片要先拿到同意再傳，未成年不放姓名不放臉。
 - **Instagram**：Paul 問能不能用 API，選項裡他選了「IG 官方嵌入」。做法是一個 iframe，網址是 `https://www.instagram.com/beyondtaiwan/embed/`，Instagram 會放上帳號的頭與最新六則，這一頁只露出第一排（最新三則）。不用鑰匙、不用排程、不用有人去換連結。
+  - **2026-12-09 稍晚改成三則各自一格**（Paul：「不能是三則貼文分開嗎 現在這樣很醜」，下面那條「到 Instagram 看 @beyondtaiwan」與那句說明也是他說「拿掉」）。東西還是同一個 iframe，只是露出的地方不一樣：帳號的頭往上推出去切掉，剩下的一排縮圖用樣式挖成三個圓角方塊、中間留空隙，寬螢幕整個放大 1.5 倍。點哪一張就開那一則。樣式與說明在 `team/index.html`「Instagram：最新三則，一則一格」那一段。三張圖上面露出一條白邊或被切到，代表 Instagram 改了嵌入框，改 `--ig-head`。下面幾點裡講到「帳號的頭」「那條連結」「那句說明」的，以這一點為準：頭看不到了，連結與說明拿掉了，那一塊在 HTML 裡先藏著（`hidden`），程式放得了 iframe 才打開，所以沒有 JavaScript 的人整塊看不到。
+  - ⚠ 短時間內重新整理很多次，Instagram 會暫時不給圖，三格變成灰色，過一陣子自己好。2026-12-09 測試時遇到過，不是壞掉。
   - **打開 Marketing 才載入**：其他 team 開著的時候那一塊是藏起來的，iframe 不會放進來，所以沒點 Marketing 的人不會連到 Instagram。沒有 JavaScript 的人看到的是一條到 Instagram 的連結。
   - **不載 Instagram 的程式（embed.js）**，只有那個 iframe，所以 Instagram 碰不到這一頁的其他內容；代價是它沒辦法自己調高度，高度是寫死的。Instagram 改了嵌入框的樣子、切的位置不對的話，改 `team/index.html` 裡 `.tm-ig-box` 的 `--ig-head`（寬的時候）與下面 `@container` 那一行（窄的時候）。要露出六則：把 `.tm-ig-clip` 的 `height` 拿掉。
   - 換帳號：改 `data-ig="beyondtaiwan"` 與旁邊那條連結（中英各一份）。帳號要是公開的，嵌入框才有東西。
