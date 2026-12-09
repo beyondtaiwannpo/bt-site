@@ -103,23 +103,28 @@ test("★ 場地頁：多一格 Google 地圖連結（遷移檔跑過才有）�
   assert.equal(count(m, /if \(!UI\.evMapOk\(p\.map_url\)\) \{ S\.msg = T\("err\.vnSave"\) \+ D\.says\("bad_map_url"\);/g), 2, "加場地與改場地都先擋一次");
 });
 
-test("★ 對外的活動頁：地點後面一條「在 Google 地圖上看」；沒有連結跟以前一模一樣；怪的連結不印", () => {
-  const e = { place: "Taipei Main Station" };
-  assert.equal(P.placeHTML(e, null, "en"), "<li><b>Place</b><span>Taipei Main Station</span></li>", "沒有 extras（還沒跑遷移檔、載不到）：跟以前一樣");
-  assert.equal(P.placeHTML(e, { map_url: null }, "zh"), "<li><b>地點</b><span>Taipei Main Station</span></li>");
-  assert.equal(P.placeHTML(e, { map_url: GOOD[0] }, "zh"),
-    `<li><b>地點</b><span>Taipei Main Station <a class="ev-map" href="${GOOD[0]}" target="_blank" rel="noopener">在 Google 地圖上看</a></span></li>`);
-  assert.match(P.placeHTML(e, { map_url: GOOD[2] }, "en"), />Open in Google Maps<\/a>/);
-  assert.equal(P.placeHTML({ place: "" }, { map_url: GOOD[0] }, "en"), `<li><b>Place</b><span><a class="ev-map" href="${GOOD[0]}" target="_blank" rel="noopener">Open in Google Maps</a></span></li>`, "沒有地點的字但有連結：那一行照樣印");
-  assert.equal(P.placeHTML({ place: "" }, null, "en"), "", "兩樣都沒有就沒有那一行");
-  for (const u of BAD) assert.doesNotMatch(P.placeHTML(e, { map_url: u }, "en"), /<a /, `不該印成連結：${u}`);
-  assert.match(P.placeHTML({ place: '<img src=x onerror=1>' }, { map_url: GOOD[0] }, "en"), /&lt;img src=x onerror=1&gt;/);
-  // 整頁：那一行在卡片的「地點」
+test("★ 對外的活動頁：地點下面一顆「Google 地圖」按鈕，後台貼的連結優先；怪的連結不用", () => {
+  // 2026-12-09 Paul：「地圖拿掉 然後就 這個 icon 然後 Button google 地圖」。原本地點後面那一條字的連結併進這一顆按鈕。
+  const e = { place: "Taipei Main Station" }, SEARCH = "https://www.google.com/maps/search/?api=1&amp;query=Taipei%20Main%20Station";
+  assert.equal(P.placeHTML(e, { map_url: GOOD[0] }, "en"), "<li><b>Place</b><span>Taipei Main Station</span></li>", "地點那一行只有字");
+  assert.equal(P.placeHTML({ place: "" }, { map_url: GOOD[0] }, "en"), "", "沒有地點的字就沒有那一行（連結在按鈕上）");
+  const btn = (x, l) => P.mapButtonHTML(e, x, l);
+  assert.match(btn({ map_url: GOOD[0] }, "zh"), new RegExp(`^<a class="ev-mapbtn" href="${GOOD[0].replace(/[.?/]/g, "\\$&")}" target="_blank" rel="noopener"><svg [\\s\\S]*</svg><span>Google 地圖</span></a>$`), "後台有貼連結：用那一條");
+  assert.match(btn({ map_url: GOOD[2] }, "en"), /<span>Google Maps<\/span><\/a>$/);
+  assert.ok(btn(null, "zh").includes(`href="${SEARCH}"`), "沒有 extras：用地點的字去找");
+  assert.ok(btn({ map_url: null }, "zh").includes(`href="${SEARCH}"`));
+  for (const u of BAD) assert.ok(btn({ map_url: u }, "en").includes(`href="${SEARCH}"`), `怪的連結不用，退回用字找：${u}`);
+  assert.match(P.mapButtonHTML({ place: "" }, { map_url: GOOD[0] }, "en"), /^<a class="ev-mapbtn" href="/, "沒有地點的字但有連結：按鈕照樣有");
+  assert.equal(P.mapButtonHTML({ place: " " }, null, "en"), "", "兩樣都沒有就沒有按鈕");
+  assert.ok(P.mapButtonHTML({ place: '"><img src=x onerror=1>' }, null, "en").includes("query=%22%3E%3Cimg%20src%3Dx%20onerror%3D1%3E"), "地點的字進網址之前編碼過");
+  assert.match(P.placeHTML({ place: '<img src=x onerror=1>' }, null, "en"), /&lt;img src=x onerror=1&gt;/);
+  // 整頁：按鈕在時間地點下面、報名上面，只有一顆
   const page = P.detailHTML({ slug: "winter", team: "Curriculum Team", title_zh: "冬令營", title_en: "Winter", place: "Taipei", starts_at: "2027-01-03T01:00:00Z" }, "en", { photos: [], speakers: [], tickets: [], map_url: GOOD[0] }, { url: "https://x/#winter" });
-  assert.equal(count(page, /class="ev-map"/g), 1); assert.match(page, /<li><b>Place<\/b><span>Taipei <a class="ev-map"/);
-  assert.match(read("events/index.html"), /\.rows \.ev-map\{display:block;/);
+  assert.equal(count(page, /class="ev-mapbtn"/g), 1); assert.match(page, /<li><b>Place<\/b><span>Taipei<\/span><\/li>/);
+  assert.ok(page.indexOf('class="rows"') < page.indexOf('class="ev-mapbtn"') && page.indexOf('class="ev-mapbtn"') < page.indexOf("data-ev-signup"));
+  assert.match(read("events/index.html"), /\.ev-mapbtn\{display:flex;/);
   // 卡片（清單、首頁、現在開放）整張是一條連結，裡面不能再放一條：那幾個地方不印地圖連結
-  assert.doesNotMatch(read("events/src/ui.js").replace(/export function placeHTML[\s\S]*?\n}\n/, ""), /class="ev-map"/, "只有一場活動那一頁印");
+  assert.equal(count(read("events/src/ui.js"), /class="ev-mapbtn"/g), 1, "只有一場活動那一頁印（mapButtonHTML 一個地方）");
 });
 
 test("★ 遷移檔：誰存得了、對外回什麼、場地的連結不對外；資料層叫的名字與退路", () => {

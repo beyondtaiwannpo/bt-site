@@ -90,16 +90,6 @@ document.addEventListener("click", ev => {
   // 講者的「看他的經歷」：開那一位的那一格（<dialog>，Esc 與那顆叉叉都關得掉）。
   if (act === "sp-open") { const d = document.getElementById(b.dataset.dlg); if (d && d.showModal) d.showModal(); return; }
   if (act === "sp-close") { const d = b.closest("dialog"); if (d) d.close(); return; }
-  // 顯示地圖（2026-12-08）：按了才把 Google 地圖的 iframe 放進來，見 ui.js 的 mapEmbedHTML。不帶來源網址給 Google。
-  if (act === "map-show") {
-    const box = b.closest("[data-ev-map]"), q = b.dataset.q || "";
-    if (box && q) {
-      const f = document.createElement("iframe");
-      f.className = "ev-mapframe"; f.src = UI.mapEmbedSrc(q); f.title = b.dataset.t || "Map"; f.loading = "lazy"; f.referrerPolicy = "no-referrer"; f.setAttribute("allowfullscreen", "");
-      box.replaceChildren(f);
-    }
-    return;
-  }
   // 下載行事曆檔。
   if (act === "ics") {
     const e = (cache || []).find(v => v.slug === b.dataset.slug), l = b.dataset.l === "en" ? "en" : "zh";

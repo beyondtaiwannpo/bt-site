@@ -123,7 +123,10 @@ strayA=$(sed '/ESTAMP-PALETTE-BEGIN/,/ESTAMP-PALETTE-END/d' passport/index.html 
 # 首頁地球的兩個顏色（GLOBE-PALETTE 區塊）是第二個例外（Paul 2026-12-08），做法跟入境章色盤一樣：
 # 先把那個區塊剝掉再掃首頁，不是把那兩色加進允許值。區塊本身守在下面「GLOBE-PALETTE」那一段。
 strayC=$(sed '/GLOBE-PALETTE-BEGIN/,/GLOBE-PALETTE-END/d' index.html | grep -ohI '#[0-9A-Fa-f]\{3,8\}\b')
-strayB=$(grep -rhIo '#[0-9A-Fa-f]\{3,8\}\b' about programs team events join alumni history privacy reset shared passport/src passport/activities.json intern-passport 2>/dev/null)
+# 活動頁那四個彩色小圖案（APP-ICON-PALETTE 區塊，在 events/src/ui.js）是第三個例外（Paul 2026-12-09：「這三個不能彩色的嗎？」）。
+# 做法一樣：先把那個區塊剝掉再掃，區塊本身守在下面「APP-ICON-PALETTE」那一段。
+strayB=$(grep -rhIo --exclude=ui.js '#[0-9A-Fa-f]\{3,8\}\b' about programs team events join alumni history privacy reset shared passport/src passport/activities.json intern-passport 2>/dev/null
+         sed '/APP-ICON-PALETTE-BEGIN/,/APP-ICON-PALETTE-END/d' events/src/ui.js | grep -ohI '#[0-9A-Fa-f]\{3,8\}\b')
 stray=$(printf '%s\n%s\n%s\n' "$strayA" "$strayB" "$strayC" \
         | tr 'a-f' 'A-F' | sort -u | grep -v '^$' \
         | grep -vE "$hexfilter")
@@ -131,7 +134,7 @@ if [ -n "$stray" ]; then
   bad "§11-14 出現不允許的色碼（白名單是 Brand Book 七色）："
   printf '%s\n' "$stray"
 else
-  ok "§11-14 只有 Brand Book 七色（例外只有 ESTAMP-PALETTE 與 GLOBE-PALETTE 兩個區塊，各自守在下面）"
+  ok "§11-14 只有 Brand Book 七色（例外只有 ESTAMP-PALETTE、GLOBE-PALETTE、APP-ICON-PALETTE 三個區塊，各自守在下面）"
 fi
 
 # 反向：白名單那七色**每一色都必須真的定義在 shared/brand.css 裡**。
@@ -216,6 +219,36 @@ for c in $GLOBE_PALETTE; do
   fi
 done
 [ "$goutbad" = "0" ] && ok "地球的兩個顏色沒有出現在色盤區塊之外"
+
+# 活動頁那四個彩色小圖案（三個行事曆、一個 Google 地圖）：Paul 2026-12-09 要彩色的。
+# 跟上面兩個色盤同一套守法：哨兵各一個、區塊裡的色碼剛好等於這一行、這幾個外來的顏色不准出現在區塊外面。
+# 清單裡最後兩色（#C6C6C6、#102A86）是品牌色，圖案裡也用到，所以只查前面七個有沒有跑到外面。
+APP_ICON_PALETTE="#EA4335 #4285F4 #FBBC04 #34A853 #FF3B30 #0078D4 #FFFFFF #C6C6C6 #102A86"
+APP_ICON_FOREIGN="#EA4335 #4285F4 #FBBC04 #34A853 #FF3B30 #0078D4 #FFFFFF"
+ab=$(grep -c 'APP-ICON-PALETTE-BEGIN' events/src/ui.js)
+ae=$(grep -c 'APP-ICON-PALETTE-END' events/src/ui.js)
+if [ "$ab" = "1" ] && [ "$ae" = "1" ]; then
+  ok "APP-ICON-PALETTE 的哨兵各一個"
+else
+  bad "APP-ICON-PALETTE 的哨兵不是各一個（${ab} / ${ae}）"
+fi
+ainside=$(sed -n '/APP-ICON-PALETTE-BEGIN/,/APP-ICON-PALETTE-END/p' events/src/ui.js \
+          | grep -ohI '#[0-9A-Fa-f]\{3,8\}\b' | tr 'a-f' 'A-F' | sort -u)
+awant=$(printf '%s\n' $APP_ICON_PALETTE | tr 'a-f' 'A-F' | sort -u)
+if [ "$ainside" = "$awant" ]; then
+  ok "APP-ICON-PALETTE 區塊裡的色碼剛好等於寫死的清單"
+else
+  bad "活動頁小圖案區塊裡的色碼跟 check.sh 寫死的清單對不上"
+fi
+aoutside=$(sed '/APP-ICON-PALETTE-BEGIN/,/APP-ICON-PALETTE-END/d' events/src/ui.js; cat events/index.html events/src/main.js index.html about/index.html programs/index.html team/index.html join/index.html alumni/index.html partner/index.html impact/index.html privacy/index.html shared/*.css shared/*.js 2>/dev/null)
+aoutbad=0
+for c in $APP_ICON_FOREIGN; do
+  if printf '%s' "$aoutside" | grep -qiF "$c"; then
+    bad "活動頁小圖案的顏色 $c 出現在色盤區塊之外"
+    aoutbad=1
+  fi
+done
+[ "$aoutbad" = "0" ] && ok "活動頁小圖案的顏色沒有出現在色盤區塊之外"
 
 # 首頁的地球：陸地的形狀放在 repo 裡，不從別的網站載。
 # 守則只准從外面載 GSAP 與 Google Fonts；地圖資料如果改成從 CDN 抓，那個 CDN 一掛地球就少掉陸地，

@@ -7,7 +7,7 @@ const T = {
   zh: { past: "過去的活動", upcoming: "近期活動", none: "現在沒有公開的活動。", signup: "報名", full: "額滿", closed: "報名已截止", ended: "已結束",
         opens: d => `${d} 開放報名`, cap: (n, c) => c ? `${n} / ${c} 人` : `${n} 人報名`, login: "報名要先登入，一分鐘。", back: "所有活動", notFound: "找不到這場活動。", place: "地點", map: "在 Google 地圖上看", when: "時間", around: m => `大約 ${m} 月`, tbc: "日期還沒定", by: t => `${t.replace(/\s*Team$/i, "")} 主辦`,
         speakers: "講者", types: "報名類型", left: n => `還有 ${n} 個名額`,
-        register: "立即報名", deadline: d => `報名到 ${d} 截止`, cal: "加入行事曆", gcal: "Google 日曆", apple: "Apple 行事曆", outlook: "Outlook", mapShow: "顯示地圖", mapNote: "地圖是 Google 的，按了才會載入。", mapTitle: "地點的地圖",
+        register: "立即報名", deadline: d => `報名到 ${d} 截止`, cal: "加入行事曆", gcal: "Google 日曆", apple: "Apple 行事曆", outlook: "Outlook", gmap: "Google 地圖",
         photos: "活動照片", prev: "看前面的照片", next: "看後面的照片",
         starts: "開始", noTime: "時間還沒定", tw: "台灣時間", view: "看這場活動", opensShort: d => `${d} 開放報名`,
         spMore: "看他的經歷", spClose: "關上", spStory: "他的故事",
@@ -15,7 +15,7 @@ const T = {
   en: { past: "Past events", upcoming: "Upcoming", none: "No public events right now.", signup: "Sign up", full: "Full", closed: "Sign-up closed", ended: "Ended",
         opens: d => `Sign-up opens ${d}`, cap: (n, c) => c ? `${n} / ${c} signed up` : `${n} signed up`, login: "Signing up takes a one-minute login.", back: "All events", notFound: "Event not found.", place: "Place", map: "Open in Google Maps", when: "When", around: m => `Around ${["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][m - 1]}`, tbc: "Date to be confirmed", by: t => `Hosted by ${t.replace(/\s*Team$/i, "")}`,
         speakers: "Speakers", types: "Sign-up types", left: n => `${n} ${n === 1 ? "place" : "places"} left`,
-        register: "Register now", deadline: d => `Sign-up closes ${d}`, cal: "Add to calendar", gcal: "Google Calendar", apple: "Apple Calendar", outlook: "Outlook", mapShow: "Show map", mapNote: "The map comes from Google and loads only when you press this.", mapTitle: "Map of the place",
+        register: "Register now", deadline: d => `Sign-up closes ${d}`, cal: "Add to calendar", gcal: "Google Calendar", apple: "Apple Calendar", outlook: "Outlook", gmap: "Google Maps",
         photos: "Photos", prev: "Previous photos", next: "Next photos",
         starts: "Starts", noTime: "Time to be confirmed", tw: "Taiwan time", view: "View event", opensShort: d => `Opens ${d}`,
         spMore: "Read their story", spClose: "Close", spStory: "Their story",
@@ -256,27 +256,23 @@ export function icsText(c, now) {
 }
 // 卡片最下面那一段：三條路各一列，各有自己的圖案（2026-12-08 Paul 貼了一張別人的「Add to Calendar」選單：「這裡可以有自己的圖案嗎」）。
 // Google 是連結（開新分頁）；Apple 與 Outlook 是按鈕（main.js 聽 data-act="ics"，在瀏覽器裡產生同一份 .ics 檔，兩邊都收）。沒有日期回空字串。
-// 圖案是自己畫的單色線條（月曆、蘋果、信封），不是那三家的商標：站上只准品牌七色（check.sh 在守），別人的商標也不該自己改色。只是裝飾，讀螢幕的人聽不到。
+// 圖案是彩色的（2026-12-09 Paul：「這三個不能彩色的嗎？」，同一天地圖那一顆也要「這個 icon」）。
+// 四個都是自己畫的簡化版（四色月曆、紅頂月曆、藍信封、四色圖釘），讓人一眼認得是哪一家，不是從那幾家抓來的檔案。只是裝飾，讀螢幕的人聽不到。
+// ⚠ 站上只准品牌七色，這一塊是例外：下面兩個哨兵之間的色碼寫死在 check.sh 的 APP_ICON_PALETTE，多一色少一色都會被擋；
+// 這幾個顏色也不准出現在這一塊之外。要改圖案的顏色就同時改 check.sh 那一行。
+// APP-ICON-PALETTE-BEGIN
 const CAL_ICON = {
-  g: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 10h16M8.5 3v4M15.5 3v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M8 14h2M14 14h2M8 17h2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`,
-  a: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8c-1.3-1.3-3.1-1.6-4.5-.9-1.9.9-2.9 2.9-2.6 5.4.3 2.6 1.6 5.2 3.3 6.4 1 .7 2 .5 3.8-.1 1.8.6 2.8.8 3.8.1 1.7-1.2 3-3.8 3.3-6.4.3-2.5-.7-4.5-2.6-5.4-1.4-.7-3.2-.4-4.5.9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 7.6c0-1.7.9-3.1 2.6-3.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`,
-  o: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6" width="17" height="12.5" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4.5 8.2l7.5 5.4 7.5-5.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  g: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" fill="#4285F4"/><path fill="#FBBC04" d="M18 6h3v12h-3z"/><path fill="#34A853" d="M6 18h12v3H6z"/><path fill="#EA4335" d="M18 18h3v0a3 3 0 0 1-3 3z"/><path fill="#FFFFFF" d="M6 6h12v12H6z"/><text x="12" y="15.2" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="8" font-weight="700" fill="#4285F4">31</text></svg>`,
+  a: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5" fill="#FFFFFF" stroke="#C6C6C6"/><path fill="#FF3B30" d="M7 3.5h10a3.5 3.5 0 0 1 3.5 3.5v2h-17V7A3.5 3.5 0 0 1 7 3.5z"/><text x="12" y="17.6" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="8" font-weight="700" fill="#102A86">17</text></svg>`,
+  o: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2.2" fill="#0078D4"/><path d="M4.6 8l7.4 5.3L19.4 8" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
 };
+const GMAP_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><defs><clipPath id="ev-gpin"><path d="M12 2C7.6 2 4 5.5 4 9.9c0 5.4 6.3 11 7.4 11.9.3.3.9.3 1.2 0C13.7 20.9 20 15.3 20 9.9 20 5.5 16.4 2 12 2z"/></clipPath></defs><g clip-path="url(#ev-gpin)"><path fill="#EA4335" d="M0 0h12v10H0z"/><path fill="#4285F4" d="M12 0h12v10H12z"/><path fill="#FBBC04" d="M0 10h12v14H0z"/><path fill="#34A853" d="M12 10h12v14H12z"/></g><circle cx="12" cy="9.9" r="3.1" fill="#FFFFFF"/></svg>';
+// APP-ICON-PALETTE-END
 export function calendarHTML(e, l, url) {
   const c = calData(e, l, url); if (!c) return "";
   const s = T[l], ics = (icon, label) => `<button type="button" class="ev-cal-a" data-act="ics" data-slug="${esc(e.slug)}" data-l="${l}">${icon}<span>${label}</span></button>`;
   return `<div class="ev-cal"><b>${s.cal}</b><span class="ev-cal-b"><a class="ev-cal-a" href="${esc(gcalUrl(c))}" target="_blank" rel="noopener">${CAL_ICON.g}<span>${s.gcal}</span></a>${ics(CAL_ICON.a, s.apple)}${ics(CAL_ICON.o, s.outlook)}</span></div>`;
 }
-// 地圖嵌在卡片裡（2026-12-08 Paul：「goolge map 可以 embeded 嗎」）。有地點的字才有。
-// ⚠ **按了才載入**：這裡只印一顆按鈕，按了 main.js 才放進 Google 地圖的 iframe（用地點那幾個字去找）。
-// 一打開頁面就載入的話，每一個來看活動的人（多半是高中生）都會被 Google 記一筆，而頁尾寫的是「本網站不使用任何追蹤或廣告工具」。
-// 要改成一打開就載入，先改頁尾那一句與隱私政策，再來改這裡。mapEmbedSrc 也給 main.js 用。
-export const mapEmbedSrc = place => "https://www.google.com/maps?q=" + encodeURIComponent(String(place || "").trim()) + "&output=embed";
-export function mapEmbedHTML(e, l) {
-  const place = String((e && e.place) || "").trim(); if (!place) return "";
-  return `<div class="ev-mapbox" data-ev-map><button type="button" class="ev-mapbtn" data-act="map-show" data-q="${esc(place)}" data-t="${esc(T[l].mapTitle)}">${T[l].mapShow}</button><small>${T[l].mapNote}</small></div>`;
-}
-
 // ── 一場活動那一頁 ─────────────────────────────────────────────────────
 // 講者（2027-01-02-event-speakers-tickets.sql；2026-11-25 重做，2027-01-07-speaker-profiles.sql）。
 // Paul：「it says speaker Emily, Yale University. It's not attractive at all. I want people to be able to click it and then see their experience. If they have one」。
@@ -375,15 +371,22 @@ export function galleryHTML(extras, l) {
 //   - 手機一欄：那張卡接在活動名稱下面；現在報得了名的話，螢幕最下面多一條細細的、固定的「立即報名」。
 // x 是 public_event_extras() 回的（講者、報名類型、照片），沒有（null、還沒跑遷移檔）就是沒有那幾塊，其他照畫。
 // main.js 會等 x 回來才畫這一頁，所以畫出來之後版面不會再跳。o.url 是這一頁的網址（行事曆的說明裡用）。
-// 地點那一行（2026-11-24，2027-01-05-map-links.sql）：地點的字，後面一條「在 Google 地圖上看」（後台有貼連結才有）。
+// 地點那一行：地點的字。下面一顆「Google 地圖」按鈕（mapButtonHTML），是一條普通的連結，點了在新分頁打開 Google 地圖。
+// 2026-12-09 Paul：「地圖拿掉 然後就 這個 icon 然後 Button google 地圖」。前一天做的「嵌在卡片裡的地圖」與那一條「在 Google 地圖上看」的字都拿掉了，
+// 兩樣合成這一顆。這一頁本身不載入任何 Google 的東西，人按了才離開這一頁過去。
+// 按鈕連到哪：後台有貼 Google 地圖連結（2027-01-05-map-links.sql，x.map_url）就用那一條；沒有貼就用地點那幾個字去 Google 地圖找。
 // 連結從 public_event_extras() 來（x.map_url）。資料庫只收 Google 地圖的連結，這裡印之前再對一次同一條規則：
 // 不是 https、不是 Google 地圖的網域、帶空白或引號的，一律當作沒有。沒有地點的字但有連結，那一行照樣印（只有連結）。
 export const MAP_RE = /^https:\/\/(maps\.app\.goo\.gl\/|goo\.gl\/maps\/|(www\.)?google\.com(\.tw)?\/maps[/?]|maps\.google\.com(\.tw)?\/)[^\s<>"'`\\]*$/;
 export const mapUrl = x => { const u = x && typeof x.map_url === "string" ? x.map_url.trim() : ""; return u && u.length <= 600 && MAP_RE.test(u) ? u : ""; };
 export function placeHTML(e, x, l) {
-  const u = mapUrl(x), place = String(e.place || "").trim();
-  if (!place && !u) return "";
-  return `<li><b>${T[l].place}</b><span>${esc(place)}${u ? `${place ? " " : ""}<a class="ev-map" href="${esc(u)}" target="_blank" rel="noopener">${T[l].map}</a>` : ""}</span></li>`;
+  const place = String((e && e.place) || "").trim();
+  return place ? `<li><b>${T[l].place}</b><span>${esc(place)}</span></li>` : "";
+}
+export const mapSearchUrl = place => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(String(place || "").trim());
+export function mapButtonHTML(e, x, l) {
+  const place = String((e && e.place) || "").trim(), u = mapUrl(x) || (place ? mapSearchUrl(place) : "");
+  return u ? `<a class="ev-mapbtn" href="${esc(u)}" target="_blank" rel="noopener">${GMAP_ICON}<span>${T[l].gmap}</span></a>` : "";
 }
 export function detailHTML(e, l, x, o) {
   const s = T[l], n = names(e, l), st = signupState(e), opt = o || {};
@@ -401,7 +404,7 @@ export function detailHTML(e, l, x, o) {
       <aside class="ev-side"><div class="ev-card2" data-ev-card>
         <p class="ev-card-by">${esc(s.by(e.team))}</p><p class="ev-card-t">${esc(n.main)}</p>
         <ul class="rows"><li><b>${s.when}</b><span>${esc(whenLong(e, l))}</span></li>${placeHTML(e, x, l)}</ul>
-        ${mapEmbedHTML(e, l)}
+        ${mapButtonHTML(e, x, l)}
         <div class="ev-signup" data-ev-signup>${signupHTML(e, x, l)}</div>
         ${calendarHTML(e, l, opt.url)}
       </div></aside>

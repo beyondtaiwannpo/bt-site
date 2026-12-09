@@ -444,8 +444,6 @@ html.ev-single .ev-list-hero{display:none}
 .ev-card2 .rows b{font-size:15px;letter-spacing:.06em}
 .ev-card2 .rows span{font-size:15.5px;color:var(--ink)}
 /* 地點後面那一條「在 Google 地圖上看」（2026-11-24）：自己一行，底線字，跟卡片裡其他連結同一個顏色。 */
-.rows .ev-map{display:block;width:fit-content;margin-top:2px;font-size:14px;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
-.rows .ev-map:hover{text-decoration-thickness:2px}
 .ev-go{display:block;text-align:center;margin:0 0 12px;font-size:17px;padding:15px 20px}
 button.cta{border:0;font-family:var(--body);line-height:inherit;cursor:pointer}
 .ev-note{font-size:14px;color:rgba(16,42,134,.82)}
@@ -469,13 +467,11 @@ button.cta{border:0;font-family:var(--body);line-height:inherit;cursor:pointer}
   border-radius:10px;padding:9px 12px;cursor:pointer;text-align:left;text-decoration:none}
 .ev-cal-a svg{flex:none;width:20px;height:20px}
 .ev-cal-a:hover{border-color:var(--bt-navy);background:rgba(255,196,108,.2)}
-/* 地圖：先是一顆按鈕，按了才換成 Google 地圖（見 src/ui.js 的 mapEmbedHTML 為什麼）。 */
-.ev-mapbox{margin:2px 0 14px}
-.ev-mapbtn{display:block;width:100%;font:inherit;font-weight:600;font-size:14.5px;color:var(--ink);background:rgba(255,196,108,.2);border:1px dashed rgba(16,42,134,.35);
-  border-radius:12px;padding:16px 12px;cursor:pointer}
-.ev-mapbtn:hover{border-style:solid;border-color:var(--bt-navy)}
-.ev-mapbox small{display:block;margin-top:5px;font-size:12px;color:rgba(16,42,134,.7)}
-.ev-mapframe{display:block;width:100%;aspect-ratio:4/3;border:0;border-radius:12px;background:rgba(16,42,134,.06)}
+/* 「Google 地圖」按鈕（2026-12-09）：一條連結，長得跟下面行事曆那三條一樣，前面是四色圖釘。見 src/ui.js 的 mapButtonHTML。 */
+.ev-mapbtn{display:flex;align-items:center;gap:10px;margin:2px 0 14px;padding:10px 14px;font-weight:600;font-size:14.5px;color:var(--ink);text-decoration:none;
+  background:rgba(255,255,255,.6);border:1px solid rgba(16,42,134,.22);border-radius:12px}
+.ev-mapbtn:hover{border-color:var(--bt-navy);background:rgba(255,255,255,.9)}
+.ev-mapbtn svg{flex:none}
 @media (min-width:900px){
   .ev-grid{grid-template-columns:minmax(0,1fr) minmax(300px,360px);grid-template-areas:"head side" "rest side";column-gap:clamp(28px,4vw,64px);row-gap:0;align-items:start}
   .ev-head{grid-area:head}
