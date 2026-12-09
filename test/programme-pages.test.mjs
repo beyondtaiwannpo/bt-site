@@ -86,7 +86,8 @@ test("★ 後台活動編輯頁：沒有「屬於哪個固定計畫」下拉了�
   assert.doesNotMatch(listed, /ev-programme/, "沒有下拉了");
   assert.match(listed, /對外列在專案「探索營」底下。 <a href="#projects\/project%3Abootcamp">打開專案<\/a>/);
   assert.equal(AD.eventParentHTML({ ...base, shown_in_project: null }, [base], true, false, PJ), "", "沒有列在任何專案底下就不畫");
-  assert.equal(AD.eventParentHTML({ ...base, id: "e2" }, [base], true, false, PJ), "", "正式放進專案的在下面「專案」那一塊講，這裡不重複");
+  assert.match(AD.eventParentHTML({ ...base, id: "e2" }, [base], true, false, PJ), /對外列在專案「探索營」底下/, "放在別的專案裡、對外列在這個專案底下：照樣講（Overseas Unpacked 就是這樣）");
+  assert.equal(AD.eventParentHTML({ ...base, id: "e2", shown_in_project: "project:other" }, [base], true, false, PJ), "", "放的跟列的是同一個專案，下面「專案」那一塊講過了，這裡不重複");
   const moved = AD.eventParentHTML({ id: "p1", slug: "bootcamp", title_zh: "探索營", recurring: true, programme_id: null }, [base], true, false, PJ);
   assert.match(moved, /這一筆已經搬成專案[\s\S]*在專案「探索營」那一頁改/);
   // 還沒搬成專案的舊計畫：照舊列出掛在它底下的各屆。
@@ -116,6 +117,11 @@ test("★ 後台專案頁：對外介紹那一塊、列在這裡的舊活動、�
     { id: "o2", slug: "camp-2023", title_zh: "2023 冬季探索營", team: "Curriculum Team", source: "import", status: "archived", show_public: false, workspace_id: "custom:records", shown_in_project: null, starts_at: "2023-01-14T01:00:00Z" },
     { id: "o3", slug: "fair-2022", title_zh: "2022 博覽會", team: "Curriculum Team", source: "import", status: "archived", show_public: false, workspace_id: "custom:records", shown_in_project: "project:other" }];
   assert.deepEqual(AD.pjShownOnly(evs, [p], p).map(e => e.id), ["o1"], "只是列在這裡的：不含正式放進來的，也不含列在別的專案的");
+  // 放在別的專案裡做事、對外列在這裡的也算（2027-02-23）。
+  const ed2 = { id: "project:edition", title_zh: "留學探索營", team: "Curriculum Team", level: "manage", events: ["e7"], forms: [] };
+  const e7 = { id: "e7", slug: "ou2", title_zh: "OU2", team: "Curriculum Team", source: "site", status: "published", workspace_id: "custom:event-ou", shown_in_project: "project:bootcamp" };
+  assert.deepEqual(AD.pjShownOnly([...evs, e7], [p, ed2], p).map(e => e.id), ["o1", "e7"]);
+  assert.match(AD.projectHTML(p, [p, ed2], [...evs, e7], ME, "", false, {}), /OU2<\/a>[\s\S]*?・列在這裡・[\s\S]*?data-act="pj-ev-unshow" data-id="e7"/);
   const h = AD.projectHTML(p, [p], evs, ME, "", false, {});
   assert.match(h, /<h2>活動<span class="hint">2<\/span>/, "正式放進來的一場，加上列在這裡的一場");
   assert.match(h, /2024 夏季探索營<\/a><\/b> <span class="tag">紀錄・對外顯示中<\/span>[\s\S]*?・列在這裡・[\s\S]*?data-act="pj-ev-unshow" data-id="o1"/, "列在這裡的舊活動：拿出去走不動權限的那一顆");
@@ -149,6 +155,15 @@ test("★ 後台專案頁：對外介紹那一塊、列在這裡的舊活動、�
     assert.deepEqual(pjWithPages([{ id: "project:b" }], [])[0].page, { id: "project:b", slug: "b", is_public: false }, "還沒寫過介紹的專案：空的、沒對外");
     assert.equal(pjWithPages([{ id: "project:a" }], null)[0].page, null); assert.equal(pjWithPages(null, []), null);
   }
+});
+
+test("★ 遷移檔 2027-02-23：對外先看 shown_in_project，沒有才看 project_id；不動 project_id、不動政策", () => {
+  const sql = read("supabase/migrations/2027-02-23-shown-in-project-first.sql");
+  assert.equal((sql.match(/coalesce\([ec]\.shown_in_project, [ec]\.project_id\)/g) || []).length >= 4, true, "三支函式裡四處都換了順序");
+  assert.doesNotMatch(sql.slice(sql.indexOf("begin;"), sql.indexOf("commit;")), /coalesce\([ec]\.project_id, [ec]\.shown_in_project\)/, "沒有漏掉舊順序");
+  assert.match(sql, /create or replace function public\.public_events\(\)/, "同樣的 26 欄，不用先 drop，授權留著");
+  assert.doesNotMatch(sql, /drop function|create policy|drop policy|delete from|set\s+project_id/i);
+  assert.match(sql, /update public\.events e set shown_in_project = 'project:bootcamp'\s+where e\.slug = 'overseas-unpacked' and e\.source = 'site' and e\.shown_in_project is null/);
 });
 
 test("★ 遷移檔 2027-02-21：專案的介紹只走函式、列進專案不給權限、對外只回勾了的專案；對外頁的計畫照片從專案拿", () => {

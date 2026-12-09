@@ -1521,7 +1521,10 @@ export function eventParentHTML(e, all, canEdit, busy, projects) {
     const rows = kids.map(x => `<li><a href="${x.source === "import" && !x.show_public ? "/admin/records/#overview/" + esc(x.id) : "#events/" + esc(x.slug)}">${esc(evTitle(x))}</a>${x.starts_at ? `<span class="mini">・${esc(evDate(x.starts_at))}</span>` : ""}${x.source === "import" ? `<span class="mini">・${T(x.show_public ? "ev.kidShown" : "ev.kidHidden")}</span>` : ""}</li>`).join("");
     return evPanel(esc(T("ev.isProgramme")), `<p class="ev-line">${T("ev.isProgrammeNote")}</p>${kids.length ? `<ul class="ev-kids">${rows}</ul>` : `<div class="ev-help">${T("ev.noKids")}</div>`}`, 'id="ev-parent-box"');
   }
-  const shown = e.shown_in_project && !pjOf(projects, e.id) ? pj(e.shown_in_project) : null;
+  // 2026-12-09（2027-02-23-shown-in-project-first.sql）：一場活動可以放在一個專案裡做事，對外列在另一個專案底下（Overseas Unpacked 就是）。
+  // 它放的那個專案跟列的那個是同一個，就不用再講一次。
+  const own = pjOf(projects, e.id);
+  const shown = e.shown_in_project && !(own && own.id === e.shown_in_project) ? pj(e.shown_in_project) : null;
   return shown ? evPanel("", `<p class="ev-line">${esc(T("ev.shownIn", { p: pjTitle(shown) }))} <a href="${esc(pjHref(shown.id))}">${T("ev.openProject")}</a></p><div class="ev-help">${T("ev.shownInHelp")}</div>`, 'id="ev-parent-box"') : "";
 }
 // 一場活動在清單上屬於哪一段。紀錄那邊倒進來的舊活動（source import）另成一組，它們從來沒上過網站。
@@ -2379,9 +2382,9 @@ export function pjAddable(events, projects, p, me) {
 }
 
 // 只是「列在」這個專案底下的活動（events.shown_in_project，只管顯示、不給權限）：Records 的舊活動，與搬資料時列進來的網站活動。
-// 正式放進專案的（p.events）不算在這裡。
+// 正式放進這個專案的（p.events）不算在這裡。放在別的專案裡、對外列在這裡的算（Overseas Unpacked 放在它那一屆的專案裡，對外列在探索營底下）。
 export function pjShownOnly(events, projects, p) {
-  return (events || []).filter(e => e.shown_in_project === p.id && !(p.events || []).includes(e.id) && !pjOf(projects, e.id));
+  return (events || []).filter(e => e.shown_in_project === p.id && !(p.events || []).includes(e.id));
 }
 // 可以列進來的舊活動：Records 倒進來的、還沒列在任何專案底下、我改得動（Records 的管理者與 Co-President）。新的在前面。
 export function pjShowable(events, me) {

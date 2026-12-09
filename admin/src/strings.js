@@ -564,7 +564,7 @@ export const MINE = {
   "ev.movedToProjectNote": { zh: "計畫現在就是專案。對外的介紹在專案「{p}」那一頁改，這一筆不再出現在網站上，也不列在活動清單裡。", en: "Programmes are now projects. Edit the public introduction on the project \"{p}\". This row no longer appears on the site or in the events list." },
   "ev.openProject":   { zh: "打開專案", en: "Open the project" },
   "ev.shownIn":       { zh: "對外列在專案「{p}」底下。", en: "Listed publicly under the project \"{p}\"." },
-  "ev.shownInHelp":   { zh: "這只管對外怎麼列，專案的人不會因此改得動這一場。要讓專案的人一起改，在下面「專案」那一格選這個專案。", en: "This only affects how it is listed. People on the project cannot edit this event because of it. To let them, choose the project under Project below." },
+  "ev.shownInHelp":   { zh: "這只管對外怎麼列：網站上它算在這個專案底下。誰改得動這一場，看的是下面「專案」那一格，跟這裡沒有關係。", en: "This only affects how it is listed: on the site it counts under this project. Who can edit this event depends on Project below, not on this." },
   "pj.page":          { zh: "對外介紹", en: "Public introduction" },
   "pj.pageNote":      { zh: "勾了對外顯示，這個專案會出現在網站的「現正開放」與「團隊」頁，點進去是它的介紹頁，底下列出這個專案的活動。照片用底下各場活動的照片，不用另外傳。", en: "When shown publicly, this project appears on the Open now and Teams pages. It opens to an introduction page that lists the project's events. Photos come from those events, so there is nothing to upload here." },
   "pj.pagePublic":    { zh: "這個專案對外顯示", en: "Show this project on the public site" },

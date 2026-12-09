@@ -7255,5 +7255,33 @@ chkrole anon "" "沒登入的人照舊讀得到團隊頁那一支" "t" "select c
 tp2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${TPM}" 2>&1 || true)
 if echo "${tp2}" | grep -q "OVERALL.*PASS" && ! echo "${tp2}" | grep -q "|FAIL"; then echo "  ok   重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後："; echo "${tp2}" | head -12; fail=$((fail+1)); fi
 echo
+echo "── 對外先看「列在哪個專案」，沒有才看它放在哪個專案裡（2027-02-23-shown-in-project-first.sql）──"
+# 2026-12-09 正式站上發生的事：Overseas Unpacked 本來就放在另一個沒對外的專案裡（project_id 有值），02-21 跑完它從探索營介紹頁上消失了。
+# 這一段先把那個狀況擺出來（修之前真的是壞的），再跑修正的那一支。
+SFM=supabase/migrations/2027-02-23-shown-in-project-first.sql
+SFPOL=$(psql -d "${DB}" -X -A -t -q -c "select count(*) from pg_policies where schemaname = 'public'" | tr -d ' \n')
+psql -d "${DB}" -X -A -t -q -c "insert into public.workspaces (id, kind, team, title_zh, title_en) values ('project:sf-edition', 'project', 'Curriculum Team', '留學探索營', 'Edition') on conflict (id) do nothing; update public.events set project_id = 'project:sf-edition', shown_in_project = null where slug = 'overseas-unpacked';" >/dev/null
+chk "（準備）Overseas Unpacked 放在另一個沒對外的專案裡，沒有列在探索營底下" "project:sf-edition|true" "select project_id||'|'||(shown_in_project is null) from public.events where slug = 'overseas-unpacked'"
+chkrole anon "" "（重現）修之前：它對外不算在任何計畫底下" "-" "select coalesce(programme, '-') from public.public_event('overseas-unpacked')"
+sf1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${SFM}" 2>&1 || true)
+if echo "${sf1}" | grep -q "OVERALL.*PASS" && ! echo "${sf1}" | grep -q "|FAIL"; then echo "  ok   修正的那一支驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 修正的那一支驗收表：${sf1}" | head -30; fail=$((fail+1)); fi
+chkrole anon "" "★ 修之後：Overseas Unpacked 對外列在探索營底下" "bootcamp" "select coalesce(programme, '-') from public.public_event('overseas-unpacked')"
+chk "★ 它照舊放在原本那個專案裡：project_id 沒有動（誰改得動沒有變）" "project:sf-edition|project:bootcamp" "select project_id||'|'||shown_in_project from public.events where slug = 'overseas-unpacked'"
+chkrole anon "" "★ 沒對外的那個專案照舊不在對外清單裡" "0" "select count(*) from public.public_events() where slug = 'sf-edition'"
+SFN=$(psql -d "${DB}" -X -A -t -q -c "select count(*) from public.event_photos p join public.events e on e.id = p.event_id where p.consent and e.slug = 'overseas-unpacked'" | tr -d ' \n')
+chkrole anon "" "★ 探索營介紹頁的照片算得到它（它列在探索營底下）" "t" "select jsonb_array_length(public.public_project_extras('bootcamp')->'photos') >= ${SFN}"
+# 沒有另外列的活動照舊跟著它放的那個專案：把那個專案勾對外、把「列在」拿掉，它就算在那個專案底下。
+psql -d "${DB}" -X -A -t -q -c "insert into public.project_pages (project_id, is_public) values ('project:sf-edition', true) on conflict (project_id) do update set is_public = true; update public.events set shown_in_project = null where slug = 'overseas-unpacked';" >/dev/null
+chkrole anon "" "★ 沒有另外列的：照舊跟著它放的那個專案（那個專案有對外）" "sf-edition" "select coalesce(programme, '-') from public.public_event('overseas-unpacked')"
+# 列在一個沒對外的專案底下：programme 不回（不然連過去是找不到的頁）。
+psql -d "${DB}" -X -A -t -q -c "update public.project_pages set is_public = false where project_id = 'project:sf-edition'; update public.events set shown_in_project = 'project:sf-edition', project_id = null where slug = 'overseas-unpacked';" >/dev/null
+chkrole anon "" "★ 列在沒對外的專案底下：對外不回那個專案" "-" "select coalesce(programme, '-') from public.public_event('overseas-unpacked')"
+# 收尾：放回 02-21 那一段結束時的樣子，再重跑。
+psql -d "${DB}" -X -A -t -q -c "update public.events set project_id = 'project:sf-edition', shown_in_project = 'project:bootcamp' where slug = 'overseas-unpacked';" >/dev/null
+sf2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${SFM}" 2>&1 || true)
+if echo "${sf2}" | grep -q "OVERALL.*PASS" && ! echo "${sf2}" | grep -q "|FAIL"; then echo "  ok   重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後：${sf2}" | head -30; fail=$((fail+1)); fi
+chk "重跑之後還是列在探索營底下、放在原本那個專案裡" "project:sf-edition|project:bootcamp" "select project_id||'|'||shown_in_project from public.events where slug = 'overseas-unpacked'"
+chk "沒有任何一條 RLS 政策多出來或少掉" "${SFPOL}" "select count(*) from pg_policies where schemaname = 'public'"
+echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi
 exit "$fail"
