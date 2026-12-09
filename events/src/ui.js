@@ -400,10 +400,11 @@ export function detailHTML(e, l, x, o) {
 export function notFoundHTML(l) { return `<section class="sec"><div class="sec-in"><div class="body"><p>${T[l].notFound}</p><p><a href="./">← ${T[l].back}</a></p></div></div></section>`; }
 // 首頁那一段：只放一張大的（2026-11-25 Paul：「the home page should only showcase 1 event and make it look super good. and events list can have multiple」）。
 // 挑哪一張：現在報得了名的裡面最近的那一場；都還不能報就是最近的那一場。還有別場就在下面多一行連到 /events/。沒有就回空字串。
-export function homeCardsHTML(events, l) {
+// 2026-12-08：首頁那一段拿掉了，現在用這個的是 /apply/ 最上面（apply/src/upcoming.js），所以多一個 base：/events/ 從那一頁看過去的路徑。
+export function homeCardsHTML(events, l, base = "./events/") {
   const up = split(events).upcoming; if (!up.length) return "";
   const first = up.find(e => signupState(e) === "open") || up[0], more = up.length - 1;
-  return cardHTML(first, l, "./events/", true) + (more ? `<p class="tk-more"><a class="more" href="./events/">${T[l].more(more)}</a></p>` : "");
+  return cardHTML(first, l, base, true) + (more ? `<p class="tk-more"><a class="more" href="${esc(base)}">${T[l].more(more)}</a></p>` : "");
 }
 // 首頁「活動與計畫」那幾列（2026-11-25）：一個 team 一列，左邊是 team 的名字（連到 /team/ 那個 team），右邊是它固定在做的，一個計畫一條連結。
 // groups 是 year/src/logic.js 的 homeProgrammes() 算好的（[{ key, label, items: [{ slug, title, line, state }] }]）；空的回空字串，首頁就維持 HTML 裡原本的字。

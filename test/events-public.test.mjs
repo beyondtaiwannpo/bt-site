@@ -149,7 +149,13 @@ test("票卡的樣式兩頁各一份（/events/、/apply/），一個字都要�
   for (const sel of [".tk-top", ".tk-fields", ".tk-go"]) assert.match(home, new RegExp(sel.replace(".", "\\.") + "\\{[^}]*padding:(\\d+px )?(0|\\d+px) 16px"), sel + " 左右都是 16px，每一塊的左邊才會對在同一條線上");
   assert.doesNotMatch(home, /--tk-cut/, "缺口挖在兩塊相接的角上，不用再算離底部多高");
   for (const p of ["events/index.html", "apply/index.html"]) assert.match(read(p), /family=Inter:wght@400;500;600;700;800&/, p + " 要載 Inter 的 700 與 800（票卡的名字與欄位用）");
-  for (const p of ["events/index.html", "apply/index.html"]) { assert.doesNotMatch(read(p), /\.ev-card\.feat/, p + " 沒有大張的樣式"); assert.match(read(p), /\.sec-cards \.sec-in\{grid-template-columns:1fr/, p + " 放票卡的那一段要用整個寬度"); }
-  assert.match(read("apply/index.html"), /<section class="sec sec-cards" id="upcoming" hidden>/);
+  assert.doesNotMatch(read("events/index.html"), /\.ev-card\.feat/, "/events/ 沒有大張的樣式"); assert.match(read("events/index.html"), /\.sec-cards \.sec-in\{grid-template-columns:1fr/, "/events/ 放票卡的那一段要用整個寬度");
+  // 2026-12-08（Paul：「現正開放改成跟剛剛home」「一樣 強調一個活動」）：首頁原本那一段搬到 /apply/ 最上面，大張的票卡現在只有 /apply/ 有。
+  const ap = read("apply/index.html");
+  assert.match(ap, /\.now-body\{[^}]*container-type:inline-size\}[^]*@container \(min-width:620px\)\{\s*\.ev-card\.feat\{flex-direction:row/, "/apply/ 那一張大的：那一欄夠寬就變橫的");
+  assert.match(ap, /<header class="hero now" id="upcoming">\s*<div class="now-head">[\s\S]*?<h1><span class="zh">現正開放<\/span><span class="en">Open now<\/span><\/h1>/);
+  assert.match(ap, /<div class="zh" id="up-zh"><\/div><div class="en" id="up-en"><\/div>\s*<p class="now-note">/, "兩個空的容器後面接著沒有活動時也對的那一句");
+  assert.match(read("apply/src/upcoming.js"), /homeCardsHTML\(data \|\| \[\], l, `\.\.\/events\/\?lang=\$\{l\}`\)/, "只放一張，挑法與畫法在 events/src/ui.js");
+  assert.match(U.homeCardsHTML([{ slug: "a", title: "A", starts_at: "2099-01-01T00:00:00Z" }, { slug: "b", title: "B", starts_at: "2099-02-01T00:00:00Z" }], "zh", "../events/"), /class="ev-card feat" href="\.\.\/events\/#a"[\s\S]*<p class="tk-more"><a class="more" href="\.\.\/events\/">/, "一張大的，還有別場多一行，連結照給的 base");
   assert.match(U.listHTML([], "zh"), /<section class="sec sec-cards">/);
 });
