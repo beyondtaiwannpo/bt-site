@@ -313,7 +313,7 @@ footer.ft{margin-top:clamp(40px,6vh,80px);padding:18px var(--gut) 16px;backgroun
 
 /* ═════════ 合作頁（2026-11-24 改版）═════════ */
 /* Paul：「more attractive to our sponsors」。字沒有換，換的是順序與份量：
-   一張大照片加一顆寫信的按鈕 → 四個數字 → 合作過誰 → 可以怎麼合作 → 錢用在哪 → 有話想對我們說（聯絡表單）。
+   一張大照片加一顆「聯絡我們」的按鈕（捲到最下面的表格）→ 四個數字 → 合作過誰 → 可以怎麼合作 → 錢用在哪 → 有話想對我們說（聯絡表單）。
    ⚠ 這一頁的數字只准用 /impact/ 上已經有的那幾個，字也要一樣（test/public-pages-2026-11-24.test.mjs 守著）。
    ⚠ 用語的紅線照舊：只有「贊助」「支持」。 */
 /* 2026-12-09：最上面不再是一張大照片。字壓在人臉上、照片還得壓暗才讀得到，幹部說不搭；Paul 看過六個做法之後選了「邀請函」：
@@ -330,8 +330,8 @@ footer.ft{margin-top:clamp(40px,6vh,80px);padding:18px var(--gut) 16px;backgroun
 .p-acts .cta{margin-top:0;font-size:17px;padding:16px 30px}
 .cta.warm{background:var(--bt-orange);color:var(--bt-navy)}
 .cta.warm:hover{background:var(--bt-navy);color:var(--bt-cream)}
-.p-more{color:var(--ink);font-weight:600;text-underline-offset:4px;text-decoration-thickness:1px}
-.p-more:hover{text-decoration-color:var(--bt-orange)}
+/* 2026-12-09 Paul：最上面那顆改成「聯絡我們」，按了捲到最下面的表格（#contact／#contact-en）；旁邊「看可以怎麼合作」那條連結拿掉。
+   頂欄是黏在上面的，所以表格那一塊（.p-start）有 scroll-margin-top，捲過去標題才不會被頂欄蓋住。 */
 /* 卡片的樣子（2026-12-09 第二版）。Paul：「looks kind of fragile… why is there a line across it… make it more noble」。
    第一版像一張票（中間一條撕線、字靠左），改成正式的邀請函：字置中、一圈金色的細框、右下角一顆印章，橫的那條虛線拿掉，影子加深。 */
 .p-card{position:relative;overflow:hidden;aspect-ratio:5/3.2;border-radius:16px;background:var(--bt-navy);color:var(--bt-cream);
@@ -460,7 +460,7 @@ footer.ft{margin-top:clamp(40px,6vh,80px);padding:18px var(--gut) 16px;backgroun
    桌機左邊是說明與 email，右邊是表單；手機上下疊。送出的事在這一頁最下面那一段腳本，資料庫那一半在
    supabase/migrations/2027-02-17-partner-inquiries.sql（存一份、寄一封通知到 main@）。
    .p-hp 是給亂填表單的程式踩的那一格：人看不到、鍵盤也走不到，不要拿掉。 */
-.p-start{margin:clamp(46px,7.5vh,110px) var(--gut) 0;padding:clamp(24px,3.6vw,52px);border-radius:28px;
+.p-start{scroll-margin-top:96px;margin:clamp(46px,7.5vh,110px) var(--gut) 0;padding:clamp(24px,3.6vw,52px);border-radius:28px;
   background:var(--bt-cream); /* 2026-12-09 Paul：「下面那個 form 我不要這個橘色 我就直接背景米白就好」 */
   display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(22px,4vw,64px);align-items:start}
 .p-start h2{margin-bottom:clamp(12px,1.6vh,20px)}
@@ -540,7 +540,7 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
   <div class="p-hero-in">
     <h1>加入我們</h1>
     <p class="lead">BT 仍持續在尋找願意加入我們願景的個人、企業與學校。合作不一定是金錢，很多時候是一個場地、一段時段，或是一次曝光機會。</p>
-    <p class="p-acts"><a class="cta warm" href="mailto:main@beyondtaiwannpo.com">寫信給我們</a><a class="p-more" href="#ways">看可以怎麼合作</a></p>
+    <p class="p-acts"><a class="cta warm" href="#contact">聯絡我們</a></p>
   </div>
   <div class="p-card"><small>Invitation</small><b><em>謹邀</em>下一位合作夥伴</b><p>Beyond Taiwan 2026-2027</p></div>
 </header>
@@ -608,7 +608,7 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
   <div class="p-shown" data-shown="mentor" hidden><p>一學期配對一次，免費。你會有一位走過同一條路的學長姐。</p><a class="cta warm" href="../team/#mentorship">看導生配對與 Mentorship team</a></div>
 </section>
 
-<section class="p-start">
+<section class="p-start" id="contact">
   <div>
     <h2>有話想對我們說</h2>
     <h3 class="p-contact-h">聯絡我們</h3>
@@ -635,7 +635,7 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
   <div class="p-hero-in">
     <h1>Build this with us.</h1>
     <p class="lead">Beyond Taiwan is still looking for individuals, companies and schools who want to join our vision. It does not have to be money. Often it is a venue, a block of time, or a chance to be seen.</p>
-    <p class="p-acts"><a class="cta warm" href="mailto:main@beyondtaiwannpo.com">Write to us</a><a class="p-more" href="#ways-en">Ways to work with us</a></p>
+    <p class="p-acts"><a class="cta warm" href="#contact-en">Contact us</a></p>
   </div>
   <div class="p-card"><small>Invitation</small><b><em>TO</em>Our next partner</b><p>Beyond Taiwan 2026-2027</p></div>
 </header>
@@ -703,7 +703,7 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
   <div class="p-shown" data-shown="mentor" hidden><p>One matching round per semester. Free. You are paired with someone who has been down the same road.</p><a class="cta warm" href="../team/#mentorship">See mentorship and the Mentorship team</a></div>
 </section>
 
-<section class="p-start">
+<section class="p-start" id="contact-en">
   <div>
     <h2>Something to tell us?</h2>
     <h3 class="p-contact-h">Contact us</h3>

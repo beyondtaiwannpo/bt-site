@@ -18,7 +18,12 @@ test("★ /partner/ 的用語紅線：只有贊助與支持", () => {
   for (const s of ["美國在臺協會 AIT", "EducationUSA", "TRÈS BON 好伴 café", "臺北市立第一女子高級中學", "日常營運", "暑期探索營", "導生配對計畫",
     "Support us so the programmes keep running."])
     assert.ok(partner.includes(s), "原本的字不見了：" + s);
-  assert.equal((partner.match(/href="mailto:main@beyondtaiwannpo\.com"/g) || []).length, 5, "中英各兩個寫信的地方：最上面那顆、表單旁邊那一句（大字的信箱 2026-12-08 換成聯絡表單了）；第五個是 2026-12-09 新頁尾的信箱，中英共用一個");
+  assert.equal((partner.match(/href="mailto:main@beyondtaiwannpo\.com"/g) || []).length, 3, "中英各一個寫信的地方：表單旁邊那一條；第三個是 2026-12-09 新頁尾的信箱，中英共用一個");
+  // 2026-12-09 Paul：「寫信給我們改成聯絡我們，然後直接拉到下面的有話對我們說的這個表格…看可以怎麼合作，刪掉，沒有必要」。
+  assert.ok(partner.includes('<p class="p-acts"><a class="cta warm" href="#contact">聯絡我們</a></p>') && partner.includes('<p class="p-acts"><a class="cta warm" href="#contact-en">Contact us</a></p>'), "最上面那顆按了捲到表格，不再開信箱");
+  assert.match(partner, /<section class="p-start" id="contact">\s*<div>\s*<h2>有話想對我們說<\/h2>/); assert.match(partner, /<section class="p-start" id="contact-en">\s*<div>\s*<h2>Something to tell us\?<\/h2>/);
+  assert.match(partner, /\.p-start\{scroll-margin-top:96px;/, "頂欄黏在上面，捲過去標題不能被蓋住");
+  assert.doesNotMatch(partner, />(寫信給我們|看可以怎麼合作|Write to us|Ways to work with us)<\/a>|class="p-more"|\.p-more\{/, "舊的那顆寫信按鈕與旁邊那條連結都拿掉了");
   // 2026-12-09 Paul：「這個 logo 可以幫我直接去找丟上去嗎」。AIT、EducationUSA、北一女是各自官方網站上的；TRÈS BON 的是 Paul 給的圖。
   assert.deepEqual([...body(partner).matchAll(/<li><img(?: class="sq")? src="logos\/([a-z]+)\.png" alt="" width="\d+" height="\d+" loading="lazy">/g)].map(m => m[1]),
     ["ait", "educationusa", "tresbon", "tfg", "ait", "educationusa", "tresbon", "tfg"], "中英各四張，檔名與順序一樣");
