@@ -353,7 +353,9 @@ footer.ft{margin-top:clamp(40px,6vh,80px);padding:18px var(--gut) 16px;backgroun
 /* 合作過誰：四個名字用大字排，不放 logo（logo 要對方同意）。 */
 /* 合作過誰（2026-12-08 Paul：「合作對象 改成 Logo 然後小字」）：一排四格，每一格上面是 logo、下面是小字的單位名稱。
    logo（2026-12-09 Paul：「這個 logo 可以幫我直接去找丟上去嗎」）：AIT、EducationUSA、北一女三個是從各自的官方網站抓的，放在 partner/logos/。
-   來源：ait.org.tw 頁首那一張、educationusa.state.gov 頁首那一張、fg.tp.edu.tw 頁首那一張。原圖沒有改色、沒有裁。
+   來源：ait.org.tw 頁首那一張、educationusa.state.gov 頁首那一張、fg.tp.edu.tw 頁首那一張。原圖沒有改色。
+   2026-12-09 Paul 再改：EducationUSA 那一張只留右邊的星星與 EducationUSA 字樣（左邊的美國國旗與國務院徽章裁掉了）；
+   北一女那一張只留校徽（右邊的校名裁掉了，校名在圖下面的字裡已經有）。
    TRÈS BON 好伴 café 的那一張是 Paul 2026-12-09 給的（一張粉紅底的方形圖，四邊的白邊裁掉了），所以它有圓角（.sq）。
    之後要再加一家：檔案放進 partner/logos/，在那一格的 <li> 最前面加
    <img src="logos/檔名.png" alt="" width="原圖寬" height="原圖高" loading="lazy">（中英兩版各加一次）。
@@ -361,7 +363,9 @@ footer.ft{margin-top:clamp(40px,6vh,80px);padding:18px var(--gut) 16px;backgroun
 .p-names{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,1.4vw,20px)}
 .p-names li{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:clamp(96px,10vw,140px);
   padding:clamp(14px,1.6vw,22px) clamp(10px,1.2vw,18px);border-radius:18px;background:rgba(255,255,255,.6);
-  font-size:clamp(13.5px,1.05vw,15px);font-weight:600;line-height:1.4;color:var(--bt-navy);overflow-wrap:anywhere}
+  font-size:clamp(13.5px,1.05vw,15px);font-weight:600;line-height:1.4;color:var(--bt-navy);overflow-wrap:anywhere;
+  /* 名字要換行的時候兩行一樣長，不會只剩一個「學」字掉到第二行（Paul 2026-12-09：「有個學第二排很奇怪」）。 */
+  text-wrap:balance}
 .p-names li img{display:block;height:clamp(40px,4.6vw,64px);width:auto;max-width:86%;object-fit:contain;margin:0 auto 12px}
 .p-names li img.sq{border-radius:10px}
 @media (max-width:900px){.p-names{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -501,13 +505,13 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
 
 <section class="sec">
   <div class="sec-in">
-    <h2>合作過誰</h2>
+    <h2>合作夥伴</h2>
     <div class="body">
       <ul class="p-names">
         <li><img src="logos/ait.png" alt="" width="100" height="100" loading="lazy">美國在臺協會 AIT</li>
-        <li><img src="logos/educationusa.png" alt="" width="850" height="170" loading="lazy">EducationUSA</li>
+        <li><img src="logos/educationusa.png" alt="" width="377" height="167" loading="lazy">EducationUSA</li>
         <li><img class="sq" src="logos/tresbon.png" alt="" width="392" height="392" loading="lazy">TRÈS BON 好伴 café</li>
-        <li><img src="logos/tfg.png" alt="" width="581" height="100" loading="lazy">臺北市立第一女子高級中學</li>
+        <li><img src="logos/tfg.png" alt="" width="113" height="100" loading="lazy">臺北市立第一女子高級中學</li>
       </ul>
     </div>
   </div>
@@ -580,13 +584,13 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
 
 <section class="sec">
   <div class="sec-in">
-    <h2>Who we have worked with</h2>
+    <h2>Our partners</h2>
     <div class="body">
       <ul class="p-names">
         <li><img src="logos/ait.png" alt="" width="100" height="100" loading="lazy">The American Institute in Taiwan</li>
-        <li><img src="logos/educationusa.png" alt="" width="850" height="170" loading="lazy">EducationUSA</li>
+        <li><img src="logos/educationusa.png" alt="" width="377" height="167" loading="lazy">EducationUSA</li>
         <li><img class="sq" src="logos/tresbon.png" alt="" width="392" height="392" loading="lazy">TRÈS BON café</li>
-        <li><img src="logos/tfg.png" alt="" width="581" height="100" loading="lazy">Taipei First Girls' High School</li>
+        <li><img src="logos/tfg.png" alt="" width="113" height="100" loading="lazy">Taipei First Girls' High School</li>
       </ul>
     </div>
   </div>
