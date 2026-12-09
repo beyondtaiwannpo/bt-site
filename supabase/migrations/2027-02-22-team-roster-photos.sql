@@ -15,6 +15,8 @@
 --      下面那 29 個 id 是名單上的人的 id（people.id），不是名字。照片是 2026-12-09 從後台傳進 people 這個 bucket 的。
 --      資料夾裡原本有一位這一屆沒有職位，Paul 同一天請我在後台把他加進 Community Relations Team，所以他也在下面（第 29 位）。（第 27 位在名單上只有名沒有姓，Paul 確認是同一個人之後補上的。第 28 位是 Paul 同一天另外貼照片補的。）
 --
+--   C. 名字也一樣：帳號上沒有填名字的人，用名單上的名字。有一位的帳號中英文名都是空的，團隊頁不印沒有名字的人，所以他照片有了卻不出現。
+--
 -- 可以重跑。下一屆不用再跑這一支：新的人自己在設定打開公開、Co-President 核可，就會出現；照片在後台的人的頁面上傳。
 
 begin;
@@ -24,7 +26,7 @@ returns table (id uuid, name_zh text, name_en text, team text, avatar text, titl
 language sql stable security definer
 set search_path = public, pg_temp
 as $$
-  select p.id, p.name_zh, p.name_en,
+  select p.id, coalesce(nullif(btrim(p.name_zh), ''), pe.name_zh), coalesce(nullif(btrim(p.name_en), ''), pe.name_en),
          coalesce(po.team, nullif(btrim(split_part(coalesce(p.team, ''), ',', 1)), '')),
          coalesce(nullif(p.avatar, ''),
                   (select ph.photo_url from rc_profiles ph where ph.person_id = pe.id and ph.photo_url ~ '^https://')),
@@ -34,7 +36,7 @@ as $$
     join positions po on po.person_id = pe.id
     join terms t on t.id = po.term_id and t.status = 'current'
    where p.public_profile and p.public_approved and p.role = 'cadre'
-   order by p.name_en, po.team nulls first;
+   order by coalesce(nullif(btrim(p.name_en), ''), pe.name_en), po.team nulls first;
 $$;
 revoke all on function public.public_team() from public;
 grant execute on function public.public_team() to anon, authenticated;
@@ -67,14 +69,17 @@ select 項目, 應該是, 實際是, 結果 from (
                   from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'public_team'), false) as gate,
       coalesce((select has_function_privilege('anon', p.oid, 'execute')
                   from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'public_team'), false) as anon_x,
+      coalesce((select prosrc like '%coalesce(nullif(btrim(p.name_en), ''''), pe.name_en)%' and prosrc like '%coalesce(nullif(btrim(p.name_zh), ''''), pe.name_zh)%'
+                  from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'public_team'), false) as name_fb,
       (select count(distinct id) from public.public_team()) as shown,
       (select count(distinct id) from public.public_team() where avatar is not null and avatar <> '') as with_photo
   )
   select 0 ord, 'OVERALL' as 項目, null::text as 應該是, null::text as 實際是,
-    case when fallback and gate and anon_x then 'PASS' else 'FAIL' end as 結果 from t
+    case when fallback and gate and anon_x and name_fb then 'PASS' else 'FAIL' end as 結果 from t
   union all select 1, '★ 沒有帳號大頭照的人，用名單裡的照片（只收 https）', 'true', fallback::text, case when fallback then 'PASS' else 'FAIL' end from t
   union all select 2, '★ 誰會出現的規則沒有動（自己公開、被核可、是幹部）', 'true', gate::text, case when gate then 'PASS' else 'FAIL' end from t
   union all select 3, '沒登入的人讀得到團隊頁那一支', 'true', anon_x::text, case when anon_x then 'PASS' else 'FAIL' end from t
+  union all select 31, '★ 帳號沒填名字的人，用名單上的名字', 'true', name_fb::text, case when name_fb then 'PASS' else 'FAIL' end from t
   union all select 4, '現在團隊頁上有幾個人（看一下數字對不對，不算過不過）', '29 左右', shown::text, 'PASS' from t
   union all select 5, '其中有照片的有幾個人（看一下）', '跟上一列一樣', with_photo::text, 'PASS' from t
-) x order by ord;
+) x order by case ord when 31 then 3.5 else ord end;
