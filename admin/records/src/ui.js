@@ -899,6 +899,25 @@ export function pastEventFormHTML(terms, draft, busy) {
     <div class="form-foot"><button class="btn" data-act="ev-create"${busy ? " disabled" : ""}>${esc(busy ? T("common.saving") : T("past.create"))}</button><button class="btn ghost" data-act="ev-new-cancel">${esc(T("common.cancel"))}</button></div></div>`;
 }
 
+// 舊活動的「對外顯示」那一塊（2026-12-09，2027-02-18-programme-pages.sql）。Paul：「要每場都可以勾 但如果我這場活動有照片可以呈現嗎？」
+// 只有 Records 倒進來的舊活動有（網站上開的活動要對外，走活動頁的「準備好了」與「放上對外頁」）。預設沒勾，一場一場勾。
+// 勾了之後對外看得到的只有活動本身：名稱、日期、地點、哪個 team，加上在活動頁放的介紹與照片。參加的人、出席、回饋一樣不對外。
+// 勾與下拉都是改了就存（main.js 聽 data-evpub 的 change）。勾了才有「放介紹與照片」那顆，連到活動編輯頁。
+export function eventPublicHTML(d, S) {
+  const e = d.event || {}, p = d.pub;
+  if (e.source !== "import") return "";
+  if (!p) return sectionHTML(T("pub.title"), `<div class="note">${esc(T("pub.needsSql"))}</div>`);
+  const off = p.can_edit && !S.busy ? "" : " disabled";
+  const opts = (d.programmes || []).map(o => [o.slug, `${o.title_zh || o.title_en || o.slug}${o.team ? "・" + o.team : ""}`]);
+  const links = p.show_public ? `<div class="form-foot"><a class="btn ghost sm" href="/admin/#events/${esc(p.slug)}/photos">${esc(T("pub.edit"))}</a><a class="btn ghost sm" href="/events/?e=${esc(encodeURIComponent(p.slug))}" target="_blank" rel="noopener">${esc(T("pub.see"))}</a></div>` : "";
+  return sectionHTML(T("pub.title"), `<div data-evpublic>
+      <label class="check"><input type="checkbox" data-evpub="show" data-noauto="1"${p.show_public ? " checked" : ""}${off}><span>${esc(T("pub.show"))}</span></label>
+      <div class="mini">${esc(T("pub.showHelp"))}</div>
+      <label><i>${esc(T("pub.programme"))}</i><select data-evpub="programme" data-noauto="1"${off}>${pickOpt("", T("pub.none"), p.programme || "")}${opts.map(([v, l]) => pickOpt(v, l, p.programme || "")).join("")}</select></label>
+      <div class="mini">${esc(T("pub.programmeHelp"))}</div>${links}
+    </div>`);
+}
+
 // 一場活動：記分卡、設定、場次、出席、回饋表、留言、配對、檢討。
 export function eventHTML(d, S) {
   const e = d.event || {}, edit = !!d.can_edit, dis = edit ? "" : " disabled", terms = (S.boot && S.boot.terms) || [], forms = d.forms || [];
@@ -975,7 +994,7 @@ export function eventHTML(d, S) {
         { key: "attendance", label: T("rtab.attendance"), body: sessHTML + partHTML + pairsHTML, n: parts.length },
         { key: "feedback", label: T("rtab.feedback"), body: formsHTML + scalesHTML + commentsHTML, n: forms.length },
         { key: "review", label: T("rtab.review"), body: reviewHTML },
-        { key: "settings", label: T("rtab.settings"), body: settings },
+        { key: "settings", label: T("rtab.settings"), body: eventPublicHTML(d, S) + settings },
       ], { aria: T("rtab.evAria") });
 }
 // 從畫面讀：場次、出席狀態、檢討、活動設定。

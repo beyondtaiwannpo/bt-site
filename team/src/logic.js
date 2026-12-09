@@ -84,6 +84,15 @@ export function teamKey(text) {
   return "";
 }
 
+// ── 計畫底下的各屆（2026-12-09，2027-02-18-programme-pages.sql）──
+// 勾了「多數年份都會辦」的那一筆是計畫的介紹頁；某一場活動的 programme 欄是它的代號，那一場就是這個計畫的其中一屆
+// （例如 Overseas Unpacked 的 programme 是 bootcamp）。回 { current: 還沒結束的（最近的排前面）, past: 結束了的（最近的排前面） }。
+export function editionsOf(events, slug) {
+  const mine = (events || []).filter(e => e && slug && e.programme === slug && e.slug !== slug);
+  const t = e => (e.starts_at ? new Date(e.starts_at).getTime() : Infinity);
+  return { current: mine.filter(e => !e.is_past).sort((a, b) => t(a) - t(b)), past: mine.filter(e => e.is_past).sort((a, b) => String(b.starts_at || "").localeCompare(String(a.starts_at || ""))) };
+}
+
 // ── 「這一年」的版面 ──
 // 回 { teams: { 代號: { placed: [...], loose: [...] } }, months: { 月: [...] }, loose: [...], count }。
 // placed 是排得進某一個月的，loose 是日期還沒定的。每一筆多三格：team 代號、month、state。
@@ -92,8 +101,11 @@ export function yearPlan(events, now) {
   const months = {}; for (const m of TERM) months[m] = [];
   const loose = []; let count = 0;
   const day = e => (e.starts_at ? new Date(e.starts_at).getTime() : 0);
+  // 計畫的介紹頁自己沒有日期，而它這一屆已經排在年曆上了：介紹頁那一筆就不再排一次「日期還沒定」。
+  const hasEdition = new Set((events || []).filter(e => e && e.programme && inTerm(e, now)).map(e => e.programme));
   for (const e of (events || []).filter(e => e && inTerm(e, now))) {
     const key = teamKey(e.team); if (!key) continue;
+    if (e.recurring && !monthOf(e) && hasEdition.has(e.slug)) continue;
     const it = { ...e, team_key: key, month: monthOf(e), state: stateOf(e, now) };
     count++;
     if (it.month) { teams[key].placed.push(it); months[it.month].push(it); } else { teams[key].loose.push(it); loose.push(it); }
@@ -111,7 +123,11 @@ export function teamProgrammes(events, now) {
   for (const e of events || []) {
     if (!e || !e.recurring) continue;
     const key = teamKey(e.team); if (!key || !inTerm(e, now)) continue;
-    out[key].push({ ...e, team_key: key, month: monthOf(e), state: stateOf(e, now) });
+    // 2026-12-09：計畫底下有還沒結束的一屆，「這一屆」那一行就用那一場的名字、日期與報名狀態；代號還是計畫自己的（連到介紹頁）。
+    const cur = editionsOf(events, e.slug).current[0];
+    const v = cur ? { ...e, edition_zh: cur.edition_zh || cur.title_zh || "", edition_en: cur.edition_en || cur.title_en || "", starts_at: cur.starts_at, ends_at: cur.ends_at,
+                      usual_month: cur.usual_month, form_id: cur.form_id, signup_open: cur.signup_open, is_past: cur.is_past, is_full: cur.is_full, edition_slug: cur.slug } : e;
+    out[key].push({ ...v, team_key: key, month: monthOf(v), state: stateOf(v, now) });
   }
   const pos = x => (x.month ? termIndex(x.month) : 99);
   for (const k of TEAMS) out[k].sort((a, b) => pos(a) - pos(b));
@@ -124,7 +140,8 @@ export function teamProgrammes(events, now) {
 export function programmeFor(events, now, team, name) {
   const list = teamProgrammes(events, now)[team] || [];
   const n = String(name || "").trim().toLowerCase(); if (!n) return list[0] || null;
-  return list.find(e => [e.title_zh, e.title_en, e.edition_zh, e.edition_en].some(t => String(t || "").toLowerCase().includes(n))) || null;
+  // 只看計畫自己的名字與代號：計畫底下掛了這一屆之後，edition 那兩格是那一場的名字，不拿來認計畫。
+  return list.find(e => [e.title_zh, e.title_en, e.slug].some(t => String(t || "").toLowerCase().includes(n))) || null;
 }
 
 // ── 首頁「活動與計畫」（2026-11-25）：全部 team 的固定計畫，一個 team 一組 ──

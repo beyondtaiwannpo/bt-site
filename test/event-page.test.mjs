@@ -358,7 +358,7 @@ test("★ 對外 main.js：一場活動等資料回來才畫（版面不會再�
   assert.match(m, /if \(!slug\) \{ paint\(cache, "", null\); shown = ""; return; \}\s*const x = \(cache \|\| \[\]\)\.some\(v => v\.slug === slug\) \? await loadExtras\(slug\) : null;\s*if \(slugOf\(\) !== slug\) return;\s*paint\(cache, slug, x\);/, "等的時候人已經換到別場，就不畫");
   assert.match(m, /if \(shown !== null && shown !== slug\) window\.scrollTo\(\{ top: 0, behavior: "auto" \}\);/, "從清單點進來回到最上面（第一次載入不動）");
   assert.match(m, /if \(extras\.has\(slug\)\) return extras\.get\(slug\);/, "問過的不再問（換語言、按上一頁）");
-  assert.match(m, /UI\.detailHTML\(e, l, x, \{ url: pageUrl\(slug\) \}\)/);
+  assert.match(m, /e\.recurring \? UI\.programmeHTML\(e, l, x, \{ editions: editionsOf\(events, slug\) \}\)\s*: UI\.detailHTML\(e, l, x, \{ url: pageUrl\(slug\), programme: /, "固定計畫畫介紹頁，其他的畫一場活動（2026-12-09）");
   assert.match(m, /const pageUrl = slug => location\.origin \+ location\.pathname \+ "#" \+ slug;/, "行事曆裡的網址不帶 ?lang=");
   assert.match(m, /document\.documentElement\.classList\.toggle\("ev-single", !!slug\);/); assert.match(m, /classList\.toggle\("ev-bar-on", !!document\.querySelector\("\.ev-page\.has-bar"\)\);/);
   assert.match(m, /if \(c\) download\(`\$\{e\.slug\}\.ics`, UI\.icsText\(c\), "text\/calendar;charset=utf-8"\);/);

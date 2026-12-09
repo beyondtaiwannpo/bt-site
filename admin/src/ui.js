@@ -1493,6 +1493,31 @@ export function eventProgrammeHTML(e, canEdit, busy) {
         <span class="ev-help">${T("ev.editionHelp")}</span>
       </div>`;
 }
+// ── 計畫介紹頁與「這一場屬於哪個計畫」（2026-12-09，2027-02-18-programme-pages.sql）──
+// Paul：開放時程與團隊頁「固定在做的」要連到「這一類活動的介紹頁」，今年那一場（例如 Overseas Unpacked）掛在它底下。
+// 介紹頁不是另一種東西：勾了「多數年份都會辦」的那一筆就是。它的名稱、簡介、說明、封面、照片就是介紹頁的內容，在這個編輯頁改。
+// 這一塊畫兩種情況：
+//   這一筆自己是計畫 → 一句話說它是介紹頁，底下列出掛在它底下的各屆（一筆都沒有就說還沒有）。
+//   這一筆不是計畫   → 一個下拉「屬於哪個固定計畫」，選了就存（main.js 聽 #ev-programme 的 change）。唯讀的人看得到現在選的、改不了。
+// 清單 all 是這個人讀得到的全部活動（RLS 決定），所以別的 team 的計畫他可能看不到，下拉裡就沒有。
+// 資料庫有沒有那兩欄（遷移檔跑過沒）。沒跑過的時候 loadEvents() 回來的列沒有 programme_id 這個鍵。
+export const evHasPages = e => !!e && "programme_id" in e;
+export function eventParentHTML(e, all, canEdit, busy) {
+  if (!evHasProgramme(e)) return "";
+  if (!evHasPages(e)) return `<div class="note">${T("ev.pagesNeedsSql")}</div>`;
+  const list = all || [];
+  if (e.recurring) {
+    const kids = list.filter(x => x.programme_id === e.id).sort((a, b) => String(b.starts_at || "").localeCompare(String(a.starts_at || "")));
+    const rows = kids.map(x => `<li><a href="${x.source === "import" && !x.show_public ? "/admin/records/#overview/" + esc(x.id) : "#events/" + esc(x.slug)}">${esc(evTitle(x))}</a>${x.starts_at ? `<span class="mini">・${esc(evDate(x.starts_at))}</span>` : ""}${x.source === "import" ? `<span class="mini">・${T(x.show_public ? "ev.kidShown" : "ev.kidHidden")}</span>` : ""}</li>`).join("");
+    return evPanel(esc(T("ev.isProgramme")), `<p class="ev-line">${T("ev.isProgrammeNote")}</p>${kids.length ? `<ul class="ev-kids">${rows}</ul>` : `<div class="ev-help">${T("ev.noKids")}</div>`}`, 'id="ev-parent-box"');
+  }
+  const opts = list.filter(x => x.recurring === true && x.source !== "import" && x.status !== "archived" && x.id !== e.id);
+  const cur = list.find(x => x.id === e.programme_id);
+  if (cur && !opts.includes(cur)) opts.unshift(cur);
+  const pick = `<label><i>${T("ev.parent")}</i><select id="ev-programme" data-id="${esc(e.id)}"${canEdit && !busy ? "" : " disabled"}><option value="">${T("ev.parentNone")}</option>${
+    opts.map(x => `<option value="${esc(x.slug)}"${x.id === e.programme_id ? " selected" : ""}>${esc(x.title_zh || x.title_en || x.slug)}${x.team ? "・" + esc(x.team) : ""}</option>`).join("")}</select></label>`;
+  return evPanel("", `${pick}<div class="ev-help">${T("ev.parentHelp")}</div>`, 'id="ev-parent-box"');
+}
 // 一場活動在清單上屬於哪一段。紀錄那邊倒進來的舊活動（source import）另成一組，它們從來沒上過網站。
 export function evGroup(e) {
   if (e.source === "import") return "records";
@@ -2160,7 +2185,7 @@ export function eventEditHTML(e, form, signed, me, msg, busy, venues, terms, evL
   const st = e.status;
   const publicLink = `/events/?e=${encodeURIComponent(e.slug)}`;
   const statusLine = st === "published" ? T("ev.stLine.published", { who: esc(e.published_by_name || ""), d: esc(evDate(e.published_at)) })
-    : st === "ready" ? T("ev.stLine.ready") : st === "archived" ? T(e.published_at ? "ev.stLine.archived" : "ev.stLine.recordsOnly") : T("ev.stLine.draft");
+    : st === "ready" ? T("ev.stLine.ready") : st === "archived" ? T(e.published_at ? "ev.stLine.archived" : e.source === "import" && e.show_public ? "ev.stLine.recordsShown" : "ev.stLine.recordsOnly") : T("ev.stLine.draft");
   const keyList = [
     st === "draft" && canManage ? `<button class="btn" data-act="ev-ready" data-id="${esc(e.id)}"${dis}>${T("ev.ready")}</button>` : "",
     // 撤下來的也有這一顆（2026-11-25 Paul：「how do i push that live agian? lke now I have no where to puch it live again」）。
@@ -2191,7 +2216,7 @@ export function eventEditHTML(e, form, signed, me, msg, busy, venues, terms, evL
       </div>${evSaveFoot(e, canEdit)}`, evSaveAttr(e, canEdit)) + eventVenueHTML(e, venues, canEdit, busy), { id: "ev-when" });
   // 3. 對外的兩頁上怎麼列。遷移檔還沒跑的時候裡面只有一句話，不用框。
   const listing = sectionHTML(T("ev.pg"), evPanel("", eventProgrammeHTML(e, canEdit, busy) + (evHasProgramme(e) ? evSaveFoot(e, canEdit) : ""),
-    evHasProgramme(e) ? evSaveAttr(e, canEdit) : ""), { id: "ev-listing", hint: T("ev.pgHint") });
+    evHasProgramme(e) ? evSaveAttr(e, canEdit) : "") + eventParentHTML(e, o.events, canEdit, busy), { id: "ev-listing", hint: T("ev.pgHint") });
   // 4. 照片：封面，再來是活動照片（只有「看」的人沒有活動照片那一塊）。
   const pics = sectionHTML(T("ev.picsSec"), eventCoverHTML(e, canEdit, busy, o) + eventPhotosHTML(e, o.photos, canEdit, busy, o), { id: "ev-pics" });
   // 7. 上線。準備好了、退回、放上、撤下都會改狀態與畫面結構，所以是按鈕，不是改了就存。

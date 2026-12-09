@@ -157,7 +157,7 @@ test("★ 遷移檔：誰存得了、對外回什麼、場地的連結不對外�
   // 資料層
   const d = read("admin/src/data.js");
   assert.match(d, /rpcV\("set_event_map_url", \{ p_event: eventId, p_url: url \|\| null \}\)/);
-  assert.match(d, /let \{ data, error \} = await q\(EV_COLS \+ ", " \+ EV_PROGRAMME_COLS \+ ", " \+ EV_MAP_COLS\);\s*if \(error && String\(error\.code\) === "42703"\) \(\{ data, error \} = await q\(EV_COLS \+ ", " \+ EV_PROGRAMME_COLS\)\);\s*if \(error && String\(error\.code\) === "42703"\) \(\{ data, error \} = await q\(EV_COLS\)\);/,
+  assert.match(d, /let \{ data, error \} = await q\(EV_COLS \+ ", " \+ EV_PROGRAMME_COLS \+ ", " \+ EV_MAP_COLS \+ ", " \+ EV_PAGES_COLS\);\s*if \(error && String\(error\.code\) === "42703"\) \(\{ data, error \} = await q\(EV_COLS \+ ", " \+ EV_PROGRAMME_COLS \+ ", " \+ EV_MAP_COLS\)\);\s*if \(error && String\(error\.code\) === "42703"\) \(\{ data, error \} = await q\(EV_COLS \+ ", " \+ EV_PROGRAMME_COLS\)\);\s*if \(error && String\(error\.code\) === "42703"\) \(\{ data, error \} = await q\(EV_COLS\)\);/,
     "遷移檔還沒跑（沒有那一欄）退一步不帶它讀，活動清單不會整個壞掉");
   assert.ok(d.indexOf('["bad_map_url"') > 0 && d.indexOf('["set_event_map_url"') < d.indexOf('["Could not find the function"'), "錯誤講人話，而且排在通用那一句前面");
   assert.match(read("scripts/db/smoke.sh"), /MLM=supabase\/migrations\/2027-01-05-map-links\.sql/, "smoke.sh 有跑這一支（它的清單是寫死的，新增遷移檔要自己加）");

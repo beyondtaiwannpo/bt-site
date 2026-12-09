@@ -4,6 +4,8 @@
 // 讀不到就印一句「活動載不到」，不留壞掉的框。
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "../../shared/supabase-config.js";
 import * as UI from "./ui.js";
+// 計畫底下有哪幾屆（判斷在團隊頁那一支裡，三頁共用同一份）。
+import { editionsOf } from "../../team/src/logic.js";
 
 // 網址：./#<代號> 是一場活動（用 # 不用 ?e=，因為這一站的語言切換會把 ? 後面的東西換掉）。語言可能黏在後面：#slug?lang=en。
 const slugOf = () => (location.hash.slice(1).split("?")[0] || new URLSearchParams(location.search).get("e") || "").trim();
@@ -28,7 +30,9 @@ const extras = new Map();
 async function loadExtras(slug) {
   if (extras.has(slug)) return extras.get(slug);
   let x = null;
-  try { x = await rpc("public_event_extras", { p_slug: slug }, 2500); } catch (e) { x = null; }
+  // Records 裡勾了對外顯示的舊活動（records）走另一支，只回照片（2027-02-18-programme-pages.sql）。
+  const old = (cache || []).some(v => v.slug === slug && v.records === true);
+  try { x = await rpc(old ? "public_past_event_extras" : "public_event_extras", { p_slug: slug }, 2500); } catch (e) { x = null; }
   extras.set(slug, x);
   return x;
 }
@@ -39,13 +43,17 @@ function paint(events, slug, x) {
   const e = slug && (events || []).find(v => v.slug === slug);
   for (const l of ["zh", "en"]) {
     const el = document.getElementById("ev-" + l); if (!el) continue;
-    el.innerHTML = !slug ? UI.listHTML(events, l) : e ? UI.detailHTML(e, l, x, { url: pageUrl(slug) }) : UI.notFoundHTML(l);
+    // 勾了「多數年份都會辦」的那一筆是計畫介紹頁（講這一類活動，底下列這一屆與歷屆）；其他的是一場活動。
+    // 一場活動屬於某個計畫（programme 是那個計畫的代號），那一頁多一行連回介紹頁。
+    el.innerHTML = !slug ? UI.listHTML(events, l) : !e ? UI.notFoundHTML(l)
+      : e.recurring ? UI.programmeHTML(e, l, x, { editions: editionsOf(events, slug) })
+      : UI.detailHTML(e, l, x, { url: pageUrl(slug), programme: (e.programme && (events || []).find(v => v.slug === e.programme && v.recurring)) || null });
   }
   // 一場活動那一頁沒有最上面「活動」那一大塊標題（index.html 的 <head> 先照網址判斷過一次，這裡跟著換頁再對一次）。
   document.documentElement.classList.toggle("ev-single", !!slug);
   // 手機上有固定在最下面的報名條的時候，頁尾要多留一段，連結才不會被蓋住。
   document.documentElement.classList.toggle("ev-bar-on", !!document.querySelector(".ev-page.has-bar"));
-  document.title = e ? `${e.edition_zh || e.edition_en || e.title_zh || e.title_en} / Beyond Taiwan` : "活動 / Beyond Taiwan";
+  document.title = e ? `${(!e.recurring && (e.edition_zh || e.edition_en)) || e.title_zh || e.title_en} / Beyond Taiwan` : "活動 / Beyond Taiwan";
   for (const list of document.querySelectorAll(".ev-strip-list")) { list.addEventListener("scroll", () => stripEnds(list), { passive: true }); stripEnds(list); }
   // 語言切換那支把連結上的 ? 換掉，這裡重跑一次讓新畫出來的連結也帶語言（只改 lang，f 與 ticket 都留著）。
   if (typeof window.btKeepLang === "function") window.btKeepLang();

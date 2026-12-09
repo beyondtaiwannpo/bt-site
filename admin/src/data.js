@@ -577,10 +577,14 @@ export const EV_PROGRAMME_COLS = "usual_month, recurring, edition_zh, edition_en
 // 地點的 Google 地圖連結（2027-01-05-map-links.sql）。那一支還沒跑就沒有這一欄，一樣退一步不帶它讀；
 // 回來的列沒有 map_url 這個鍵，畫面看到就不畫那一格（UI.evHasMap）。
 export const EV_MAP_COLS = "map_url";
+// 屬於哪個計畫、舊活動要不要對外顯示（2027-02-18-programme-pages.sql）。那一支還沒跑一樣退一步不帶它讀；
+// 回來的列沒有 programme_id 這個鍵，畫面看到就不畫那一格（UI.evHasPages）。
+export const EV_PAGES_COLS = "programme_id, show_public";
 export async function loadEvents() {
   need();
   const q = cols => supabase.from("events").select(cols).order("starts_at", { ascending: true, nullsFirst: false });
-  let { data, error } = await q(EV_COLS + ", " + EV_PROGRAMME_COLS + ", " + EV_MAP_COLS);
+  let { data, error } = await q(EV_COLS + ", " + EV_PROGRAMME_COLS + ", " + EV_MAP_COLS + ", " + EV_PAGES_COLS);
+  if (error && String(error.code) === "42703") ({ data, error } = await q(EV_COLS + ", " + EV_PROGRAMME_COLS + ", " + EV_MAP_COLS));
   if (error && String(error.code) === "42703") ({ data, error } = await q(EV_COLS + ", " + EV_PROGRAMME_COLS));
   if (error && String(error.code) === "42703") ({ data, error } = await q(EV_COLS));
   if (error) throw error;
@@ -619,6 +623,8 @@ export const deleteVenueContact = id => rpcV("venue_contact_delete", { p_id: id 
 export const setEventVenue     = (eventId, venueId) => rpcV("set_event_venue", { p_event: eventId, p_venue: venueId || null });
 // 活動地點的 Google 地圖連結（2027-01-05-map-links.sql）。空的就是拿掉。門是這場活動「改」以上；只收 Google 地圖的連結（資料庫再擋一次）。回存進去的值。
 export const setEventMapUrl    = (eventId, url) => rpcV("set_event_map_url", { p_event: eventId, p_url: url || null });
+// 這一場屬於哪個計畫（2027-02-18-programme-pages.sql）。slug 是那個計畫的代號，空的就是拿掉。門是這場活動「改」以上或 Records 的管理者。
+export const setEventProgramme = (eventId, slug) => rpcV("set_event_programme", { p_event: eventId, p_slug: slug || "" });
 // ── 專案（2026-12-26）──────────────────────────────────────────────────
 // 工作區（team 或整個 BT）→ 專案 → 活動與報名表。專案是 workspaces 的一列（kind = project），所以成員與三級權限跟別的地方一樣。
 // 清單一律走 projects_list()：每一位幹部看得到有哪些專案，表單只回看得到的。遷移檔還沒跑的時候回 null（畫面說要先跑）。

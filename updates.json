@@ -11,6 +11,36 @@
   ],
   "updates": [
     {
+      "id": "2026-12-09-programme-pages",
+      "date": "2026-12-09",
+      "kind": "new",
+      "area": {
+        "zh": "活動",
+        "en": "Events"
+      },
+      "title": {
+        "zh": "計畫介紹頁，舊活動可以勾出來對外",
+        "en": "Programme pages, and past events you can show publicly"
+      },
+      "body": {
+        "zh": "勾了「多數年份都會辦」的那一筆活動，現在是那個計畫的介紹頁，對外的現正開放頁與團隊頁會連到它。某一場可以選它屬於哪個計畫。紀錄裡的舊活動多一個「對外顯示」的勾，預設沒勾。",
+        "en": "An event ticked Runs most years is now that programme's public page. The public Open now and Teams pages link to it. Any event can be set as part of a programme. Past events in Records get a Show on the public site box, unticked by default."
+      },
+      "steps": {
+        "zh": [
+          "寫介紹：到「網站上的活動」打開那一筆計畫，改名稱、簡介、說明與照片。",
+          "掛一場：打開那一場活動的「設定」分頁，「屬於哪個固定計畫」選那個計畫。",
+          "舊活動對外：到紀錄打開那一場，「設定」分頁勾「對外顯示」，再按「放介紹與照片」。"
+        ],
+        "en": [
+          "Write the page: open the programme under Events on the site and edit its title, summary, description and photos.",
+          "Attach an edition: open that event, go to Settings and choose the programme under Part of which programme.",
+          "Show a past event: open it in Records, tick the box under Settings, then press Add description and photos."
+        ]
+      },
+      "link": "admin/"
+    },
+    {
       "id": "2026-12-07-resource-article-layout",
       "date": "2026-12-07",
       "kind": "better",

@@ -582,7 +582,7 @@ test("★ 對外：沒有照片的時候那一頁沒有照片那一塊；清單�
 
 test("★ 對外：照片、講者、報名類型另外問 public_event_extras；問不到、函式不在、逾時都回 null，不印錯誤；沒有動 public_events 那一條", () => {
   const m = read("events/src/main.js");
-  assert.match(m, /x = await rpc\("public_event_extras", \{ p_slug: slug \}, 2500\); \} catch \(e\) \{ x = null; \}/, "失敗一律是 null，不丟錯");
+  assert.match(m, /x = await rpc\(old \? "public_past_event_extras" : "public_event_extras", \{ p_slug: slug \}, 2500\); \} catch \(e\) \{ x = null; \}/, "失敗一律是 null，不丟錯");
   assert.match(m, /const load = \(\) => rpc\("public_events", \{\}, 4000\);/, "原本那一支照舊");
   assert.match(m, /`\$\{SUPABASE_URL\}\/rest\/v1\/rpc\/\$\{name\}`/);
   assert.match(m, /if \(slugOf\(\) !== slug\) return;\s*paint\(cache, slug, x\);/, "資料回來的時候人已經換到別場，就不要畫");

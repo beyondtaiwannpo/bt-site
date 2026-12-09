@@ -32,6 +32,7 @@ import { yearHTML } from "./year.js";
     for (const l of ["zh", "en"]) { const y = document.getElementById("yr-" + l); if (y) y.innerHTML = yearHTML(data || [], l, new Date()); }
 
     // 下面「開放時程」的卡片：後台有對應的固定計畫，整張卡就變成連結，連到那個計畫的介紹（/events/#<代號>），
+    // 2026-12-09 晚：連過去的是那個計畫的介紹頁（講這一類活動，底下列這一屆與歷屆），不是今年那一場。
     // 跟團隊頁「固定在做的」連的是同一頁。哪張卡對哪個計畫看卡片上的 data-team 與 data-name，規則在 team/src/logic.js 的 programmeFor。
     const lang = document.documentElement.getAttribute("data-lang") === "zh" ? "zh" : "en";   // 之後切語言，頁面那段程式會把所有連結的 ?lang= 一起換掉
     for (const li of document.querySelectorAll(".when li[data-team]")) {

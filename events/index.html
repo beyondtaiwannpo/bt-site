@@ -429,6 +429,26 @@ html.ev-single .ev-list-hero{display:none}
 .en .ev-head h1{font-size:clamp(31px,4.1vw,54px);line-height:1.04;max-width:none}
 .ev-head .lead{margin-top:14px;font-size:clamp(16px,1.25vw,19px);max-width:40em}
 /* 右邊那張卡。 */
+/* ── 計畫介紹頁（2026-12-09，src/ui.js 的 programmeHTML）──
+   後台勾了「多數年份都會辦」的那一筆用這個版面：左邊是介紹，右邊那張卡是「這一屆」（掛在這個計畫底下、還沒結束的那幾場）。
+   格子與卡片的外框跟一場活動那一頁共用（.ev-grid、.ev-card2）；卡片裡的字另外取名（.ev-ed-by、.ev-ed-t），
+   因為活動頁在手機上會把卡片裡的主辦與名稱藏起來（跟標題重複），這裡那兩行是這一屆的名字，不能藏。
+   .ev-part：一場活動屬於某個計畫的時候，標題下面那一行連回介紹頁。.ev-past：歷屆，一行一場。 */
+.ev-ed-by{font-family:var(--display);font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:rgba(16,42,134,.7);margin:0 0 10px;max-width:none}
+html[data-lang="zh"] .ev-ed-by{font-family:var(--body);letter-spacing:.06em}
+.ev-ed-t{font-family:var(--han);font-weight:900;font-size:21px;line-height:1.28;margin:0 0 6px;max-width:none}
+.en .ev-ed-t{font-family:var(--display);font-weight:700;font-size:25px;line-height:1.1}
+.ev-ed .rows{margin-top:10px}
+.ev-ed + .ev-ed{margin-top:18px;padding-top:18px;border-top:1px solid rgba(16,42,134,.14)}
+.ev-ed .ev-go{margin-bottom:0}
+.ev-part{margin:14px 0 0;font-size:15px;max-width:none}
+.ev-editions{margin:clamp(26px,4vh,44px) 0 30px}
+.ev-past{list-style:none;margin:12px 0 0;padding:0;max-width:44em;border-top:1px solid rgba(16,42,134,.16)}
+.ev-past a{display:grid;grid-template-columns:minmax(7.5em,auto) 1fr;column-gap:18px;row-gap:2px;padding:14px 0;border-bottom:1px solid rgba(16,42,134,.16);text-decoration:none;color:var(--ink)}
+.ev-past small{grid-row:1 / span 3;font-size:14px;color:rgba(16,42,134,.78);padding-top:2px}
+.ev-past b{font-size:17px;line-height:1.35}
+.ev-past span{grid-column:2;font-size:14px;color:rgba(16,42,134,.82)}
+.ev-past a:hover b{text-decoration:underline;text-underline-offset:3px}
 .ev-card2{background:rgba(255,255,255,.62);border:1px solid rgba(16,42,134,.16);border-radius:20px;padding:20px 20px 18px;box-shadow:0 10px 30px rgba(16,42,134,.08)}
 .ev-card-t{font-family:var(--han);font-weight:900;font-size:21px;line-height:1.28;margin:0 0 12px;max-width:none}
 .en .ev-card-t{font-family:var(--display);font-weight:700;font-size:25px;line-height:1.1}

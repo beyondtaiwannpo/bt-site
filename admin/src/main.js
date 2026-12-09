@@ -135,7 +135,7 @@ function render() {
                 { photos: S.evPhotos, coverUp: S.evUp, photoUp: S.evPhUp, coverLinkOpen: !!S.vnOpen["ev-cover-link"],
                   tab: S.evTab, speakers: S.evSpeakers, spUp: S.evSpUp, spDraft: S.evSpDraft, spOpen: !!S.vnOpen["ev-sp-new"], spOpenIds: S.evSpOpenIds, canPick: UI.evCanPickPeople(S.me), spFound: S.evSpFound, spQ: S.evSpQ, canLink: UI.evCanManagePeople(S.me), spLink: S.evSpLink,
                   tickets: S.evTickets, tkDraft: S.evTkDraft, tkOpen: !!S.vnOpen["ev-tk-new"],
-                  prevZh: !!S.vnOpen["ev-bzh-fold"], prevEn: !!S.vnOpen["ev-ben-fold"] })
+                  prevZh: !!S.vnOpen["ev-bzh-fold"], prevEn: !!S.vnOpen["ev-ben-fold"], events: S.events })
               : UI.emptyHTML(T("ev.notFound"), T("ev.notFoundHint"), { act: "ev-back", label: T("ev.back") });
   } else if (S.view === "venues") {
     body = UI.venuesListHTML(S.venues, S.vnQ, S.msg, S.busy, !!S.vnOpen["vn-add"]);
@@ -671,7 +671,8 @@ async function openTab(t) {
     S.evLb = null; S.evSpOpenIds = {}; S.evSpLink = {}; S.evSpeakers = undefined; S.evTickets = undefined; S.evSpUp = null; S.evSpDraft = null; S.evTkDraft = null; S.evSpFound = undefined; S.evSpQ = ""; S.vnOpen["ev-sp-new"] = false; S.vnOpen["ev-tk-new"] = false;
     const one = ev[1] && (S.events || []).find(x => x.slug === ev[1]);
     // 2026-11-13：只在紀錄裡的舊活動沒有對外頁、報名、簽到，這裡是空的；直接去它在 Records 的記分卡。
-    if (one && one.source === "import") { location.replace("/admin/records/#overview/" + encodeURIComponent(one.id)); return; }
+    // 2026-12-09：勾了「對外顯示」的舊活動有對外頁，留在這裡放介紹、封面與照片（2027-02-18-programme-pages.sql）。沒勾的照舊去 Records。
+    if (one && one.source === "import" && !one.show_public) { location.replace("/admin/records/#overview/" + encodeURIComponent(one.id)); return; }
     if (one) S.evLinks = await D.loadEventLinks(one.id).catch(() => null);
     render();
     if (!one) return;
@@ -2086,6 +2087,15 @@ document.addEventListener("change", async e => {
     S.busy = true; S.msg = ""; render();
     try { await D.setEventVenue(evId, vid); S.busy = false; await reloadEvents(S.evSel); S.msg = T("vn.saved"); render(); }
     catch (x) { S.busy = false; S.msg = T("err.vnSave") + D.says(x); render(); }
+    return;
+  }
+  // 這一場屬於哪個固定計畫（2027-02-18-programme-pages.sql）：選了就存。
+  if (S.view === "event" && e.target && e.target.id === "ev-programme") {
+    const evId = e.target.dataset.id, slug = e.target.value || "";
+    keepPanelsTyped();
+    S.busy = true; S.msg = ""; render();
+    try { await D.setEventProgramme(evId, slug); S.busy = false; await reloadEvents(S.evSel); S.msg = T("ev.parentSaved"); render(); }
+    catch (x) { S.busy = false; S.msg = T("err.evSave") + D.says(x); render(); }
     return;
   }
   // 行銷需求單：換了負責人的 team，人那一格要換成那個 team 的人，所以重畫。

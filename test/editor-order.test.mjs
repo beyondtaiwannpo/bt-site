@@ -48,7 +48,7 @@ test("★ Records 的一場活動：「種類與屆別」排在最後；「加�
   const ui = read("admin/records/src/ui.js");
   // 2026-11-23 第二輪：檢討搬到留言後面（先看大家說了什麼再寫要改什麼），配對跟出席排在一起。
   // 2026-11-24：同一個順序收成四個分頁（出席、回饋、檢討、設定），那一排數字留在分頁外面。
-  assert.match(ui, /key: "attendance",[^\n]*body: sessHTML \+ partHTML \+ pairsHTML,[^\n]*\n\s*\{ key: "feedback",[^\n]*body: formsHTML \+ scalesHTML \+ commentsHTML,[^\n]*\n\s*\{ key: "review",[^\n]*body: reviewHTML \},\n\s*\{ key: "settings",[^\n]*body: settings \},/, "誰來了 → 他們說了什麼 → 檢討 → 分類");
+  assert.match(ui, /key: "attendance",[^\n]*body: sessHTML \+ partHTML \+ pairsHTML,[^\n]*\n\s*\{ key: "feedback",[^\n]*body: formsHTML \+ scalesHTML \+ commentsHTML,[^\n]*\n\s*\{ key: "review",[^\n]*body: reviewHTML \},\n\s*\{ key: "settings",[^\n]*body: eventPublicHTML\(d, S\) \+ settings \},/, "誰來了 → 他們說了什麼 → 檢討 → 分類");
   const ev = RC.eventHTML({ event: { id: "e1", title_zh: "營隊", kind: "bootcamp", numbers: {} }, can_edit: true, sessions: [], participation: [], forms: [], review: null }, { boot: { terms: [], can_manage: true }, msg: "" });
   assert.deepEqual([...ev.matchAll(/<div class="tabp" data-ptabs="rc-event" data-tabp="([a-z]+)"( hidden)?>/g)].map(m => m[1] + (m[2] || "")), ["attendance", "feedback hidden", "review hidden", "settings hidden"]);
   for (const k of ["data-evmeta", "data-review", 'data-act="part-add"']) assert.ok(ev.includes(k), `${k} 還在畫面裡（藏起來，不是不畫）`);

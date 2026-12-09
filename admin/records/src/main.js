@@ -217,7 +217,7 @@ async function openRoute(keepMsg) {
   if (S.view !== "schools" || !S.id) { S.school = null; S.scEdit = ""; S.scDraft = {}; }
   render();
   try {
-    if (S.view === "overview" && S.id) { S.event = await D.loadEvent(S.id); if (S.event && S.event.can_edit && !Array.isArray(S.dir)) { await loadDir(); } }
+    if (S.view === "overview" && S.id) { S.event = await loadEventFull(S.id); if (S.event && S.event.can_edit && !Array.isArray(S.dir)) { await loadDir(); } }
     else if (S.view === "forms" && S.id) { const other = !S.aud || S.aud._id !== S.id; setResults(await D.loadResults(S.id)); if (other) { resetAud(); S.fx = newFx(); } }
     else if (S.view === "people" && S.id) await loadPerson();
     else if (S.view === "schools" && S.id) await loadSchool();
@@ -245,7 +245,17 @@ async function run(label, fn) {
 // 一份表單拿回來：題目同時轉成引擎的形狀（S.questions），畫布與預覽都讀那一份。
 function setResults(r) { S.results = r; S.questions = ((r && r.questions) || []).map(UI.fromRow); }
 async function refreshForm() { setResults(await D.loadResults(S.id)); }
-async function refreshEvent() { S.event = await D.loadEvent(S.id); }
+// 一場活動，加上「對外顯示」那兩欄（2027-02-18-programme-pages.sql）。只有舊活動（source import）有那一塊；
+// 那一支還沒跑就讀不到，pub 是 null，畫面改印要先跑哪一支。
+async function loadEventFull(id) {
+  const d = await D.loadEvent(id);
+  if (d && d.event && d.event.source === "import") {
+    d.pub = await D.eventPublic(id).catch(() => null);
+    d.programmes = d.pub ? await D.programmeOptions().catch(() => []) : [];
+  }
+  return d;
+}
+async function refreshEvent() { S.event = await loadEventFull(S.id); }
 const vals = sel => { const box = root().querySelector(sel); return box ? UI.formValues(box) : {}; };
 
 // ── 題目與設定：改了就存（跟內部表單同一套）。 ──
@@ -417,6 +427,16 @@ document.addEventListener("change", e => {
   if (!pick && !tick) return;
   S.labNew = pick ? { label: pick.value, noteOnly: false } : Object.assign({}, S.labNew, { label: (S.labNew || {}).label || UI.GIVEN_LABELS[0], noteOnly: tick.checked });
   render();
+});
+// 舊活動的「對外顯示」與「屬於哪個計畫」：勾了、選了就存（2026-12-09）。
+document.addEventListener("change", async e => {
+  const el = e.target && e.target.closest && e.target.closest("[data-evpub]");
+  if (!el || !S.id || S.view !== "overview") return;
+  const what = el.dataset.evpub;
+  const ok = await run("err.save", () => what === "show" ? D.setEventPublic(S.id, el.checked) : D.setEventProgramme(S.id, el.value));
+  if (ok === undefined) { await refreshEvent().catch(() => {}); render(); return; }
+  await refreshEvent();
+  S.msg = T(what === "show" ? (el.checked ? "msg.pubOn" : "msg.pubOff") : "msg.saved"); render();
 });
 // 一筆職位的「哪一季」：選了就存（2026-11-26）。不重拿整個人，只把手上那一筆改掉再畫。
 document.addEventListener("change", async e => {

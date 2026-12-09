@@ -7054,6 +7054,94 @@ if echo "${pi2}" | grep -q "OVERALL.*PASS" && ! echo "${pi2}" | grep -q "|FAIL";
 chkraise "★ 重跑之後沒登入照舊讀不到那張表" "permission denied" "set local role anon; perform 1 from public.partner_inquiries;"
 chk "重跑不會洗掉已經收到的" "t" "select count(*) >= 5 from public.partner_inquiries"
 chk "最後沒有任何一條 RLS 政策多出來或少掉" "${PIPOL}" "select count(*) from pg_policies where schemaname = 'public'"
+echo "── 計畫介紹頁、屬於哪個計畫、records 舊活動勾出來對外顯示（2027-02-18-programme-pages.sql）──"
+# Paul 2026-12-09：開放時程與團隊頁「固定在做的」要連到「這一類活動的介紹頁」，今年那一場掛在它底下；records 的舊活動要一場一場勾才對外顯示。
+# 這一段在守：跑完沒有任何一場舊活動自己跑出來、勾了才看得到、看得到的只有活動本身與勾了同意的照片、誰按得動、seed 把探索營拆成兩筆。
+PPM=supabase/migrations/2027-02-18-programme-pages.sql
+PPPOL=$(psql -d "${DB}" -X -A -t -q -c "select count(*) from pg_policies where schemaname = 'public'" | tr -d ' \n')
+# 正式資料庫裡今年那一場的代號是 overseas-unpacked，而且勾著「多數年份都會辦」。這裡放一筆一樣的，看 seed 會不會把它掛到探索營底下。
+psql -d "${DB}" -X -A -t -q -c "insert into public.workspaces (id, kind, team, title_zh, title_en) values ('custom:event-overseas-unpacked', 'custom', 'Curriculum Team', 'OU', 'OU') on conflict (id) do nothing;" \
+  -c "insert into public.events (slug, team, workspace_id, title_zh, title_en, edition_zh, edition_en, recurring, starts_at, status, published_at) values ('overseas-unpacked', 'Curriculum Team', 'custom:event-overseas-unpacked', '2026 冬季海外留學探索營', '2026 Winter Bootcamp', 'Overseas Unpacked', 'Overseas Unpacked', true, '2027-01-03 00:00+08', 'published', now()) on conflict (slug) do nothing;" >/dev/null
+PPPUB=$(psql -d "${DB}" -X -A -t -q -c "select count(*) from public.public_events()" | tr -d ' \n')
+PPIMP=$(psql -d "${DB}" -X -A -t -q -c "select count(*) from public.events where source = 'import'" | tr -d ' \n')
+pp1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${PPM}" 2>&1 || true)
+if echo "${pp1}" | grep -q "OVERALL.*PASS" && ! echo "${pp1}" | grep -q "|FAIL"; then echo "  ok   計畫介紹頁那一支驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 計畫介紹頁那一支驗收表：${pp1}" | head -20; fail=$((fail+1)); fi
+chk "沒有任何一條 RLS 政策多出來或少掉" "${PPPOL}" "select count(*) from pg_policies where schemaname = 'public'"
+chk "有 records 的舊活動可以測（至少兩場）" "t" "select ${PPIMP} >= 2"
+chkrole anon "" "★ 跑完對外清單只多 seed 的「探索營」那一筆，沒有任何一場舊活動自己跑出來" "$((PPPUB+1))|0" "select count(*) || '|' || count(*) filter (where records) from public.public_events()"
+chkrole anon "" "public_events() 回 26 欄，最後兩欄是 programme 與 records" "26|is_past|programme,records" \
+  "select array_length(proargnames,1)||'|'||proargnames[20]||'|'||array_to_string(proargnames[25:26], ',') from pg_proc where proname='public_events' and pronamespace='public'::regnamespace"
+chkrole anon "" "★ seed：探索營是一筆固定計畫，沒有日期、還沒過去" "探索營|CollegeBootcamp|true|false|false" "select title_zh||'|'||title_en||'|'||recurring||'|'||is_past||'|'||records from public.public_event('bootcamp')"
+chkrole anon "" "★ seed：Overseas Unpacked 掛到探索營底下，不再是固定計畫；名稱與日期沒動" "bootcamp|false|OverseasUnpacked|2027-01-03" \
+  "select programme||'|'||recurring||'|'||edition_en||'|'||to_char(starts_at at time zone 'Asia/Taipei','YYYY-MM-DD') from public.public_event('overseas-unpacked')"
+PPOLD=$(psql -d "${DB}" -X -A -t -q -c "select id from public.events where slug = 'old-camp-2024'" | tr -d ' \n')
+PPSITE=$(psql -d "${DB}" -X -A -t -q -c "select id from public.events where slug = 'overseas-unpacked'" | tr -d ' \n')
+chkrole anon "" "沒勾之前，那場舊活動對外查不到" "0" "select count(*) from public.public_event('old-camp-2024')"
+chkraise "★ 學員勾不了對外顯示（not_event_editor）" "not_event_editor" "perform set_config('test.uid','${STU}',true); perform public.rc_set_event_public('${PPOLD}', true);"
+chkraise "★ 沒登入叫不到那一支" "permission denied" "set local role anon; perform public.rc_set_event_public('${PPOLD}', true);"
+chkraise "★ 網站上的活動不能用這個勾繞過上架（not_records_event）" "not_records_event" "perform set_config('test.uid','${PAUL}',true); perform public.rc_set_event_public('${PPSITE}', true);"
+chkrole authenticated "${PAUL}" "Co-President 勾得了" "t" "select public.rc_set_event_public('${PPOLD}', true)"
+chkrole anon "" "★ 勾了之後對外看得到：標成 records、算過去的" "OldCamp2024|true|true" "select title_en||'|'||records||'|'||is_past from public.public_event('old-camp-2024')"
+chk "勾的那一下記進 records 的紀錄" "1" "select count(*) from public.rc_log where what = 'event_show_public' and ref = '${PPOLD}'"
+# ── 屬於哪個計畫 ──
+chkraise "★ 學員改不了屬於哪個計畫" "not_event_editor" "perform set_config('test.uid','${STU}',true); perform public.set_event_programme('${PPOLD}', 'bootcamp');"
+chkraise "指到一筆不是固定計畫的活動被擋（no_such_programme）" "no_such_programme" "perform set_config('test.uid','${PAUL}',true); perform public.set_event_programme('${PPOLD}', 'overseas-unpacked');"
+chkraise "計畫自己不能再屬於別的計畫（programme_cannot_join）" "programme_cannot_join" "perform set_config('test.uid','${PAUL}',true); perform public.set_event_programme((select id from public.events where slug = 'intern-intake'), 'bootcamp');"
+chkrole authenticated "${PAUL}" "Co-President 把舊活動掛到探索營底下" "bootcamp" "select public.set_event_programme('${PPOLD}', ' Bootcamp ')"
+chkrole anon "" "★ 對外那一列帶著計畫的代號" "bootcamp" "select programme from public.public_event('old-camp-2024')"
+chkrole authenticated "${PAUL}" "後台讀得到這兩欄現在的值" "old-camp-2024|import|true|bootcamp|true" \
+  "select (j->>'slug')||'|'||(j->>'source')||'|'||(j->>'show_public')||'|'||(j->>'programme')||'|'||(j->>'can_edit') from public.rc_event_public('${PPOLD}') j"
+chkrole authenticated "${PAUL}" "下拉的計畫清單有探索營，沒有 records 的舊活動" "true|0" \
+  "select (count(*) filter (where o->>'slug' = 'bootcamp') = 1)||'|'||count(*) filter (where o->>'slug' = 'old-camp-2024') from jsonb_array_elements(public.event_programme_options()) o"
+chkraise "學員叫不到計畫清單（not_cadre）" "not_cadre" "perform set_config('test.uid','${STU}',true); perform public.event_programme_options();"
+psql -d "${DB}" -X -A -t -q -c "update public.events set status = 'archived' where slug = 'bootcamp';" >/dev/null
+chkrole anon "" "計畫被撤下來，底下那一場就不帶它的代號（不會連到找不到的頁）" "-" "select coalesce(programme, '-') from public.public_event('old-camp-2024')"
+psql -d "${DB}" -X -A -t -q -c "update public.events set status = 'published' where slug = 'bootcamp';" >/dev/null
+# ── 照片 ──
+psql -d "${DB}" -X -A -t -q -c "insert into public.event_photos (event_id, url, consent, sort) values ('${PPOLD}', 'https://example.com/yes.jpg', true, 1), ('${PPOLD}', 'https://example.com/no.jpg', false, 2);" >/dev/null
+chkrole anon "" "★ 舊活動的照片只回勾了同意的那一張，講者與報名類型是空的" "1|https://example.com/yes.jpg|0|0" \
+  "select jsonb_array_length(j->'photos')||'|'||(j->'photos'->0->>'url')||'|'||jsonb_array_length(j->'speakers')||'|'||jsonb_array_length(j->'tickets') from public.public_past_event_extras('old-camp-2024') j"
+chkrole anon "" "★ 原本那一支對舊活動照舊什麼都不回" "t" "select public.public_event_extras('old-camp-2024') is null"
+chkrole anon "" "網站上的活動不走舊活動那一支" "t" "select public.public_past_event_extras('overseas-unpacked') is null"
+# ── 沒有日期的舊活動勾了也算過去的 ──
+PPMT=$(psql -d "${DB}" -X -A -t -q -c "select id from public.events where slug = 'f26-mentorship'" | tr -d ' \n')
+psql -d "${DB}" -X -A -t -q -c "update public.events set starts_at = null, ends_at = null where id = '${PPMT}';" >/dev/null
+chkrole authenticated "${PAUL}" "沒有日期的舊活動也勾得了" "t" "select public.rc_set_event_public('${PPMT}', true)"
+chkrole anon "" "★ 沒有日期的舊活動算過去的，不會被當成還沒辦的計畫" "true|true" "select is_past||'|'||records from public.public_event('f26-mentorship')"
+chkrole authenticated "${PAUL}" "把勾拿掉" "f" "select public.rc_set_event_public('${PPMT}', false)"
+# ── 把勾拿掉就收回去 ──
+chkrole authenticated "${PAUL}" "把那場舊活動的勾拿掉" "f" "select public.rc_set_event_public('${PPOLD}', false)"
+chkrole anon "" "★ 勾拿掉，對外馬上查不到，照片也不回" "0|true" "select (select count(*) from public.public_event('old-camp-2024'))||'|'||(public.public_past_event_extras('old-camp-2024') is null)"
+chkraise "★ 沒登入照舊讀不到 events 表" "permission denied" "set local role anon; perform 1 from public.events;"
+# ── 破壞測試：把「要勾了才對外」那個條件拿掉，驗收表要變紅 ──
+BROKEN=$(mktemp)
+sed "s/      or (e.show_public and e.source = 'import' and e.status = 'archived')/      or (e.source = 'import' and e.status = 'archived')/" "${PPM}" > "${BROKEN}"
+if cmp -s "${BROKEN}" "${PPM}"; then echo "  FAIL 破壞測試沒有改到檔（那一行的字變了）"; fail=$((fail+1)); fi
+bk=$(psql -d "${DB}" -X -A -t -q -f "${BROKEN}" 2>&1 || true)
+if echo "${bk}" | grep -q "OVERALL.*FAIL" && echo "${bk}" | grep -q "^3|.*|FAIL"; then echo "  ok   ★ 破壞測試：沒勾的舊活動也對外，驗收表第 3 列變紅"; pass=$((pass+1)); else echo "  FAIL 破壞測試：沒勾的舊活動漏出去，驗收表沒有抓到：${bk}" | head -12; fail=$((fail+1)); fi
+rm -f "${BROKEN}"
+pp2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${PPM}" 2>&1 || true)
+if echo "${pp2}" | grep -q "OVERALL.*PASS" && ! echo "${pp2}" | grep -q "|FAIL"; then echo "  ok   ★ 裝回去、重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後驗收表：${pp2}" | head -12; fail=$((fail+1)); fi
+chkrole anon "" "★ 重跑之後沒勾的舊活動照舊不對外，Overseas Unpacked 還掛在探索營底下" "0|bootcamp" "select (select count(*) from public.public_events() where records)||'|'||(select programme from public.public_event('overseas-unpacked'))"
+chk "重跑不會多開一筆探索營" "1" "select count(*) from public.events where slug = 'bootcamp'"
+chk "最後沒有任何一條 RLS 政策多出來或少掉" "${PPPOL}" "select count(*) from pg_policies where schemaname = 'public'"
+echo
+echo "── 開會提醒的排程寄得出信（2027-02-19-meeting-mail-cron.sql）──"
+# Paul 2026-12-09：「開會提醒的排程應該一起修」。排程跑的時候沒有人登入，寄信那一支只認幹部，每一次都被擋掉而且錯誤被吞掉。
+MMM=supabase/migrations/2027-02-19-meeting-mail-cron.sql
+psql -d "${DB}" -X -A -t -q -c "insert into public.mail_outbox (to_email, subject, body, kind) values ('cron1@x.test', 's', 'b', 'invite');" >/dev/null
+psql -d "${DB}" -X -A -t -q -c "select public.meeting_try_send();" >/dev/null 2>&1 || true
+chk "★ 修之前：沒有人登入的時候叫 meeting_try_send，信留在 outbox 沒寄（重現排程的情況）" "t" "select sent_at is null from public.mail_outbox where to_email='cron1@x.test'"
+mm1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${MMM}" 2>&1 || true)
+if echo "${mm1}" | grep -q "OVERALL.*PASS" && ! echo "${mm1}" | grep -q "|FAIL"; then echo "  ok   開會提醒排程那一支驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 開會提醒排程那一支驗收表："; echo "${mm1}" | head -12; fail=$((fail+1)); fi
+psql -d "${DB}" -X -A -t -q -c "select public.meeting_try_send();" >/dev/null 2>&1 || true
+chk "★ 修之後：沒有人登入的時候叫 meeting_try_send，信寄出去了" "t" "select sent_at is not null and error is null from public.mail_outbox where to_email='cron1@x.test'"
+chkraise "★ 登入的人照舊叫不到 meeting_try_send" "permission denied" "perform set_config('test.uid','${STU}',true); set local role authenticated; perform public.meeting_try_send();"
+chkraise "★ 沒登入的人照舊叫不到 meeting_try_send" "permission denied" "set local role anon; perform public.meeting_try_send();"
+chkraise "★ 登入的學員自己叫寄信那一支照舊被擋（not_cadre）" "not_cadre" "perform set_config('test.uid','${STU}',true); set local role authenticated; perform public.send_pending_mail(1);"
+chkraise "★ 記號收掉了：meeting_try_send 跑完，同一筆交易裡不是幹部的人叫寄信那一支照舊被擋" "not_cadre" "perform public.meeting_try_send(); perform public.send_pending_mail(1);"
+mm2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${MMM}" 2>&1 || true)
+if echo "${mm2}" | grep -q "OVERALL.*PASS" && ! echo "${mm2}" | grep -q "|FAIL"; then echo "  ok   重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後："; echo "${mm2}" | head -12; fail=$((fail+1)); fi
 echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi
 exit "$fail"

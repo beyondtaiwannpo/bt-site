@@ -1440,3 +1440,7 @@ a.rail-group.wshead.on{border-bottom:3px solid var(--bt-navy)}
 .sc-skipped summary{cursor:pointer;font-weight:600}
 .sc-skipped .flist{margin-top:8px}
 .sc-split{margin-top:10px;padding:12px 14px;border:1px solid rgba(16,42,134,.16);border-radius:12px;background:rgba(255,255,255,.5)}
+/* 計畫介紹頁底下掛的各屆（2026-12-09，ui.js 的 eventParentHTML）。一行一場，點了到那一場。 */
+.ev-kids{list-style:none;margin:6px 0 0;padding:0}
+.ev-kids li{padding:7px 0;border-top:1px solid rgba(16,42,134,.1)}
+.ev-kids a{font-weight:600}

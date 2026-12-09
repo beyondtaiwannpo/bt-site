@@ -41,6 +41,12 @@ export const loadDirectory = () => rpc("rc_directory");
 export const markNotSame   = (a, b) => rpc("rc_mark_not_same", { p_a: a, p_b: b });
 export const loadYearly    = () => rpc("rc_yearly");
 export const saveEventMeta = (id, p) => rpc("rc_save_event_meta", { p_event: id, p });
+// 舊活動要不要對外顯示、屬於哪個計畫（2027-02-18-programme-pages.sql）。讀：那一場看得到的人；改：那一場「改」以上或 Records 的管理者。
+// 那一支還沒跑的時候這幾支函式不在，呼叫的地方接住錯誤、那一塊改印「要先跑哪一支」。
+export const eventPublic = id => rpc("rc_event_public", { p_event: id });
+export const programmeOptions = () => rpc("event_programme_options", {});
+export const setEventPublic = (id, show) => rpc("rc_set_event_public", { p_event: id, p_show: !!show });
+export const setEventProgramme = (id, slug) => rpc("set_event_programme", { p_event: id, p_slug: slug || "" });
 export const setSessions   = (id, sessions) => rpc("rc_set_sessions", { p_event: id, p_sessions: sessions || [] });
 export const setParticipation = (id, p) => rpc("rc_set_participation", { p_event: id, p });
 export const removeParticipation = id => rpc("rc_remove_participation", { p_id: id });
@@ -200,6 +206,9 @@ const SAYS = [
   ["consent_needs_self", "says.consentSelf"], ["minor_no_link", "link.minor"], ["bad_label", "says.badLabel"], ["bad_years", "says.badYears"], ["bad_rel_open", "says.badRelOpen"],
   ["photo_not_https", "says.photoNotHttps"], ["too_long:bio", "says.longBio"], ["too_long:rel_note", "says.longNote"], ["too_long:", "says.longField"],
   ["contact_taken", "says.contactTaken"], ["need_value", "says.needValue"], ["bad_email", "says.badEmail"], ["login_email", "says.loginEmail"], ["bad_contact_kind", "says.badContactKind"], ["too_long", "says.tooLong"],
+  // 2027-02-18：要排在 rc_event 前面（後者是前者的開頭）。
+  ["rc_set_event_public", "says.noPages"], ["rc_event_public", "says.noPages"], ["set_event_programme", "says.noPages"], ["event_programme_options", "says.noPages"],
+  ["not_records_event", "says.notRecordsEvent"], ["no_such_programme", "says.noProgramme"], ["programme_cannot_join", "says.noProgramme"],
   ["rc_bootstrap", "says.noTables"], ["rc_event", "says.noTables"],
   // 函式還不在（2027-01-03-people-network.sql 沒跑）：PostgREST 回的句子裡有函式的名字。
   ["set_not_open", "says.setNotOpen"], ["no_link", "says.noLink"],
