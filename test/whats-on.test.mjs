@@ -263,3 +263,14 @@ test("★ /team/ 的活動歷史：只收已經結束、有日期的活動，照
   assert.match(page, /html\[data-tm\] \.tm-history\{grid-column:1\/-1\}/);
   assert.match(readFileSync("team/src/programmes.js", "utf8"), /if \(hist && hh\) \{ hist\.innerHTML = hh; hist\.hidden = false; \}/);
 });
+
+// ── 大數字跑動（2026-12-08 Paul：「這個數字可以跑動嗎 就是跑跑跑跑 然後停在這裡」）──
+test("★ /partner/ 與 /impact/ 的大數字會跑動，但 HTML 裡寫的還是最後那個數字", () => {
+  for (const f of ["partner/index.html", "impact/index.html"]) {
+    const h = readFileSync(f, "utf8");
+    assert.ok((h.match(/<li><b>250\+<\/b>/g) || []).length === 2, f + "：中英兩版的 250+ 都還寫在 HTML 裡");
+    assert.match(h, /document\.querySelectorAll\("\.p-nums b, \.nums b"\)\.forEach/, f + "：有那一段腳本");
+    assert.match(h, /matchMedia\("\(prefers-reduced-motion:reduce\)"\)\.matches\)\) return;/, f + "：減少動態效果的人不跑");
+    assert.match(h, /if \(!end\) return;/, f + "：0 不跑"); assert.match(h, /io\.unobserve\(b\)/, f + "：一格只跑一次");
+  }
+});
