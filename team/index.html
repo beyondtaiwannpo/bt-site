@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="bt-version" content="2026-12-08-2137">
+<meta name="bt-version" content="2026-12-08-2141">
 <!-- 版本號與 importmap（2026-11-24）：這一段由 scripts/bump-version.sh 整段改寫，不要手改。
      這一頁的 HTML 跟 team/src/ 的程式是成對的。GitHub Pages 把每個檔案快取 10 分鐘，
      沒有版本號的話，剛改版的那十分鐘有人會拿到新的 HTML 配舊的程式，每個 team 的人就全部疊在一起。
      所以這一頁載的每一個自己的檔案、與這張 importmap，都帶同一個版本號，版本一換整組一起換。見 README「後台速度」。 -->
 <!-- bt-importmap -->
-<script type="importmap">{ "imports": { "/team/src/main.js": "/team/src/main.js?v=2026-12-08-2137", "/team/src/past.js": "/team/src/past.js?v=2026-12-08-2137", "/team/src/programmes.js": "/team/src/programmes.js?v=2026-12-08-2137", "/team/src/reel.js": "/team/src/reel.js?v=2026-12-08-2137", "/team/src/ui.js": "/team/src/ui.js?v=2026-12-08-2137", "/events/src/ui.js": "/events/src/ui.js?v=2026-12-08-2137", "/year/src/logic.js": "/year/src/logic.js?v=2026-12-08-2137", "/shared/auth.js": "/shared/auth.js?v=2026-12-08-2137", "/shared/supabase.js": "/shared/supabase.js?v=2026-12-08-2137", "/shared/supabase-config.js": "/shared/supabase-config.js?v=2026-12-08-2137", "/shared/nav.js": "/shared/nav.js?v=2026-12-08-2137", "/shared/rail.js": "/shared/rail.js?v=2026-12-08-2137", "/vendor/supabase-js.js": "/vendor/supabase-js.js?v=2026-12-08-2137" } }</script>
+<script type="importmap">{ "imports": { "/team/src/main.js": "/team/src/main.js?v=2026-12-08-2141", "/team/src/past.js": "/team/src/past.js?v=2026-12-08-2141", "/team/src/programmes.js": "/team/src/programmes.js?v=2026-12-08-2141", "/team/src/reel.js": "/team/src/reel.js?v=2026-12-08-2141", "/team/src/ui.js": "/team/src/ui.js?v=2026-12-08-2141", "/events/src/ui.js": "/events/src/ui.js?v=2026-12-08-2141", "/year/src/logic.js": "/year/src/logic.js?v=2026-12-08-2141", "/shared/auth.js": "/shared/auth.js?v=2026-12-08-2141", "/shared/supabase.js": "/shared/supabase.js?v=2026-12-08-2141", "/shared/supabase-config.js": "/shared/supabase-config.js?v=2026-12-08-2141", "/shared/nav.js": "/shared/nav.js?v=2026-12-08-2141", "/shared/rail.js": "/shared/rail.js?v=2026-12-08-2141", "/vendor/supabase-js.js": "/vendor/supabase-js.js?v=2026-12-08-2141" } }</script>
 <!-- /bt-importmap -->
 <title>團隊 / Beyond Taiwan</title>
 
@@ -55,7 +55,7 @@
       href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Inter:wght@400;500;600&family=Noto+Sans+TC:wght@900&family=Iansui&display=swap">
 <noscript><link rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Inter:wght@400;500;600&family=Noto+Sans+TC:wght@900&family=Iansui&display=swap"></noscript>
-<link rel="stylesheet" href="../shared/brand.css?v=2026-12-08-2137">
+<link rel="stylesheet" href="../shared/brand.css?v=2026-12-08-2141">
 
 <!-- 語言的判斷要在這裡，不能等到頁尾。中英兩版都在 HTML 裡，
      在瀏覽器套上 data-lang 之前畫面上是兩版接在一起；
@@ -497,6 +497,15 @@ summary{cursor:pointer}
    手機上它本來就排第一個。 */
 .navlinks .nav-cta{opacity:1;font-weight:600}
 footer .foot-links{display:flex;flex-wrap:wrap;gap:8px 22px;margin:0 0 20px}
+/* 頁尾排成一欄一欄（2026-12-08 Paul：「Footer 可以改成一個個 Column 嗎 現在看起來很高」）：左邊一欄是 Beyond Taiwan、信箱、那兩句說明與隱私政策，
+   右邊是全站連結，四個一欄往右排。手機是上下兩塊，連結排成兩欄。只改樣式，HTML 沒有動，所以九頁的頁尾內容還是各頁自己那一份。
+   要加一條連結：照舊在 .foot-links 裡加一個 <a>，它會自己排進去。瀏覽器不認得 :has() 的話，就是上面那一行原本的樣子。 */
+footer:has(.foot-links){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);column-gap:clamp(24px,5vw,80px);align-content:start}
+footer:has(.foot-links) > p{grid-column:1;margin:0 0 6px}
+footer:has(.foot-links) > p:last-child{order:-1;font-family:var(--display);font-weight:700;font-size:20px;letter-spacing:.01em;color:var(--bt-navy);margin:0 0 10px}
+footer:has(.foot-links) > .foot-links{grid-column:2;grid-row:1 / span 8;display:grid;grid-template-rows:repeat(4,auto);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px clamp(16px,3vw,44px);align-content:start;margin:0}
+@media (max-width:720px){footer:has(.foot-links){grid-template-columns:1fr}
+  footer:has(.foot-links) > .foot-links{grid-column:1;grid-row:auto;order:-2;grid-template-rows:repeat(5,auto);margin:0 0 22px}}
 
 /* ═════════ 照片下面那一塊：現在這個 team 的介紹、固定在做的、這一屆的人（2026-11-22，2026-11-24 改）═════════ */
 /* 六塊都在 HTML 裡。<html data-tm="代號"> 是哪一個，就只出現那一塊（下面那一長串選擇器）；
@@ -989,11 +998,11 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
 })();
 </script>
 
-<script type="module" src="./src/reel.js?v=2026-12-08-2137"></script>
-<script type="module" src="./src/main.js?v=2026-12-08-2137"></script>
-<script type="module" src="./src/programmes.js?v=2026-12-08-2137"></script>
-<script type="module" src="./src/past.js?v=2026-12-08-2137"></script>
+<script type="module" src="./src/reel.js?v=2026-12-08-2141"></script>
+<script type="module" src="./src/main.js?v=2026-12-08-2141"></script>
+<script type="module" src="./src/programmes.js?v=2026-12-08-2141"></script>
+<script type="module" src="./src/past.js?v=2026-12-08-2141"></script>
 <!-- 捲動效果與募資橫條：每一個對外頁都載同一支，說明在那個檔的檔頭。沒載到也不影響這一頁的任何內容。 -->
-<script src="../shared/public.js?v=2026-12-08-2137" defer></script>
+<script src="../shared/public.js?v=2026-12-08-2141" defer></script>
 </body>
 </html>

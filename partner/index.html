@@ -299,6 +299,15 @@ summary{cursor:pointer}
    手機上它本來就排第一個。 */
 .navlinks .nav-cta{opacity:1;font-weight:600}
 footer .foot-links{display:flex;flex-wrap:wrap;gap:8px 22px;margin:0 0 20px}
+/* 頁尾排成一欄一欄（2026-12-08 Paul：「Footer 可以改成一個個 Column 嗎 現在看起來很高」）：左邊一欄是 Beyond Taiwan、信箱、那兩句說明與隱私政策，
+   右邊是全站連結，四個一欄往右排。手機是上下兩塊，連結排成兩欄。只改樣式，HTML 沒有動，所以九頁的頁尾內容還是各頁自己那一份。
+   要加一條連結：照舊在 .foot-links 裡加一個 <a>，它會自己排進去。瀏覽器不認得 :has() 的話，就是上面那一行原本的樣子。 */
+footer:has(.foot-links){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);column-gap:clamp(24px,5vw,80px);align-content:start}
+footer:has(.foot-links) > p{grid-column:1;margin:0 0 6px}
+footer:has(.foot-links) > p:last-child{order:-1;font-family:var(--display);font-weight:700;font-size:20px;letter-spacing:.01em;color:var(--bt-navy);margin:0 0 10px}
+footer:has(.foot-links) > .foot-links{grid-column:2;grid-row:1 / span 8;display:grid;grid-template-rows:repeat(4,auto);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px clamp(16px,3vw,44px);align-content:start;margin:0}
+@media (max-width:720px){footer:has(.foot-links){grid-template-columns:1fr}
+  footer:has(.foot-links) > .foot-links{grid-column:1;grid-row:auto;order:-2;grid-template-rows:repeat(5,auto);margin:0 0 22px}}
 
 /* ═════════ 合作頁（2026-11-24 改版）═════════ */
 /* Paul：「more attractive to our sponsors」。字沒有換，換的是順序與份量：
