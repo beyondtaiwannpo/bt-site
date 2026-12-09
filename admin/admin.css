@@ -485,6 +485,17 @@ div.ev-help,p.ev-help{margin:0 0 10px}
 .pj-lab .hint{letter-spacing:0}
 #pj-photos .ev-thumb>img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border:1px solid rgba(16,42,134,.18);border-radius:10px;background:rgba(16,42,134,.08)}
 .pj-ph-acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:5px}
+/* 對外介紹的區塊（2026-12-09）：一個區塊一張框，裡面有項目的一項一格淡底。 */
+.pj-blks,.pj-its{list-style:none;margin:10px 0 0;padding:0}
+.pj-blk{border:1px solid rgba(16,42,134,.18);border-radius:14px;padding:14px 16px 16px;margin:0 0 12px;background:rgba(255,255,255,.45)}
+.pj-blk-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 14px}
+.pj-blk-head .pj-ph-acts{margin-top:0}
+.pj-blk > .mini{margin:2px 0 10px}
+.pj-it{border-radius:12px;padding:12px 14px;margin:0 0 8px;background:rgba(16,42,134,.045)}
+.pj-it-photo{display:flex;align-items:center;gap:14px;margin:0 0 10px}
+.pj-it-photo img{width:72px;height:72px;border-radius:50%;object-fit:cover;flex:none}
+.pj-it-photo .pj-ph-acts{margin-top:0;align-items:center}
+.pj-blk-add{align-items:center;flex-wrap:wrap}
 .pj-months{display:flex;flex-wrap:wrap;gap:2px 18px}
 .pj-months .check{margin:0;align-items:center}
 .pj-months .check input[type="checkbox"]{margin:0}

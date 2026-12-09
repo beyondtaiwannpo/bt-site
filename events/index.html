@@ -451,6 +451,40 @@ html[data-lang="zh"] .ev-ed-by{font-family:var(--body);letter-spacing:.06em}
 .ev-now{margin:clamp(26px,4vh,44px) 0 0}
 .ev-now .ev-cards{margin-top:14px}
 .ev-prog .ev-text{margin-top:clamp(18px,3vh,30px)}
+/* 專案介紹的區塊（2026-12-09，events/src/ui.js 的 blocksHTML，後台專案頁「區塊」排的）。樣子照合作提案簡報上探索營那兩頁：
+   小卡是並排的圓角色塊，數字是一排大字，特色是圓形的照片配標題與一段字，引言是左邊一道橘線。顏色只用品牌色。
+   每個區塊的標題跟說明裡的大標題同一個樣子（左邊一道橘色的邊）。窄螢幕每一種都疊成一欄或兩欄。 */
+.ev-blocks{margin:clamp(22px,3.4vh,34px) 0 26px}
+.pb{margin:0 0 clamp(30px,4.6vh,52px)}
+.pb:last-child{margin-bottom:0}
+.pb > h3{font-family:var(--han);font-weight:900;font-size:clamp(20px,1.9vw,25px);line-height:1.3;letter-spacing:0;margin:0 0 16px;padding:1px 0 1px 14px;border-left:6px solid var(--bt-orange)}
+.en .pb > h3{font-family:var(--display);font-weight:700;font-size:clamp(24px,2.2vw,30px);line-height:1.15}
+.pb .ev-text{margin:0}
+.pb ul{list-style:none;margin:0;padding:0}
+.pb h4{margin:0 0 8px;font-family:var(--han);font-weight:900;font-size:clamp(18px,1.6vw,22px);line-height:1.3}
+.en .pb h4{font-family:var(--display);font-weight:700;font-size:clamp(21px,1.9vw,26px);line-height:1.12}
+.pb-body{font-size:15.5px;line-height:1.75}
+.pb-body p{margin:0 0 10px;max-width:none}
+.pb-body ul{list-style:disc;margin:0 0 10px;padding:0 0 0 1.2em}
+.pb-body li{margin:0 0 5px}
+.pb-body > :last-child{margin-bottom:0}
+.pb-body b{font-weight:700}
+ul.pb-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:clamp(12px,1.6vw,20px)}
+.pb-cards > li{border-radius:20px;padding:clamp(18px,2vw,26px);min-width:0;background:var(--bt-sand)}
+.pb-cards > li:nth-child(3n+2){background:rgba(255,196,108,.6)}
+.pb-cards > li:nth-child(3n){background:rgba(16,42,134,.08)}
+ul.pb-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:clamp(14px,2vw,26px);background:var(--bt-navy);color:var(--bt-cream);border-radius:22px;padding:clamp(20px,2.6vw,34px)}
+.pb-stats li{min-width:0}
+.pb-stats b{display:block;font-family:var(--display);font-weight:700;font-size:clamp(40px,5vw,68px);line-height:.95;color:var(--bt-orange)}
+.pb-stats span{display:block;margin-top:8px;font-size:15px;line-height:1.5}
+ul.pb-feats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:clamp(20px,2.6vw,36px)}
+.pb-feats > li{min-width:0}
+.pb-feats img{display:block;width:min(100%,190px);aspect-ratio:1;object-fit:cover;border-radius:50%;margin:0 0 16px;background:var(--bt-sand)}
+ul.pb-quotes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:clamp(14px,2vw,24px)}
+.pb-quotes > li{min-width:0;border-left:5px solid var(--bt-orange);padding:4px 0 4px 16px}
+.pb-quotes blockquote{margin:0;font-size:16.5px;line-height:1.75}
+.pb-quotes blockquote p{margin:0 0 8px;max-width:none}
+.pb-quotes cite{display:block;margin-top:8px;font-style:normal;font-size:13.5px;font-weight:600;color:rgba(16,42,134,.72)}
 .ev-past{list-style:none;margin:12px 0 0;padding:0;max-width:44em;border-top:1px solid rgba(16,42,134,.16)}
 .ev-past a{display:grid;grid-template-columns:minmax(7.5em,auto) 1fr;column-gap:18px;row-gap:2px;padding:14px 0;border-bottom:1px solid rgba(16,42,134,.16);text-decoration:none;color:var(--ink)}
 .ev-past small{grid-row:1 / span 3;font-size:14px;color:rgba(16,42,134,.78);padding-top:2px}
@@ -501,6 +535,10 @@ button.cta{border:0;font-family:var(--body);line-height:inherit;cursor:pointer}
   .ev-side{grid-area:side;align-self:stretch}
   .ev-card2{position:sticky;top:92px;max-height:calc(100vh - 108px);overflow-y:auto}
   .ev-grid.solo{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "rest"}
+  /* 有區塊的專案頁：說明以下整頁寬，右邊的小卡只陪著標題與封面（不跟著捲）。 */
+  .ev-grid.wide{grid-template-areas:"head side" "rest rest"}
+  .ev-grid.wide .ev-card2{position:static;max-height:none}
+  .ev-grid.wide .ev-rest{margin-top:clamp(8px,2vh,22px)}
 }
 /* 說明的排版（events/src/ui.js 的 richText）。大標題左邊一道橘色的邊、小標題底下一道綠色的線，看起來是一段一段的，不是一整面字。
    螢光是橘底或綠底配深藍字；「不同顏色的字」是深藍底配橘字（橘色與綠色在米白底上當字色讀不清楚，所以只當底色）。

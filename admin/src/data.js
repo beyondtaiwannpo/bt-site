@@ -381,6 +381,11 @@ const SAYS = [
   ["not_team_manager", "開活動要在那個 team 是「改」以上，或是 Senior 裡的人。請那個 team 的 Director 把你加進去。", "Creating an event needs Edit or higher on that team, or someone in Senior. Ask that team's Director to add you."],
   ["slug_taken", "這個代號已經有人用了，換一個。", "That slug is already taken. Pick another."],
   ["slug_in_use", "這個專案的代號跟一場對外的活動（或另一個對外的專案）一樣，兩個會搶同一個網址，所以不能對外。", "This project's slug is the same as a public event (or another public project). They would share one link, so it cannot go public."],
+  ["p_blocks", "區塊還不在資料庫裡，要先跑 2027-02-25-project-blocks.sql。", "Blocks are not in the database yet. Run 2027-02-25-project-blocks.sql first."],
+  ["too_many_blocks", "一個專案最多 12 個區塊。", "A project can have up to 12 blocks."],
+  ["too_many_items", "一個區塊最多 12 項。", "A block can have up to 12 items."],
+  ["blocks_too_long", "區塊裡的字太多了，刪掉一些再存。", "There is too much text in the blocks. Trim some and save again."],
+  ["bad_block", "區塊的資料不對，重新整理這一頁再試一次。", "The block data is not valid. Reload the page and try again."],
   ["p_usual_months", "照片與好幾個月份還不在資料庫裡，要先跑 2027-02-24-project-photos-months-delete.sql。", "Photos and several months are not in the database yet. Run 2027-02-24-project-photos-months-delete.sql first."],
   ["set_project_page", "專案的對外介紹還不在資料庫裡，要先跑 2027-02-21-projects-are-programmes.sql。", "Project pages are not in the database yet. Run 2027-02-21-projects-are-programmes.sql first."],
   ["no_such_programme", "找不到那個專案，或它已經收起來了。", "That project was not found, or it is archived."],
@@ -656,9 +661,11 @@ export const loadProjects     = async () => {
 // 存一個專案的對外介紹。d = { is_public, summary_zh, summary_en, body_zh, body_en, usual_months, photos }。
 // d.usual_months 是陣列就走新的那一支（2027-02-24-project-photos-months-delete.sql：好幾個月、照片）；d.photos 沒給（undefined）= 照片不動。
 // 那一支還沒跑的時候（畫面看 UI.pjHasExtras），呼叫的人給 d.usual_month，走原本只收一個月的那一支。
+// d.blocks 是陣列就多帶區塊，走九個參數的那一支（2027-02-25-project-blocks.sql）；沒給（畫面看 UI.pjHasBlocks，那一支還沒跑）就不帶，走原本八個參數的，區塊不動。
 export const setProjectPage = (id, d) => Array.isArray(d.usual_months)
-  ? rpcV("set_project_page", { p_id: id, p_public: d.is_public === true, p_summary_zh: d.summary_zh || "", p_summary_en: d.summary_en || "",
-      p_body_zh: d.body_zh || "", p_body_en: d.body_en || "", p_usual_months: d.usual_months, p_photos: Array.isArray(d.photos) ? d.photos : null })
+  ? rpcV("set_project_page", Object.assign({ p_id: id, p_public: d.is_public === true, p_summary_zh: d.summary_zh || "", p_summary_en: d.summary_en || "",
+      p_body_zh: d.body_zh || "", p_body_en: d.body_en || "", p_usual_months: d.usual_months, p_photos: Array.isArray(d.photos) ? d.photos : null },
+      Array.isArray(d.blocks) ? { p_blocks: d.blocks } : {}))
   : rpcV("set_project_page", { p_id: id, p_public: d.is_public === true, p_summary_zh: d.summary_zh || "", p_summary_en: d.summary_en || "",
       p_body_zh: d.body_zh || "", p_body_en: d.body_en || "", p_usual_month: d.usual_month || null });
 // 刪一個專案。資料庫只讓空的刪（沒有活動、沒有報名表），而且要「管」或 Co-President。

@@ -2429,10 +2429,116 @@ export const pjEventCount = (p, events) => (p.events || []).length + pjShownOnly
 // 空的專案才刪得掉：沒有任何活動（放進來的或列在這裡的），也沒有報名表。
 export const pjIsEmpty = (p, events) => pjEventCount(p, events) === 0 && (p.forms || []).length === 0;
 
+// ── 對外介紹的區塊（2026-12-09，2027-02-25-project-blocks.sql）──
+// Paul 給了合作提案簡報上探索營那兩頁：「這個是 College bootcamp 的介紹 可以做的這麼好看嗎？」「每一個 project 它的形式都不一樣」。
+// 所以簡介與說明下面可以再排一排區塊，每個專案自己決定放哪幾種、排什麼順序。網站那一邊是 events/src/ui.js 的 blocksHTML 在畫。
+// 五種：text 一段文字、cards 並排的小卡、stats 幾個大數字、features 特色（每一項一張照片）、quotes 引言。
+// ⚠ 五種的名字跟資料庫的 project_blocks_problem() 與 events/src/ui.js 的 BLOCK_TYPES 是同一份，三邊要一起改，測試會比。
+export const PJ_BLOCK_TYPES = ["text", "cards", "stats", "features", "quotes"];
+export const PJ_BLOCK_MAX = 12, PJ_ITEM_MAX = 12;
+// 每一種區塊裡，一項有哪幾格。text 沒有項目，內文直接寫在區塊上。
+export const PJ_ITEM_KEYS = {
+  cards: ["title_zh", "title_en", "body_zh", "body_en"], stats: ["num", "label_zh", "label_en"],
+  features: ["photo", "title_zh", "title_en", "body_zh", "body_en"], quotes: ["text_zh", "text_en", "by_zh", "by_en"] };
+const pjBlkKeys = type => ["title_zh", "title_en"].concat(type === "text" ? ["body_zh", "body_en"] : []);
+// 資料庫有沒有「區塊」那一格（02-25 那一支跑過沒）。
+export const pjHasBlocks = pg => !!pg && "blocks" in pg;
+// 把一排區塊整理成存得進去的樣子：只留認得的種類與認得的那幾格、字去頭尾空白、照片只留 https 的、最多 12 個區塊每個 12 項。
+export function pjBlocks(v) {
+  const str = x => String(x == null ? "" : x).trim(), out = [];
+  for (const b of Array.isArray(v) ? v : []) {
+    if (!b || typeof b !== "object" || !PJ_BLOCK_TYPES.includes(b.type) || out.length >= PJ_BLOCK_MAX) continue;
+    const nb = { type: b.type }; for (const k of pjBlkKeys(b.type)) nb[k] = str(b[k]);
+    if (b.type !== "text") nb.items = (Array.isArray(b.items) ? b.items : []).filter(it => it && typeof it === "object").slice(0, PJ_ITEM_MAX).map(it => {
+      const ni = {}; for (const k of PJ_ITEM_KEYS[b.type]) ni[k] = k === "photo" ? (/^https:\/\//.test(str(it[k])) ? str(it[k]) : "") : str(it[k]);
+      return ni; });
+    out.push(nb);
+  }
+  return out;
+}
+const pjItemNew = type => { const it = {}; for (const k of PJ_ITEM_KEYS[type]) it[k] = ""; return it; };
+// 一個新的空區塊：有項目的種類先給一項空的，打開就有格子可以填。
+export function pjBlockNew(type) {
+  if (!PJ_BLOCK_TYPES.includes(type)) return null;
+  const b = { type }; for (const k of pjBlkKeys(type)) b[k] = "";
+  if (type !== "text") b.items = [pjItemNew(type)];
+  return b;
+}
+// 加一個、拿掉一個、上移、下移、加一項、拿掉一項、換一項的照片。回新的清單，原本的不動。做不了的（超過上限、已經在最上面）回一樣的內容。
+// op：{ what: "blk-add", type } | { what: "blk-del" | "blk-up" | "blk-down", b } | { what: "it-add", b } | { what: "it-del", b, i } | { what: "photo", b, i, url }
+export function pjBlocksAfter(list, op) {
+  const cur = pjBlocks(list), o = op || {}, b = Number(o.b), i = Number(o.i), has = Number.isInteger(b) && b >= 0 && b < cur.length;
+  if (o.what === "blk-add") { const nb = pjBlockNew(o.type); return nb && cur.length < PJ_BLOCK_MAX ? cur.concat([nb]) : cur; }
+  if (!has) return cur;
+  if (o.what === "blk-del") return cur.filter((_, n) => n !== b);
+  if (o.what === "blk-up" || o.what === "blk-down") {
+    const to = o.what === "blk-up" ? b - 1 : b + 1; if (to < 0 || to >= cur.length) return cur;
+    const out = cur.slice(); [out[b], out[to]] = [out[to], out[b]]; return out;
+  }
+  const blk = cur[b]; if (!Array.isArray(blk.items)) return cur;
+  if (o.what === "it-add") { if (blk.items.length < PJ_ITEM_MAX) blk.items.push(pjItemNew(blk.type)); return cur; }
+  if (!Number.isInteger(i) || i < 0 || i >= blk.items.length) return cur;
+  if (o.what === "it-del") { blk.items.splice(i, 1); return cur; }
+  if (o.what === "photo" && "photo" in blk.items[i]) { const u = String(o.url || "").trim(); blk.items[i].photo = /^https:\/\//.test(u) ? u : ""; }
+  return cur;
+}
+// 把畫面上讀到的字（entries：[{ b 第幾個區塊, i 第幾項或 null, k 哪一格, v 值 }]）蓋到現在的區塊上。
+// 區塊有幾個、每個有幾項、照片是哪一張，都照 list（畫面上沒有那幾樣的格子）；對不上的 entry 不理。
+export function pjBlocksMerge(list, entries) {
+  const cur = pjBlocks(list);
+  for (const e of Array.isArray(entries) ? entries : []) {
+    const blk = cur[Number(e.b)]; if (!blk || e.k === "photo") continue;
+    if (e.i === null || e.i === undefined || e.i === "") { if (pjBlkKeys(blk.type).includes(e.k)) blk[e.k] = String(e.v == null ? "" : e.v).trim(); continue; }
+    const it = (blk.items || [])[Number(e.i)]; if (it && PJ_ITEM_KEYS[blk.type].includes(e.k)) it[e.k] = String(e.v == null ? "" : e.v).trim();
+  }
+  return cur;
+}
+// 區塊裡用到的每一張照片的網址（拿掉區塊或項目的時候，用來找哪幾個檔不再有人用）。
+export function pjBlockPhotos(list) {
+  const out = [];
+  for (const b of pjBlocks(list)) for (const it of b.items || []) if (it.photo && !out.includes(it.photo)) out.push(it.photo);
+  return out;
+}
+// 區塊的編輯畫面，畫在「對外介紹」那一塊裡面（同一個 data-autosave 容器，字改了就跟著簡介一起存）。
+// 加、拿掉、上下移、加一項、照片是按鈕（main.js 的 pj-blk-* 與 pj-it-*），按了馬上存再重畫。
+// 每一格的 name 帶 o.gen（main.js 每動一次區塊的結構就加一）：順序變了之後，「這一格上次存的是什麼」不會對到別的區塊去。
+export function pjBlocksHTML(p, busy, x) {
+  const pg = p.page, o = x || {}, edit = pjCanEdit(p), dis = busy ? " disabled" : "", ro = edit ? "" : " readonly", g = Number(o.gen) || 0;
+  if (!pg) return "";
+  if (!pjHasBlocks(pg)) return edit ? `<div class="pj-field" id="pj-blocks"><i class="pj-lab">${T("pj.blocks")}</i><div class="note">${T("pj.blocksNeedSql")}</div></div>` : "";
+  const list = pjBlocks(pg.blocks), id = esc(p.id);
+  const at = (b, i, k) => `name="blk-${g}-${b}-${i === null ? "x" : i}-${k}" data-blk="${b}" data-it="${i === null ? "" : i}" data-k="${k}"`;
+  const inp = (b, i, k, v, max) => `<label><i>${T("pj.f." + k)}</i><input ${at(b, i, k)} value="${esc(v || "")}" maxlength="${max || 200}"${ro}${dis}></label>`;
+  const area = (b, i, k, v, h) => `<label><i>${T("pj.f." + k)}</i><textarea ${at(b, i, k)} style="min-height:${h || 96}px"${ro}${dis}>${esc(v || "")}</textarea></label>`;
+  const photo = (b, i, it) => `<div class="pj-it-photo">${it.photo ? `<img src="${esc(it.photo)}" alt="" loading="lazy">` : ""}
+      ${edit ? `<div class="pj-ph-acts"><label class="hi-upload"><i>${T(it.photo ? "pj.itPhotoChange" : "pj.itPhotoPick")}</i><input type="file" class="pj-blk-file" accept="image/*" data-noauto="1" data-id="${id}" data-blk="${b}" data-it="${i}"${dis}></label>
+        ${it.photo ? `<button type="button" class="lnk danger" data-act="pj-it-photo-del" data-id="${id}" data-blk="${b}" data-it="${i}"${dis}>${T("pj.itPhotoDel")}</button>` : ""}</div>` : ""}</div>`;
+  const item = (blk, b) => (it, i) => `<li class="pj-it">
+      ${blk.type === "features" ? photo(b, i, it) : ""}
+      <div class="two">${blk.type === "cards" || blk.type === "features" ? inp(b, i, "title_zh", it.title_zh) + inp(b, i, "title_en", it.title_en) + area(b, i, "body_zh", it.body_zh) + area(b, i, "body_en", it.body_en)
+        : blk.type === "stats" ? inp(b, i, "num", it.num, 20) + `<span></span>` + inp(b, i, "label_zh", it.label_zh) + inp(b, i, "label_en", it.label_en)
+        : area(b, i, "text_zh", it.text_zh) + area(b, i, "text_en", it.text_en) + inp(b, i, "by_zh", it.by_zh) + inp(b, i, "by_en", it.by_en)}</div>
+      ${edit ? `<div class="pj-ph-acts"><button type="button" class="lnk danger" data-act="pj-it-del" data-id="${id}" data-blk="${b}" data-it="${i}"${dis}>${T("pj.itDel")}</button></div>` : ""}</li>`;
+  const block = (blk, b) => `<li class="pj-blk" data-type="${blk.type}">
+      <div class="pj-blk-head"><b>${b + 1}. ${T("pj.blk." + blk.type)}</b>
+        ${edit ? `<span class="pj-ph-acts">${b > 0 ? `<button type="button" class="lnk" data-act="pj-blk-up" data-id="${id}" data-blk="${b}"${dis}>${T("pj.blkUp")}</button>` : ""}${b < list.length - 1 ? `<button type="button" class="lnk" data-act="pj-blk-down" data-id="${id}" data-blk="${b}"${dis}>${T("pj.blkDown")}</button>` : ""}<button type="button" class="lnk danger" data-act="pj-blk-del" data-id="${id}" data-blk="${b}"${dis}>${T("pj.blkDel")}</button></span>` : ""}</div>
+      <div class="mini">${T("pj.blkHelp." + blk.type)}</div>
+      <div class="two">${inp(b, null, "title_zh", blk.title_zh)}${inp(b, null, "title_en", blk.title_en)}${blk.type === "text" ? area(b, null, "body_zh", blk.body_zh, 130) + area(b, null, "body_en", blk.body_en, 130) : ""}</div>
+      ${blk.type === "text" ? "" : `<ol class="pj-its">${blk.items.map(item(blk, b)).join("")}</ol>
+        ${edit && blk.items.length < PJ_ITEM_MAX ? `<div class="row"><button type="button" class="btn ghost sm" data-act="pj-it-add" data-id="${id}" data-blk="${b}"${dis}>${T("pj.itAdd")}</button></div>` : ""}`}</li>`;
+  const add = !edit ? "" : list.length >= PJ_BLOCK_MAX ? `<div class="mini">${T("pj.blkMax")}</div>`
+    : `<div class="row pj-blk-add"><span class="mini">${T("pj.blkAdd")}</span>${PJ_BLOCK_TYPES.map(t => `<button type="button" class="btn ghost sm" data-act="pj-blk-add" data-id="${id}" data-type="${t}"${dis}>${T("pj.blk." + t)}</button>`).join("")}</div>`;
+  return `<div class="pj-field" id="pj-blocks"><i class="pj-lab">${T("pj.blocks")}${list.length ? ` <span class="hint">${list.length}</span>` : ""}</i>
+      ${edit ? `<span class="ev-help">${T("pj.blocksHelp")}</span>` : ""}
+      ${list.length ? `<ol class="pj-blks">${list.map(block).join("")}</ol>` : `<p class="ev-line">${T("pj.blocksNone")}</p>`}
+      ${add}</div>`;
+}
+
 // 專案的「對外介紹」那一塊。p.page：undefined 不畫；null 是 02-21 那一支還沒跑；物件是現在的值。
 // 2026-12-09 起整塊「改了就存」（跟活動編輯頁一樣，沒有存的鈕）：main.js 的 onAutosave("pj-page-save")。
 // 改字要專案「改」以上，勾對外要「管」（Co-President 的 level 一律是 manage）。
 // 照片可以好幾張，第一張是封面；x.photoUp 是上傳進度 { pct, name, i, n }。月份可以勾好幾個。
+// 說明下面是區塊（pjBlocksHTML，2027-02-25 那一支跑過才有）；x.blkGen 是區塊的結構動過幾次，見 pjBlocksHTML。
 export function projectPageHTML(p, busy, x) {
   const pg = p.page, o = x || {};
   if (pg === undefined) return "";
@@ -2462,6 +2568,7 @@ export function projectPageHTML(p, busy, x) {
       <label class="wide"><i>${T("ev.bodyZh")}</i><textarea id="pj-pg-bzh" name="body_zh" style="min-height:150px"${ro}${dis}>${esc(pg.body_zh || "")}</textarea></label>
       <label class="wide"><i>${T("ev.bodyEn")}</i><textarea id="pj-pg-ben" name="body_en" style="min-height:150px"${ro}${dis}>${esc(pg.body_en || "")}</textarea></label>
     </div>
+    ${pjBlocksHTML(p, busy, { gen: o.blkGen })}
     ${monthBox}
     <div class="form-foot">${edit ? autosaveHint("pj-page-save") : ""}${pg.is_public ? `<a class="btn ghost sm" href="/events/?e=${esc(encodeURIComponent(pg.slug || ""))}" target="_blank" rel="noopener">${T("pj.pageSee")}</a>` : ""}</div>
   </div>`, { id: "pj-page" });
@@ -2549,7 +2656,7 @@ export function projectHTML(p, projects, events, me, msg, busy, o) {
     <div class="mini">${T(empty ? "pj.deleteNote" : "pj.deleteNo")}</div>`, { id: "pj-settings" }) : "";
   const lede = `${esc(T("pj.inWs", { ws: pjWsName(p.team) }))}${p.active === false ? `・${T("pj.archived")}` : ""}${edit ? "" : `・${T("pj.readOnly")}`}`;
   return pageHead(esc(pjTitle(p)), lede, [], { act: "pj-back", label: T("pj.back") })
-    + msgHTML(msg) + nameSec + projectPageHTML(p, busy, { photoUp: x.photoUp }) + evSec + fSec + settings;
+    + msgHTML(msg) + nameSec + projectPageHTML(p, busy, { photoUp: x.photoUp, blkGen: x.blkGen }) + evSec + fSec + settings;
 }
 
 // 活動頁上的「專案」那一塊：在哪個專案、換一個或拿出來（那場活動與那個專案都要「改」以上）。

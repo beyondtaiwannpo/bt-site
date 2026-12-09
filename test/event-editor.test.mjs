@@ -643,8 +643,8 @@ test("★ 資料層與 main.js：叫的函式名字跟遷移檔一樣；封面�
   assert.match(m, /const coverChanged = await saveEventFields\(ev, patch\);/, "貼連結那條路（改了就存）也走同一支");
   assert.match(m, /if \(coverChanged\) \{ const st = document\.getElementById\("ev-cover-state"\); if \(st\) st\.innerHTML = UI\.evCoverStateHTML\(ev, true, false\); \}/, "那條路存完不重畫，「對外看得到沒」那一行自己換");
   // 傳上去卻沒掛成的檔要刪掉
-  // 三條上傳的路各一句：封面、活動照片、講者的照片（2027-01-02）。
-  assert.equal((m.match(/if \(url\) await D\.removeEventFile\(UI\.evStoragePath\(url\)\);/g) || []).length, 3);
+  // 四條上傳的路各一句：封面、活動照片、講者的照片（2027-01-02）、專案區塊裡「特色」的照片（2027-02-25）。
+  assert.equal((m.match(/if \(url\) await D\.removeEventFile\(UI\.evStoragePath\(url\)\);/g) || []).length, 4);
   assert.match(m, /await D\.removeEventFile\(UI\.evStoragePath\(await D\.deleteEventPhoto\(id\)\)\)/, "拿掉照片，Storage 的檔也刪");
   // 建回饋表：建好直接去那張表
   assert.match(m, /const fid = await D\.createFeedbackForm\(id, UI\.evFeedbackTitle\(ev\), lang\(\), UI\.evFeedbackQuestions\(lang\(\)\)\);\s*location\.href = "\/admin\/records\/#forms\/" \+ encodeURIComponent\(fid\);/);

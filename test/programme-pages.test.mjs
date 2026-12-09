@@ -202,7 +202,7 @@ test("★ 後台專案頁：對外介紹那一塊、列在這裡的舊活動、�
   assert.match(M, /if \(UI\.needAsk\(S, b, T\("confirm\.pjDelete", \{ t \}\)\)\) return;[\s\S]{0,300}await D\.deleteProject\(id\);/, "刪專案先問一次");
   assert.match(M, /e\.target\.id === "pj-photo-files"\) \{ const fs = Array\.from\(e\.target\.files \|\| \[\]\); if \(fs\.length\) await uploadProjectPhotos/);
   // 資料層：有 usual_months 走新的那一支（照片沒給就是 null = 不動），沒有就走只收一個月的舊的。
-  assert.match(D, /Array\.isArray\(d\.usual_months\)\s*\? rpcV\("set_project_page", \{[^}]*p_usual_months: d\.usual_months, p_photos: Array\.isArray\(d\.photos\) \? d\.photos : null \}\)\s*: rpcV\("set_project_page", \{[^}]*p_usual_month: d\.usual_month \|\| null \}\)/);
+  assert.match(D, /Array\.isArray\(d\.usual_months\)\s*\? rpcV\("set_project_page", Object\.assign\(\{[^}]*p_usual_months: d\.usual_months, p_photos: Array\.isArray\(d\.photos\) \? d\.photos : null \},\s*Array\.isArray\(d\.blocks\) \? \{ p_blocks: d\.blocks \} : \{\}\)\)\s*: rpcV\("set_project_page", \{[^}]*p_usual_month: d\.usual_month \|\| null \}\)/);
   assert.match(D, /export const deleteProject\s*= id => rpcV\("delete_project", \{ p_id: id \}\);/);
   const { pjWithPages } = await import("../admin/src/data.js").catch(() => ({}));
   if (pjWithPages) {
@@ -328,4 +328,143 @@ test("★ 對外：通常在哪幾個月可以好幾個（行事曆每個月各�
   assert.deepEqual(EV.usualMonths({ usual_months: [6, 1] }), [1, 6]);
   assert.equal(EV.whenText({ usual_months: [6, 1] }, "zh"), "大約 1、6 月"); assert.equal(EV.whenText({ usual_months: [6, 1] }, "en"), "Around January and June");
   assert.equal(EV.whenText({ usual_months: [], usual_month: 8 }, "zh"), "大約 8 月"); assert.equal(EV.whenText({ usual_months: [] }, "zh"), "日期還沒定");
+});
+
+// ── 專案介紹的區塊（2026-12-09，2027-02-25-project-blocks.sql）──
+// Paul 給了合作提案簡報上探索營那兩頁：「這個是 College bootcamp 的介紹 可以做的這麼好看嗎？」「每一個 project 它的形式都不一樣」。
+const demoBlocks = [
+  { type: "text", title_zh: "關於探索營", title_en: "", body_zh: "自 2023 年暑假起\n\n- 文書\n- **資源**分享", body_en: "" },
+  { type: "cards", title_zh: "", title_en: "", items: [{ title_zh: "Summer Bootcamp", title_en: "", body_zh: "為期兩天", body_en: "Two days" }, { title_zh: "", title_en: "", body_zh: "", body_en: "" }] },
+  { type: "stats", title_zh: "兩年來", title_en: "In two years", items: [{ num: "150+", label_zh: "學員申請", label_en: "applications" }, { num: "", label_zh: "沒有數字的不畫", label_en: "" }] },
+  { type: "features", title_zh: "活動特色", title_en: "", items: [{ photo: "https://x.test/f1.jpg", title_zh: "學長姐經驗分享", title_en: "", body_zh: "第一手的真實故事", body_en: "" }, { photo: "javascript:alert(1)", title_zh: "壞的照片不畫", title_en: "", body_zh: "", body_en: "" }] },
+  { type: "quotes", title_zh: "", title_en: "", items: [{ text_zh: "很有幫助<script>", text_en: "", by_zh: "2025 學員", by_en: "2025 student" }] },
+];
+
+test("★ 區塊的五種名字，資料庫、對外頁、後台三邊是同一份", () => {
+  const sql = read("supabase/migrations/2027-02-25-project-blocks.sql");
+  const inSql = /not in \('text', 'cards', 'stats', 'features', 'quotes'\)/.test(sql);
+  assert.ok(inSql, "資料庫的 project_blocks_problem() 認得的五種");
+  assert.deepEqual(EV.BLOCK_TYPES, ["text", "cards", "stats", "features", "quotes"]);
+  assert.deepEqual(AD.PJ_BLOCK_TYPES, EV.BLOCK_TYPES);
+  assert.deepEqual(Object.keys(AD.PJ_ITEM_KEYS), EV.BLOCK_TYPES.slice(1), "text 沒有項目，其他四種各有自己的格子");
+});
+
+test("★ 對外：區塊照後台排的順序畫，五種各有樣子；空的不畫、字都處理過、壞的照片不畫", () => {
+  const zh = EV.blocksHTML(demoBlocks, "zh");
+  assert.deepEqual([...zh.matchAll(/<section class="pb is-(\w+)">/g)].map(m => m[1]), ["text", "cards", "stats", "features", "quotes"]);
+  assert.match(zh, /<section class="pb is-text"><h3>關於探索營<\/h3><div class="ev-text"><p>自 2023 年暑假起<\/p><ul><li>文書<\/li><li><b>資源<\/b>分享<\/li><\/ul><\/div><\/section>/, "內文吃跟說明一樣的寫法");
+  assert.match(zh, /<ul class="pb-cards"><li><h4>Summer Bootcamp<\/h4><div class="pb-body"><p>為期兩天<\/p><\/div><\/li><\/ul>/, "空的那一張卡不畫");
+  assert.match(zh, /<section class="pb is-stats"><h3>兩年來<\/h3><ul class="pb-stats"><li><b>150\+<\/b><span>學員申請<\/span><\/li><\/ul><\/section>/, "沒有數字的那一項不畫");
+  assert.match(zh, /<li><img src="https:\/\/x\.test\/f1\.jpg" alt="" loading="lazy" onerror="this\.remove\(\)"><h4>學長姐經驗分享<\/h4>/);
+  assert.doesNotMatch(zh, /javascript:/, "不是 https 的照片不畫");
+  assert.match(zh, /<li><h4>壞的照片不畫<\/h4><\/li>/);
+  assert.match(zh, /<blockquote><p>很有幫助&lt;script&gt;<\/p><\/blockquote><cite>2025 學員<\/cite>/, "字都處理過，不會被當成程式");
+  const en = EV.blocksHTML(demoBlocks, "en");
+  assert.match(en, /<h3>In two years<\/h3><ul class="pb-stats"><li><b>150\+<\/b><span>applications<\/span>/);
+  assert.match(en, /<h3>關於探索營<\/h3>/, "英文沒寫的那一格用中文");
+  assert.match(en, /<div class="pb-body"><p>Two days<\/p><\/div>/);
+  assert.match(en, /<cite>2025 student<\/cite>/);
+  assert.equal(EV.blocksHTML([{ type: "cards", items: [] }, { type: "html", body_zh: "x" }, null, "x", { type: "text" }], "zh"), "", "空的、不認得的種類都不畫");
+  assert.equal(EV.blocksHTML(undefined, "zh"), "");
+  assert.match(EV.blocksHTML([{ type: "text", title_zh: "只有標題" }], "zh"), /<section class="pb is-text"><h3>只有標題<\/h3><\/section>/);
+});
+
+test("★ 對外的專案介紹頁：區塊排在說明後面、照片前面；資料庫還沒回 blocks 那一格，頁面照舊", () => {
+  const prog = evs.find(e => e.slug === "bootcamp");
+  const withB = EV.programmeHTML({ ...prog, body_zh: "說明" }, "zh", { photos: [], blocks: demoBlocks }, { editions: { current: [], past: [] } });
+  assert.match(withB, /<div class="ev-text"><p>說明<\/p><\/div>\s*<div class="ev-blocks"><section class="pb is-text">/);
+  const without = EV.programmeHTML({ ...prog, body_zh: "說明" }, "zh", { photos: [] }, { editions: { current: [], past: [] } });
+  assert.match(withB, /<div class="ev-grid(?: solo)? wide">/, "有區塊：說明以下整頁寬，小卡與數字才排得開");
+  assert.doesNotMatch(without, /ev-blocks|ev-grid[^"]* wide/);
+  assert.doesNotMatch(EV.programmeHTML({ ...prog, body_zh: "說明" }, "zh", null, { editions: { current: [], past: [] } }), /ev-blocks/, "extras 沒載到也不會壞");
+  const page = read("events/index.html");
+  for (const c of [".ev-blocks{", "ul.pb-cards{", "ul.pb-stats{", "ul.pb-feats{", "ul.pb-quotes{"]) assert.ok(page.includes(c), "少了樣式 " + c);
+  assert.match(page, /\.pb-feats img\{[^}]*border-radius:50%/, "特色的照片是圓的（照簡報）");
+  assert.match(page, /\.ev-grid\.wide\{grid-template-areas:"head side" "rest rest"\}/);
+});
+
+test("★ 後台：區塊的整理（只留認得的、最多 12 個）、加減移動、把畫面上的字蓋回去", () => {
+  const messy = [{ type: "cards", title_zh: " 兩種營隊 ", extra: "x", items: [{ title_zh: " 暑期 ", evil: 1 }, "x", null] }, { type: "html" }, null, { type: "text", body_zh: "字", items: [{ a: 1 }] },
+    { type: "features", items: [{ photo: "http://x.test/a.jpg" }, { photo: " https://x.test/b.jpg " }] }];
+  assert.deepEqual(AD.pjBlocks(messy), [
+    { type: "cards", title_zh: "兩種營隊", title_en: "", items: [{ title_zh: "暑期", title_en: "", body_zh: "", body_en: "" }] },
+    { type: "text", title_zh: "", title_en: "", body_zh: "字", body_en: "" },
+    { type: "features", title_zh: "", title_en: "", items: [{ photo: "", title_zh: "", title_en: "", body_zh: "", body_en: "" }, { photo: "https://x.test/b.jpg", title_zh: "", title_en: "", body_zh: "", body_en: "" }] }]);
+  assert.equal(AD.pjBlocks(Array.from({ length: 20 }, () => ({ type: "text" }))).length, 12);
+  assert.equal(AD.pjBlocks([{ type: "stats", items: Array.from({ length: 20 }, () => ({ num: "1" })) }])[0].items.length, 12);
+  assert.deepEqual(AD.pjBlocks("x"), []);
+  assert.deepEqual(AD.pjBlockNew("stats"), { type: "stats", title_zh: "", title_en: "", items: [{ num: "", label_zh: "", label_en: "" }] });
+  assert.deepEqual(AD.pjBlockNew("text"), { type: "text", title_zh: "", title_en: "", body_zh: "", body_en: "" });
+  assert.equal(AD.pjBlockNew("html"), null);
+  let list = AD.pjBlocksAfter([], { what: "blk-add", type: "text" });
+  list = AD.pjBlocksAfter(list, { what: "blk-add", type: "features" });
+  list = AD.pjBlocksAfter(list, { what: "blk-add", type: "nope" });
+  assert.deepEqual(list.map(b => b.type), ["text", "features"]);
+  assert.deepEqual(AD.pjBlocksAfter(list, { what: "blk-down", b: 0 }).map(b => b.type), ["features", "text"]);
+  assert.deepEqual(AD.pjBlocksAfter(list, { what: "blk-up", b: 0 }).map(b => b.type), ["text", "features"], "已經在最上面：不動");
+  assert.deepEqual(AD.pjBlocksAfter(list, { what: "blk-down", b: 1 }).map(b => b.type), ["text", "features"], "已經在最下面：不動");
+  assert.deepEqual(AD.pjBlocksAfter(list, { what: "blk-del", b: 0 }).map(b => b.type), ["features"]);
+  assert.deepEqual(AD.pjBlocksAfter(list, { what: "blk-del", b: 9 }).map(b => b.type), ["text", "features"], "沒有那一個：不動");
+  const two = AD.pjBlocksAfter(list, { what: "it-add", b: 1 });
+  assert.equal(two[1].items.length, 2); assert.equal(list[1].items.length, 1, "原本的清單不動");
+  assert.equal(AD.pjBlocksAfter(two, { what: "it-del", b: 1, i: 0 })[1].items.length, 1);
+  assert.equal(AD.pjBlocksAfter(list, { what: "it-add", b: 0 }).length, 2, "文字區塊沒有項目：不動");
+  const withPhoto = AD.pjBlocksAfter(two, { what: "photo", b: 1, i: 1, url: "https://x.test/p.jpg" });
+  assert.equal(withPhoto[1].items[1].photo, "https://x.test/p.jpg");
+  assert.equal(AD.pjBlocksAfter(withPhoto, { what: "photo", b: 1, i: 1, url: "" })[1].items[1].photo, "", "拿掉照片");
+  assert.deepEqual(AD.pjBlockPhotos(withPhoto), ["https://x.test/p.jpg"]);
+  let full = []; for (let n = 0; n < 15; n++) full = AD.pjBlocksAfter(full, { what: "blk-add", type: "text" });
+  assert.equal(full.length, 12, "加到 12 個就不再加");
+  const merged = AD.pjBlocksMerge(withPhoto, [{ b: 0, i: null, k: "body_zh", v: " 新的字 " }, { b: 1, i: 1, k: "title_zh", v: "特色二" }, { b: 1, i: 1, k: "photo", v: "https://evil.test/x.jpg" },
+    { b: 1, i: 7, k: "title_zh", v: "沒有這一項" }, { b: 5, i: null, k: "title_zh", v: "沒有這個區塊" }, { b: 0, i: null, k: "items", v: "x" }]);
+  assert.equal(merged[0].body_zh, "新的字"); assert.equal(merged[1].items[1].title_zh, "特色二");
+  assert.equal(merged[1].items[1].photo, "https://x.test/p.jpg", "照片不從畫面上的格子讀，照原本的");
+  assert.equal(merged.length, 2); assert.equal(merged[1].items.length, 2); assert.ok(!("items" in merged[0]));
+});
+
+test("★ 後台專案頁的「區塊」：那一支 SQL 還沒跑就說要先跑；跑了之後每一格都有 name 與位置；只有「看」的人沒有按鈕", () => {
+  const p = { id: "project:bootcamp", level: "manage", page: { slug: "bootcamp", is_public: true, usual_months: [1], photos: [] } };
+  const need = AD.projectPageHTML(p, false);
+  assert.match(need, /id="pj-blocks"[\s\S]*2027-02-25-project-blocks\.sql/, "資料庫還沒有那一格：說要先跑哪一支");
+  assert.doesNotMatch(need, /data-act="pj-blk-add"/);
+  const p2 = { ...p, page: { ...p.page, blocks: demoBlocks } };
+  const h = AD.projectPageHTML(p2, false, { blkGen: 3 });
+  assert.ok(h.indexOf('id="pj-blocks"') > h.indexOf('name="body_en"') && h.indexOf('id="pj-blocks"') < h.indexOf('class="pj-months"'), "區塊在說明下面、月份上面");
+  assert.ok(h.indexOf('id="pj-blocks"') > h.indexOf('data-autosave="pj-page-save"'), "在同一個改了就存的容器裡");
+  assert.equal((h.match(/<li class="pj-blk" data-type="/g) || []).length, 5);
+  assert.match(h, /<input name="blk-3-0-x-title_zh" data-blk="0" data-it="" data-k="title_zh" value="關於探索營" maxlength="200">/);
+  assert.match(h, /<textarea name="blk-3-0-x-body_zh" data-blk="0" data-it="" data-k="body_zh"[^>]*>自 2023 年暑假起/);
+  assert.match(h, /<input name="blk-3-2-0-num" data-blk="2" data-it="0" data-k="num" value="150\+" maxlength="20">/);
+  assert.match(h, /<textarea name="blk-3-4-0-text_zh" data-blk="4" data-it="0" data-k="text_zh"[^>]*>很有幫助&lt;script&gt;<\/textarea>/);
+  assert.match(h, /<img src="https:\/\/x\.test\/f1\.jpg" alt="" loading="lazy">[\s\S]*?class="pj-blk-file" accept="image\/\*" data-noauto="1" data-id="project:bootcamp" data-blk="3" data-it="0"/, "照片的檔案框不走改了就存");
+  assert.match(h, /data-act="pj-it-photo-del" data-id="project:bootcamp" data-blk="3" data-it="0"/);
+  assert.doesNotMatch(h, /data-act="pj-blk-up" data-id="project:bootcamp" data-blk="0"/, "第一個沒有上移");
+  assert.doesNotMatch(h, /data-act="pj-blk-down" data-id="project:bootcamp" data-blk="4"/, "最後一個沒有下移");
+  assert.equal((h.match(/data-act="pj-blk-add"/g) || []).length, 5, "五種各一顆加的鈕");
+  assert.match(h, /不要寫學員的名字/, "引言那一種提醒署名不寫學員的名字");
+  const ro = AD.projectPageHTML({ ...p2, level: "view" }, false);
+  assert.doesNotMatch(ro, /data-act="pj-(blk|it)-|pj-blk-file/, "只有「看」的人沒有任何按鈕");
+  assert.match(ro, /data-k="title_zh" value="關於探索營" maxlength="200" readonly/);
+  const many = AD.projectPageHTML({ ...p2, page: { ...p2.page, blocks: Array.from({ length: 12 }, () => ({ type: "text" })) } }, false);
+  assert.doesNotMatch(many, /data-act="pj-blk-add"/, "12 個滿了就沒有加的鈕");
+  // 存：有 blocks 才多帶 p_blocks（走九個參數的那一支），沒有就走原本的
+  const data = read("admin/src/data.js"), main = read("admin/src/main.js");
+  assert.match(data, /Array\.isArray\(d\.blocks\) \? \{ p_blocks: d\.blocks \} : \{\}/);
+  assert.match(main, /if \(UI\.pjHasBlocks\(pg\)\) d\.blocks = box/);
+  assert.match(main, /if \(\/\^pj-\(blk\|it\)-\/\.test\(act\)\)/);
+  const strings = read("admin/src/strings.js");
+  for (const t of AD.PJ_BLOCK_TYPES) { assert.ok(strings.includes(`"pj.blk.${t}"`)); assert.ok(strings.includes(`"pj.blkHelp.${t}"`)); }
+  for (const k of new Set(Object.values(AD.PJ_ITEM_KEYS).flat().filter(k => k !== "photo"))) assert.ok(strings.includes(`"pj.f.${k}"`), "少了欄位的名字 " + k);
+});
+
+test("★ 遷移檔 2027-02-25：只加一個欄位、舊的存檔轉給新的、對外只多一格、不動政策與 public_events()", () => {
+  const sql = read("supabase/migrations/2027-02-25-project-blocks.sql");
+  assert.match(sql, /add column if not exists blocks jsonb not null default '\[\]'::jsonb/);
+  assert.match(sql, /p_usual_months int\[\], p_photos text\[\], p_blocks jsonb\)/);
+  assert.match(sql, /select public\.set_project_page\(p_id, p_public, p_summary_zh, p_summary_en, p_body_zh, p_body_en, p_usual_months, p_photos, null::jsonb\);/, "八個參數的那一支轉給新的，區塊不動");
+  assert.match(sql, /if p_blocks is null then v_blocks := coalesce\(v_old\.blocks, '\[\]'::jsonb\);/);
+  assert.match(sql, /'blocks', coalesce\(pp\.blocks, '\[\]'::jsonb\)\)\s*from workspaces w join project_pages pp on pp\.project_id = w\.id\s*where w\.kind = 'project' and w\.active and pp\.is_public/, "對外只回勾了對外的專案的區塊");
+  assert.match(sql, /revoke all on function public\.set_project_page\(text, boolean, text, text, text, text, int\[\], text\[\], jsonb\) from public, anon;/);
+  assert.doesNotMatch(sql.replace(/--.*$/gm, ""), /create policy|drop policy|alter policy|grant select|public_events\(\)\s*returns|delete from|update public\./i, "不動政策、不動 public_events()、不改不刪任何資料");
+  assert.match(read("scripts/db/smoke.sh"), /2027-02-25-project-blocks\.sql/, "本機試跑的腳本有這一支");
 });

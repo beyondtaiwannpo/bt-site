@@ -124,7 +124,7 @@ function render() {
     body = UI.projectsListHTML(S.projects, pjTeams(), S.pjDraft, S.msg, S.busy, !!S.vnOpen["pj-new"], S.events || []);
   } else if (S.view === "project" && S.pjSel) {
     const pj = (S.projects || []).find(p => p.id === S.pjSel);
-    body = pj ? UI.projectHTML(pj, S.projects, S.events || [], S.me, S.msg, S.busy, { evTeams: evTeams(), evDraft: S.pjEvDraft, newOpen: !!S.vnOpen["pj-ev-new"], addOpen: !!S.vnOpen["pj-ev-add"], photoUp: S.pjUp })
+    body = pj ? UI.projectHTML(pj, S.projects, S.events || [], S.me, S.msg, S.busy, { evTeams: evTeams(), evDraft: S.pjEvDraft, newOpen: !!S.vnOpen["pj-ev-new"], addOpen: !!S.vnOpen["pj-ev-add"], photoUp: S.pjUp, blkGen: S.pjBlkGen || 0 })
               : S.projects === undefined ? UI.skeletonHTML() : UI.emptyHTML(T("pj.none"), "", { act: "pj-back", label: T("pj.back") });
   } else if (S.view === "events") {
     body = UI.unsentMailHTML(S.me, S.forms, S.pendingAll, S.todo, canEdit(), S.busy)
@@ -367,6 +367,10 @@ function pjPageRead(pj) {
     summary_zh: box ? v.summary_zh || "" : pg.summary_zh || "", summary_en: box ? v.summary_en || "" : pg.summary_en || "",
     body_zh: box ? v.body_zh || "" : pg.body_zh || "", body_en: box ? v.body_en || "" : pg.body_en || "" };
   if (UI.pjHasExtras(pg)) d.usual_months = months; else d.usual_month = months[0] || null;
+  // 區塊（02-25 那一支跑過才有）：有幾個、每個幾項、照片是哪一張照 S 裡的；字照畫面上現在打的（還沒存的也算）。
+  if (UI.pjHasBlocks(pg)) d.blocks = box
+    ? UI.pjBlocksMerge(pg.blocks, Array.from(box.querySelectorAll("[data-blk][data-k]")).map(el => ({ b: Number(el.dataset.blk), i: el.dataset.it === "" ? null : Number(el.dataset.it), k: el.dataset.k, v: el.value })))
+    : UI.pjBlocks(pg.blocks);
   return d;
 }
 // 存成功之後 S 裡那一筆要變成什麼樣（跟資料庫存的同一個樣子：空的是 null）。
@@ -374,7 +378,26 @@ function pjPageSaved(d) {
   const out = { is_public: d.is_public, summary_zh: d.summary_zh || null, summary_en: d.summary_en || null, body_zh: d.body_zh || null, body_en: d.body_en || null };
   if (Array.isArray(d.usual_months)) { out.usual_months = d.usual_months; out.usual_month = d.usual_months[0] || null; } else out.usual_month = d.usual_month || null;
   if (Array.isArray(d.photos)) out.photos = d.photos;
+  if (Array.isArray(d.blocks)) out.blocks = d.blocks;
   return out;
+}
+// 區塊裡「特色」那一種，一項一張照片：縮小、傳上去、把網址記進那一項、存。原本那一張的檔一起刪。存沒成功就把剛傳的檔刪掉。
+async function uploadBlockPhoto(projectId, b, i, file) {
+  const pj = (S.projects || []).find(x => x.id === projectId); if (!pj || !pj.page || !UI.pjHasBlocks(pj.page)) return;
+  if (!UI.evFileOk(file)) { S.msg = T("err.evFile"); render(); return; }
+  const d = pjPageRead(pj), old = (((d.blocks[b] || {}).items || [])[i] || {}).photo || "";
+  let url = ""; S.msg = "";
+  try {
+    url = await D.uploadProjectImage(projectId, await shrinkImage(file));
+    d.blocks = UI.pjBlocksAfter(d.blocks, { what: "photo", b, i, url });
+    await D.setProjectPage(projectId, d); Object.assign(pj.page, pjPageSaved(d)); S.pjBlkGen = (S.pjBlkGen || 0) + 1;
+    if (old && old !== url) await D.removeEventFile(UI.evStoragePath(old));
+    S.msg = T("msg.pjBlkPhoto");
+  } catch (e) {
+    if (url) await D.removeEventFile(UI.evStoragePath(url));
+    S.msg = T("err.pjPhoto") + D.says(e);
+  }
+  render();
 }
 // 專案的照片：一次可以選好幾張，一張一張縮小、傳上去，最後一次存進清單。壞掉的那幾張記下來，其他照傳。
 // 超過 24 張的不傳。存清單沒成功的話，把剛傳的檔刪掉，不留沒人用的檔。
@@ -1248,6 +1271,25 @@ document.addEventListener("click", async e => {
       S.msg = T("msg.pjEvMoved", { e: UI.evTitle(one), p: T("msg.pjEvOut") });
       await reloadEvents();
     } catch (err) { S.busy = false; S.msg = T("err.pjSave") + D.says(err); }
+    render(); return;
+  }
+  // 對外介紹的區塊（2027-02-25-project-blocks.sql）：加一個、拿掉、上下移、加一項、拿掉一項、拿掉一項的照片。
+  // 先把畫面上現在打的字讀起來（還沒存的也算），動完結構一起存，存成功才重畫：存失敗的話畫面不動，剛打的字還在。
+  // 拿掉的區塊或項目裡有照片，Storage 裡那幾個檔一起刪。
+  if (/^pj-(blk|it)-/.test(act)) {
+    const pj = (S.projects || []).find(x => x.id === id); if (!pj || !pj.page || !UI.pjHasBlocks(pj.page)) return;
+    const what = act === "pj-it-photo-del" ? "photo" : act.slice(3), bi = Number(b.dataset.blk), ii = Number(b.dataset.it);
+    if (what === "blk-del" && UI.needAsk(S, b, T("confirm.pjBlkDel"))) return;
+    if (what === "it-del" && UI.needAsk(S, b, T("confirm.pjItDel"))) return;
+    const d = pjPageRead(pj), before = d.blocks;
+    d.blocks = UI.pjBlocksAfter(before, { what, type: b.dataset.type, b: bi, i: ii, url: "" });
+    const left = UI.pjBlockPhotos(d.blocks), gone = UI.pjBlockPhotos(before).filter(u => !left.includes(u));
+    b.disabled = true; S.msg = "";
+    try {
+      await D.setProjectPage(id, d); Object.assign(pj.page, pjPageSaved(d)); S.pjBlkGen = (S.pjBlkGen || 0) + 1;
+      for (const u of gone) await D.removeEventFile(UI.evStoragePath(u));
+      S.msg = T({ "blk-add": "msg.pjBlkAdded", "blk-del": "msg.pjBlkDel", "blk-up": "msg.pjBlkMoved", "blk-down": "msg.pjBlkMoved", "it-add": "msg.pjItAdded", "it-del": "msg.pjItDel", photo: "msg.pjBlkPhotoDel" }[what]);
+    } catch (err) { S.msg = T("err.pjSave") + D.says(err); b.disabled = false; }
     render(); return;
   }
   // 專案的照片：拿掉一張，或把一張移到最前面當封面（2027-02-24-project-photos-months-delete.sql）。檔案留在 Storage 裡的那一份一起刪。
@@ -2149,6 +2191,7 @@ document.addEventListener("change", async e => {
   // 幹部招募那幾格（2026-11-26）：改了就記在 S.rc，重畫之後還在；不用存，按「錄取」或「寄邀請」的時候才用。
   if (S.view === "apps" && e.target && e.target.dataset && e.target.dataset.rc && S.rc) { S.rc = Object.assign({}, S.rc, { [e.target.dataset.rc]: e.target.value }); return; }
   // 活動頁的照片（2026-11-23）：選了檔案就傳。
+  if (S.view === "project" && e.target && e.target.classList && e.target.classList.contains("pj-blk-file")) { const f = (e.target.files || [])[0]; if (f) await uploadBlockPhoto(e.target.dataset.id, Number(e.target.dataset.blk), Number(e.target.dataset.it), f); return; }
   if (S.view === "project" && e.target && e.target.id === "pj-photo-files") { const fs = Array.from(e.target.files || []); if (fs.length) await uploadProjectPhotos(e.target.dataset.id, fs); return; }
   if (S.view === "event" && e.target && e.target.id === "ev-cover-file") { const f = (e.target.files || [])[0]; if (f) await uploadEventCover(e.target.dataset.id, f); return; }
   if (S.view === "event" && e.target && e.target.id === "ev-photo-files") { const fs = Array.from(e.target.files || []); if (fs.length) await uploadEventPhotos(e.target.dataset.id, fs); return; }

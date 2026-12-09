@@ -2020,6 +2020,40 @@ Paul 2026-12-08 貼了 `/partner/` 合作過的單位名單下面那一句：「
 
 驗證：`./check.sh` 全過，測試全過。
 
+## 專案的對外介紹可以排區塊（2026-12-09，遷移檔 `2027-02-25-project-blocks.sql`）
+
+Paul 給了合作提案簡報上探索營那兩頁，問「可以做的這麼好看嗎」，又說「每一個 project 它的形式都不一樣」。所以專案的對外介紹在「說明」下面多了一塊「區塊」，每個專案自己決定要排哪幾種、排幾個、什麼順序。
+
+**五種區塊**
+
+| 種類 | 長什麼樣子 | 例子 |
+|---|---|---|
+| 文字 | 一個標題加一段字 | 關於探索營 |
+| 小卡 | 並排的卡片，每張一個標題一段字 | 暑期探索營、冬季探索營各一張 |
+| 數字 | 深藍底上幾個大數字，每個配一行說明 | 150+ 學員申請 |
+| 特色 | 每一項一張圓形的照片、一個標題、一段字 | 活動特色三項 |
+| 引言 | 一句話加署名 | 學員回饋 |
+
+- **在哪裡排**：後台「專案」打開一個專案，「對外介紹」裡「說明」的下面。按最下面那一排鈕加一個區塊，每個區塊右上角可以上移、下移、拿掉。字改了就自動存，跟簡介與說明一樣。
+- **對外長在哪裡**：專案的介紹頁（`/events/#<專案的網址>`），排在說明後面、照片前面。有區塊的專案，說明以下那一段是整頁寬，右邊「什麼時候」那張小卡只陪著標題與封面。
+- **上限**：一個專案 12 個區塊，一個區塊 12 項，全部的字加起來 6 萬字。資料庫會擋，後台到了上限也不再出現加的鈕。
+- **中英文**：每一格各寫一份。英文沒寫，英文版顯示中文。
+- **內文的寫法**跟說明一樣：一行開頭打「- 」是清單，兩個星號包起來是粗體。
+- **特色的照片**傳到跟專案照片同一個地方（Supabase Storage 的 `events` bucket），傳了就對外看得到。拿掉區塊、拿掉一項、換照片的時候，舊的檔會一起刪。
+- **引言的署名**寫「2025 學員」這一類，不寫學員的名字。後台那一種的說明有寫這一句，但沒有程式擋，靠填的人自己注意。
+- **數字只放事實資料庫裡有的**（`~/Anson/wiki/entities/beyond-taiwan.md`），一樣沒有程式擋。
+
+**資料怎麼存**：`project_pages` 多一個欄位 `blocks`，裡面是一串區塊，每個區塊記種類、標題、內文或項目。資料庫的 `project_blocks_problem()` 檢查種類與上限。存檔走 `set_project_page()` 多一個參數的那一支，舊的那一支照樣可以用（區塊不動）。對外從 `public_project_extras()` 多拿一格 `blocks`，只回勾了「對外顯示」的專案。`project_pages` 照舊沒有任何讀取政策，只能走函式。
+
+**那一支 SQL 還沒跑的時候**：後台「區塊」那一塊只顯示一句「要先在 Supabase 跑 2027-02-25-project-blocks.sql」，其他照舊可以存。對外頁沒有區塊，跟原本一樣。所以程式可以先上線，SQL 之後再跑。
+
+**要加第六種區塊**，三個地方要一起改，測試會檢查三邊的清單一樣：
+1. 資料庫 `project_blocks_problem()` 認得的種類（新開一支遷移檔）。
+2. 對外的畫法：`events/src/ui.js` 的 `BLOCK_TYPES` 與 `blocksHTML()`，樣式在 `events/index.html` 的 `.pb` 那一段。
+3. 後台的編輯畫面：`admin/src/ui.js` 的 `PJ_BLOCK_TYPES`、`PJ_ITEM_KEYS` 與 `pjBlocksHTML()`，字在 `admin/src/strings.js` 的 `pj.blk.*`、`pj.blkHelp.*`、`pj.f.*`。
+
+還沒做的：探索營的區塊還沒有人填，簡報上那兩頁的字要 Paul 或 Curriculum Team 進後台貼上去。後台這一塊只在本機用示範資料看過畫面，還沒有登入後實際存過一次。
+
 ## 專案頁重排：名稱在最上面、照片、好幾個月份、空的專案可以刪（2026-12-09，遷移檔 `2027-02-24-project-photos-months-delete.sql`）
 
 Paul 看了後台的專案頁：「list these events from now… all the way to the past」「right now it looks like a mess… make project editable and efficient and looks clean」「I'll need to be able to delete projects if there's no event in it」「I need to add photo into the public introduction… usual month. There could be multiple months」「project setting. The title is going to be on the top」，接著補一句「I need multiple pictures」。

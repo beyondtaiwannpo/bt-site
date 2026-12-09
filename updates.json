@@ -11,6 +11,38 @@
   ],
   "updates": [
     {
+      "id": "2026-12-09-project-blocks",
+      "date": "2026-12-09",
+      "kind": "new",
+      "area": {
+        "zh": "專案",
+        "en": "Projects"
+      },
+      "title": {
+        "zh": "專案的對外介紹可以排區塊",
+        "en": "Project introductions can now be built from blocks"
+      },
+      "body": {
+        "zh": "專案的對外介紹在「說明」下面多了「區塊」，有五種：文字、小卡、數字、特色（圓形照片）、引言。每個專案自己決定排哪幾種、什麼順序，網站上的專案介紹頁照著排。字改了就自動存。",
+        "en": "Under Description, a project's public introduction now has Blocks, in five kinds: text, cards, numbers, features with round photos, and quotes. Each project picks its own kinds and order, and the public project page follows. Text saves on its own."
+      },
+      "steps": {
+        "zh": [
+          "加區塊：到「專案」打開一個專案，在「對外介紹」的「區塊」最下面按想加的那一種。",
+          "填內容：中英文各寫一份，英文沒寫的話英文版顯示中文。",
+          "換順序：區塊右上角按「上移」或「下移」。",
+          "引言的署名寫「2025 學員」這一類，不要寫學員的名字。"
+        ],
+        "en": [
+          "Add a block: open a project under Projects, then press the kind you want at the bottom of Blocks under Public introduction.",
+          "Fill it in: write Chinese and English. Where English is empty, the English page shows the Chinese.",
+          "Reorder: press Move up or Move down at the top right of a block.",
+          "Sign quotes like \"2025 student\". Do not use a student's name."
+        ]
+      },
+      "link": "admin/#projects"
+    },
+    {
       "id": "2026-12-09-project-page-tidy",
       "date": "2026-12-09",
       "kind": "better",

@@ -225,6 +225,45 @@ export function whenLong(e, l) {
   return `${stampText(e.starts_at, l)} - ${same ? `${b.hh}:${b.mm}` : stampText(e.ends_at, l)}${tz}`;
 }
 
+// ── 專案介紹的區塊（2026-12-09，2027-02-25-project-blocks.sql）──
+// Paul 給了合作提案簡報上探索營那兩頁：「這個是 College bootcamp 的介紹 可以做的這麼好看嗎？」「每一個 project 它的形式都不一樣」。
+// 所以專案的介紹除了簡介與說明，還可以在後台排一排區塊，每個專案自己決定放哪幾種、排什麼順序。五種：
+//   text 一段文字、cards 並排的小卡、stats 幾個大數字、features 特色（每一項一張圓形的照片）、quotes 引言。
+// 有區塊的專案頁，說明以下那一段改成整頁寬（.ev-grid.wide）：右邊那張「什麼時候」的小卡只陪著標題與封面，小卡與數字才排得開。
+// 每一格字都有中英兩份，這一種語言沒寫就用另一種。整個區塊沒有內容就不畫。內文吃跟說明一樣的寫法（richText：- 開頭是清單、**粗體**）。
+// ⚠ 五種的名字跟資料庫的 project_blocks_problem() 與後台的 PJ_BLOCK_TYPES 是同一份，三邊要一起改，測試會比。
+export const BLOCK_TYPES = ["text", "cards", "stats", "features", "quotes"];
+export function blocksHTML(blocks, l) {
+  const t = (o, k) => String(pick(o || {}, k, l) || "").trim();
+  const items = b => (Array.isArray(b.items) ? b.items : []).filter(it => it && typeof it === "object");
+  const out = [];
+  for (const b of Array.isArray(blocks) ? blocks : []) {
+    if (!b || typeof b !== "object" || !BLOCK_TYPES.includes(b.type)) continue;
+    const title = t(b, "title"); let inner = "";
+    if (b.type === "text") { const body = t(b, "body"); inner = body ? `<div class="ev-text">${richText(body)}</div>` : ""; }
+    else if (b.type === "cards") {
+      const li = items(b).map(it => { const h = t(it, "title"), body = t(it, "body");
+        return h || body ? `<li>${h ? `<h4>${esc(h)}</h4>` : ""}${body ? `<div class="pb-body">${richText(body)}</div>` : ""}</li>` : ""; }).join("");
+      inner = li ? `<ul class="pb-cards">${li}</ul>` : "";
+    } else if (b.type === "stats") {
+      const li = items(b).map(it => { const num = String(it.num == null ? "" : it.num).trim(), lab = t(it, "label");
+        return num ? `<li><b>${esc(num)}</b>${lab ? `<span>${esc(lab)}</span>` : ""}</li>` : ""; }).join("");
+      inner = li ? `<ul class="pb-stats">${li}</ul>` : "";
+    } else if (b.type === "features") {
+      const li = items(b).map(it => { const h = t(it, "title"), body = t(it, "body"), ph = /^https:\/\//.test(String(it.photo || "")) ? String(it.photo) : "";
+        return h || body || ph ? `<li>${ph ? `<img src="${esc(ph)}" alt="" loading="lazy" onerror="this.remove()">` : ""}${h ? `<h4>${esc(h)}</h4>` : ""}${body ? `<div class="pb-body">${richText(body)}</div>` : ""}</li>` : ""; }).join("");
+      inner = li ? `<ul class="pb-feats">${li}</ul>` : "";
+    } else if (b.type === "quotes") {
+      const li = items(b).map(it => { const q = t(it, "text"), by = t(it, "by");
+        return q ? `<li><blockquote>${q.split(/\n+/).map(x => `<p>${esc(x.trim())}</p>`).join("")}</blockquote>${by ? `<cite>${esc(by)}</cite>` : ""}</li>` : ""; }).join("");
+      inner = li ? `<ul class="pb-quotes">${li}</ul>` : "";
+    }
+    if (!inner && !(b.type === "text" && title)) continue;
+    out.push(`<section class="pb is-${b.type}">${title ? `<h3>${esc(title)}</h3>` : ""}${inner}</section>`);
+  }
+  return out.join("");
+}
+
 // ── 加入行事曆 ─────────────────────────────────────────────────────────
 // 只有有日期的活動才有（沒有日期的計畫，行事曆上沒有地方放）。兩條路：Google 日曆的連結，與在瀏覽器裡產生的 .ics 檔（Apple、Outlook 都收）。
 // 都在瀏覽器裡做，不經過任何伺服器，也不知道誰按了。
@@ -452,6 +491,7 @@ export function detailHTML(e, l, x, o) {
 export function programmeHTML(e, l, x, o) {
   const s = T[l], opt = o || {}, ed = opt.editions || { current: [], past: [] };
   const title = pick(e, "title", l), sum = pick(e, "summary", l), body = pick(e, "body", l), photos = galleryHTML(x, l);
+  const blocks = blocksHTML(x && x.blocks, l);
   const ms = usualMonths(e), by = [s.prog, e.team].filter(Boolean).join("・");
   // 專案沒有自己的照片時，資料庫會借底下最新一場活動的封面給清單上的卡片用。這一頁不放借來的：放了就像那一場活動的頁。
   const borrowed = !!e.cover_url && ed.current.concat(ed.past).some(c => c.cover_url === e.cover_url);
@@ -464,7 +504,7 @@ export function programmeHTML(e, l, x, o) {
     return `<li><a href="./?lang=${l}#${esc(c.slug)}"><small>${esc(stampText(c.starts_at, l, true) || whenText(c, l))}</small><b>${esc(n.main)}</b>${n.sub ? `<span>${esc(n.sub)}</span>` : ""}${c.place ? `<span>${esc(c.place)}</span>` : ""}</a></li>`; }).join("")}</ul>` : "";
   return `<article class="ev-page ev-prog body">
     <p class="ev-back"><a href="../apply/?lang=${l}">← ${s.back}</a></p>
-    <div class="ev-grid${side ? "" : " solo"}">
+    <div class="ev-grid${side ? "" : " solo"}${blocks ? " wide" : ""}">
       <header class="ev-head">
         <p class="ev-by">${esc(by)}</p><h1>${esc(title)}</h1>${sum ? `<p class="lead">${esc(sum)}</p>` : ""}
         ${cover}
@@ -472,10 +512,11 @@ export function programmeHTML(e, l, x, o) {
       ${side}
       <div class="ev-rest">
         ${body ? `<div class="ev-text">${richText(body)}</div>` : ""}
+        ${blocks ? `<div class="ev-blocks">${blocks}</div>` : ""}
         ${photos ? `<div class="ev-photos">${photos}</div>` : ""}
         ${now}
         ${past ? `<div class="ev-editions">${past}</div>` : ""}
-        ${body || photos || now || past ? `<p class="ev-back"><a href="../apply/?lang=${l}">← ${s.back}</a></p>` : ""}
+        ${body || blocks || photos || now || past ? `<p class="ev-back"><a href="../apply/?lang=${l}">← ${s.back}</a></p>` : ""}
       </div>
     </div>
   </article>`;
