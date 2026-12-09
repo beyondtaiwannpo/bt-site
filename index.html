@@ -307,14 +307,22 @@ h1{
 /* 2026-12-08 Paul 貼了一張標題的樣子：「我們相信較小 然後有斜斜的 highlight」。字一個都沒改，只有樣式。
    第一組（我們相信，）縮成 0.56 倍、自己佔一行。要調大小改 .56em 這一個數字。
    最後一組（自己教育的權利。）前四個字「自己教育」底下墊一條斜的橘色。那一條是畫在字後面的色塊，不是另外包一層標籤：
-   寬 4.1em 是四個字，要換成墊別的字數就改這個數字（一個字大約 1em）；rotate 是斜的角度；height 是色塊多高。
+   寬度是四個字（中文版實際用的是下面「三行的左邊對齊」那一條的 3.84em），要換成墊別的字數就改那個數字（一個字大約 1em）；rotate 是斜的角度；height 是色塊多高。
    ⚠ 這兩條是照「第一組」「最後一組」的位置認的，標題改了分組或改了文案，要回來看這兩條還對不對。 */
 .zh h1 .nb:first-child,.en h1 .nb:first-child{display:block;font-size:.56em;line-height:1.2;letter-spacing:0;margin-bottom:.14em}
 .zh h1 .nb:last-child,.en h1 .nb:last-child{position:relative;isolation:isolate}
 .zh h1 .nb:last-child::before,.en h1 .nb:last-child::before{
-  content:"";position:absolute;z-index:-1;left:-.14em;bottom:-.07em;width:4.1em;height:.5em;
+  content:"";position:absolute;z-index:-1;left:0;bottom:-.07em;width:4.1em;height:.5em;
   background:var(--bt-orange);transform:rotate(-3deg);transform-origin:left bottom;
 }
+/* 三行的左邊對齊（Paul 2026-12-08：「可以 left align 嗎？尤其是我們相信比較小看起來比較不 align」）。
+   三行的框本來就靠同一條線，看起來不齊是兩件事：
+   一、「自」這個字左邊天生留白比較多（大約 0.13 個字寬），所以第三行看起來縮進去。把那一組往左拉 .12em 補回來。
+   二、橘色那一條原本從字的左邊再凸出去 .14em，變成整個標題最左邊的東西。現在從同一條線開始，不凸出去。
+   ⚠ .12em 是照「自」這個字量的。第三行換成別的字開頭，要把這個數字拿掉或重新量
+   （怎麼量：把 margin-left 設成 0，看那個字的筆畫離上一行的筆畫差多少）。 */
+.zh h1 .nb:last-child{margin-left:-.12em}
+.zh h1 .nb:last-child::before{left:.12em;width:3.84em}
 /* 英文版同一天跟著改（Paul：「先改英文版標題」）：We believe that 小一號自己一行，最後一組 their own education. 整組墊那條斜的橘色。
    英文字寬不固定，所以色塊不是用「幾個字寬」算，是從那一組的左邊墊到句點前面（right 那個數字是留給句點的）。
    行寬 9.6em 是量出來的：中間那一組斷成 everyone has the / right to choose 兩行，最後一組自己一行不會被拆開。
