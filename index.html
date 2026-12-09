@@ -385,26 +385,6 @@ p{margin:0 0 17px;max-width:34em}
   .login{padding:9px 14px;font-size:13.5px}
 }
 
-/* ── 數字 ── */
-/* 數字本身用 Barlow Condensed 拉大，後面的中文說明維持內文字體。
-   包一層 span 只是為了讓兩者用不同的字體與字級，文字內容一個字都沒改。 */
-.nums{display:grid;grid-template-columns:1fr;gap:clamp(20px,3vw,34px);margin:0}
-@media (min-width:560px){.nums{grid-template-columns:repeat(2,1fr)}}
-@media (min-width:900px){.nums{grid-template-columns:repeat(3,1fr)}}
-.nums div{border-top:2px solid var(--bt-orange);padding-top:12px}
-.nums b{display:block;font-weight:500;font-size:15.5px;line-height:1.35;margin-bottom:7px}
-/* .fig 是行內的，不是自己一行。
-   理由是文案不可改而「每年 50 對配對」的數字在句子中間 ——
-   自己一行的話那一格會變成「每年 / 50 / 對配對」三段。
-   行內還有一個好處：下一個人改了文案、數字換了位置，版面也不會壞。 */
-.nums .fig{
-  font-family:var(--display);font-weight:700;
-  font-size:clamp(34px,4.4vw,62px);line-height:1;letter-spacing:-.01em;
-  font-variant-numeric:tabular-nums;
-  display:inline-block;vertical-align:-.06em;margin-right:.12em;
-}
-.nums p{font-size:14.5px;line-height:1.55;margin:0;color:rgba(16,42,134,.72)}
-
 /* ── 語言 ── */
 /* 沒有 JavaScript 的時候，這裡什麼都不做，中英兩版都在頁面上（跟改版前一樣）。
    JS 跑起來才會在 <html> 掛上 data-lang，然後這兩條規則開始生效。 */
@@ -522,81 +502,6 @@ a.btn:not(.ghost):active, a.cta:active, a.login:active{
 .body a:active, .note a:active, footer a:active{text-decoration-color:var(--bt-orange)}
 summary{cursor:pointer}
 
-/* 近期活動的卡（2026-11-01）：跟 /events/ 同一套規則。沒有活動整段 hidden。 */
-.ev-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:26px;margin-top:8px}
-/* 活動的卡片是一張機票（2026-11-24 Paul 拿售票頁的截圖當參考；2026-11-25 照 Marketing Director 給的兩張登機證重排：整張只有一種字、左邊對齊同一條線）。
-   兩塊：.tk-top（抬頭、封面、名字）與 .tk-stub（日期、時間、地點、名額最多四格，加最下面條碼那一條；橘色是現在報得了名）。中間的虛線是撕線。
-   撕線兩頭的缺口是 mask 挖的，看得到後面的頁面；缺口挖在兩塊相接的那兩個角上，所以卡片多高都對得上。缺口邊上那一圈線是背景畫的。
-   首頁、/events/、/apply/ 各一份，一個字都要一樣（test/events-public.test.mjs 守著）。卡片的字在 events/src/ui.js 的 cardHTML。 */
-.ev-card{display:flex;flex-direction:column;text-decoration:none;color:var(--ink);width:100%;max-width:400px;font-family:var(--body);filter:drop-shadow(0 8px 18px rgba(16,42,134,.1));transition:transform var(--dur-2) var(--ease)}
-.ev-card:hover{transform:translateY(-4px)}
-.ev-card:hover .tk-arrow{transform:translateX(4px)}
-.ev-card:focus-visible{outline:var(--ring);outline-offset:4px;border-radius:14px}
-.tk-top,.tk-stub{display:flex;flex-direction:column;border:1.5px solid var(--bt-navy);background-color:rgba(255,255,255,.5);background-repeat:no-repeat;background-origin:border-box;background-size:12px 12px}
-.tk-top{flex:1;gap:14px;padding:14px 16px 18px;border-bottom:0;border-radius:14px 14px 0 0;background-image:radial-gradient(circle at 0 100%,transparent 9.5px,var(--bt-navy) 10px 11.5px,transparent 12px),radial-gradient(circle at 100% 100%,transparent 9.5px,var(--bt-navy) 10px 11.5px,transparent 12px);background-position:left bottom,right bottom;
-  -webkit-mask:radial-gradient(circle 10px at 0 100%,transparent 9.5px,black 10px) left/51% 100% no-repeat,radial-gradient(circle 10px at 100% 100%,transparent 9.5px,black 10px) right/51% 100% no-repeat;
-  mask:radial-gradient(circle 10px at 0 100%,transparent 9.5px,black 10px) left/51% 100% no-repeat,radial-gradient(circle 10px at 100% 100%,transparent 9.5px,black 10px) right/51% 100% no-repeat}
-.tk-stub{border-top:1.5px dashed rgba(16,42,134,.55);border-radius:0 0 14px 14px;overflow:hidden;background-image:radial-gradient(circle at 0 0,transparent 9.5px,var(--bt-navy) 10px 11.5px,transparent 12px),radial-gradient(circle at 100% 0,transparent 9.5px,var(--bt-navy) 10px 11.5px,transparent 12px);background-position:left top,right top;
-  -webkit-mask:radial-gradient(circle 10px at 0 0,transparent 9.5px,black 10px) left/51% 100% no-repeat,radial-gradient(circle 10px at 100% 0,transparent 9.5px,black 10px) right/51% 100% no-repeat;
-  mask:radial-gradient(circle 10px at 0 0,transparent 9.5px,black 10px) left/51% 100% no-repeat,radial-gradient(circle 10px at 100% 0,transparent 9.5px,black 10px) right/51% 100% no-repeat}
-.tk-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:10px;border-bottom:2px solid var(--bt-orange);font-size:10px;font-weight:700;line-height:1.3;letter-spacing:.12em;text-transform:uppercase}
-.tk-brand{display:flex;align-items:center;gap:8px;white-space:nowrap}
-.tk-brand svg{flex:none;width:17px;height:17px;fill:currentColor}
-.tk-by{min-width:0;font-weight:600;letter-spacing:.08em;color:rgba(16,42,134,.78);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* 封面照它原本的比例整張放，不裁：team 做的封面常常是字排到邊的橫幅，裁了字就不見。太高的直式才裁，最多 460px。
-   沒有封面的那一塊（日期當海報）沒有自己的比例，所以給它一個。 */
-.ev-card img,.ev-noimg{display:block;width:100%;border-radius:6px;background:var(--bt-navy)}
-.ev-card img{height:auto;max-height:460px;object-fit:cover}
-.ev-noimg{aspect-ratio:2/1;display:flex;align-items:flex-end;padding:14px 16px;color:var(--bt-cream);background:radial-gradient(circle at 84% 22%,var(--bt-orange) 0 4px,transparent 5px),radial-gradient(circle at 72% 40%,var(--bt-teal) 0 3px,transparent 4px),var(--bt-navy)}
-.tk-big{font-size:clamp(40px,5vw,54px);font-weight:800;line-height:1;letter-spacing:-.02em}
-.tk-big i{display:block;font-style:normal;font-size:12px;font-weight:600;line-height:1.2;letter-spacing:.14em;text-transform:uppercase;color:var(--bt-orange);margin-bottom:8px}
-.ev-body{display:flex;flex-direction:column;gap:6px}
-.ev-body b{font-size:24px;font-weight:800;line-height:1.15;letter-spacing:-.02em}
-.ev-card[data-l="zh"] .ev-body b{font-size:23px;line-height:1.3;letter-spacing:0}
-.ev-when{font-size:14px;font-weight:500;line-height:1.4;color:rgba(16,42,134,.78)}
-.ev-sum{font-size:14px;font-weight:400;line-height:1.5;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
-.tk-fields{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px 16px;padding:16px 16px 18px}
-.tk-f{display:flex;flex-direction:column;gap:3px;min-width:0}
-.tk-f:nth-child(3):last-child{grid-column:1/-1}
-.tk-f i{font-style:normal;font-size:10.5px;font-weight:600;line-height:1.3;letter-spacing:.14em;text-transform:uppercase;color:rgba(16,42,134,.7)}
-.tk-f b{font-size:14.5px;font-weight:700;line-height:1.3;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.tk-f em{font-style:normal;font-size:12px;font-weight:400;line-height:1.3;color:rgba(16,42,134,.78)}
-.tk-go{display:flex;align-items:center;gap:12px;min-height:52px;margin-top:auto;padding:0 16px;border-top:1.5px solid var(--bt-navy);background:var(--bt-navy);color:var(--bt-cream);font-size:15px;font-weight:700;letter-spacing:.01em}
-.tk-go.on{background:var(--bt-orange);color:var(--bt-navy)}
-.tk-go.off{background:transparent;color:rgba(16,42,134,.78)}
-.tk-bars{flex:none;width:57px;height:22px;background:linear-gradient(90deg,currentColor 0 2px,transparent 2px 4px,currentColor 4px 5px,transparent 5px 8px,currentColor 8px 11px,transparent 11px 12px,currentColor 12px 13px,transparent 13px 16px,currentColor 16px 18px,transparent 18px 19px) 0 0/19px 100%}
-.tk-arrow{flex:none;order:3;margin-left:auto;font-size:18px;line-height:1;transition:transform var(--dur-2) var(--ease)}
-.tk-go-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-/* 首頁那一張大的（.feat，2026-11-25）：窄的時候跟小張一樣上下兩塊；「現在開放」右邊那一欄夠寬（620px 以上）就變成橫的登機證，
-   票根在右邊、撕線變直的、每一格一行中間隔橘線。量的是那一欄的寬度不是螢幕的寬度，所以用 @container。只有首頁有這一段。 */
-.now-body{container-type:inline-size}
-.ev-card.feat{max-width:520px;margin:0 0 22px}
-.ev-card.feat .tk-head{font-size:11px}
-.ev-card.feat .ev-body b{font-size:28px}
-.tk-more{margin:0 0 22px}
-@container (min-width:620px){
-  .ev-card.feat{flex-direction:row;max-width:none}
-  .ev-card.feat .tk-top{gap:18px;padding:20px 24px 26px;border-bottom:1.5px solid var(--bt-navy);border-right:0;border-radius:14px 0 0 14px;background-image:radial-gradient(circle at 100% 0,transparent 9.5px,var(--bt-navy) 10px 11.5px,transparent 12px),radial-gradient(circle at 100% 100%,transparent 9.5px,var(--bt-navy) 10px 11.5px,transparent 12px);background-position:right top,right bottom;
-    -webkit-mask:radial-gradient(circle 10px at 100% 0,transparent 9.5px,black 10px) top/100% 51% no-repeat,radial-gradient(circle 10px at 100% 100%,transparent 9.5px,black 10px) bottom/100% 51% no-repeat;
-  mask:radial-gradient(circle 10px at 100% 0,transparent 9.5px,black 10px) top/100% 51% no-repeat,radial-gradient(circle 10px at 100% 100%,transparent 9.5px,black 10px) bottom/100% 51% no-repeat}
-  .ev-card.feat .tk-stub{flex:none;width:264px;border-top:1.5px solid var(--bt-navy);border-left:1.5px dashed rgba(16,42,134,.55);border-radius:0 14px 14px 0;background-image:radial-gradient(circle at 0 0,transparent 9.5px,var(--bt-navy) 10px 11.5px,transparent 12px),radial-gradient(circle at 0 100%,transparent 9.5px,var(--bt-navy) 10px 11.5px,transparent 12px);background-position:left top,left bottom;
-    -webkit-mask:radial-gradient(circle 10px at 0 0,transparent 9.5px,black 10px) top/100% 51% no-repeat,radial-gradient(circle 10px at 0 100%,transparent 9.5px,black 10px) bottom/100% 51% no-repeat;
-  mask:radial-gradient(circle 10px at 0 0,transparent 9.5px,black 10px) top/100% 51% no-repeat,radial-gradient(circle 10px at 0 100%,transparent 9.5px,black 10px) bottom/100% 51% no-repeat}
-  .ev-card.feat .tk-head{font-size:12px;padding-bottom:12px}
-  .ev-card.feat .ev-body b{font-size:clamp(30px,5.4cqi,44px);line-height:1.08}
-  .ev-card.feat .ev-when{font-size:16px}
-  .ev-card.feat .ev-sum{font-size:15.5px}
-  .ev-card.feat .tk-fields{grid-template-columns:1fr;gap:0;padding:22px 20px 20px}
-  .ev-card.feat .tk-f{padding:14px 0;border-top:1px solid var(--bt-orange)}
-  .ev-card.feat .tk-f:first-child{padding-top:0;border-top:0}
-  .ev-card.feat .tk-f:nth-child(3):last-child{grid-column:auto}
-  .ev-card.feat .tk-f i{font-size:11px}
-  .ev-card.feat .tk-f b{font-size:18px}
-  .ev-card.feat .tk-go{min-height:62px;padding:0 20px;font-size:16px}
-}
-.ev-tag{align-self:flex-start;margin-top:4px;font-family:var(--display);font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:3px 9px;border-radius:999px;border:1px solid rgba(16,42,134,.3)}
-.ev-tag.on{background:var(--bt-orange);border-color:var(--bt-orange)}
-
 /* ═════════ 頂欄那顆橘色按鈕與頁尾的全站連結（2026-11-20 對外頁重整，2026-11-21 改成「活動與計畫」）═════════ */
 /* 頂欄六個連結。第一個是「現在開放」（到 /apply/，現在報得了名的活動與計畫都在那裡），字比別的粗一點，就這樣：橘色藥丸與小火 Paul 都看過、都不要。
    2026-11-22 稍晚 Paul 再定一次：現在開放、這一年（/year/，一整屆的時間軸）、團隊、免費資源、關於我們、合作。/programs/ 拆掉了，只剩轉址。
@@ -607,7 +512,8 @@ summary{cursor:pointer}
 footer .foot-links{display:flex;flex-wrap:wrap;gap:8px 22px;margin:0 0 20px}
 
 /* ═════════ 首頁第一屏以下（2026-11-21 第二次重整）═════════ */
-/* 一個畫面一件事。四段都靠左、不對稱，跟第一屏同一套；沒有一段是「三張一樣的卡片」。 */
+/* 2026-12-08：活動與計畫、現在開放、數字三段拿掉了，它們的樣式（what、wrow、now、proof、nums 與票卡那一套）一起拿掉。
+   票卡的樣式 /events/ 與 /apply/ 各自還有一份。 */
 .hero-act{margin:clamp(18px,3vh,30px) 0 0}
 .cta.warm{background:var(--bt-orange);color:var(--bt-navy)}
 .cta.warm:hover{background:var(--bt-navy);color:var(--bt-cream)}
@@ -616,71 +522,6 @@ footer .foot-links{display:flex;flex-wrap:wrap;gap:8px 22px;margin:0 0 20px}
 .more{font-weight:600;color:var(--ink);text-underline-offset:3px}
 .more:hover{text-decoration-color:var(--bt-orange)}
 small{font-family:var(--display);font-weight:700;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:rgba(16,42,134,.7)}
-
-/* 現在開放 */
-.now{padding:clamp(34px,6vh,84px) var(--gut) 0;display:grid;grid-template-columns:minmax(0,.62fr) minmax(0,1.38fr);gap:clamp(18px,4.5vw,74px);align-items:start}
-.now-head{border-top:2px solid var(--bt-orange);padding-top:14px}
-.now-head h2{margin-top:6px}
-.now-body{border-top:1px solid rgba(16,42,134,.15);padding-top:clamp(16px,2.6vh,28px)}
-.now-forms{list-style:none;margin:0 0 22px;padding:0}
-.now-forms li{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between;padding:14px 0;border-top:1px solid rgba(16,42,134,.14)}
-.now-forms li:first-child{border-top:0;padding-top:0}
-.now-forms b{font-family:var(--display);font-size:clamp(19px,1.8vw,24px);letter-spacing:.01em}
-html[data-lang="zh"] .now-forms b{font-family:var(--body);font-weight:600;font-size:18px}
-.cta.sm{font-size:14.5px;padding:10px 18px}
-.now-note{color:rgba(16,42,134,.82)}
-.now-none{font-family:var(--display);font-weight:700;font-size:clamp(22px,2.4vw,32px);line-height:1.2;margin:0 0 10px}
-html[data-lang="zh"] .now-none{font-family:var(--han);font-weight:900}
-.ev-note{font-size:14px;color:rgba(16,42,134,.82);margin-left:10px}
-@media (max-width:820px){.now{grid-template-columns:1fr;gap:14px}}
-
-
-.nums-src{margin-top:clamp(18px,3vh,30px)}
-.nums-src a{color:var(--ink);font-weight:600;text-underline-offset:3px}
-.nums-src a:hover{text-decoration-color:var(--bt-orange)}
-
-/* ═════════ 第一屏以下的三段新的（2026-11-24 第三次重整）═════════ */
-/* 我們做什麼：三行。一行四格：編號、名字、一句話、箭頭。整行是一條連結，滑過去底色變淡橘、箭頭往右一點。 */
-.what{padding:clamp(52px,8.5vh,124px) var(--gut) 0}
-.what-head{border-top:2px solid var(--bt-orange);padding-top:14px;margin-bottom:clamp(14px,2.6vh,30px)}
-.what-head h2{margin-top:6px}
-.wrow{display:grid;grid-template-columns:3.2rem minmax(0,3fr) minmax(0,5fr) 2rem;gap:clamp(12px,2.4vw,40px);align-items:baseline;
-  padding:clamp(20px,3.2vh,34px) clamp(0px,1vw,14px);border-top:1px solid rgba(16,42,134,.16);text-decoration:none;color:var(--ink);
-  transition:background var(--dur-2) var(--ease)}
-.wrow:last-child{border-bottom:1px solid rgba(16,42,134,.16)}
-.wrow:hover{background:rgba(255,196,108,.2)}
-.wrow h3{font-family:var(--display);font-weight:700;font-size:clamp(30px,3.8vw,56px);line-height:1.04;letter-spacing:.005em;margin:0;text-transform:uppercase}
-.wrow h3 .zh{font-family:var(--han);font-weight:900;font-size:.8em;line-height:1.2}
-.wrow p{margin:0;max-width:32em;font-size:16px;line-height:1.65}
-.wrow .arr{font-family:var(--display);font-weight:700;font-size:28px;line-height:1;justify-self:end;transition:transform var(--dur-2) var(--ease)}
-.wrow:hover .arr{transform:translateX(6px)}
-/* 活的那幾列（2026-11-25）：一個 team 一列。左邊是 team 的名字（連到 /team/ 那個 team），右邊是它的計畫，一個計畫一條連結。
-   整列不是一條連結（裡面有好幾條），所以滑過去不變色，變色的是裡面那一條。 */
-.wteam{align-items:start}
-.wteam:hover{background:none}
-.wteam h3 a{color:inherit;text-decoration:none}
-.wteam h3 a:hover{text-decoration:underline;text-decoration-color:var(--bt-orange);text-decoration-thickness:3px;text-underline-offset:6px}
-.wteam a.arr{color:var(--ink);text-decoration:none}
-.wteam a.arr:hover{transform:translateX(6px)}
-.wlist{list-style:none;margin:0;padding:0;max-width:34em}
-.wlist li + li{border-top:1px solid rgba(16,42,134,.14)}
-.wlist a{display:block;padding:10px 0;text-decoration:none;color:var(--ink)}
-.wlist li:first-child a{padding-top:2px}
-.wlist a:hover b{text-decoration:underline;text-decoration-color:var(--bt-orange);text-underline-offset:4px}
-.wlist b{display:block;font-weight:600;font-size:17px;line-height:1.4}
-.wlist span{display:block;font-size:14.5px;line-height:1.55;color:rgba(16,42,134,.8)}
-.wlist em{font-style:normal;font-size:12px;font-weight:600;background:var(--bt-orange);color:var(--bt-navy);padding:2px 8px;border-radius:999px;margin-left:6px;white-space:nowrap}
-@media (max-width:820px){
-  .wrow{grid-template-columns:2.4rem minmax(0,1fr) 1.6rem;gap:6px 10px}
-  .wrow p,.wrow .wlist{grid-column:2 / -1;grid-row:2}
-}
-
-/* 數字：左邊一張照片，右邊三個數字直排。 */
-.proof{padding:clamp(52px,8.5vh,124px) var(--gut) 0;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:clamp(22px,4.5vw,74px);align-items:center}
-.proof .photo{margin:0}
-.proof h2{margin:6px 0 clamp(16px,2.6vh,28px)}
-.proof .nums{grid-template-columns:1fr;gap:clamp(14px,2.2vh,24px)}
-@media (max-width:820px){.proof{grid-template-columns:1fr}}
 
 /* 從哪裡開始：一整塊深藍，裡面三條路。這是整頁唯一一塊深色，放在最後當收尾。
    第一條（高中生）的連結是橘色實心的，另外兩條是底線：三條路不一樣重，這一頁最想讓人按的是第一條。 */
@@ -762,63 +603,12 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
 
 </header>
 
-<!-- 第一屏以下（2026-11-24 第三次重整）。
-     Paul：「right now home is just a combination of every pages we have… I want it more clean」。他要先查過別人怎麼做再動。
-     查的結果（十個同類組織的首頁加 NN/g、Wired Impact 等幾份研究，整理在 README「首頁只留五個畫面」）：
-     首頁要回答三件事：這跟我有關嗎、你們做什麼、我下一步去哪。讀的人大部分的注意力在前兩個螢幕，很少人捲過第三個。
-     所以現在只有五個畫面，一個畫面一件事：信念（第一屏）、我們做什麼、現在開放、數字、從哪裡開始。
-     拿掉的四樣都還在自己的那一頁，一句都沒有丟：三個價值與願景 → /about/；BT 島 → /island/（頁尾有連結）；
-     合作那一大塊與大合照 → /partner/；六個數字剩三個，完整的在 /impact/。
-     這一頁新寫的字只有小標與按鈕；每一句介紹都是從定稿或內頁原句搬來的（BT-官網文案-定稿.md、/resources/、/partner/）。 -->
-
-<!-- 活動與計畫（2026-11-25，原本是「我們做什麼」三行）。Paul：「at homepage, there's going to be programs from all the teams」。
-     頂欄的「活動與計畫」拿掉了，計畫改放兩個地方：這裡（全部 team 的）與 /team/（每個 team 自己的）。
-     資料跟 /team/ 是同一份：後台「網站上的活動」裡勾了「多數年份都會辦」的。一個 team 一列，底下是它的計畫。
-     最下面那段 type="module" 的程式問到資料之後，把 #what-zh 與 #what-en 畫出來，同時把 #what-static 收起來。
-     問不到（或後台一筆都沒有）就維持 HTML 裡原本這兩行，字是 2026-11-24 那一版的，一字沒改。「免費資源」那一行兩種情況都在。 -->
-<section class="what" id="what" aria-labelledby="what-h">
-  <div class="what-head">
-    <small><span class="zh">全部免費</span><span class="en">All free</span></small>
-    <h2 id="what-h"><span class="zh">活動與計畫</span><span class="en">Programmes</span></h2>
-  </div>
-  <div class="zh" id="what-zh"></div>
-  <div class="en" id="what-en"></div>
-  <div id="what-static">
-  <a class="wrow" href="./year/">
-    <small>01</small>
-    <h3><span class="zh">探索營</span><span class="en">College Bootcamp</span></h3>
-    <p><span class="zh">每年寒暑假各一場，兩天。看學長姐當年真正送出去的申請文書，再跟五、六位不同科系的人聊他們在國外的實際生活。</span><span class="en">Twice a year, winter and summer, over two days. Read the essays alumni actually submitted, and talk with five or six people about what their lives abroad are really like.</span></p>
-    <span class="arr" aria-hidden="true">→</span>
-  </a>
-  <a class="wrow" href="./year/">
-    <small>02</small>
-    <h3><span class="zh">導生配對計畫</span><span class="en">Mentorship Program</span></h3>
-    <p><span class="zh">一學期配對一次。你會有一位走過同一條路的學長姐，他不會幫你寫 essay，但會陪你把卡住的地方講清楚。</span><span class="en">One matching round per semester. You are paired with someone who has been down the same road. They will not write your essay. They will sit with you until you can say out loud what you are stuck on.</span></p>
-    <span class="arr" aria-hidden="true">→</span>
-  </a>
-  </div>
-  <a class="wrow" href="./resources/">
-    <small id="what-res-n">03</small>
-    <h3><span class="zh">免費資源</span><span class="en">Free resources</span></h3>
-    <p><span class="zh">申請文書怎麼寫、選校怎麼看、時程怎麼排。這些是 BT 五年下來一次一次講給學生聽的東西，寫下來讓更多人拿得到。</span><span class="en">How to write your essays, how to read a school list, how to plan the timeline. Five years of things we have explained one student at a time, written down so more people can have them.</span></p>
-    <span class="arr" aria-hidden="true">→</span>
-  </a>
-</section>
-
-<!-- 現在開放。HTML 裡寫的是「現在沒有開放」時也對的那幾句；最下面那段 type="module" 的程式問到資料之後，
-     把近期活動與開放中的報名表畫在 #now-zh 與 #now-en 裡。問不到就維持原樣。 -->
-<section class="now" id="now" aria-labelledby="now-h">
-  <div class="now-head">
-    <small><span class="zh">現在</span><span class="en">Now</span></small>
-    <h2 id="now-h"><span class="zh">現正開放</span><span class="en">Open now</span></h2>
-  </div>
-  <div class="now-body">
-    <div class="zh" id="now-zh"></div>
-    <div class="en" id="now-en"></div>
-    <p class="now-note"><span class="zh">探索營、導生配對、講座、高中生實習，每學期開始的時候開新的一輪，大約是八月和二月。</span><span class="en">College Bootcamp, the Mentorship Program, talks and the high school internship each open a new round at the start of term, around August and around February.</span></p>
-    <div class="row"><a class="cta" href="./year/"><span class="zh">看這一年的行程</span><span class="en">See this year's schedule</span></a><a class="more" href="./resources/"><span class="zh">還沒開放？先看免費資源</span><span class="en">Nothing open yet? Start with the free resources</span></a></div>
-  </div>
-</section>
+<!-- 第一屏以下。
+     2026-12-08 Paul：「Home 下面 2020 年到現在 數字 活動與計畫 現正開放 都刪掉 直接跳到 下一步」。
+     所以這一頁現在只有兩個畫面：信念那一句（第一屏）與「從哪裡開始」那一塊深藍。中間只剩一段還沒填影片編號、所以不會出現的宣傳影片。
+     拿掉的三段都還在自己的那一頁：活動與計畫 → /year/ 與 /team/；現在開放的報名 → /apply/；數字 → /impact/。
+     要加回來：git show 5dab19e:index.html，找 what、now、numbers 三個 section，連同各自的樣式與最下面那段 type="module" 的程式。
+     README「首頁只剩標題與從哪裡開始」有寫。 -->
 
 <!-- 宣傳影片：填了 VIDEO_ID 才會出現，說明在頁尾那段程式。
      ⚠ 這裡不要寫出開頭是小於號的 script 標籤，連在註解裡也不行（check.sh 會把它當成真的，2026-09-08 踩過一次）。 -->
@@ -854,34 +644,6 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
   </div>
 </section>
 </div>
-
-<!-- 數字：一張照片加三個數字。六個裡留這三個（有多少人、探索營、不用錢），完整的六個與來源在 /impact/。
-     數字只能用事實資料庫裡有的（~/Anson/wiki/entities/beyond-taiwan.md），不推估、不四捨五入成更好聽的。 -->
-<section class="proof" id="numbers" aria-labelledby="num-h">
-  <picture class="photo">
-    <source srcset="./photos/hero-listening.webp" type="image/webp">
-    <img src="./photos/hero-listening.jpg" alt="一排高中生坐著聽台上的人講話，前景是兩個模糊的後腦勺" width="1200" height="800" loading="lazy">
-  </picture>
-  <div class="proof-body">
-    <small><span class="zh">2020 年到現在</span><span class="en">Since 2020</span></small>
-    <h2 id="num-h"><span class="zh">數字</span><span class="en">Numbers</span></h2>
-    <div class="zh" lang="zh-Hant">
-    <div class="nums">
-      <div><b><span class="fig">250+</span> 位學員</b><p>從 2020 年到現在，超過 250 位高中生在申請路上有人可以問。</p></div>
-      <div><b><span class="fig">100+</span> 位高中生</b><p>探索營舉辦兩年，收到超過 150 份申請，協助超過 100 位國內高中生。</p></div>
-      <div><b><span class="fig">0</span> 元</b><p>幾乎所有活動都免費。</p></div>
-    </div>
-    </div>
-    <div class="en" lang="en">
-    <div class="nums">
-      <div><b><span class="fig">250+</span> mentees</b><p>Since 2020, more than 250 high school students have had someone to ask.</p></div>
-      <div><b><span class="fig">100+</span> students reached</b><p>Two years of College Bootcamp, over 150 applications received, more than 100 students helped.</p></div>
-      <div><b><span class="fig">Free</span></b><p>Almost everything we run costs nothing.</p></div>
-    </div>
-    </div>
-    <p class="nums-src"><a href="./impact/"><span class="zh">這些數字怎麼來的</span><span class="en">Where these numbers come from</span></a></p>
-  </div>
-</section>
 
 <!-- 從哪裡開始：三種人各一條路，一條路一個連結。這一頁到這裡結束。
      合作過的單位用字寫一行，不放 logo（沒有每一家的授權）。 -->
@@ -1127,42 +889,6 @@ var VIDEO_ID = "";
 })();
 </script>
 
-<script type="module">
-/* 現在開放（2026-11-21，原本是 2026-11-01 的「近期活動」）。不載 supabase-js：只拿 shared/supabase-config.js 的網址與公開金鑰，
-   用 fetch 問兩件事：公開的活動（public_events()）與狀態是開放的報名表。三秒內問不到，那一段就維持 HTML 裡原本的幾句話。
-   活動卡跟 /events/ 共用同一支畫法（events/src/ui.js），哪些表單算「現在開放」的判斷在 year/src/logic.js。 */
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "./shared/supabase-config.js";
-import { homeCardsHTML, homeProgrammesHTML, esc } from "./events/src/ui.js";
-import { looseForms, fmtDay, homeProgrammes } from "./year/src/logic.js";
-(async () => {
-  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 3000);
-  const H = { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: "Bearer " + SUPABASE_PUBLISHABLE_KEY, "Content-Type": "application/json" };
-  const ask = async (path, init) => { const r = await fetch(SUPABASE_URL + path, { ...init, headers: H, signal: ctl.signal }); if (!r.ok) throw new Error(path); return r.json(); };
-  try {
-    const [events, forms] = await Promise.all([
-      ask("/rest/v1/rpc/public_events", { method: "POST", body: "{}" }),
-      ask("/rest/v1/forms?select=id,kind,title,intro,closes_at,opens_at,status&status=eq.open", { method: "GET" }),
-    ]);
-    const loose = looseForms(forms, events, new Date()).slice(0, 4);
-    for (const l of ["zh", "en"]) {
-      const en = l === "en", cards = homeCardsHTML(events, l);
-      const rows = loose.map(f => `<li><b>${esc(f.title)}</b><span><a class="cta warm sm" href="./apply/?f=${encodeURIComponent(f.id)}&lang=${l}">${en ? "Sign up" : "報名"}</a>${f.closes_at ? ` <span class="ev-note">${en ? "closes " + fmtDay(f.closes_at, true) : fmtDay(f.closes_at, false) + " 截止"}</span>` : ""}</span></li>`).join("");
-      document.getElementById("now-" + l).innerHTML = (rows ? `<ul class="now-forms">${rows}</ul>` : "") + cards
-        || `<p class="now-none">${en ? "Nothing is open right now." : "現在還沒有開放報名的活動。"}</p>`;
-    }
-    /* 活動與計畫（2026-11-25）：同一份 public_events()，勾了「多數年份都會辦」的，一個 team 一列。一筆都沒有就維持 HTML 裡原本那兩行。 */
-    const groups = { zh: homeProgrammes(events, new Date(), "zh"), en: homeProgrammes(events, new Date(), "en") };
-    if (groups.zh.length) {
-      for (const l of ["zh", "en"]) document.getElementById("what-" + l).innerHTML = homeProgrammesHTML(groups[l], l);
-      document.getElementById("what-static").hidden = true;
-      document.getElementById("what-res-n").textContent = String(groups.zh.length + 1).padStart(2, "0");
-    }
-    if (window.btRise) window.btRise(document);
-    /* 這一段長高了，下面停住的那一段要重新量位置。這裡只發一個訊號，量位置是頁面中間 motion() 那一段自己聽了之後做的（這一段不碰動畫）。 */
-    document.dispatchEvent(new Event("bt:layout"));
-  } catch (e) { /* 維持 HTML 裡原本的幾句話 */ } finally { clearTimeout(t); }
-})();
-</script>
 <!-- 捲動效果與募資橫條：每一個對外頁都載同一支，說明在那個檔的檔頭。沒載到也不影響這一頁的任何內容。 -->
 <script src="./shared/public.js" defer></script>
 </body>

@@ -159,8 +159,7 @@ test("★ 首頁搬走的六段長文與原本 /programs/ 的字，每一句都�
     "不定期舉辦，也不收費。場次同樣會在 Instagram 公布。", "實習生進 BT 的各個 team 做真的事，有自己的實習護照記錄做過什麼。",
     "多數人只比你早走一兩步，有些人剛申請完不久，還記得那種不知道從哪裡開始的感覺。", "追蹤 <a href=\"https://www.instagram.com/beyondtaiwan/\">@beyondtaiwan</a>，或直接私訊問我們，看到都會回。",
     "我們持續在找願意一起做這件事的個人、企業與學校。", "That impression is not baseless.", "That gap is the reason Beyond Taiwan exists.", "No two years have the same line-up.",
-    "Some finished their own applications recently enough to still remember not knowing where to start.", "We read everything.",
-    "收到超過 150 份申請，協助超過 100 位國內高中生"]) assert.ok(pages.includes(s), "找不到：" + s);
+    "Some finished their own applications recently enough to still remember not knowing where to start.", "We read everything."]) assert.ok(pages.includes(s), "找不到：" + s);
 });
 
 test("★ 首頁的動畫：沒有任何一段會把捲動停住；module 只發訊號不碰動畫", () => {
@@ -168,23 +167,18 @@ test("★ 首頁的動畫：沒有任何一段會把捲動停住；module 只發
   // 2026-11-24：三個價值那一段（停住三個螢幕、一句一句換）拿掉了。首頁剩下的動畫只有第一屏那座島。
   assert.doesNotMatch(h, /pin:\s*true/, "首頁不再有停住的段落");
   assert.doesNotMatch(h, /vals-on|class="val\b/);
-  assert.match(h, /document\.dispatchEvent\(new Event\("bt:layout"\)\)/);
-  assert.doesNotMatch(h, /<script type="module">[\s\S]*ScrollTrigger/, "首頁的 module 不碰動畫");
+  assert.doesNotMatch(h, /<script type="module">/, "2026-12-08 起首頁沒有 module（問資料庫的那一段跟著三段一起拿掉了）");
 });
 
-test("★ 首頁只留五個畫面（2026-11-24）：信念、我們做什麼、現在開放、數字、從哪裡開始；拿掉的都還在自己的那一頁", () => {
+test("★ 首頁只剩兩個畫面（2026-12-08）：信念、從哪裡開始；拿掉的都還在自己的那一頁", () => {
+  // Paul 2026-12-08：「Home 下面 2020 年到現在 數字 活動與計畫 現正開放 都刪掉 直接跳到 下一步」。之前是五個畫面（2026-11-24）。
   const h = readFileSync("index.html", "utf8"), body = h.slice(h.indexOf("<main"), h.indexOf("</main>"));
   const at = k => { const i = body.indexOf(k); assert.ok(i >= 0, "找不到 " + k); return i; };
-  assert.ok(at("</header>") < at('id="what"') && at('id="what"') < at('id="now"') && at('id="now"') < at('id="numbers"') && at('id="numbers"') < at('id="start"'), "五段的順序");
-  // 沒有藏起來的段落只有這五個（宣傳影片那兩段沒填影片編號的時候是 hidden）
+  assert.ok(at("</header>") < at('id="start"'), "第一屏之後是從哪裡開始");
+  // 沒有藏起來的段落只有這兩個（宣傳影片那兩段沒填影片編號的時候是 hidden）
   const shown = [...body.matchAll(/<(?:header|section)\b[^>]*>/g)].map(m => m[0]).filter(t => !/\bhidden\b/.test(t));
-  assert.equal(shown.length, 5, "首頁多了一段？加之前先看 README「首頁只留五個畫面」：" + shown.join(" "));
-  // 我們做什麼：三行，各連到自己的那一頁
-  assert.deepEqual([...body.matchAll(/<a class="wrow" href="([^"]+)">/g)].map(m => m[1]), ["./year/", "./year/", "./resources/"]);
-  // 數字：三個，中英各一份
-  assert.equal((body.match(/<span class="fig">/g) || []).length, 6);
-  for (const s of ["250+", "100+"]) assert.equal(body.split(`<span class="fig">${s}</span>`).length - 1, 2, s + " 中英各一次");
-  assert.match(body, /<p class="nums-src"><a href="\.\/impact\/">/, "完整的數字與來源在 /impact/");
+  assert.equal(shown.length, 2, "首頁多了一段？加之前先看 README「首頁只剩標題與從哪裡開始」：" + shown.join(" "));
+  for (const gone of ['id="what"', 'id="now"', 'id="numbers"', 'class="wrow"', 'class="fig"', "nums-src", "<picture"]) assert.ok(!body.includes(gone), "首頁不該再有 " + gone);
   // 從哪裡開始：三條路，第一條是高中生
   assert.deepEqual([...body.matchAll(/<a class="pcard(?: main)?" href="([^"]+)">/g)].map(m => m[1]), ["./apply/", "./team/", "./partner/"]);
   assert.match(body, /<a class="pcard main" href="\.\/apply\/">/, "最重的那一顆是給高中生的");
@@ -192,11 +186,8 @@ test("★ 首頁只留五個畫面（2026-11-24）：信念、我們做什麼、
   for (const gone of ["isle-block", "pstrip", "photo-lead", "vals-stage", "走進 BT 島", "Step onto BT Island"]) assert.ok(!h.includes(gone), "首頁不該再有 " + gone);
   assert.match(h, /<a href="\.\/island\/">/, "BT 島在頁尾還有連結");
   assert.ok(readFileSync("about/index.html", "utf8").includes("你無法選擇你從未看見的東西。"), "三個價值在 /about/");
-  // 介紹的句子是從內頁搬來的，那一頁改了這裡要跟著看
-  const res = readFileSync("resources/index.html", "utf8");
-  for (const s of ["申請文書怎麼寫、選校怎麼看、時程怎麼排。這些是 BT 五年下來一次一次講給學生聽的東西，寫下來讓更多人拿得到。", "How to write your essays, how to read a school list, how to plan the timeline."]) { assert.ok(body.includes(s)); assert.ok(res.includes(s), "/resources/ 的那一句改了，首頁要跟著看"); }
-  // 首頁的照片只剩一張
-  assert.equal((body.match(/<picture/g) || []).length, 1);
+  // 拿掉的三段各自的去處還在：頁尾有連到 /year/、/apply/、/impact/ 的連結
+  for (const to of ["./year/", "./apply/", "./impact/"]) assert.ok(h.slice(h.indexOf("<footer")).includes(`<a href="${to}">`), "頁尾少了 " + to);
 });
 
 test("★ shared/public.js：募資橫條預設關著、日期含頭含尾、開了減少動態效果就不動", () => {

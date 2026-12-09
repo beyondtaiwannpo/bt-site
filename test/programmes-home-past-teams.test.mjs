@@ -46,16 +46,9 @@ test("★ 首頁那幾列的畫法：team 連到團隊頁那個 team，每個計
   assert.match(homeProgrammesHTML([{ key: "cr", label: "<b>x", items: [{ slug: 'a"b', title: "<i>", line: "", state: "" }] }], "en"), /&lt;b&gt;x[\s\S]*#a&quot;b[\s\S]*&lt;i&gt;/, "後台打的字都跳脫過");
 });
 
-test("★ 首頁的 HTML：問不到資料的時候原本那兩行還在，免費資源那一行兩種情況都在", () => {
-  const h = read("index.html"), sec = h.slice(h.indexOf('<section class="what" id="what"'), h.indexOf('<section class="now" id="now"'));
-  assert.match(sec, /<h2 id="what-h"><span class="zh">活動與計畫<\/span><span class="en">Programmes<\/span><\/h2>/);
-  assert.match(sec, /<div class="zh" id="what-zh"><\/div>\s*<div class="en" id="what-en"><\/div>\s*<div id="what-static">/);
-  const stat = sec.slice(sec.indexOf('<div id="what-static">'), sec.indexOf('<small id="what-res-n">'));
-  assert.equal((stat.match(/<a class="wrow" href="\.\/year\/">/g) || []).length, 2, "探索營與導生配對那兩行是退路");
-  assert.match(stat, /每年寒暑假各一場，兩天。/); assert.match(stat, /一學期配對一次。/);
-  assert.match(sec, /<\/div>\s*<a class="wrow" href="\.\/resources\/">\s*<small id="what-res-n">03<\/small>/, "免費資源那一行在 #what-static 外面");
-  assert.match(h, /if \(groups\.zh\.length\) \{[\s\S]*?document\.getElementById\("what-static"\)\.hidden = true;/, "有資料才把退路收起來");
-  assert.match(h, /import \{ homeCardsHTML, homeProgrammesHTML, esc \} from "\.\/events\/src\/ui\.js"/);
+test("★ 首頁的「活動與計畫」2026-12-08 拿掉了：那一段、退路的兩行、畫它的程式都不在首頁（/team/ 與 /year/ 照舊）", () => {
+  const h = read("index.html");
+  for (const gone of ['id="what"', "what-static", 'class="wrow"', "homeProgrammesHTML", "每年寒暑假各一場，兩天。", "一學期配對一次。"]) assert.ok(!h.includes(gone), "首頁不該再有 " + gone);
 });
 
 test("★ /team/?term=：只有網址帶哪一屆才是那一頁，照片與六塊介紹收起來，三支原本的程式不跑", () => {

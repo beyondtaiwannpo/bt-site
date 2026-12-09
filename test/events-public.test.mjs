@@ -62,19 +62,12 @@ test("一場活動：主辦、時間、地點、說明保留換行、報名按�
   assert.equal(U.esc("<b>"), "&lt;b&gt;");
 });
 
-test("★ 首頁「現在開放」：第一屏下面第一段、問不到也有字、程式 import 設定檔不抄金鑰、三秒逾時；/events/ 同樣；check.sh 守著", () => {
+test("★ 首頁不再問資料庫（2026-12-08 現在開放那一段拿掉了）；/events/ 照舊 import 設定檔不抄金鑰；check.sh 守著", () => {
   const idx = readFileSync("index.html", "utf8"), ev = readFileSync("events/index.html", "utf8"), main = readFileSync("events/src/main.js", "utf8"), chk = readFileSync("check.sh", "utf8");
-  // 2026-11-21：原本是「近期活動」（沒有活動就整段 hidden），現在是「現在開放」，一直都在：有東西畫卡片與報名表，沒有就是 HTML 裡那幾句。
-  assert.match(idx, /<section class="now" id="now" aria-labelledby="now-h">[\s\S]*?<h2 id="now-h"><span class="zh">現正開放<\/span><span class="en">Open now<\/span><\/h2>/);
-  assert.match(idx, /<div class="zh" id="now-zh"><\/div>\s*<div class="en" id="now-en"><\/div>\s*<p class="now-note">/, "兩個空的容器後面接著問不到時也對的那一句");
-  // 2026-11-24 首頁第三次重整：第一屏、我們做什麼、現在開放、數字、從哪裡開始（test/whats-on.test.mjs 有整頁的那一條）。
-  assert.ok(idx.indexOf("</header>") < idx.indexOf('id="what"') && idx.indexOf('id="what"') < idx.indexOf('id="now"') && idx.indexOf('id="now"') < idx.indexOf('id="numbers"'), "第一屏、我們做什麼、現在開放、數字");
-  assert.match(idx, /import \{ looseForms, fmtDay, homeProgrammes \} from "\.\/year\/src\/logic\.js"/, "哪些表單算開放的判斷在 year/src/logic.js（2026-11-25 多一支首頁「活動與計畫」用的）");
+  // 2026-12-08 Paul：「Home 下面 2020 年到現在 數字 活動與計畫 現正開放 都刪掉 直接跳到 下一步」。現在開放的報名在 /apply/。
+  for (const gone of ['id="now"', 'id="now-zh"', "now-note", '<script type="module">', "supabase-config.js", "public_events"]) assert.ok(!idx.includes(gone), "首頁不該再有 " + gone);
   for (const f of [idx, ev, main]) assert.doesNotMatch(f, /sb_publishable_|supabase\.co/, "不抄金鑰");
-  assert.match(idx, /import \{ SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY \} from "\.\/shared\/supabase-config\.js"/);
   assert.match(main, /from "\.\.\/\.\.\/shared\/supabase-config\.js"/);
-  assert.match(idx, /setTimeout\(\(\) => ctl\.abort\(\), 3000\)/);
-  assert.doesNotMatch(idx, /<script type="module">[\s\S]*gsap/, "首頁的 module 不碰動畫");
   assert.match(ev, /<div id="ev-zh">/); assert.match(ev, /<div id="ev-en">/); assert.match(ev, /<script type="module" src="\.\/src\/main\.js">/);
   assert.match(chk, /sb_publishable_/, "check.sh 守著金鑰只在設定檔");
 });
@@ -88,7 +81,7 @@ test("封面連結壞掉：卡片的 img 帶 onerror 換成色塊、沒有封面
   // 2026-11-23 重排：封面在左邊那一欄的最上面，壞掉就只拿掉那一張圖（它自己就是一塊，不用連外面一起拿）。
   assert.match(one, /<header class="ev-head">\s*<img class="ev-cover" src="https:\/\/x\/y\.jpg" alt="" onerror="this\.remove\(\)">/);
   assert.doesNotMatch(U.detailHTML({ ...EVS[0], cover_url: null }, "zh"), /ev-cover/);
-  for (const f of ["index.html", "events/index.html"]) {
+  for (const f of ["events/index.html"]) {   // 2026-12-08 首頁的票卡拿掉了，只剩 /events/
     const css = readFileSync(f, "utf8");
     // 2026-11-24 票卡：不再寫死三欄、兩欄、一欄，照放得下幾張自己排（一張至少 280px，窄到放不下就一張一排）。
     assert.match(css, /\.ev-cards\{display:grid;grid-template-columns:repeat\(auto-fill,minmax\(min\(100%,320px\),1fr\)\)/, `${f} 卡片照寬度自己排`);
@@ -144,20 +137,19 @@ test("票卡兩塊照順序：上面是抬頭、海報、名字，撕線下面�
   assert.match(U.cardHTML(e, "zh", "./", true), /^<a class="ev-card feat" href="\.\/#x" data-l="zh">/); assert.equal(U.cardHTML(e, "zh", "./", true).replace(" feat", ""), h, "大張與小張只差一個 class");
 });
 
-test("票卡的樣式三頁各一份（首頁、/events/、/apply/），一個字都要一樣；整張卡只有一種字；大張的樣式只有首頁有", () => {
+test("票卡的樣式兩頁各一份（/events/、/apply/），一個字都要一樣；整張卡只有一種字；首頁 2026-12-08 起沒有票卡", () => {
   const block = p => { const s = read(p), a = s.indexOf(".ev-cards{display:grid"), b = s.indexOf(".tk-go-t{"); assert.ok(a > 0 && b > a, p + " 找不到票卡的樣式"); return s.slice(a, s.indexOf("\n", b)); };
-  const home = block("index.html");
-  assert.equal(block("events/index.html"), home, "/events/ 跟首頁不一樣"); assert.equal(block("apply/index.html"), home, "/apply/ 跟首頁不一樣");
+  const home = block("events/index.html");   // 名字沿用：原本拿首頁那一份當標準，首頁的票卡拿掉之後改拿 /events/ 的
+  assert.equal(block("apply/index.html"), home, "/apply/ 跟 /events/ 不一樣");
+  assert.doesNotMatch(read("index.html"), /\.ev-card|\.tk-top/, "首頁沒有票卡，也沒有它的樣式");
   // 2026-11-25 Marketing Director：字體不對、沒對齊。整張卡只用內文那一套字（Inter，中文是系統的黑體），中文的名字也一樣：
   // 名字常常是英文（Overseas Unpacked），換成中文標題那一套字，同一張票上的英文就會有兩種長相。
   assert.match(home, /\.ev-card\{[^}]*font-family:var\(--body\)/);
   assert.deepEqual([...new Set((home.match(/font-family:[^;}]+/g) || []))], ["font-family:var(--body)"], "票卡裡只有一種字");
   for (const sel of [".tk-top", ".tk-fields", ".tk-go"]) assert.match(home, new RegExp(sel.replace(".", "\\.") + "\\{[^}]*padding:(\\d+px )?(0|\\d+px) 16px"), sel + " 左右都是 16px，每一塊的左邊才會對在同一條線上");
   assert.doesNotMatch(home, /--tk-cut/, "缺口挖在兩塊相接的角上，不用再算離底部多高");
-  for (const p of ["index.html", "events/index.html", "apply/index.html"]) assert.match(read(p), /family=Inter:wght@400;500;600;700;800&/, p + " 要載 Inter 的 700 與 800（票卡的名字與欄位用）");
-  assert.match(read("index.html"), /\.now-body\{container-type:inline-size\}[^]*@container \(min-width:620px\)\{\s*\.ev-card\.feat\{flex-direction:row/, "首頁那一張大的：那一欄夠寬就變橫的");
+  for (const p of ["events/index.html", "apply/index.html"]) assert.match(read(p), /family=Inter:wght@400;500;600;700;800&/, p + " 要載 Inter 的 700 與 800（票卡的名字與欄位用）");
   for (const p of ["events/index.html", "apply/index.html"]) { assert.doesNotMatch(read(p), /\.ev-card\.feat/, p + " 沒有大張的樣式"); assert.match(read(p), /\.sec-cards \.sec-in\{grid-template-columns:1fr/, p + " 放票卡的那一段要用整個寬度"); }
   assert.match(read("apply/index.html"), /<section class="sec sec-cards" id="upcoming" hidden>/);
   assert.match(U.listHTML([], "zh"), /<section class="sec sec-cards">/);
-  assert.match(read("index.html"), /\+ cards\s*\n\s*\|\| `<p class="now-none">/, "首頁直接放那一張，不再包一層清單的格子");
 });
