@@ -738,6 +738,12 @@ export const MINE = {
   "ev.top.published": { zh: "外面的人看得到。改了內容，對外頁會跟著更新。", en: "The public can see it. Changes you save show on the public page right away." },
   "ev.top.archived":  { zh: "撤下來了，外面的人看不到。", en: "Unpublished. Nobody outside can see it." },
   "ev.jumpLive":       { zh: "到「設定」裡的上線", en: "Go live (in Settings)" },
+  // 專案頁的分頁（2026-12-09，UI.projectHTML）。
+  "pjtab.aria":       { zh: "這個專案的分頁", en: "Sections of this project" },
+  "pjtab.events":     { zh: "活動", en: "Events" },
+  "pjtab.forms":      { zh: "報名表", en: "Forms" },
+  "pjtab.intro":      { zh: "對外介紹", en: "Public introduction" },
+  "pjtab.settings":   { zh: "設定", en: "Settings" },
   "evtab.aria":       { zh: "這場活動的分頁", en: "Sections of this event" },
   "evtab.details":    { zh: "內容", en: "Details" },
   "evtab.photos":     { zh: "照片", en: "Photos" },

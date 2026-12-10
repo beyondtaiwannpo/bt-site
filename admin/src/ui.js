@@ -2597,6 +2597,7 @@ export function projectsListHTML(projects, canCreate, draft, msg, busy, newOpen,
 
 // 一個專案。2026-12-09 重排（Paul：「project setting. The title is going to be on the top」「make project editable and efficient and looks clean」）：
 //   名稱（改了就存）→ 對外介紹（改了就存）→ 活動（新的在上面）→ 報名表 → 專案設定（收起來、誰在這裡、刪掉）。
+// 同一天再改：這幾塊分成四個分頁（活動、報名表、對外介紹、設定），說明在最下面 return 前那一段。
 // events 是 loadEvents() 的全部活動；o.evTeams 是我開得了活動的 team（「在這個專案開一場活動」用）；o.photoUp 是照片上傳進度。
 export function projectHTML(p, projects, events, me, msg, busy, o) {
   const x = o || {}, dis = busy ? " disabled" : "", edit = pjCanEdit(p), manage = p.level === "manage";
@@ -2655,8 +2656,23 @@ export function projectHTML(p, projects, events, me, msg, busy, o) {
     ${empty ? `<div class="row" style="margin-top:14px"><button class="btn quiet danger" data-act="pj-delete" data-id="${esc(p.id)}"${dis}>${T("pj.delete")}</button></div>` : ""}
     <div class="mini">${T(empty ? "pj.deleteNote" : "pj.deleteNo")}</div>`, { id: "pj-settings" }) : "";
   const lede = `${esc(T("pj.inWs", { ws: pjWsName(p.team) }))}${p.active === false ? `・${T("pj.archived")}` : ""}${edit ? "" : `・${T("pj.readOnly")}`}`;
+  // ── 分頁（2026-12-09）── Paul：「when you go into events, there's like details, photo, speaker, form, resource settings. The same should apply to projects,
+  //    but like right now there's only one page with like everything in it… It should have multiple tabs, one with… settings, public introduction, events, so on.」
+  //   events    活動       這個專案的活動、開一場新的、加一場已經有的（第一次進來開這一個）
+  //   forms     報名表     這個專案的報名表、開一份新的
+  //   intro     對外介紹   對外顯示、照片、一句簡介、說明、什麼時候、區塊
+  //   settings  設定       名稱（最上面）、收起來、誰在這裡、刪掉。只有「管」的人有這一個分頁。
+  // 那一排按鈕是 shared/rail.js 的 pageTabsHTML 畫的，換分頁也是它自己管（開著哪一個記在瀏覽器裡，重畫、換一個專案都留在同一個分頁），main.js 不用接。
+  // ⚠ 沒選到的分頁只是藏起來，四塊都在畫面裡：對外介紹是照 id 把那幾格讀一遍一起存的，不畫就會把那一欄存成空的。
+  // 要加一個分頁：下面那個陣列加一筆，strings.js 加一個 pjtab.<名字>。
+  const tabs = [
+    { key: "events", label: T("pjtab.events"), body: evSec, n: evs.length },
+    { key: "forms", label: T("pjtab.forms"), body: fSec, n: (p.forms || []).length },
+    { key: "intro", label: T("pjtab.intro"), body: projectPageHTML(p, busy, { photoUp: x.photoUp, blkGen: x.blkGen }) },
+    { key: "settings", label: T("pjtab.settings"), body: nameSec + settings },
+  ];
   return pageHead(esc(pjTitle(p)), lede, [], { act: "pj-back", label: T("pj.back") })
-    + msgHTML(msg) + nameSec + projectPageHTML(p, busy, { photoUp: x.photoUp, blkGen: x.blkGen }) + evSec + fSec + settings;
+    + msgHTML(msg) + RAIL.pageTabsHTML("pj", tabs, { aria: T("pjtab.aria"), start: "events" });
 }
 
 // 活動頁上的「專案」那一塊：在哪個專案、換一個或拿出來（那場活動與那個專案都要「改」以上）。

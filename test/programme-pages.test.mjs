@@ -179,7 +179,9 @@ test("★ 後台專案頁：對外介紹那一塊、列在這裡的舊活動、�
   // 改了就存：整塊掛自動儲存，沒有存的鈕。
   assert.match(h, /<div data-autosave="pj-page-save" data-id="project:bootcamp">[\s\S]*href="\/events\/\?e=bootcamp"/, "勾了對外才有「看對外的頁」");
   assert.doesNotMatch(h, /data-act="pj-page-save"/);
-  assert.ok(h.indexOf('id="pj-name"') < h.indexOf('id="pj-page"') && h.indexOf('id="pj-page"') < h.indexOf('id="pj-events"') && h.indexOf('id="pj-events"') < h.indexOf('id="pj-settings"'), "名稱 → 對外介紹 → 活動 → 專案設定");
+  // 2026-12-09 同一天再改：分成四個分頁（活動、報名表、對外介紹、設定），對外介紹是其中一個，沒開著的時候只是藏起來。
+  assert.ok(h.indexOf('id="pj-events"') < h.indexOf('id="pj-page"') && h.indexOf('id="pj-page"') < h.indexOf('id="pj-name"') && h.indexOf('id="pj-name"') < h.indexOf('id="pj-settings"'), "活動 → 對外介紹 → 設定（名稱、專案設定）");
+  assert.match(h, /<div class="tabp" data-ptabs="pj" data-tabp="intro" hidden><section class="section" id="pj-page">/, "對外介紹自己一個分頁，還在畫面裡（照 id 讀那幾格一起存）");
   // 活動的順序：日期還沒定的在最上面，接著從新到舊（Paul 2026-12-09）。
   assert.deepEqual(AD.pjEventsSorted([{ slug: "a", starts_at: "2023-01-14T01:00:00Z" }, { slug: "b" }, { slug: "c", starts_at: "2027-01-24T01:00:00Z" }, { slug: "d", starts_at: "2024-07-06T01:00:00Z" }]).map(e => e.slug), ["b", "c", "d", "a"]);
   assert.ok(h.indexOf(">OU</a>") < h.indexOf(">2024 夏季探索營</a>"), "沒日期的 OU 排在 2024 那一場上面");

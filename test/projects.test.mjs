@@ -50,7 +50,11 @@ test("★ 一個專案：好幾場活動、好幾份報名表；只列得出能�
   // 2026-12-09：名稱在最上面、改了就存（沒有存的鈕）；專案設定在最下面。
   assert.match(mgr, /<section class="section" id="pj-name"><h2>名稱<\/h2><div data-autosave="pj-save" data-id="project:camp-27">[\s\S]*<input id="pj-e-tzh" name="title_zh"/);
   assert.doesNotMatch(mgr, /data-act="pj-save"/, "名稱沒有存的鈕");
-  assert.ok(mgr.indexOf('id="pj-name"') < mgr.indexOf('id="pj-events"') && mgr.indexOf('id="pj-events"') < mgr.indexOf('id="pj-forms"') && mgr.indexOf('id="pj-forms"') < mgr.indexOf('id="pj-settings"'), "名稱 → 活動 → 報名表 → 專案設定");
+  // 2026-12-09 同一天再改（Paul：「It should have multiple tabs, one with… settings, public introduction, events, so on」）：四個分頁，第一次進來開「活動」。
+  assert.deepEqual([...mgr.matchAll(/<button type="button" data-ptab="pj" class="subtab( on)?" data-tab="([a-z]+)"/g)].map(m => m[2] + (m[1] ? "*" : "")), ["events*", "forms", "settings"], "這一筆沒有對外介紹的資料，那個分頁不畫（test/programme-pages.test.mjs 測有的）");
+  assert.deepEqual([...mgr.matchAll(/<div class="tabp" data-ptabs="pj" data-tabp="([a-z]+)"( hidden)?>/g)].map(m => m[1] + (m[2] ? "" : "*")), ["events*", "forms", "settings"], "幾塊都在畫面裡，沒選到的只是藏起來");
+  assert.match(mgr, /data-tabp="settings" hidden><section class="section" id="pj-name">[\s\S]*id="pj-settings"/, "設定分頁：名稱在最上面，再來收起來與刪掉");
+  assert.doesNotMatch(h, /data-tab="settings"/, "只是「改」的人沒有設定那個分頁");
   // 裡面還有活動或報名表：沒有刪的那一顆，講為什麼。
   assert.doesNotMatch(mgr, /pj-delete/); assert.match(mgr, /專案裡還有活動或報名表，所以不能刪/);
   const ro = F.projectHTML({ ...P1, level: null }, PROJECTS, EVENTS, ME, "", false, { evTeams: ["Curriculum Team"] });
