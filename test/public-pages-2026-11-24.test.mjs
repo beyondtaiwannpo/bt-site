@@ -9,7 +9,11 @@ const body = h => h.slice(h.indexOf("<main"), h.indexOf("</main>"));
 test("★ /partner/ 上的數字每一格都跟 /impact/ 一字不差（不在這一頁另外寫一份會走鐘的數字）", () => {
   const nums = [...body(partner).matchAll(/<li><b>[^<]*<\/b><i>[^<]*<\/i><span>[^<]*<\/span><\/li>/g)].map(m => m[0]);
   assert.equal(nums.length, 8, "中英各四格");
-  for (const n of nums) assert.ok(impact.includes(n), "這一格 /impact/ 上沒有：" + n);
+  // 2026-12-09 Paul：「0 元 幾乎所有活動都免費，也改成所有活動皆免費」。只有這一格的說明字跟那份存檔不一樣，數字（0 元）照舊；其他三格還是一字不差。
+  const was = { "<span>所有活動皆免費。</span>": "<span>幾乎所有活動都免費。</span>", "<span>Everything we run is free.</span>": "<span>Almost everything we run is free.</span>" };
+  for (const k of Object.keys(was)) assert.equal(nums.filter(n => n.includes(k)).length, 1, "0 元那一格的說明：" + k);
+  assert.doesNotMatch(body(partner), /幾乎所有活動|Almost everything we run/);
+  for (const n of nums) { const o = Object.keys(was).reduce((t, k) => t.replace(k, was[k]), n); assert.ok(impact.includes(o), "這一格 /impact/ 上沒有：" + n); }
   assert.doesNotMatch(partner, /href="\.\.\/impact\//, "/impact/ 拿掉了，數字底下不再連過去");
 });
 
@@ -115,15 +119,20 @@ test("★ /about/ 的捲動故事關得掉：減少動態效果、?motion=off、
 // ── 聯絡表單（2026-12-08 Paul：「這邊改成一個 build in 一個 contact form」，送出之後選「存後台，並寄通知信」）──
 test("★ /partner/「合作形式」：只剩一行字與六個不同顏色的圈；「合作價值與形式」整段拿掉了，那兩段字在卡片背面", () => {
   // 2026-12-09 稍晚 Paul：「合作價值與形式，就這一整段就可以刪掉，就不需要了。然後下面那個合作形式包括但不限於 6 個圈圈，能不能不同顏色」。
-  for (const t of ['<h2 class="p-forms-h">合作形式包括但不限於：</h2>', '<ul class="p-forms"><li>活動經費</li><li>場地</li><li>飲食</li><li>技能服務</li><li>講者</li><li>學校合作</li></ul>',
-    '<h2 class="p-forms-h">Forms of partnership include, but are not limited to:</h2>', '<ul class="p-forms"><li>Event funding</li><li>Venue</li><li>Food and drink</li><li>Skills and services</li><li>Speakers</li><li>School partnerships</li></ul>'])
+  // 同一天再晚一點：每一個圈是一條連結，點了捲到表單並選好那一種；標題跟別段一樣大（不再有 p-forms-h 那條小一號的規則）。
+  const ring = (to, items) => '<ul class="p-forms">' + items.map(([v, t]) => `<li><a href="#${to}" data-way="${v}">${t}</a></li>`).join("") + "</ul>";
+  for (const t of ["<h2>合作形式包括但不限於：</h2>", ring("contact", [["funding", "活動經費"], ["venue", "場地"], ["food", "飲食"], ["skills", "技能服務"], ["speaker", "講者"], ["school", "學校合作"]]),
+    "<h2>Forms of partnership include, but are not limited to:</h2>", ring("contact-en", [["funding", "Event funding"], ["venue", "Venue"], ["food", "Food and drink"], ["skills", "Skills and services"], ["speaker", "Speakers"], ["school", "School partnerships"]])])
     assert.ok(partner.includes(t), "合作形式少了或改了：" + t.slice(0, 24));
+  assert.doesNotMatch(partner, /p-forms-h/, "三段的標題同一個大小（Paul：「2 個 headline 又不同大小」）");
+  assert.match(partner, /\.p-forms a:hover,\.p-forms a:focus-visible\{transform:translateY\(-6px\) scale\(1\.04\);/, "滑鼠移上去圈會浮起來");
+  assert.match(partner, /var a = e\.target\.closest && e\.target\.closest\("\.p-forms a\[data-way\]"\); if \(!a\) return;[\s\S]*?if \(r\) r\.checked = true;/, "點圈：把表單的合作方式選成那一種");
   assert.doesNotMatch(partner, /<h2>合作價值與形式<\/h2>|提升品牌形象與社會影響力|青年人才連結與培育|Why partner with us, and how|class="p-(val|why|sdg)"|\.p-(val|why|sdg)[ {.:]|sdg-\d+\.png/, "整段（標題、兩欄、SDG 圖）與它的樣式都不留");
   const at = k => partner.indexOf(k);
   assert.ok(at("<h2>合作夥伴</h2>") < at('id="value"') && at('id="value"') < at('id="contact"'), "中文：合作夥伴 → 合作形式 → 聯絡表單");
   assert.ok(at("<h2>Our partners</h2>") < at('id="value-en"') && at('id="value-en"') < at('id="contact-en"'), "英文同一個順序");
   // 六個圈六個顏色（Paul 給的色票）：主橘、深藍（字改米白）、淺橘、米白（跟底色一樣，多一圈深藍的邊）、珊瑚、淺藍。
-  const bg = n => (partner.match(new RegExp("\\.p-forms li:nth-child\\(" + n + "\\)\\{([^}]*)\\}")) || [])[1] || "";
+  const bg = n => (partner.match(new RegExp("\\.p-forms li:nth-child\\(" + n + "\\) a\\{([^}]*)\\}")) || [])[1] || "";
   assert.deepEqual([1, 2, 3, 4, 5, 6].map(n => /background:var\((--[a-z-]+)\)/.exec(bg(n))[1]), ["--bt-orange", "--bt-navy", "--bt-sand", "--bt-cream", "--p-coral", "--p-sky"]);
   assert.match(bg(2), /color:var\(--bt-cream\)/, "深藍那一顆字是米白，不然讀不到"); assert.match(bg(4), /box-shadow:inset 0 0 0 2px var\(--bt-navy\)/, "米白那一顆有一圈邊，不然跟底色分不出來");
   assert.match(partner, /\.p-forms\{--p-coral:#F2B6A0;--p-sky:#B5C7E5;/, "不在全站色票裡的兩色只定義在這六個圈上");
@@ -145,11 +154,21 @@ test("★ /partner/「有話想對我們說」是一張聯絡表單，中英各�
   const sql = readFileSync("supabase/migrations/2027-02-17-partner-inquiries.sql", "utf8");
   for (const [f] of forms) {
     for (const n of ["name", "org", "email", "message", "website"]) { assert.equal((f.match(new RegExp(`name="${n}"`, "g")) || []).length, 1, n); assert.ok(sql.includes(`p->>'${n}'`), "資料庫沒有讀 " + n); }
-    assert.deepEqual([...f.matchAll(/name="way" value="([a-z]+)"/g)].map(m => m[1]), ["venue", "speaker", "school", "sponsor", "other"]);
+    // 2026-12-09 Paul：「問卷的合作方式要加入上面這個合作形式包括但不限於下面的 6 種選項」。六種照上面那六個圈的順序，再加「其他」（預設選它）。
+    assert.deepEqual([...f.matchAll(/name="way" value="([a-z]+)"/g)].map(m => m[1]), ["funding", "venue", "food", "skills", "speaker", "school", "other"]);
+    assert.equal((f.match(/name="way" value="other" checked/g) || []).length, 1);
     assert.match(f, /<div class="p-hp" aria-hidden="true"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"><\/label><\/div>/, "給程式踩的那一格：人看不到、鍵盤走不到");
     assert.match(f, /name="email" maxlength="200" autocomplete="email" inputmode="email" required/); assert.match(f, /role="status" aria-live="polite"/);
   }
   assert.ok(sql.includes("check (way in ('venue', 'speaker', 'school', 'sponsor', 'other'))"));
+  // 新的三種在 2027-02-26-partner-ways.sql：表單上每一種那一支都收，原本的五種一種都沒拿掉（sponsor 留給以前的那幾則）。
+  const ways = readFileSync("supabase/migrations/2027-02-26-partner-ways.sql", "utf8"), all = "('funding', 'venue', 'food', 'skills', 'speaker', 'school', 'sponsor', 'other')";
+  assert.ok(ways.includes("check (way in " + all + ")")); assert.ok(ways.includes("if v_way not in " + all + " then raise exception 'bad_way'"));
+  for (const v of ["funding", "venue", "food", "skills", "speaker", "school", "other"]) assert.ok(all.includes(`'${v}'`), v);
+  assert.match(ways, /revoke all on function public\.send_partner_inquiry\(jsonb\) from public;\ngrant execute on function public\.send_partner_inquiry\(jsonb\) to anon, authenticated;/);
+  assert.doesNotMatch(ways, /create policy|grant (select|insert|update|delete|all)|disable row level security|delete from|drop table|truncate/i, "不開任何讀寫權限、不刪任何一則");
+  assert.equal((partner.match(/<label><input type="radio" name="way" value="school"><span>學校合作<\/span><\/label>/g) || []).length, 1);
+  assert.match(partner, /\.p-chips label:hover span\{background:var\(--bt-sand\);border-color:var\(--bt-navy\)\}/, "滑鼠移上去有反應（Paul：「there's no hover onto it」）");
   // 2026-12-09 Paul：「怎麼開始 改成 有話想對我們說 然後下面是 聯絡我們 IG link email」「想怎麼合作 改成 合作方式」，三句說明拿掉，底色不要漸層。
   for (const s of ["<h2>有話想對我們說</h2>", "<h3 class=\"p-contact-h\">聯絡我們</h3>", "<legend>合作方式</legend>", "<h2>Something to tell us?</h2>", "<h3 class=\"p-contact-h\">Contact us</h3>"]) assert.ok(partner.includes(s), "少了：" + s);
   assert.equal((partner.match(/<ul class="p-contact">\s*<li><a href="https:\/\/www\.instagram\.com\/beyondtaiwan\/" target="_blank" rel="noopener">Instagram @beyondtaiwan<\/a><\/li>\s*<li><a href="mailto:main@beyondtaiwannpo\.com">main@beyondtaiwannpo\.com<\/a><\/li>/g) || []).length, 2, "中英各一份：IG 與信箱");
@@ -163,7 +182,10 @@ test("★ /partner/「有話想對我們說」是一張聯絡表單，中英各�
 test("★ 聯絡表單送出：不載 supabase 套件，送不出去請他改寄 email，字不清掉", () => {
   const js = partner.slice(partner.indexOf("/* 聯絡表單送出"));
   assert.match(js, /import\("\.\.\/shared\/supabase-config\.js"\)\.then\(function \(cfg\) \{\s*return fetch\(cfg\.SUPABASE_URL \+ "\/rest\/v1\/rpc\/send_partner_inquiry"/);
-  assert.match(js, /body: JSON\.stringify\(\{ p: body \}\)/); assert.match(js, /website: v\("website"\), lang: L/);
+  assert.match(js, /body: JSON\.stringify\(\{ p: b \}\)/); assert.match(js, /website: v\("website"\), lang: L/);
+  // 資料庫還不認得新的三種（2027-02-26-partner-ways.sql 還沒跑）：改用「其他」再送一次，他選的那一種寫在內容最前面，這一則不會掉。
+  assert.match(js, /post\(body\)\.catch\(function \(err\) \{\s*if \(!err \|\| err\.message !== "bad_way" \|\| body\.way === "other"\) throw err;/);
+  assert.match(js, /again\.way = "other"; again\.message = "【合作方式：" \+ label \+ "】\\n" \+ body\.message;\s*return post\(again\);/);
   assert.ok(!/shared\/supabase\.js|vendor\/supabase-js/.test(partner), "這一頁照舊不載 supabase 套件");
   assert.match(js, /\.catch\(function \(err\) \{\s*btn\.disabled = false; say\(T\[err && err\.message\] \|\| T\.fail, true\);/, "失敗：按鈕放開、字留著、印一句");
   assert.ok(!/f\.reset\(\)/.test(js), "失敗不清表單");

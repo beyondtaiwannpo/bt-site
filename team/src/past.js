@@ -38,9 +38,12 @@ export function rosterHTML(groups) {
       `<li><b>${esc(p.name)}</b>${p.title ? `<span>${esc(p.title)}</span>` : ""}</li>`).join("")}</ul></section>`;
   }).join("");
 }
+// 屆別印給人看的樣子：兩個年份都寫完整，「2025-26」印成「2025-2026」（2026-12-09 Paul：「2025-26 那一屆改成 2025-2026 就好，不用那一屆」）。
+// 網址與資料庫裡還是短的那一種（?term=2025-26），只有畫面上的字變長。
+export const longTerm = t => String(t == null ? "" : t).replace(/^(\d{2})(\d{2})-(\d{2})$/, "$1$2-$1$3");
 export function yearsHTML(terms, cur) {
   if (!terms || terms.length < 2 && terms[0] === cur) return "";
-  return terms.map(t => `<a href="./?term=${esc(t)}"${t === cur ? ' aria-current="page"' : ""}>${esc(t)}</a>`).join("");
+  return terms.map(t => `<a href="./?term=${esc(t)}"${t === cur ? ' aria-current="page"' : ""}>${esc(longTerm(t))}</a>`).join("");
 }
 export const emptyHTML = () => `<p class="pt-note">${both("這一屆的名單還沒有放上來。", "This year's list is not up yet.")}</p>`;
 
@@ -49,8 +52,8 @@ if (typeof document !== "undefined") (async () => {
   if (!isTerm(term)) return;
   const root = document.getElementById("past-root"), years = document.getElementById("past-years");
   if (!root) return;
-  for (const el of document.querySelectorAll("[data-past-term]")) el.textContent = term;
-  document.title = `${term} / Beyond Taiwan`;
+  for (const el of document.querySelectorAll("[data-past-term]")) el.textContent = longTerm(term);
+  document.title = `${longTerm(term)} / Beyond Taiwan`;
   let rows = [];
   try {
     const { data, error } = await supabase.rpc("public_past_team");

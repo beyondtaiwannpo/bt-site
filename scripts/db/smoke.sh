@@ -7412,5 +7412,33 @@ psql -d "${DB}" -X -A -t -q -c "update public.people set kind = '${HSKA}' where 
 hs2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${HSM}" 2>&1 || true)
 if echo "${hs2}" | grep -q "OVERALL.*PASS" && ! echo "${hs2}" | grep -q "|FAIL"; then echo "  ok   重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後："; echo "${hs2}" | head -12; fail=$((fail+1)); fi
 echo
+echo "── 合作表單的合作方式多三種：活動經費、飲食、技能服務（2027-02-26-partner-ways.sql）──"
+# Paul 2026-12-09：「問卷的合作方式要加入上面這個合作形式包括但不限於下面的 6 種選項」。
+# 這一段在守：新的三種送得進來、信印對應的字、原本的照舊、不在清單裡的照舊被擋、那張表照舊誰都讀不到、既有的一則都沒少。
+PWM=supabase/migrations/2027-02-26-partner-ways.sql
+PWPOL=$(psql -d "${DB}" -X -A -t -q -c "select count(*) from pg_policies where schemaname = 'public'" | tr -d ' \n')
+PWN=$(psql -d "${DB}" -X -A -t -q -c "select count(*) from public.partner_inquiries" | tr -d ' \n')
+chkraise "★ 這一支之前：新的三種被擋（bad_way）" "bad_way" "set local role anon; perform public.send_partner_inquiry('{\"name\":\"a\",\"email\":\"pw0@example.com\",\"way\":\"food\",\"message\":\"x\"}'::jsonb);"
+pw1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${PWM}" 2>&1 || true)
+if echo "${pw1}" | grep -q "OVERALL.*PASS" && ! echo "${pw1}" | grep -q "|FAIL"; then echo "  ok   合作方式那一支驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 合作方式那一支驗收表：${pw1}" | head -20; fail=$((fail+1)); fi
+chk "沒有任何一條 RLS 政策多出來或少掉" "${PWPOL}" "select count(*) from pg_policies where schemaname = 'public'"
+chk "★ 既有的每一則都還在" "${PWN}" "select count(*) from public.partner_inquiries"
+chkrole anon "" "★ 活動經費送得進來" "t" "$(PISEND '{"name":"Pw One","email":"pw1@example.com","way":"funding","message":"m1"}')"
+chkrole anon "" "★ 飲食送得進來" "t" "$(PISEND '{"name":"Pw Two","email":"pw2@example.com","way":"food","message":"m2","lang":"en"}')"
+chkrole anon "" "★ 技能服務送得進來" "t" "$(PISEND '{"name":"Pw Three","email":"pw3@example.com","way":"skills","message":"m3"}')"
+chk "三則照原樣存了" "funding|food|skills" "select string_agg(way, '|' order by email) from public.partner_inquiries where email like 'pw_@example.com'"
+chk "★ 信的標題印對應的中文與英文" "true|true|true" "select (select bool_or(subject like '%活動經費%' and subject like '%event funding%') from public.mail_outbox where kind = 'partner_new' and body like '%pw1@example.com%') || '|' || (select bool_or(subject like '%飲食%' and subject like '%food and drink%') from public.mail_outbox where kind = 'partner_new' and body like '%pw2@example.com%') || '|' || (select bool_or(subject like '%技能服務%' and subject like '%skills and services%') from public.mail_outbox where kind = 'partner_new' and body like '%pw3@example.com%')"
+chkrole anon "" "原本的贊助照舊送得進來（以前的那幾則是這個值）" "t" "$(PISEND '{"name":"Pw Four","email":"pw4@example.com","way":"sponsor","message":"m4"}')"
+chkrole anon "" "學校那一顆現在叫學校合作，值沒有變" "t" "$(PISEND '{"name":"Pw Five","email":"pw5@example.com","way":"school","message":"m5"}')"
+chk "信的標題印「學校合作」" "t" "select bool_or(subject like '%學校合作%') from public.mail_outbox where kind = 'partner_new' and body like '%pw5@example.com%'"
+chkraise "★ 不在清單裡的照舊被擋（bad_way）" "bad_way" "set local role anon; perform public.send_partner_inquiry('{\"name\":\"a\",\"email\":\"pw9@example.com\",\"way\":\"hack\",\"message\":\"x\"}'::jsonb);"
+chkraise "★ 直接寫一個不在清單裡的值進那張表也被擋（那一欄的限制）" "partner_inquiries_way_check" "insert into public.partner_inquiries (name, email, way, message) values ('x', 'x@y.co', 'hack', 'x');"
+chkraise "★ 沒登入直接讀那張表照舊被擋" "permission denied" "set local role anon; perform 1 from public.partner_inquiries;"
+chkraise "★ 登入的 Co-President 直接讀那張表照舊被擋" "permission denied" "perform set_config('test.uid','${PAUL}',true); set local role authenticated; perform 1 from public.partner_inquiries;"
+chkraise "★ 名字空白照舊被擋" "empty_name" "set local role anon; perform public.send_partner_inquiry('{\"name\":\" \",\"email\":\"a@b.co\",\"way\":\"food\",\"message\":\"x\"}'::jsonb);"
+pw2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${PWM}" 2>&1 || true)
+if echo "${pw2}" | grep -q "OVERALL.*PASS" && ! echo "${pw2}" | grep -q "|FAIL"; then echo "  ok   重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後：${pw2}" | head -20; fail=$((fail+1)); fi
+chk "重跑之後一則都沒少" "$((PWN+5))" "select count(*) from public.partner_inquiries"
+echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi
 exit "$fail"

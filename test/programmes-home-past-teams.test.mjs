@@ -86,7 +86,8 @@ test("★ 前幾屆的名單：拿到什麼畫什麼，只有名字與職位，L
   assert.doesNotMatch(html, /<img|avatar|2025-26/, "沒有照片，職位後面不接屆別（整頁已經是那一屆）");
   assert.deepEqual(groupsOf(rows, "2023-24"), []); assert.deepEqual(groupsOf(null, "2025-26"), []);
   assert.match(emptyHTML(), /這一屆的名單還沒有放上來。[\s\S]*This year's list is not up yet\./);
-  assert.equal(yearsHTML(["2025-26", "2024-25"], "2025-26"), '<a href="./?term=2025-26" aria-current="page">2025-26</a><a href="./?term=2024-25">2024-25</a>');
+  // 2026-12-09 Paul：畫面上的屆別兩個年份都寫完整（2025-2026）；網址照舊是短的那一種。
+  assert.equal(yearsHTML(["2025-26", "2024-25"], "2025-26"), '<a href="./?term=2025-26" aria-current="page">2025-2026</a><a href="./?term=2024-25">2024-2025</a>');
   assert.equal(yearsHTML(["2025-26"], "2025-26"), "", "只有這一屆就不用畫切換");
   assert.equal(yearsHTML([], "2025-26"), "");
   assert.match(yearsHTML(["2024-25"], "2025-26"), /href="\.\/\?term=2024-25"/, "這一屆還沒開、別屆開了：給一條路過去");

@@ -91,7 +91,7 @@ test("活動卡：只知道日期的不印 00:00；沒有日期的計畫不排�
 
 // 2026-11-25 Paul 與幹部討論完的定案：「活動與計畫」從頂欄拿掉（計畫改放首頁與團隊頁），「團隊」變成下拉：現在的團隊與前兩屆。
 test("★ 頂欄：十一個檔同一份，現在開放、團隊（下拉）、免費資源、關於我們、合作；沒有藥丸也沒有圖示", () => {
-  const want = ["apply|現正開放|Open now", "team|現在的團隊|Current team", "team?term=2025-26|2025-26 那一屆|2025-26 alumni", "team?term=2024-25|2024-25 那一屆|2024-25 alumni",
+  const want = ["apply|現正開放|Open now", "team|現在的團隊|Current team", "team?term=2025-26|2025-2026|2025-2026", "team?term=2024-25|2024-2025|2024-2025", // 2026-12-09 Paul：「2025-26 那一屆改成 2025-2026 就好，不用那一屆」；網址照舊是短的
     "resources|免費資源|Resources", "about|關於我們|About", "partner|合作|Partner"];
   for (const p of ["index.html", "about/index.html", "alumni/index.html", "apply/index.html", "events/index.html", "partner/index.html", "resources/index.html", "team/index.html", "island/index.html"]) {
     const h = readFileSync(p, "utf8"), a = h.indexOf('<div class="navlinks" id="navlinks">'), nav = h.slice(a, h.indexOf('<button class="lang"', a));
