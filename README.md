@@ -1902,6 +1902,7 @@ Paul 2026-12-06 看著「所有表單」那一頁問：「Why is internal form f
 - 要放回來：從 git 歷史抄回那兩個 `<li>`（`data-name="coffee"`、`data-name="essay"`），再把 `repeat(5,…)` 改回 `repeat(4,…)`。
 - 同一天「講座／Talks」那一張改名「職涯圓桌／Career Roundtable」（「change talks to career roundtable」）。只改卡片上的字；`data-name="講座"` 沒改，那是拿來找後台對應專案的關鍵字。後台專案的名字如果也改了、名字裡不再有「講座」，這張卡就不會連到介紹頁，要把 `data-name` 改成新名字裡有的字。
 - 同一天英文卡片名也改：「High school internship」→「High School Internship」、「Team recruitment」→「Team Recruitment」。中文（高中生實習、幹部招募）沒動。
+- 同一天「更多資源／Explore more」那一段整個拿掉（原本兩張卡：免費資源、認識團隊），常見問題下面改放「追蹤我們／Follow us」（`id="ap-social"`）：一個帳號一張卡，現在是 Instagram（@beyondtaiwan）、LINE 社群（「Beyond Taiwan 留學生交流群」，網址後面的 utm 追蹤參數拿掉了）與 Email，外部連結開新分頁。每張卡左邊一個線條圖示（深藍色，不用各平台自己的顏色，色盤守門照樣過），同一天加的（「add icons」）。樣子跟原本的連結卡一樣（`.tiles`），多一行小字寫帳號。要加 LinkedIn 之類的：照抄一個 `<li>`，換網址與字。免費資源與團隊頁還是在頂欄與頁尾連得到。
 
 ## 活動頁的卡片：地圖嵌回卡片裡，一打開就在（2026-12-10）
 
