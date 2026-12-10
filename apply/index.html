@@ -359,6 +359,8 @@ html[data-lang="zh"] .yr-months span{font-family:var(--body);font-weight:600;let
 .faq summary::-webkit-details-marker{display:none}
 .faq summary::after{content:"+";flex:none;font-size:24px;line-height:1;font-weight:400;color:var(--bt-orange)}
 .faq details[open] summary::after{content:"\2212"}
+/* 第一題「如何報名呢？」裡面是那三個圓（.flow），靠左、圓比原本自己一段的時候小一點。 */
+.faq .flow{--c:clamp(60px,7vw,92px);margin:4px 0 26px;max-width:560px}
 .faq details p{margin:0 0 18px;font-size:15.5px;line-height:1.7;color:rgba(16,42,134,.8)}
 .rows b a{font-weight:700}
 
@@ -686,21 +688,8 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
     <div class="body"><div id="ap-root"><div class="loading"><span class="zh">載入中…</span><span class="en">Loading…</span></div></div></div>
   </div>
 </section>
-<!-- 報名流程與開放時程（2026-12-08 照 Paul 貼的示意圖重排）：流程是三個圓加虛線，時程是一排五張扁的白卡（同一天從三張改成五張、拿掉日曆圖示）。字只動了一個地方：
-     「寒假・暑假」「八月・二月」中間的點換成頓號（示意圖上是頓號）。圖示是直接畫在這裡的線條（svg），沒有另外的圖檔。
-     要加一步或加一張卡：照抄一個 <li>，流程的圓記得換 c1 c2 c3 其中一個顏色。流程超過三步、時程超過五張，要回去改樣式裡 .flow 與 .when 的欄數。 -->
-<section class="sec ap-more ap-wide" id="ap-how">
-  <div class="sec-in">
-    <h2><span class="zh">報名流程</span><span class="en">How to apply</span></h2>
-    <div class="body">
-      <ol class="flow">
-        <li><a class="flow-s" href="../app/"><span class="flow-c c1"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0z"/></svg></span><span class="flow-t"><span class="zh">註冊 BT 帳號</span><span class="en">Create a BT account</span></span></a></li>
-        <li><span class="flow-s"><span class="flow-c c2"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="3.5" width="13" height="17" rx="1.6"/><path d="M8.8 8.5h6.4M8.8 12h6.4M8.8 15.5h3.6"/></svg></span><span class="flow-t"><span class="zh">填寫報名表</span><span class="en">Fill in the form</span></span></span></li>
-        <li><span class="flow-s"><span class="flow-c c3"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12.5" rx="1.6"/><path d="m3.6 6.8 8.4 6.4 8.4-6.4M3.6 17.8l6-5.4M20.4 17.8l-6-5.4"/></svg></span><span class="flow-t"><span class="zh">等候通知</span><span class="en">Hear back from us</span></span></span></li>
-      </ol>
-    </div>
-  </div>
-</section>
+<!-- 開放時程（2026-12-08 照 Paul 貼的示意圖重排）：一排扁的白卡。要加一張卡：照抄一個 <li>，超過一排的張數回去改樣式裡 .when 的欄數。
+     報名流程（三個圓加虛線）2026-12-09 搬到最下面常見問題的第一題「如何報名呢？」，不再自己一段。 -->
 <section class="sec ap-more ap-wide">
   <div class="sec-in">
     <h2><span class="zh">開放時程</span><span class="en">When things open</span></h2>
@@ -735,6 +724,15 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
   <div class="sec-in">
     <h2><span class="zh">常見問題</span><span class="en">Common questions</span></h2>
     <div class="body faq">
+      <!-- 報名流程（2026-12-09 Paul：「報名流程可以搬到常見問題裡面的一題嗎？就是如何報名呢？」）。原本是清單下面自己一段，現在是第一題，點開才看到三個圓。
+           要加一步：照抄一個 <li>，圓換 c1 c2 c3 其中一個顏色；超過三步要回去改樣式裡 .flow 的欄數。 -->
+      <details><summary><span class="zh">如何報名呢？</span><span class="en">How do I sign up?</span></summary>
+      <ol class="flow">
+      <li><a class="flow-s" href="../app/"><span class="flow-c c1"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0z"/></svg></span><span class="flow-t"><span class="zh">註冊 BT 帳號</span><span class="en">Create a BT account</span></span></a></li>
+      <li><span class="flow-s"><span class="flow-c c2"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="3.5" width="13" height="17" rx="1.6"/><path d="M8.8 8.5h6.4M8.8 12h6.4M8.8 15.5h3.6"/></svg></span><span class="flow-t"><span class="zh">填寫報名表</span><span class="en">Fill in the form</span></span></span></li>
+      <li><span class="flow-s"><span class="flow-c c3"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12.5" rx="1.6"/><path d="m3.6 6.8 8.4 6.4 8.4-6.4M3.6 17.8l6-5.4M20.4 17.8l-6-5.4"/></svg></span><span class="flow-t"><span class="zh">等候通知</span><span class="en">Hear back from us</span></span></span></li>
+    </ol>
+      </details>
       <details><summary><span class="zh">參加活動需要付費嗎？</span><span class="en">Does it cost anything?</span></summary><p><span class="zh">BT 幾乎所有活動都是免費的，導生配對計畫、探索營與講座都不收費。每場活動的費用會標示在活動卡片上。</span><span class="en">Almost everything is free. The Mentorship Program, College Bootcamp and talks cost nothing, and each event card shows its fee.</span></p></details>
       <details><summary><span class="zh">為什麼需要註冊帳號？</span><span class="en">Why do I need an account first?</span></summary><p><span class="zh">帳號讓我們確認報名者的身分，並把結果寄給你。你也可以隨時登入查看申請進度。</span><span class="en">So we know who is signing up and where to send the result. You can also log in to follow each of your applications.</span></p></details>
       <details><summary><span class="zh">未滿 18 歲可以報名嗎？</span><span class="en">Can I sign up if I am under 18?</span></summary><p><span class="zh">可以。報名表最後一頁需要填寫家長或監護人的 email，我們會寄信通知他們你已經報名，家長不需要另外做任何事。</span><span class="en">Yes. The last page of the form asks for a parent or guardian's email. We let them know you have signed up, and they do not need to do anything else.</span></p></details>

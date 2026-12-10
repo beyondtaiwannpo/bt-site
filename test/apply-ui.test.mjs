@@ -424,6 +424,9 @@ test("★ /apply/：活動卡片上已經有的表單不再列一次；沒掛在
   assert.match(page, /<h2><span class="zh">開放時程<\/span><span class="en">When things open<\/span><\/h2>/);
   // 2026-12-08 Paul 的示意圖：報名流程是三個圓加虛線（第一步連到註冊）。
   assert.equal((page.match(/<span class="flow-c c[123]"><svg /g) || []).length, 3, "三個圓各一個圖示");
+  // 2026-12-09 Paul：「報名流程可以搬到常見問題裡面的一題嗎？就是如何報名呢？」。不再自己一段，是常見問題的第一題。
+  assert.doesNotMatch(page, /id="ap-how"|<h2><span class="zh">報名流程<\/span>/, "報名流程不再自己一段");
+  assert.match(page, /<div class="body faq">\s+<!--[\s\S]*?-->\s+<details><summary><span class="zh">如何報名呢？<\/span><span class="en">How do I sign up\?<\/span><\/summary>\s+<ol class="flow">/, "三個圓在常見問題第一題裡面");
   assert.match(page, /<li><a class="flow-s" href="\.\.\/app\/"><span class="flow-c c1">/, "第一步點了去註冊");
   assert.match(page, /\.flow li:not\(:last-child\)::after\{[^}]*border-top:2px dashed var\(--bt-navy\)\}/, "圓跟圓中間是虛線");
   assert.match(page, /\.flow\{--c:clamp\(68px,9vw,112px\);[^}]*max-width:680px\}/, "2026-12-08 Paul：「這個是不是要小一點」，圓最大 112");
