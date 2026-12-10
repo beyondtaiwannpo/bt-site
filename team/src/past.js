@@ -2,7 +2,7 @@
 //
 // Paul：「we're adding alumni into Teams… a drop down that has current team, 2025 to 2026 alumni, 2024 to 2025 alumni」。
 // 頂欄「團隊」底下那兩屆的連結就是開這一頁，網址後面帶 ?term=哪一屆。<head> 裡那一小段看到 ?term= 就在 <html> 上記 data-past，
-// CSS 照它把最上面那張目錄與六塊介紹收起來，只留 #past 這一塊；這支把那一屆的名單畫進去。
+// CSS 照它把照片那一排與六塊介紹收起來，只留 #past 這一塊；這支把那一屆的名單畫進去。
 //
 // 資料是 public_past_team()（supabase/migrations/2027-01-11-past-teams.sql）：只回 Co-President 在後台打開的那幾屆，
 // 一列是名字、team、那一屆的職位。**沒有照片、沒有任何 id**，所以這裡畫的是名字的清單，不是 /team/ 那種有臉的卡片。

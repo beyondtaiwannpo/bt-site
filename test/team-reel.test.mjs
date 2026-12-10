@@ -1,44 +1,37 @@
-// /team/ 最上面那一張目錄（2026-12-09 以前是一排大照片）。跑法：node --test test/team-reel.test.mjs
+// /team/ 最上面那一排大照片（2026-11-24）。跑法：node --test test/team-reel.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { step, shotX } from "../team/src/reel.js";
+import { indexAt, step } from "../team/src/reel.js";
 import { splitGroups, crewHTML, groupsHTML, teamSlug, toPerson, isLeadership, leadRank, leadHeading, LEAD_KEY, TEAM_ORDER } from "../team/src/ui.js";
 
 const page = readFileSync("team/index.html", "utf8");
 const part = l => page.slice(page.indexOf(`<div class="${l}" lang=`), l === "zh" ? page.indexOf('<div class="en" lang=') : page.indexOf("</main>"));
 const order = (h, re) => [...h.matchAll(re)].map(m => m[1]);
 
-test("浮著的照片：在游標右邊，不蓋住左邊的名字，也不超出右邊界", () => {
-  assert.equal(shotX(200, 1440, 374), Math.round(1440 * 0.76), "游標在左邊的名字上：照片待在右邊");
-  assert.equal(shotX(1400, 1440, 374), 1440 - 187 - 12, "游標很靠右：照片貼著右邊界，不超出去");
-  assert.ok(shotX(300, 800, 220) + 110 <= 800, "窄一點的螢幕也不超出去");
-});
-test("★ 照片從名字裡彈出來、移開被吸回去（Paul 2026-12-09）：平常縮在名字的中心，位置由 reel.js 寫進 --ox、--oy", () => {
-  assert.match(page, /\.shot\{position:fixed;[^}]*opacity:0;translate:calc\(-50% \+ var\(--ox,0px\)\) calc\(-50% \+ var\(--oy,0px\)\);scale:\.04 \.02/);
-  assert.match(page, /\.row a:hover~\.shot,\.row a:focus-visible~\.shot\{opacity:1;translate:-50% -50%;scale:1;rotate:-4deg/);
-  const js = readFileSync("team/src/reel.js", "utf8");
-  assert.match(js, /row\.style\.setProperty\("--ox"/); assert.match(js, /row\.style\.setProperty\("--oy"/);
-  assert.match(page, /@media \(prefers-reduced-motion:reduce\)\{\.shot,\.row a\{transition:none\}\}/, "減少動態效果的人不看這段動畫");
+test("第幾張：照捲了多少算，夾在頭尾之間；寬度是 0（那一排藏著）回 0", () => {
+  assert.equal(indexAt(0, 390, 6), 0); assert.equal(indexAt(780, 390, 6), 2); assert.equal(indexAt(590, 390, 6), 2);
+  assert.equal(indexAt(99999, 390, 6), 5); assert.equal(indexAt(-40, 390, 6), 0); assert.equal(indexAt(500, 0, 6), 0);
 });
 test("上一個、下一個到頭就停，不繞回去", () => {
   assert.equal(step(0, -1, 6), 0); assert.equal(step(5, 1, 6), 5); assert.equal(step(2, 1, 6), 3);
 });
 
 // 2026-12-03：第七張 Leadership 拿掉了（Paul：「take out leadership」，那些人「Remove them from the page」）。
-test("★ 中英兩版各六個名字（六個 team，沒有 Leadership）、六塊，順序一樣", () => {
+test("★ 中英兩版各六張（六個 team，沒有 Leadership）、六格、六塊，順序一樣", () => {
   for (const l of ["zh", "en"]) {
     const h = part(l);
-    const slides = order(h, /<li class="row" data-team="([a-z]+)">/g), panels = order(h, /<article class="tm" data-team="([a-z]+)">/g);
-    assert.equal(slides.length, 6, l); assert.deepEqual(slides, panels, l + " 名字與介紹的順序要一樣，第幾個就是第幾塊");
-    assert.deepEqual(order(h, /<a href="#([a-z]+)"><i aria-hidden="true">\d\d<\/i><h2>/g), slides, l + " 每個名字連到自己的代號");
+    const slides = order(h, /<figure class="slide[^"]*" data-team="([a-z]+)">/g), panels = order(h, /<article class="tm" data-team="([a-z]+)">/g);
+    assert.equal(slides.length, 6, l); assert.deepEqual(slides, panels, l + " 照片與介紹的順序要一樣，第幾張就是第幾塊");
+    assert.equal((h.match(/<div class="rail"[\s\S]*?<\/div>/)[0].match(/<button /g) || []).length, 6, l);
     assert.equal((h.match(/<div class="tm-people" hidden><\/div>/g) || []).length, 6, l + " 人那一格預設不出現");
+    assert.equal((h.match(/class="arw (prev|next)" aria-label="[^"]+"/g) || []).length, 2, l + " 兩顆箭頭都有名字");
     // 只看上面那一排大照片。下面 Sponsorship 的合作單位 logo 旁邊就是那個單位的名字，alt 刻意留空（2026-12-09）。
     for (const m of h.slice(0, h.indexOf('<section class="tm-wrap">')).matchAll(/<img [^>]*>/g)) assert.match(m[0], /alt="[^"]+"/, "照片要有說明文字");
   }
-  const keys = order(part("zh"), /<li class="row" data-team="([a-z]+)">/g);
+  const keys = order(part("zh"), /<figure class="slide[^"]*" data-team="([a-z]+)">/g);
   assert.deepEqual(keys.slice().sort(), TEAM_ORDER.map(teamSlug).sort(), "就是那六個 team，沒有第七張");
-  for (const gone of ['class="reel"', 'class="rail"', 'class="arw', "<figcaption>", "scroll-snap"]) assert.ok(!page.includes(gone), "大照片那一排的東西不該留著：" + gone);
+  assert.match(page, /grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/, "下面那一排是六格");
   assert.doesNotMatch(page, /data-team="leadership"|aria-label="Leadership"|\|leadership\)/, "Leadership 那一張、那一格、那一塊、網址的代號都不准回來");
 });
 
@@ -46,11 +39,10 @@ test("★ 現在是哪一個 team 在 <head> 就定好，六個代號跟照片�
   const head = page.slice(0, page.indexOf("</head>"));
   const m = head.match(/\/\^\(([a-z|]+)\)\$\/\.test\(h\)/);
   assert.ok(m, "找不到 <head> 裡認代號的那一行");
-  assert.deepEqual(m[1].split("|"), order(part("zh"), /<li class="row" data-team="([a-z]+)">/g));
+  assert.deepEqual(m[1].split("|"), order(part("zh"), /<figure class="slide[^"]*" data-team="([a-z]+)">/g));
   for (const k of m[1].split("|")) assert.ok(page.includes(`html[data-tm="${k}"] .tm[data-team="${k}"]`), k + " 那一塊沒有對應的顯示規則，選到它下面會是空的");
-  assert.match(page, /html\[data-tm\] \.row a\{opacity:\.3\}/, "名字變淡要掛在 data-tm 上：沒有 JavaScript 的時候六個名字都是深藍");
-  assert.match(page, /html\[data-tm\] \.row p\{display:none\}/, "沒有 JavaScript 的時候六句介紹都在");
-  for (const k of m[1].split("|")) assert.ok(page.includes(`html[data-tm="${k}"] .row[data-team="${k}"] a`) && page.includes(`html[data-tm="${k}"] .row[data-team="${k}"] p`), k + " 選到的時候名字要亮、那一句要出現");
+  assert.match(page, /html:not\(\[data-tm\]\) \.ctl\{display:none\}/, "沒有 JavaScript 的時候不要畫按了沒反應的箭頭");
+  assert.match(page, /\.slide\{[^}]*scroll-snap-align:start/);
 });
 
 test("★ Paul 2026-11-24 拿掉的三樣不要回來：三十個人的大標、BT 島那一塊、怎麼運作", () => {

@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="bt-version" content="2026-12-09-1945">
+<meta name="bt-version" content="2026-12-09-1951">
 <!-- 版本號與 importmap（2026-11-24）：這一段由 scripts/bump-version.sh 整段改寫，不要手改。
      這一頁的 HTML 跟 team/src/ 的程式是成對的。GitHub Pages 把每個檔案快取 10 分鐘，
      沒有版本號的話，剛改版的那十分鐘有人會拿到新的 HTML 配舊的程式，每個 team 的人就全部疊在一起。
      所以這一頁載的每一個自己的檔案、與這張 importmap，都帶同一個版本號，版本一換整組一起換。見 README「後台速度」。 -->
 <!-- bt-importmap -->
-<script type="importmap">{ "imports": { "/team/src/extras.js": "/team/src/extras.js?v=2026-12-09-1945", "/team/src/logic.js": "/team/src/logic.js?v=2026-12-09-1945", "/team/src/main.js": "/team/src/main.js?v=2026-12-09-1945", "/team/src/past.js": "/team/src/past.js?v=2026-12-09-1945", "/team/src/programmes.js": "/team/src/programmes.js?v=2026-12-09-1945", "/team/src/reel.js": "/team/src/reel.js?v=2026-12-09-1945", "/team/src/ui.js": "/team/src/ui.js?v=2026-12-09-1945", "/events/src/ui.js": "/events/src/ui.js?v=2026-12-09-1945", "/shared/auth.js": "/shared/auth.js?v=2026-12-09-1945", "/shared/supabase.js": "/shared/supabase.js?v=2026-12-09-1945", "/shared/supabase-config.js": "/shared/supabase-config.js?v=2026-12-09-1945", "/shared/nav.js": "/shared/nav.js?v=2026-12-09-1945", "/shared/rail.js": "/shared/rail.js?v=2026-12-09-1945", "/vendor/supabase-js.js": "/vendor/supabase-js.js?v=2026-12-09-1945" } }</script>
+<script type="importmap">{ "imports": { "/team/src/extras.js": "/team/src/extras.js?v=2026-12-09-1951", "/team/src/logic.js": "/team/src/logic.js?v=2026-12-09-1951", "/team/src/main.js": "/team/src/main.js?v=2026-12-09-1951", "/team/src/past.js": "/team/src/past.js?v=2026-12-09-1951", "/team/src/programmes.js": "/team/src/programmes.js?v=2026-12-09-1951", "/team/src/reel.js": "/team/src/reel.js?v=2026-12-09-1951", "/team/src/ui.js": "/team/src/ui.js?v=2026-12-09-1951", "/events/src/ui.js": "/events/src/ui.js?v=2026-12-09-1951", "/shared/auth.js": "/shared/auth.js?v=2026-12-09-1951", "/shared/supabase.js": "/shared/supabase.js?v=2026-12-09-1951", "/shared/supabase-config.js": "/shared/supabase-config.js?v=2026-12-09-1951", "/shared/nav.js": "/shared/nav.js?v=2026-12-09-1951", "/shared/rail.js": "/shared/rail.js?v=2026-12-09-1951", "/vendor/supabase-js.js": "/vendor/supabase-js.js?v=2026-12-09-1951" } }</script>
 <!-- /bt-importmap -->
 <title>團隊 / Beyond Taiwan</title>
 
@@ -55,7 +55,7 @@
       href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Inter:wght@400;500;600&family=Noto+Sans+TC:wght@900&family=Iansui&display=swap">
 <noscript><link rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Inter:wght@400;500;600&family=Noto+Sans+TC:wght@900&family=Iansui&display=swap"></noscript>
-<link rel="stylesheet" href="../shared/brand.css?v=2026-12-09-1945">
+<link rel="stylesheet" href="../shared/brand.css?v=2026-12-09-1951">
 
 <!-- 語言的判斷要在這裡，不能等到頁尾。中英兩版都在 HTML 裡，
      在瀏覽器套上 data-lang 之前畫面上是兩版接在一起；
@@ -81,7 +81,7 @@
     document.documentElement.setAttribute("data-tm",
       /^(curriculum|mentorship|marketing|internship|cr|sponsorship)$/.test(h) ? h : "curriculum");
     /* 網址帶 ?term=2025-26 就是「前幾屆的團隊」那一頁（2026-11-25，頂欄「團隊」底下那兩屆）：
-       最上面那張目錄與六塊介紹都收起來，只留 #past 那一塊，名單由 src/past.js 畫。也要在畫面畫出來之前定好，不然會先閃一下這一屆的目錄。 */
+       照片那一排與六塊介紹都收起來，只留 #past 那一塊，名單由 src/past.js 畫。也要在畫面畫出來之前定好，不然會先閃一下這一屆的照片。 */
     var pt = new URLSearchParams(location.search).get("term");
     if (/^\d{4}-\d{2}$/.test(pt || "")) document.documentElement.setAttribute("data-past", pt);
   })();
@@ -173,66 +173,74 @@ main,footer,.topbar{position:relative;z-index:1}
 /* 這一頁的大標題就是照片上那個 team 的名字，所以 h1「團隊」只留給讀螢幕的軟體與搜尋引擎。 */
 .stage-h{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
-/* ═════════ 六個 team：六個名字排成一張目錄（2026-12-09）═════════ */
-/* 之前是一張大照片一個 team、名字很大壓在照片上（2026-11-24）。幹部說「looks kind of awful… doesn't match with the picture」：
-   字壓在人臉上，而且一次只看得到一個 team。Paul 看過六個做法之後選了這一個（原型裡的 E）：
-   六個名字從上排到下，選到的那一個是深藍、其他是淡的，點了下面那一塊就換。
-   滑鼠移到名字上，那個 team 的照片會斜斜地浮在游標旁邊（位置是 src/reel.js 寫進 --mx、--my 的）。
-   手機沒有游標：選到的那一個 team，照片直接排在名字底下。
-   沒有照片的 team（.plain）浮出來的是一張淺橘的卡與兩圈軌道；手機上不畫。
-   哪一個 team 亮是 CSS 照 <html data-tm> 決定的，跟下面六塊介紹同一個屬性。沒有 JavaScript 的時候六個名字都是深藍、六句介紹都在。 */
-.stage{position:relative;padding:clamp(22px,4.5vh,58px) var(--gut) clamp(6px,1.5vh,18px);--ind:clamp(34px,3.4vw,58px)}
-.idx{list-style:none;margin:0;padding:0}
-.row a{display:flex;align-items:baseline;color:var(--bt-navy);text-decoration:none;transition:opacity var(--dur-2) var(--ease)}
-.row i{flex:none;width:var(--ind);font-style:normal;font-family:var(--display);font-weight:700;font-size:14px;letter-spacing:.12em}
-.row h2,.en .row h2{font-family:var(--display);font-weight:700;font-size:min(clamp(40px,7.4vw,128px),11.4svh);line-height:1.02;
-  letter-spacing:-.005em;text-transform:uppercase;margin:0;color:inherit;text-wrap:balance}
-.row p{margin:.2em 0 .7em var(--ind);max-width:30em;font-size:clamp(16px,1.35vw,20px);font-weight:500;line-height:1.5}
-.row a:focus-visible{outline-offset:4px}
-html[data-tm] .row a{opacity:.3}
-html[data-tm] .row a:hover{opacity:.62}
-html[data-tm] .row p{display:none}
-html[data-tm="curriculum"] .row[data-team="curriculum"] a,html[data-tm="mentorship"] .row[data-team="mentorship"] a,
-html[data-tm="marketing"] .row[data-team="marketing"] a,html[data-tm="internship"] .row[data-team="internship"] a,
-html[data-tm="cr"] .row[data-team="cr"] a,html[data-tm="sponsorship"] .row[data-team="sponsorship"] a{opacity:1}
-html[data-tm="curriculum"] .row[data-team="curriculum"] p,html[data-tm="mentorship"] .row[data-team="mentorship"] p,
-html[data-tm="marketing"] .row[data-team="marketing"] p,html[data-tm="internship"] .row[data-team="internship"] p,
-html[data-tm="cr"] .row[data-team="cr"] p,html[data-tm="sponsorship"] .row[data-team="sponsorship"] p{display:block}
-/* 選到的那一個名字後面有一顆橘點。 */
-html[data-tm] .row a[aria-current] h2::after{content:"";display:inline-block;width:.15em;height:.15em;margin-left:.16em;border-radius:50%;
-  background:var(--bt-orange);vertical-align:.28em}
-/* 照片。有游標的寬螢幕：跟著游標浮著，平常看不到。 */
-.shot{display:block;overflow:hidden;background:var(--bt-sand);border-radius:18px}
-.shot img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 32%}
-.orbit{position:absolute;inset:6% -6% auto auto;width:104%;height:auto;transform:rotate(-12deg)}
-.orbit ellipse{fill:none;stroke-width:3}
-.orbit .o1{stroke:var(--bt-teal);stroke-dasharray:4 12}
-.orbit .o2{stroke:var(--bt-orange)}
-.orbit circle{fill:var(--bt-navy)}
-.row[data-team="curriculum"] .shot img{object-position:center 6%}
-.row[data-team="marketing"] .shot img{object-position:center 46%}
-/* 照片是從那個名字裡「吐」出來的（Paul 2026-12-09：「the picture was in the word and then… expanded into the photos」）：
-   平常縮成一個點、藏在名字的正中間（--ox、--oy 是名字中心離照片位置多遠，src/reel.js 每次滑鼠移動都重算）；
-   滑鼠移上去，它從名字裡彈出來、放大到游標旁邊（放大有一點點過頭再回來）；移開就被吸回名字裡。
-   位移、大小、角度分開寫（translate / scale / rotate 三個獨立的屬性），這樣三樣可以各走各的速度。 */
-@media (hover:hover) and (min-width:761px){
-  .shot{position:fixed;z-index:40;left:var(--mx,72vw);top:var(--my,50vh);width:clamp(220px,26vw,400px);aspect-ratio:4/3;pointer-events:none;
-    opacity:0;translate:calc(-50% + var(--ox,0px)) calc(-50% + var(--oy,0px));scale:.04 .02;rotate:0deg;box-shadow:0 20px 50px rgba(16,42,134,.28);
-    transition:opacity .14s ease-in .2s,translate .34s cubic-bezier(.6,0,.9,.4),scale .34s cubic-bezier(.6,0,.9,.4),rotate .34s ease-in}
-  .row a:hover~.shot,.row a:focus-visible~.shot{opacity:1;translate:-50% -50%;scale:1;rotate:-4deg;
-    transition:opacity .1s,translate .55s cubic-bezier(.16,1,.3,1),scale .62s cubic-bezier(.2,1.3,.3,1),rotate .62s cubic-bezier(.2,1.3,.3,1)}
-  .row:nth-child(even) a:hover~.shot,.row:nth-child(even) a:focus-visible~.shot{rotate:3deg}
+/* ═════════ 六個 team：一張大照片一個 team（2026-11-24）═════════ */
+/* Paul：「a giant picture at the back, and these pictures have the teams on them, and then you can scroll
+   to your left, change a picture, change a team」。
+   .stage 是整塊，.reel 是橫著捲的那一排（CSS scroll-snap，手機用手指滑），一張 .slide 佔滿整個寬度。
+   橫著捲的只有 .reel 自己，整頁不會左右捲。
+   照片塞到頂欄底下（margin-top 是負的），頂欄那塊玻璃浮在照片上。
+   沒有照片的 team（.plain）是一整面深藍加橘色的字，不是空白：等照片的時候這一頁也成立。
+   箭頭、下面那六格、鍵盤左右鍵在 src/reel.js。 */
+.stage{position:relative;margin-top:-66px;background:var(--bt-navy)}
+.reel{display:flex;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none}
+.reel::-webkit-scrollbar{display:none}
+.reel:focus-visible{outline-offset:-4px}
+/* 一次換兩個 team 以上是直接切過去的（src/reel.js），照片淡入一下，不然像壞掉。 */
+.reel.cut{animation:reel-cut .34s var(--ease)}
+@keyframes reel-cut{from{opacity:.2}}
+.slide{position:relative;flex:0 0 100%;margin:0;overflow:hidden;scroll-snap-align:start;scroll-snap-stop:always;
+  height:clamp(520px,86svh,940px);background:var(--bt-navy)}
+.slide img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 32%;
+  transform:scale(1.07);transition:transform 1.4s var(--ease)}
+.slide.on img{transform:none}
+/* 照片上那一層深藍：上面一點點（頂欄壓在上面），下面很深（字要讀得到）。 */
+.slide::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(16,42,134,.3) 0%,rgba(16,42,134,0) 24%,rgba(16,42,134,.16) 46%,rgba(16,42,134,.93) 100%)}
+.slide figcaption{position:absolute;z-index:2;left:var(--gut);right:var(--gut);bottom:clamp(88px,12.5vh,124px);color:var(--bt-cream)}
+.slide h2,.en .slide h2{font-family:var(--display);font-weight:700;font-size:clamp(52px,14.2vw,220px);line-height:.84;
+  letter-spacing:-.01em;text-transform:uppercase;margin:0;color:var(--bt-cream);text-wrap:balance}
+.slide figcaption span{display:block;margin-top:clamp(12px,1.6vw,22px);max-width:30em;
+  font-size:clamp(16px,1.5vw,22px);font-weight:500;line-height:1.5}
+.slide.plain::after{display:none}
+.slide.plain h2{color:var(--bt-orange)}
+.orbit{position:absolute;right:-12%;top:4%;width:min(96%,1100px);height:auto;transform:rotate(-12deg)}
+.orbit ellipse{fill:none;stroke-width:2}
+.orbit .o1{stroke:var(--bt-teal);stroke-dasharray:4 12;opacity:.7}
+.orbit .o2{stroke:var(--bt-orange);opacity:.55}
+.orbit circle{fill:var(--bt-yellow)}
+/* 每張照片要留住的地方不一樣。手機是直的，只看得到橫照片中間三分之一，所以要另外指定看哪裡。 */
+.slide[data-team="curriculum"] img{object-position:center 6%}
+.slide[data-team="marketing"] img{object-position:center 46%}
+@media (max-width:700px){
+  .slide h2,.en .slide h2{font-size:clamp(54px,16.5vw,120px)}
+  .slide[data-team="curriculum"] img{object-position:82% 6%}
+  .slide[data-team="mentorship"] img{object-position:62% 32%}
+  .slide[data-team="cr"] img{object-position:58% 32%}
 }
-/* 手機與沒有游標的螢幕：選到的那個 team 的照片排在名字底下。 */
-@media (hover:none),(max-width:760px){
-  .row h2,.en .row h2{font-size:clamp(34px,11vw,64px)}
-  .shot{height:clamp(170px,30vh,260px);margin:10px 0 14px}
-  .shot.plain{display:none}
-  html[data-tm] .shot{display:none}
-  html[data-tm="curriculum"] .row[data-team="curriculum"] .shot,html[data-tm="mentorship"] .row[data-team="mentorship"] .shot,
-  html[data-tm="marketing"] .row[data-team="marketing"] .shot,html[data-tm="cr"] .row[data-team="cr"] .shot{display:block}
-  .row[data-team="curriculum"] .shot img{object-position:82% 6%}
-}
+/* 控制：下面六格（哪一格亮就是哪一個 team，點了就過去），上一個、下一個兩顆箭頭在照片的左右兩邊（Paul 2026-11-24）。
+   .ctl 自己不佔位置（display:contents），所以六格與箭頭都是對著 .stage 定位。沒有 JavaScript 的時候不出現。 */
+.ctl{display:contents}
+html:not([data-tm]) .ctl{display:none}
+.rail{position:absolute;z-index:3;left:var(--gut);right:var(--gut);bottom:clamp(14px,3vh,30px);
+  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.rail button{background:none;border:0;padding:14px 0 6px;min-height:44px;text-align:left;color:rgba(237,229,216,.74);
+  font-family:var(--display);font-weight:700;font-size:13px;line-height:1.2;letter-spacing:.1em;text-transform:uppercase}
+.rail i{display:block;height:3px;border-radius:2px;background:rgba(237,229,216,.38);margin-bottom:9px;transition:background var(--dur-2) var(--ease)}
+.rail span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rail button:hover{color:var(--bt-cream)}
+.rail button:hover i{background:rgba(237,229,216,.8)}
+.rail button[aria-current]{color:var(--bt-cream)}
+.rail button[aria-current] i{background:var(--bt-orange)}
+.rail button:focus-visible,.arw:focus-visible{outline-color:var(--bt-orange)}
+.arw{position:absolute;z-index:3;top:50%;transform:translateY(-50%);width:clamp(44px,3.6vw,56px);height:clamp(44px,3.6vw,56px);border-radius:50%;border:1px solid rgba(237,229,216,.6);padding:0;
+  background:rgba(16,42,134,.3);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:var(--bt-cream);
+  display:grid;place-items:center;transition:background var(--dur-2) var(--ease),color var(--dur-2) var(--ease),border-color var(--dur-2) var(--ease),opacity var(--dur-2) var(--ease)}
+.arw svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.arw:hover:not([disabled]){background:var(--bt-orange);color:var(--bt-navy);border-color:var(--bt-orange)}
+.arw.prev{left:clamp(8px,1.6vw,28px)}
+.arw.next{right:clamp(8px,1.6vw,28px)}
+.arw[disabled]{opacity:0;pointer-events:none}
+@media (max-width:1100px){.rail span{display:none}.rail button{padding:20px 0}.rail i{margin:0}}
 
 .sec{padding:clamp(46px,7.5vh,110px) var(--gut) 0}
 .sec-in{display:grid;grid-template-columns:minmax(0,.62fr) minmax(0,1.38fr);
@@ -626,7 +634,7 @@ html[data-past] main > .zh,html[data-past] main > .en{display:none}
   .pt-list{grid-template-columns:minmax(0,1fr)}
 }
 /* 減少動態效果：照片不慢慢縮回來（上面那條 reduce 已經把 transition 關了，這裡把起點也拿掉，不然換張的時候會跳一下）。 */
-@media (prefers-reduced-motion:reduce){.shot,.row a{transition:none}}
+@media (prefers-reduced-motion:reduce){.slide img{transform:none}.reel{scroll-behavior:auto}}
 </style>
 </head>
 <body>
@@ -677,22 +685,46 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
 
 <div class="zh" lang="zh-Hant">
 
-<section class="stage" aria-label="六個 team">
+<section class="stage" aria-roledescription="carousel" aria-label="六個 team">
   <h1 class="stage-h">團隊</h1>
-  <ol class="idx">
-    <li class="row" data-team="curriculum"><a href="#curriculum"><i aria-hidden="true">01</i><h2>Curriculum</h2></a><p>活動內容。探索營的每一堂課都是這裡排的。</p>
-      <span class="shot"><picture><source srcset="../photos/sharing-mic.webp" type="image/webp"><img src="../photos/sharing-mic.jpg" alt="一位拿麥克風的講者站著分享，坐在地上的聽眾在笑" width="1200" height="800" loading="lazy"></picture></span></li>
-    <li class="row" data-team="mentorship"><a href="#mentorship"><i aria-hidden="true">02</i><h2>Mentorship</h2></a><p>導生配對。配一位走過同一條路的學長姐。</p>
-      <span class="shot"><picture><source srcset="../photos/talking-laptop.webp" type="image/webp"><img src="../photos/talking-laptop.jpg" alt="一位橘髮的男生抱著筆電，正在跟對面的人說話" width="1200" height="800" loading="lazy"></picture></span></li>
-    <li class="row" data-team="marketing"><a href="#marketing"><i aria-hidden="true">03</i><h2>Marketing</h2></a><p>對外的內容與視覺。</p>
-      <span class="shot"><picture><source srcset="../photos/group-photo.webp" type="image/webp"><img src="../photos/group-photo.jpg" alt="近三十位 BT 幹部在舞台上的大合照，每個人用手比出同一個手勢" width="1200" height="800" loading="lazy"></picture></span></li>
-    <li class="row" data-team="internship"><a href="#internship"><i aria-hidden="true">04</i><h2>Internship</h2></a><p>實習。履歷上有真的做過的事。</p>
-      <span class="shot plain" aria-hidden="true"><svg class="orbit" viewBox="0 0 800 500" aria-hidden="true" focusable="false"><ellipse class="o1" cx="400" cy="250" rx="380" ry="200"/><ellipse class="o2" cx="400" cy="250" rx="260" ry="118"/><circle cx="651" cy="219" r="7"/></svg></span></li>
-    <li class="row" data-team="cr"><a href="#cr"><i aria-hidden="true">05</i><h2>Community Relations</h2></a><p>社群關係。走進公立高中，也顧著學校與社群的關係。</p>
-      <span class="shot"><picture><source srcset="../photos/hero-listening.webp" type="image/webp"><img src="../photos/hero-listening.jpg" alt="一排高中生坐著聽台上的人講話，前景是兩個模糊的後腦勺" width="1200" height="800" loading="lazy"></picture></span></li>
-    <li class="row" data-team="sponsorship"><a href="#sponsorship"><i aria-hidden="true">06</i><h2>Sponsorship</h2></a><p>贊助與合作。讓這一切對學員維持 0 元。</p>
-      <span class="shot plain" aria-hidden="true"><svg class="orbit" viewBox="0 0 800 500" aria-hidden="true" focusable="false"><ellipse class="o1" cx="400" cy="250" rx="380" ry="200"/><ellipse class="o2" cx="400" cy="250" rx="260" ry="118"/><circle cx="651" cy="219" r="7"/></svg></span></li>
-  </ol>
+  <div class="reel" tabindex="0">
+    <figure class="slide" data-team="curriculum">
+      <picture><source srcset="../photos/sharing-mic.webp" type="image/webp"><img src="../photos/sharing-mic.jpg" alt="一位拿麥克風的講者站著分享，坐在地上的聽眾在笑" width="1200" height="800" fetchpriority="high"></picture>
+      <figcaption><h2>Curriculum</h2><span>活動內容。探索營的每一堂課都是這裡排的。</span></figcaption>
+    </figure>
+    <figure class="slide" data-team="mentorship">
+      <picture><source srcset="../photos/talking-laptop.webp" type="image/webp"><img src="../photos/talking-laptop.jpg" alt="一位橘髮的男生抱著筆電，正在跟對面的人說話" width="1200" height="800" loading="lazy"></picture>
+      <figcaption><h2>Mentorship</h2><span>導生配對。配一位走過同一條路的學長姐。</span></figcaption>
+    </figure>
+    <figure class="slide" data-team="marketing">
+      <picture><source srcset="../photos/group-photo.webp" type="image/webp"><img src="../photos/group-photo.jpg" alt="近三十位 BT 幹部在舞台上的大合照，每個人用手比出同一個手勢" width="1200" height="800" loading="lazy"></picture>
+      <figcaption><h2>Marketing</h2><span>對外的內容與視覺。</span></figcaption>
+    </figure>
+    <figure class="slide plain" data-team="internship">
+      <svg class="orbit" viewBox="0 0 800 500" aria-hidden="true" focusable="false"><ellipse class="o1" cx="400" cy="250" rx="380" ry="200"/><ellipse class="o2" cx="400" cy="250" rx="260" ry="118"/><circle cx="651" cy="219" r="7"/></svg>
+      <figcaption><h2>Internship</h2><span>實習。履歷上有真的做過的事。</span></figcaption>
+    </figure>
+    <figure class="slide" data-team="cr">
+      <picture><source srcset="../photos/hero-listening.webp" type="image/webp"><img src="../photos/hero-listening.jpg" alt="一排高中生坐著聽台上的人講話，前景是兩個模糊的後腦勺" width="1200" height="800" loading="lazy"></picture>
+      <figcaption><h2>Community Relations</h2><span>社群關係。走進公立高中，也顧著學校與社群的關係。</span></figcaption>
+    </figure>
+    <figure class="slide plain" data-team="sponsorship">
+      <svg class="orbit" viewBox="0 0 800 500" aria-hidden="true" focusable="false"><ellipse class="o1" cx="400" cy="250" rx="380" ry="200"/><ellipse class="o2" cx="400" cy="250" rx="260" ry="118"/><circle cx="651" cy="219" r="7"/></svg>
+      <figcaption><h2>Sponsorship</h2><span>贊助與合作。讓這一切對學員維持 0 元。</span></figcaption>
+    </figure>
+  </div>
+  <div class="ctl">
+    <div class="rail" role="group" aria-label="選一個 team">
+      <button type="button" aria-label="Curriculum"><i></i><span>Curriculum</span></button>
+      <button type="button" aria-label="Mentorship"><i></i><span>Mentorship</span></button>
+      <button type="button" aria-label="Marketing"><i></i><span>Marketing</span></button>
+      <button type="button" aria-label="Internship"><i></i><span>Internship</span></button>
+      <button type="button" aria-label="Community Relations"><i></i><span>Community Relations</span></button>
+      <button type="button" aria-label="Sponsorship"><i></i><span>Sponsorship</span></button>
+    </div>
+    <button type="button" class="arw prev" aria-label="上一個 team"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button type="button" class="arw next" aria-label="下一個 team"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
 </section>
 
 <section class="tm-wrap">
@@ -804,22 +836,46 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
 
 <div class="en" lang="en">
 
-<section class="stage" aria-label="Six teams">
+<section class="stage" aria-roledescription="carousel" aria-label="Six teams">
   <h1 class="stage-h">Teams</h1>
-  <ol class="idx">
-    <li class="row" data-team="curriculum"><a href="#curriculum"><i aria-hidden="true">01</i><h2>Curriculum</h2></a><p>Programme content. Every bootcamp class is scheduled here.</p>
-      <span class="shot"><picture><source srcset="../photos/sharing-mic.webp" type="image/webp"><img src="../photos/sharing-mic.jpg" alt="A speaker with a microphone; the audience seated on the floor, laughing" width="1200" height="800" loading="lazy"></picture></span></li>
-    <li class="row" data-team="mentorship"><a href="#mentorship"><i aria-hidden="true">02</i><h2>Mentorship</h2></a><p>Matching and mentoring. One alumnus who has walked the same road.</p>
-      <span class="shot"><picture><source srcset="../photos/talking-laptop.webp" type="image/webp"><img src="../photos/talking-laptop.jpg" alt="A student with orange hair holding a laptop, mid-conversation" width="1200" height="800" loading="lazy"></picture></span></li>
-    <li class="row" data-team="marketing"><a href="#marketing"><i aria-hidden="true">03</i><h2>Marketing</h2></a><p>Everything we say and show publicly.</p>
-      <span class="shot"><picture><source srcset="../photos/group-photo.webp" type="image/webp"><img src="../photos/group-photo.jpg" alt="Close to thirty Beyond Taiwan organisers on a stage, everyone making the same hand sign" width="1200" height="800" loading="lazy"></picture></span></li>
-    <li class="row" data-team="internship"><a href="#internship"><i aria-hidden="true">04</i><h2>Internship</h2></a><p>Internships. Real work on a real CV.</p>
-      <span class="shot plain" aria-hidden="true"><svg class="orbit" viewBox="0 0 800 500" aria-hidden="true" focusable="false"><ellipse class="o1" cx="400" cy="250" rx="380" ry="200"/><ellipse class="o2" cx="400" cy="250" rx="260" ry="118"/><circle cx="651" cy="219" r="7"/></svg></span></li>
-    <li class="row" data-team="cr"><a href="#cr"><i aria-hidden="true">05</i><h2>Community Relations</h2></a><p>Community relations. Into public high schools, and the ties with schools and the wider community.</p>
-      <span class="shot"><picture><source srcset="../photos/hero-listening.webp" type="image/webp"><img src="../photos/hero-listening.jpg" alt="A row of high school students listening to a speaker, two heads out of focus in the foreground" width="1200" height="800" loading="lazy"></picture></span></li>
-    <li class="row" data-team="sponsorship"><a href="#sponsorship"><i aria-hidden="true">06</i><h2>Sponsorship</h2></a><p>Partnerships and funding. Keeps everything free for students.</p>
-      <span class="shot plain" aria-hidden="true"><svg class="orbit" viewBox="0 0 800 500" aria-hidden="true" focusable="false"><ellipse class="o1" cx="400" cy="250" rx="380" ry="200"/><ellipse class="o2" cx="400" cy="250" rx="260" ry="118"/><circle cx="651" cy="219" r="7"/></svg></span></li>
-  </ol>
+  <div class="reel" tabindex="0">
+    <figure class="slide" data-team="curriculum">
+      <picture><source srcset="../photos/sharing-mic.webp" type="image/webp"><img src="../photos/sharing-mic.jpg" alt="A speaker with a microphone; the audience seated on the floor, laughing" width="1200" height="800" fetchpriority="high"></picture>
+      <figcaption><h2>Curriculum</h2><span>Programme content. Every bootcamp class is scheduled here.</span></figcaption>
+    </figure>
+    <figure class="slide" data-team="mentorship">
+      <picture><source srcset="../photos/talking-laptop.webp" type="image/webp"><img src="../photos/talking-laptop.jpg" alt="A student with orange hair holding a laptop, mid-conversation" width="1200" height="800" loading="lazy"></picture>
+      <figcaption><h2>Mentorship</h2><span>Matching and mentoring. One alumnus who has walked the same road.</span></figcaption>
+    </figure>
+    <figure class="slide" data-team="marketing">
+      <picture><source srcset="../photos/group-photo.webp" type="image/webp"><img src="../photos/group-photo.jpg" alt="Close to thirty Beyond Taiwan organisers on a stage, everyone making the same hand sign" width="1200" height="800" loading="lazy"></picture>
+      <figcaption><h2>Marketing</h2><span>Everything we say and show publicly.</span></figcaption>
+    </figure>
+    <figure class="slide plain" data-team="internship">
+      <svg class="orbit" viewBox="0 0 800 500" aria-hidden="true" focusable="false"><ellipse class="o1" cx="400" cy="250" rx="380" ry="200"/><ellipse class="o2" cx="400" cy="250" rx="260" ry="118"/><circle cx="651" cy="219" r="7"/></svg>
+      <figcaption><h2>Internship</h2><span>Internships. Real work on a real CV.</span></figcaption>
+    </figure>
+    <figure class="slide" data-team="cr">
+      <picture><source srcset="../photos/hero-listening.webp" type="image/webp"><img src="../photos/hero-listening.jpg" alt="A row of high school students listening to a speaker, two heads out of focus in the foreground" width="1200" height="800" loading="lazy"></picture>
+      <figcaption><h2>Community Relations</h2><span>Community relations. Into public high schools, and the ties with schools and the wider community.</span></figcaption>
+    </figure>
+    <figure class="slide plain" data-team="sponsorship">
+      <svg class="orbit" viewBox="0 0 800 500" aria-hidden="true" focusable="false"><ellipse class="o1" cx="400" cy="250" rx="380" ry="200"/><ellipse class="o2" cx="400" cy="250" rx="260" ry="118"/><circle cx="651" cy="219" r="7"/></svg>
+      <figcaption><h2>Sponsorship</h2><span>Partnerships and funding. Keeps everything free for students.</span></figcaption>
+    </figure>
+  </div>
+  <div class="ctl">
+    <div class="rail" role="group" aria-label="Choose a team">
+      <button type="button" aria-label="Curriculum"><i></i><span>Curriculum</span></button>
+      <button type="button" aria-label="Mentorship"><i></i><span>Mentorship</span></button>
+      <button type="button" aria-label="Marketing"><i></i><span>Marketing</span></button>
+      <button type="button" aria-label="Internship"><i></i><span>Internship</span></button>
+      <button type="button" aria-label="Community Relations"><i></i><span>Community Relations</span></button>
+      <button type="button" aria-label="Sponsorship"><i></i><span>Sponsorship</span></button>
+    </div>
+    <button type="button" class="arw prev" aria-label="Previous team"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button type="button" class="arw next" aria-label="Next team"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
 </section>
 
 <section class="tm-wrap">
@@ -1022,12 +1078,12 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
 })();
 </script>
 
-<script type="module" src="./src/reel.js?v=2026-12-09-1945"></script>
-<script type="module" src="./src/main.js?v=2026-12-09-1945"></script>
-<script type="module" src="./src/programmes.js?v=2026-12-09-1945"></script>
-<script type="module" src="./src/extras.js?v=2026-12-09-1945"></script>
-<script type="module" src="./src/past.js?v=2026-12-09-1945"></script>
+<script type="module" src="./src/reel.js?v=2026-12-09-1951"></script>
+<script type="module" src="./src/main.js?v=2026-12-09-1951"></script>
+<script type="module" src="./src/programmes.js?v=2026-12-09-1951"></script>
+<script type="module" src="./src/extras.js?v=2026-12-09-1951"></script>
+<script type="module" src="./src/past.js?v=2026-12-09-1951"></script>
 <!-- 捲動效果與募資橫條：每一個對外頁都載同一支，說明在那個檔的檔頭。沒載到也不影響這一頁的任何內容。 -->
-<script src="../shared/public.js?v=2026-12-09-1945" defer></script>
+<script src="../shared/public.js?v=2026-12-09-1951" defer></script>
 </body>
 </html>
