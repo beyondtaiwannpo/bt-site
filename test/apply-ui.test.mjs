@@ -453,7 +453,14 @@ test("★ /apply/：活動卡片上已經有的表單不再列一次；沒掛在
   assert.match(page, /\.when li\.is-open\{box-shadow:inset 0 0 0 2px var\(--bt-orange\)/, "開放報名中的那一張外面一圈橘色");
   // 同一天：最上面那一句「探索營、導生配對…每學期開始的時候開新的一輪」拿掉；免費資源在這一頁只剩「更多資源」那一格。
   assert.doesNotMatch(page.replace(/<!--[\s\S]*?-->/g, ""), /now-note|每學期開始的時候開新的一輪|還沒開放？先看免費資源|now-more/, "註解以外不該再有這幾樣");
-  assert.equal((page.slice(page.indexOf("<main"), page.indexOf("</main>")).match(/href="\.\.\/resources\/"/g) || []).length, 1, "主要內容裡連到免費資源的只有一處");
+  // 2026-12-10：「更多資源」（Explore more）整段拿掉，常見問題下面改放「追蹤我們」（社群媒體）。
+  assert.doesNotMatch(page, /id="ap-any"|Explore more|更多資源<\/span>/, "更多資源那一段拿掉了");
+  assert.ok(page.indexOf('id="ap-faq"') < page.indexOf('id="ap-social"') && page.indexOf('id="ap-social"') < page.indexOf("</main>"), "社群媒體在常見問題下面");
+  const social = page.slice(page.indexOf('id="ap-social"'), page.indexOf("</main>"));
+  assert.equal((social.match(/<a class="soc" href=[^>]+><span class="soc-i"><svg viewBox="0 0 24 24" aria-hidden="true">/g) || []).length, 3, "三張卡各一個圖示（2026-12-10「add icons」）");
+  assert.match(social, /<a class="soc" href="https:\/\/www\.instagram\.com\/beyondtaiwan\/" target="_blank" rel="noopener">/);
+  assert.match(social, /<a class="soc" href="mailto:main@beyondtaiwannpo\.com">/);
+  assert.match(social, /<a class="soc" href="https:\/\/line\.me\/ti\/g2\/D2K2Bwzi2rU1GpPf9LVndlP8fdlivzkbV6UOCQ" target="_blank" rel="noopener">/, "LINE 社群，網址後面的 utm 追蹤參數拿掉了");
   assert.doesNotMatch(when, /<svg/, "日曆圖示拿掉了");
   for (const t of ["探索營", "寒假、暑假", "導生配對計畫", "高中生實習", "每學期一次", "職涯圓桌", "不定期", "幹部招募", "八月、二月"]) assert.ok(when.includes(`<span class="zh">${t}</span>`), "開放時程少了 " + t);
   assert.match(page, /\.when\{grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/, "寬螢幕一排五張（2026-12-10 拿掉兩張，卡片變五張）");
