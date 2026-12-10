@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="bt-version" content="2026-12-10-1513">
+<meta name="bt-version" content="2026-12-10-1605">
 <!-- 版本號與 importmap（2026-11-24）：這一段由 scripts/bump-version.sh 整段改寫，不要手改。
      這一頁的 HTML 跟 team/src/ 的程式是成對的。GitHub Pages 把每個檔案快取 10 分鐘，
      沒有版本號的話，剛改版的那十分鐘有人會拿到新的 HTML 配舊的程式，每個 team 的人就全部疊在一起。
      所以這一頁載的每一個自己的檔案、與這張 importmap，都帶同一個版本號，版本一換整組一起換。見 README「後台速度」。 -->
 <!-- bt-importmap -->
-<script type="importmap">{ "imports": { "/team/src/extras.js": "/team/src/extras.js?v=2026-12-10-1513", "/team/src/logic.js": "/team/src/logic.js?v=2026-12-10-1513", "/team/src/main.js": "/team/src/main.js?v=2026-12-10-1513", "/team/src/past.js": "/team/src/past.js?v=2026-12-10-1513", "/team/src/programmes.js": "/team/src/programmes.js?v=2026-12-10-1513", "/team/src/reel.js": "/team/src/reel.js?v=2026-12-10-1513", "/team/src/ui.js": "/team/src/ui.js?v=2026-12-10-1513", "/events/src/ui.js": "/events/src/ui.js?v=2026-12-10-1513", "/shared/auth.js": "/shared/auth.js?v=2026-12-10-1513", "/shared/supabase.js": "/shared/supabase.js?v=2026-12-10-1513", "/shared/supabase-config.js": "/shared/supabase-config.js?v=2026-12-10-1513", "/shared/nav.js": "/shared/nav.js?v=2026-12-10-1513", "/shared/rail.js": "/shared/rail.js?v=2026-12-10-1513", "/vendor/supabase-js.js": "/vendor/supabase-js.js?v=2026-12-10-1513" } }</script>
+<script type="importmap">{ "imports": { "/team/src/extras.js": "/team/src/extras.js?v=2026-12-10-1605", "/team/src/logic.js": "/team/src/logic.js?v=2026-12-10-1605", "/team/src/main.js": "/team/src/main.js?v=2026-12-10-1605", "/team/src/past.js": "/team/src/past.js?v=2026-12-10-1605", "/team/src/programmes.js": "/team/src/programmes.js?v=2026-12-10-1605", "/team/src/reel.js": "/team/src/reel.js?v=2026-12-10-1605", "/team/src/ui.js": "/team/src/ui.js?v=2026-12-10-1605", "/events/src/ui.js": "/events/src/ui.js?v=2026-12-10-1605", "/shared/auth.js": "/shared/auth.js?v=2026-12-10-1605", "/shared/supabase.js": "/shared/supabase.js?v=2026-12-10-1605", "/shared/supabase-config.js": "/shared/supabase-config.js?v=2026-12-10-1605", "/shared/nav.js": "/shared/nav.js?v=2026-12-10-1605", "/shared/rail.js": "/shared/rail.js?v=2026-12-10-1605", "/vendor/supabase-js.js": "/vendor/supabase-js.js?v=2026-12-10-1605" } }</script>
 <!-- /bt-importmap -->
 <title>團隊 / Beyond Taiwan</title>
 
@@ -55,7 +55,7 @@
       href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Inter:wght@400;500;600&family=Noto+Sans+TC:wght@900&family=Iansui&display=swap">
 <noscript><link rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Inter:wght@400;500;600&family=Noto+Sans+TC:wght@900&family=Iansui&display=swap"></noscript>
-<link rel="stylesheet" href="../shared/brand.css?v=2026-12-10-1513">
+<link rel="stylesheet" href="../shared/brand.css?v=2026-12-10-1605">
 
 <!-- 語言的判斷要在這裡，不能等到頁尾。中英兩版都在 HTML 裡，
      在瀏覽器套上 data-lang 之前畫面上是兩版接在一起；
@@ -543,6 +543,40 @@ html[data-lang="zh"] .tm-live small{font-family:var(--body);font-weight:600;lett
 .tm-h-t span{display:block;margin-top:6px;font-size:14px;line-height:1.5;color:rgba(16,42,134,.86)}
 @media (max-width:900px){.tm-h-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:560px){.tm-h-list{grid-template-columns:1fr}}
+/* Curriculum 的「我們辦過的活動」（2026-12-10，照幹部給的圖「Events we've run」）：一張卡是一個計畫，src/programmes.js 的 runCardHTML。
+   上面是一疊拍立得：辦過幾次疊幾張（最多三張，後面那幾張歪一點），最前面那張是最近一次的封面，左下角是哪一個月；
+   沒有封面就是一個相機圖案。兩張以上照片的那一疊可以按，一次換一張（src/programmes.js 的 flipRun）。之後還有一場的，右上角一個橘色的圓「下一場」。下面是名字、簡介、辦過幾次、一條連結。
+   寬螢幕一排五張，越窄越少。 */
+.tm-runs{list-style:none;margin:0;padding:clamp(28px,4vh,48px) 0 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(18px,2.4vw,40px) clamp(14px,2vw,32px);align-items:start}
+.tm-runs a{display:block;color:var(--ink);text-decoration:none}
+.tm-runs a:focus-visible,.tm-run-pic:focus-visible{outline:var(--ring);outline-offset:6px;border-radius:8px}
+.tm-run-pic{position:relative;display:block;width:calc(100% - 6px);margin:0 6px 22px 0;padding:0;border:0;background:none;font:inherit;text-align:left;color:inherit}
+/* 兩張以上照片的那一疊是按鈕：滑過的時候游標是手指，按下去最前面那張往右下翻一下再回來（換成下一張）。 */
+button.tm-run-pic{cursor:pointer}
+button.tm-run-pic.flip .tm-run-front{animation:tm-flip var(--dur-3,420ms) var(--ease)}
+@keyframes tm-flip{0%{transform:none}45%{transform:translate(14%,6%) rotate(7deg);opacity:.35}100%{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){button.tm-run-pic.flip .tm-run-front{animation:none}}
+.tm-run-front,.tm-run-back{display:block;background:rgba(255,255,255,1);border-radius:4px;box-shadow:0 2px 10px rgba(16,42,134,.12)}
+.tm-run-front{position:relative;z-index:2;padding:7% 7% 0}
+.tm-run-back{position:absolute;inset:0;z-index:1}
+.tm-run-back.b1{transform:rotate(-3deg) translate(-3%,-3%)}
+.tm-run-back.b2{transform:rotate(2.5deg) translate(3%,-4%)}
+.tm-run-front img,.tm-run-ph{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:2px;background:rgba(16,42,134,.10)}
+.tm-run-ph{display:grid;place-items:center}
+.tm-run-ph svg{width:22%;fill:none;stroke:rgba(16,42,134,.55);stroke-width:1.5;stroke-linejoin:round}
+.tm-run-front small{display:block;min-height:3.2em;padding:10px 2px 12px;font-size:13px;font-weight:500;color:var(--bt-navy)}
+.tm-run-next{position:absolute;z-index:3;top:-14%;right:-10%;width:clamp(70px,7.4vw,96px);aspect-ratio:1/1;border-radius:50%;background:var(--bt-orange);color:var(--bt-navy);
+  display:grid;place-content:center;text-align:center;transform:rotate(-8deg);font-family:var(--display);font-weight:700;font-size:clamp(15px,1.5vw,20px);line-height:1.05;box-shadow:0 4px 14px rgba(16,42,134,.16)}
+.tm-run-next small{display:block;font-family:var(--body);font-weight:500;font-size:11px;margin-bottom:2px}
+.tm-runs b{display:block;font-family:var(--display);font-weight:700;font-size:clamp(24px,2.3vw,34px);line-height:1.05;color:var(--bt-navy);overflow-wrap:anywhere}
+.zh .tm-runs b{font-family:var(--han);font-weight:900}
+.tm-run-sum{display:block;margin-top:8px;font-size:14px;line-height:1.55;color:rgba(16,42,134,.78)}
+.tm-run-n{display:block;margin-top:8px;font-size:14px;font-weight:700;color:var(--bt-navy)}
+.tm-runs u{display:inline-block;margin-top:6px;font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:3px;color:var(--bt-navy)}
+.tm-runs a:hover u{text-decoration-color:var(--bt-orange)}
+.tm-run-pic:hover .tm-run-front{transform:translateY(-3px);transition:transform var(--dur-2) var(--ease)}
+@media (max-width:1100px){.tm-runs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){.tm-runs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 html[data-tm] .tm{display:none;border-top:0;padding-top:0;margin-top:0}
 html[data-tm="curriculum"] .tm[data-team="curriculum"],html[data-tm="mentorship"] .tm[data-team="mentorship"],
@@ -1078,12 +1112,12 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
 })();
 </script>
 
-<script type="module" src="./src/reel.js?v=2026-12-10-1513"></script>
-<script type="module" src="./src/main.js?v=2026-12-10-1513"></script>
-<script type="module" src="./src/programmes.js?v=2026-12-10-1513"></script>
-<script type="module" src="./src/extras.js?v=2026-12-10-1513"></script>
-<script type="module" src="./src/past.js?v=2026-12-10-1513"></script>
+<script type="module" src="./src/reel.js?v=2026-12-10-1605"></script>
+<script type="module" src="./src/main.js?v=2026-12-10-1605"></script>
+<script type="module" src="./src/programmes.js?v=2026-12-10-1605"></script>
+<script type="module" src="./src/extras.js?v=2026-12-10-1605"></script>
+<script type="module" src="./src/past.js?v=2026-12-10-1605"></script>
 <!-- 捲動效果與募資橫條：每一個對外頁都載同一支，說明在那個檔的檔頭。沒載到也不影響這一頁的任何內容。 -->
-<script src="../shared/public.js?v=2026-12-10-1513" defer></script>
+<script src="../shared/public.js?v=2026-12-10-1605" defer></script>
 </body>
 </html>
