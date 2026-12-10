@@ -352,6 +352,31 @@ html[data-lang="zh"] .yr-months span{font-family:var(--body);font-weight:600;let
 .body .tiles a{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 20px;text-decoration:none;font-weight:700;
   transition:border-color var(--dur-2) var(--ease),background var(--dur-2) var(--ease)}
 .tiles a::after{content:"\2192";flex:none;font-size:20px;line-height:1;color:var(--bt-orange)}
+/* 「開放時通知我」的彈出視窗：米白底圓角一張，高度跟著內容，太高的時候裡面自己捲。 */
+.nd{width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 48px);padding:0;border:0;border-radius:20px;background:var(--paper);
+  box-shadow:0 24px 60px rgba(16,42,134,.28);overflow:hidden}
+.nd::backdrop{background:rgba(16,42,134,.45)}
+.nd-form{max-height:calc(100dvh - 48px);overflow:auto;padding:56px clamp(20px,4vw,34px) 28px}
+.nd-form h2{margin:0 0 8px;font-family:var(--display);font-size:clamp(26px,4vw,34px);line-height:1.1;color:var(--bt-navy)}
+.nd-lead{margin:0 0 18px;font-size:15px}
+.nd-f{display:block;margin:0 0 16px;padding:0;border:0;font-size:14px;font-weight:600;color:var(--bt-navy)}
+.nd-f i{font-style:normal;font-weight:400;opacity:.7}
+.nd-f input:not([type=checkbox]){display:block;width:100%;margin-top:6px;padding:11px 14px;border:1.5px solid rgba(16,42,134,.22);border-radius:12px;background:rgba(255,255,255,.7);font:400 16px/1.4 var(--body);color:var(--ink)}
+.nd-f legend{padding:0;margin-bottom:8px}
+.nd-opts{display:flex;flex-wrap:wrap;gap:8px}
+.nd-opts label{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border:1.5px solid rgba(16,42,134,.22);border-radius:999px;font-weight:600;cursor:pointer}
+.nd-opts label:has(input:checked){background:var(--bt-navy);border-color:var(--bt-navy);color:var(--bt-cream)}
+.nd-opts input{accent-color:var(--bt-orange)}
+.nd-trap{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.nd-note{margin:0 0 12px;font-size:13px;line-height:1.6;opacity:.8}
+.nd-msg{margin:0 0 12px;font-size:14px;font-weight:600}
+.nd-msg:empty{display:none}
+.nd-msg.bad{color:var(--bt-navy);background:rgba(255,196,108,.35);border-radius:10px;padding:10px 14px}
+.nd-done{padding:8px 0}
+.nd-done b{display:block;font-family:var(--display);font-size:28px;color:var(--bt-navy);margin-bottom:6px}
+.nd-x{position:absolute;top:10px;right:10px;z-index:1;width:40px;height:40px;border:0;border-radius:50%;background:rgba(16,42,134,.08);
+  color:var(--bt-navy);font-size:24px;line-height:1;cursor:pointer}
+.nd-x:hover{background:var(--bt-navy);color:var(--bt-cream)}
 .tiles a small{display:block;margin-top:4px;font-size:13px;font-weight:500;color:rgba(16,42,134,.7);overflow-wrap:anywhere}
 .body .tiles a:hover{border-color:var(--bt-navy);background:rgba(255,255,255,.85)}
 /* 追蹤我們的三張卡：左邊一個圖示（一筆畫的線條，顏色跟字一樣是深藍，不用各平台自己的顏色），中間名字與帳號，右邊箭頭。 */
@@ -712,7 +737,7 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
       </ul>
       <!-- 這一屆的年曆：src/year.js 畫的，upcoming.js 問到資料之後放進來。說明在樣式裡「開放時程下面的年曆」那一段。 -->
       <div class="zh yr-box" id="yr-zh"></div><div class="en yr-box" id="yr-en"></div>
-      <p class="acts2"><a class="cta" href="../app/"><span class="zh">開放時通知我</span><span class="en">Notify me when it opens</span></a><a class="cta ghost" href="https://www.instagram.com/beyondtaiwan/"><span class="zh">追蹤 Instagram</span><span class="en">Follow on Instagram</span></a></p>
+      <p class="acts2"><a class="cta" id="notify-btn" href="../app/"><span class="zh">開放時通知我</span><span class="en">Notify me when it opens</span></a><a class="cta ghost" href="https://www.instagram.com/beyondtaiwan/"><span class="zh">追蹤 Instagram</span><span class="en">Follow on Instagram</span></a></p>
     </div>
   </div>
 </section>
@@ -752,6 +777,24 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
     </div>
   </div>
 </section>
+<!-- ⚠ 還在討論，還沒定案（不用登入就收 email、隱私政策怎麼寫，要跟 Paul 談過）。見 README「開放時通知我」那一節。
+     「開放時通知我」的彈出視窗（2026-12-10）。按上面那顆按鈕打開（src/notify.js）；沒有 JavaScript 的時候那顆照舊連到 /app/。
+     活動的勾選是 src/notify.js 照上面「開放時程」那幾張卡片生出來的：卡片加一張，這裡就多一個，不用改這裡。
+     送出去的是資料庫的 notify_signup()（supabase/migrations/2027-02-27-notify-signups.sql），名單在後台「紀錄 → 寄信名單 → 開放時通知我」。 -->
+<dialog class="nd" id="notify-dlg" aria-labelledby="nd-h">
+  <button class="nd-x" type="button" aria-label="關閉 / Close">&times;</button>
+  <form class="nd-form" method="dialog" novalidate>
+    <h2 id="nd-h"><span class="zh">開放時通知我</span><span class="en">Notify me when it opens</span></h2>
+    <p class="nd-lead"><span class="zh">勾你想知道的活動，開放報名的時候我們寄信給你。不用註冊帳號。</span><span class="en">Tick the events you want to hear about and we will email you when sign-ups open. No account needed.</span></p>
+    <label class="nd-f"><span><span class="zh">名字</span><span class="en">Name</span> <i><span class="zh">（選填）</span><span class="en">(optional)</span></i></span><input name="name" maxlength="100" autocomplete="name"></label>
+    <label class="nd-f"><span>Email</span><input name="email" type="email" maxlength="200" autocomplete="email" inputmode="email" spellcheck="false" required></label>
+    <fieldset class="nd-f"><legend><span class="zh">想知道哪些活動</span><span class="en">Which events</span></legend><div class="nd-opts" id="nd-opts"></div></fieldset>
+    <label class="nd-trap" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+    <p class="nd-note"><span class="zh">這個 email 只用來通知你勾的活動開放報名，不會拿去做別的事。想取消，寫信到 main@beyondtaiwannpo.com。</span><span class="en">We use this email only to tell you when the events you ticked open, and for nothing else. To stop, write to main@beyondtaiwannpo.com.</span></p>
+    <p class="nd-msg" role="alert"></p>
+    <button class="cta" type="submit"><span class="zh">送出</span><span class="en">Send</span></button>
+  </form>
+</dialog>
 </main>
 
 <footer class="ft">
@@ -852,6 +895,7 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
 
 <script type="module" src="./src/main.js"></script>
 <script type="module" src="./src/upcoming.js"></script>
+<script type="module" src="./src/notify.js"></script>
 <!-- 捲動效果與募資橫條：每一個對外頁都載同一支，說明在那個檔的檔頭。沒載到也不影響這一頁的任何內容。 -->
 <script src="../shared/public.js" defer></script>
 </body>
