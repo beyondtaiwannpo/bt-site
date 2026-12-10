@@ -455,7 +455,7 @@ test("★ /apply/：活動卡片上已經有的表單不再列一次；沒掛在
   assert.doesNotMatch(page.replace(/<!--[\s\S]*?-->/g, ""), /now-note|每學期開始的時候開新的一輪|還沒開放？先看免費資源|now-more/, "註解以外不該再有這幾樣");
   assert.equal((page.slice(page.indexOf("<main"), page.indexOf("</main>")).match(/href="\.\.\/resources\/"/g) || []).length, 1, "主要內容裡連到免費資源的只有一處");
   assert.doesNotMatch(when, /<svg/, "日曆圖示拿掉了");
-  for (const t of ["探索營", "寒假、暑假", "導生配對計畫", "高中生實習", "每學期一次", "講座", "不定期", "幹部招募", "八月、二月"]) assert.ok(when.includes(`<span class="zh">${t}</span>`), "開放時程少了 " + t);
+  for (const t of ["探索營", "寒假、暑假", "導生配對計畫", "高中生實習", "每學期一次", "職涯圓桌", "不定期", "幹部招募", "八月、二月"]) assert.ok(when.includes(`<span class="zh">${t}</span>`), "開放時程少了 " + t);
   assert.match(page, /\.when\{grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/, "寬螢幕一排五張（2026-12-10 拿掉兩張，卡片變五張）");
 });
 
