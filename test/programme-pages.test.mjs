@@ -44,7 +44,8 @@ test("★ 團隊頁「固定在做的」與現正開放的卡片：連到計畫�
   assert.equal(L.programmeFor(evs, now, "mentorship", "coffee").slug, "coffee-chat");
   assert.equal(L.programmeFor(evs, now, "curriculum", "unpacked"), null, "這一屆的名字不拿來認計畫");
   const apply = read("apply/index.html");
-  for (const n of ["探索營", "配對", "coffee", "essay", "實習", "講座"]) assert.ok(apply.includes(`data-name="${n}"`), n);
+  for (const n of ["探索營", "配對", "實習", "講座"]) assert.ok(apply.includes(`data-name="${n}"`), n);
+  for (const n of ["coffee", "essay"]) assert.ok(!apply.includes(`data-name="${n}"`), `${n} 2026-12-10 從開放時程拿掉了`);
 });
 
 test("★ 年曆：計畫這一屆已經排在月份上，介紹頁那一筆不再排一次「日期還沒定」；沒有這一屆的計畫照舊排", () => {

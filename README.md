@@ -1841,6 +1841,12 @@ Paul 2026-12-06 看著「所有表單」那一頁問：「Why is internal form f
 - 現在放了 109 所、16 個國家（records 那一天有人讀的大學是 150 所）。哪幾所、怎麼挑的、每一張 logo 從哪裡來、還缺哪 6 所，都寫在 `universities/README.md`。
 - 這些是各大學的商標，沒有逐一問過對方（Paul 決定放）。哪一所要求拿掉，刪掉 `list.json` 那一行。
 
+## /apply/ 開放時程拿掉 Coffee chat 與 Essay ecosystem（2026-12-10）
+
+- 「開放時程」那一排卡片從七張變五張：探索營、導生配對計畫、高中生實習、講座、幹部招募。寬螢幕回到一排五張（`apply/index.html` 樣式裡 `.when` 的 `repeat(5,…)`）。
+- **只拿掉這一排卡片。** 後台那兩筆固定計畫、它們自己的介紹頁、`/team/` 上的那兩行都還在。同一頁下面的「這一屆的年曆」是從後台資料畫的，**那兩筆還會出現在年曆上**；要連年曆一起拿掉，是到後台改那兩筆，不是改這一頁。
+- 要放回來：從 git 歷史抄回那兩個 `<li>`（`data-name="coffee"`、`data-name="essay"`），再把 `repeat(5,…)` 改回 `repeat(4,…)`。
+
 ## 活動頁的卡片：地圖嵌回卡片裡，一打開就在（2026-12-10）
 
 幹部貼著 Overseas Unpacked 那一頁的截圖說「embed instead of the button」，並給了一段 Google 地圖的嵌入碼。
