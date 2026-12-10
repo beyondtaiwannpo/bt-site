@@ -233,8 +233,9 @@ p{margin:0 0 17px;max-width:34em}
    2026-12-09 晚：Mentorship 的三個計畫各有自己的介紹頁（Paul：「三個各一頁」），所以卡片從五張變七張，寬螢幕改成一排四張（四張加三張）。
    中等寬度三張，手機兩張。要再加：寬螢幕那一排幾張，改下面 repeat(4,…) 的 4。
    每張卡連到那個計畫的介紹頁（src/upcoming.js 照 data-team 與 data-name 去後台的固定計畫裡找；找不到那張卡就不是連結）。
-   Coffee chat 與 Essay ecosystem 的「日期還沒定」跟年曆上那兩筆寫的是同一句；確定多久一次之後直接改這裡的字。 */
-.when{grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,1.4vw,20px)}
+   2026-12-10：Coffee chat 與 Essay ecosystem 兩張拿掉（「take out coffee chat and essay ecosystem」），七張變五張，寬螢幕回到一排五張。
+   只拿掉這一頁的卡片；後台那兩筆固定計畫、它們的介紹頁、/team/ 上的那兩行都沒有動。要放回來，從 git 歷史抄回那兩個 <li>，再把 repeat(5,…) 改回 4。 */
+.when{grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(10px,1.4vw,20px)}
 /* 2026-12-09 再改（Paul：「can you make these boxes look better? Maybe with better information」）。原本最顯眼的是橘色帶子上的英文 team 名，
    最大的字是「日期還沒定」，計畫名稱反而最小。現在：
    - .tag    左上角一行小字（哪一種），前面一顆橘色的點；右邊可以有一顆狀態（.when-st，upcoming.js 照後台的資料加的）。
@@ -699,8 +700,6 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
       <ul class="when">
         <li data-team="curriculum" data-name="探索營"><span class="tag" lang="en">bootcamp</span><small><span class="zh">探索營</span><span class="en">College Bootcamp</span></small><b><span class="zh">寒假、暑假</span><span class="en">Winter and summer</span></b></li>
         <li data-team="mentorship" data-name="配對"><span class="tag" lang="en">mentorship</span><small><span class="zh">導生配對計畫</span><span class="en">Mentorship Program</span></small><b><span class="zh">每學期一次</span><span class="en">Every semester</span></b></li>
-        <li data-team="mentorship" data-name="coffee"><span class="tag" lang="en">mentorship</span><small>Coffee chat</small><b><span class="zh">日期還沒定</span><span class="en">Date to be confirmed</span></b></li>
-        <li data-team="mentorship" data-name="essay"><span class="tag" lang="en">mentorship</span><small>Essay ecosystem</small><b><span class="zh">日期還沒定</span><span class="en">Date to be confirmed</span></b></li>
         <li data-team="internship" data-name="實習"><span class="tag" lang="en">internship</span><small><span class="zh">高中生實習</span><span class="en">High school internship</span></small><b><span class="zh">每學期一次</span><span class="en">Every semester</span></b></li>
         <li data-team="cr" data-name="講座"><span class="tag" lang="en">community relations</span><small><span class="zh">講座</span><span class="en">Talks</span></small><b><span class="zh">不定期</span><span class="en">From time to time</span></b></li>
         <li><span class="tag" lang="en">recruitment</span><small><span class="zh">幹部招募</span><span class="en">Team recruitment</span></small><b><span class="zh">八月、二月</span><span class="en">August and February</span></b></li>
