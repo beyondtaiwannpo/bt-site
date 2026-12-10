@@ -130,7 +130,7 @@ test("★ /partner/「合作形式」：只剩一行字與六個不同顏色的�
   assert.doesNotMatch(readFileSync("shared/brand.css", "utf8"), /F2B6A0|B5C7E5/i, "沒有加進全站的色票");
   // 那兩段字（Paul 給的，一字不改；只把「誠摯得」改成「誠摯地」）在卡片背面，中英各一份。
   for (const t of ["<p>Beyond Taiwan 的每一位幹部，都是曾走過留學申請路的台灣高中生與大學生。我們因為深知那段過程中的迷惘與掙扎，想把自己的經驗分享給學弟妹們，讓他們在追尋夢想的路上，能獲得更多機會與支持。</p>",
-    "<p>從創立以來，我們用課餘與假期的時間，一起打造出這個溫暖的社群。身為非營利組織，Beyond Taiwan 幾乎所有活動皆為免費，只希望每位高中生都能不受經濟條件限制，獲得平等的教育與留學資源。如今，為了讓這份影響力能持續擴散，我們誠摯地邀請您加入，成為 Beyond Taiwan 社群的一份子。</p>",
+    "<p>從創立以來，我們用課餘與假期的時間，一起打造出這個溫暖的社群。身為非營利組織，Beyond Taiwan 所有活動皆為免費，只希望每位高中生都能不受經濟條件限制，獲得平等的教育與留學資源。如今，為了讓這份影響力能持續擴散，我們誠摯地邀請您加入，成為 Beyond Taiwan 社群的一份子。</p>",
     "we sincerely invite you to join us and become part of the Beyond Taiwan community.</p>"])
     assert.equal(partner.split(t).length - 1, 1, "卡片背面少了或改了：" + t.slice(0, 24));
   for (const m of partner.matchAll(/<div class="p-face p-back" inert>[\s\S]*?<\/div><\/div>/g)) assert.equal((m[0].match(/<p>/g) || []).length, 2, "背面兩段");
