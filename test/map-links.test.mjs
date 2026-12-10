@@ -46,7 +46,7 @@ test("★ 只收 Google 地圖的連結：後台、對外頁、資料庫三份�
 test("★ 後台「時間與地點」：地點底下多一格，自己存；有連結多一顆「在 Google 地圖上打開」；遷移檔沒跑不畫", () => {
   const h = F.eventMapHTML(EV, null, true, false);
   assert.match(h, /<label class="wide"><i>Google 地圖連結<\/i><input id="ev-map" type="url" inputmode="url" data-noauto="1" data-id="e1" value="" maxlength="2000"/, "data-noauto：整頁那條「改了就存」不碰這一格");
-  assert.match(h, /到 Google 地圖找到地點，按「分享」/); assert.doesNotMatch(h, /ev-map-acts|ev-map-venue/, "沒有連結、也沒有場地：沒有按鈕");
+  assert.match(h, /到 Google 地圖找到地點，貼網址列上那一條地點連結/); assert.doesNotMatch(h, /ev-map-acts|ev-map-venue/, "沒有連結、也沒有場地：沒有按鈕");
   const has = F.eventMapHTML({ ...EV, map_url: GOOD[0] }, null, true, false);
   assert.match(has, new RegExp(`value="${GOOD[0].replace(/[.?/]/g, "\\$&")}"`));
   assert.match(has, new RegExp(`<a class="btn ghost sm" href="${GOOD[0].replace(/[.?/]/g, "\\$&")}" target="_blank" rel="noopener">在 Google 地圖上打開</a>`));
@@ -115,7 +115,18 @@ test("★ 對外的活動頁：地點下面一張嵌進來的地圖；後台貼�
   assert.ok(F.evMapOk(EMBED) && P.MAP_RE.test(EMBED) && EMBED.length <= 600, "嵌入碼的網址那一條規則收得下（三份規則一樣，第一條測試守著）");
   // 不是嵌入碼（短網址、一般的 google.com/maps）或沒有連結：用地點的字找
   assert.equal(P.mapEmbedSrc(e, { map_url: GOOD[0] }, "zh"), BY_TEXT("zh-TW"));
-  assert.equal(P.mapEmbedSrc(e, { map_url: GOOD[2] }, "en"), BY_TEXT("en"));
+  // 網址列上那一條地點連結：拿名字與座標（!3d!4d 優先，沒有才用 /@），圖釘在那裡（2026-12-10 Overseas Unpacked）
+  const PLACE = "https://www.google.com/maps/place/Imperial+College+English+word+God+Xuchang+Campus/@25.0458949,121.5169215,19z/data=!3m2!4b1!5s0x3442a973158cc705:0x930909b343ec8b36!4m6!3m5!1s0x3442a90b5f316757:0x7ed3ff3b50f0d05d!8m2!3d25.0458949!4d121.5169215!16s%2Fg%2F1tgtc5k9?entry=ttu&g_ep=EgoyMDI2MTIwNy4wIKXMDSoASAFQAw%3D%3D";
+  assert.ok(F.evMapOk(PLACE) && P.MAP_RE.test(PLACE), "地點連結規則收得下");
+  assert.deepEqual(P.mapPin(PLACE), { lat: 25.0458949, lng: 121.5169215, name: "Imperial College English word God Xuchang Campus" });
+  assert.equal(P.mapEmbedSrc(e, { map_url: PLACE }, "zh"), "https://www.google.com/maps?q=Imperial%20College%20English%20word%20God%20Xuchang%20Campus&ll=25.0458949,121.5169215&z=17&hl=zh-TW&output=embed");
+  assert.deepEqual(P.mapPin("https://www.google.com/maps/place/A/@1.5,2.5,17z/data=!3d10.25!4d-20.75"), { lat: 10.25, lng: -20.75, name: "A" }, "!3d!4d 是圖釘，比 /@ 畫面中心優先");
+  assert.deepEqual(P.mapPin("https://www.google.com/maps/@25.04,121.51,15z"), { lat: 25.04, lng: 121.51, name: "" }, "沒有名字只有座標");
+  assert.equal(P.mapEmbedSrc(e, { map_url: "https://www.google.com/maps/@25.04,121.51,15z" }, "en"), "https://www.google.com/maps?q=25.04,121.51&z=17&hl=en&output=embed");
+  assert.equal(P.mapPin("https://www.google.com/maps/place/x/@95,10"), null, "座標超出範圍不收"); assert.equal(P.mapPin(GOOD[0]), null, "短網址沒有座標");
+  assert.equal(P.mapPin("https://www.google.com/maps/place/%E0%A4/@1,2").name, "", "名字解不開就不帶名字");
+  assert.ok(!/[<>"]/.test(P.mapEmbedHTML(e, { map_url: 'https://www.google.com/maps/place/%22%3E%3Cimg/@1,2' }, "en").replace(/^<iframe |><\/iframe>$/g, "").replace(/="[^"]*"/g, "")), "名字進網址之前編碼過");
+  assert.equal(P.mapEmbedSrc(e, { map_url: GOOD[2] }, "en"), "https://www.google.com/maps?q=Taipei%20Main%20Station&ll=25.04,121.51&z=17&hl=en&output=embed");
   assert.equal(P.mapEmbedSrc(e, null, "zh"), BY_TEXT("zh-TW"));
   for (const u of BAD) assert.equal(P.mapEmbedSrc(e, { map_url: u }, "en"), BY_TEXT("en"), `怪的連結不用，退回用字找：${u}`);
   assert.equal(P.mapEmbedSrc(e, { map_url: EMBED + "&q=x" }, "en"), BY_TEXT("en"), "嵌入碼後面多接參數的不收");
@@ -147,7 +158,9 @@ test("★ 後台：貼 Google 地圖「嵌入地圖」那一整串 <iframe>，�
   // 存的是分享連結：講出來對外地圖會用字找；存的是嵌入碼：不講（2026-12-10 Overseas Unpacked 存的是短網址，圖釘跑到台北車站）
   assert.equal(F.EV_EMBED_RE.source, P.EMBED_RE.source, "後台與對外頁的嵌入碼規則同一條");
   const ev = url => F.eventMapHTML({ id: "e1", map_url: url }, null, true, false);
-  assert.match(ev(GOOD[0]), /<span class="ev-help ev-map-warn">這是分享的連結，Google 不讓它嵌進網頁/);
+  assert.match(ev(GOOD[0]), /<span class="ev-help ev-map-warn">這是分享的短連結，裡面沒有座標/);
+  assert.doesNotMatch(ev(GOOD[2]), /ev-map-warn/, "有座標的地點連結不講"); assert.doesNotMatch(ev("https://www.google.com/maps/place/x/data=!3d25.04!4d121.51"), /ev-map-warn/);
+  assert.match(ev("https://www.google.com/maps/place/Taipei"), /ev-map-warn/, "沒有座標的地點連結要講");
   assert.doesNotMatch(ev(src.replace(/!5e0.*/, "")), /ev-map-warn/, "嵌入碼不講");
   assert.doesNotMatch(ev(""), /ev-map-warn/, "空的不講"); assert.doesNotMatch(ev("https://evil.example/x"), /ev-map-warn/, "不合規則的另外有錯誤訊息，不講這一句");
   const m = read("admin/src/main.js");

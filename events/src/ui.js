@@ -458,7 +458,10 @@ export function galleryHTML(extras, l) {
 // 地圖畫哪裡，兩條路，第一條優先：
 //   1. 後台「Google 地圖連結」那一格貼的是嵌入碼（Google 地圖「分享」→「嵌入地圖」那一串 <iframe>，後台只留下裡面的
 //      https://www.google.com/maps/embed?pb=… 網址）：直接用它，圖釘在後台挑的那個地方，最準。不用 API 鑰匙。
-//   2. 其他（貼的是分享出來的短網址、或沒貼）：用「地點」那幾個字去 Google 地圖找。短網址嵌不進來。地點寫得越清楚越準，寫「Taipei」出來的是整個台北。
+//   2. 貼的是 Google 地圖網址列上那一條地點連結（https://www.google.com/maps/place/名字/@緯度,經度,…/data=…!3d緯度!4d經度…）：
+//      從裡面拿名字與座標（!3d!4d 是圖釘本身，優先；沒有才用 /@ 後面那一組，那是畫面中心），用「名字＋座標」嵌，圖釘與資訊卡在那個地方。
+//   3. 其他（貼的是分享出來的短網址 maps.app.goo.gl、或沒貼）：用「地點」那幾個字去 Google 地圖找。短網址裡面沒有座標，也嵌不進來。
+//      地點寫得越清楚越準，寫「台北車站」出來的就是車站。2026-12-10 Overseas Unpacked 就是這樣，圖釘跑到車站。
 // 兩樣都沒有就沒有地圖。連結從 public_event_extras() 來（x.map_url），資料庫只收 Google 地圖的連結（2027-01-05-map-links.sql），這裡印之前再對一次同一條規則。
 export const MAP_RE = /^https:\/\/(maps\.app\.goo\.gl\/|goo\.gl\/maps\/|(www\.)?google\.com(\.tw)?\/maps[/?]|maps\.google\.com(\.tw)?\/)[^\s<>"'`\\]*$/;
 export const mapUrl = x => { const u = x && typeof x.map_url === "string" ? x.map_url.trim() : ""; return u && u.length <= 600 && MAP_RE.test(u) ? u : ""; };
@@ -467,10 +470,21 @@ export function placeHTML(e, x, l) {
   const place = String((e && e.place) || "").trim();
   return place ? `<li><b>${T[l].place}</b><span>${esc(place)}</span></li>` : "";
 }
+// 從地點連結拿名字與座標；拿不到座標回 null。名字只是讓 Google 在那個座標附近找到同一個地方、秀出資訊卡，座標才是圖釘的位置。
+export function mapPin(u) {
+  const num = (a, b) => { const lat = Number(a), lng = Number(b); return Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : null; };
+  const str = String(u || ""), d = str.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/), at = str.match(/\/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
+  const c = (d && num(d[1], d[2])) || (at && num(at[1], at[2])); if (!c) return null;
+  const nm = str.match(/\/maps\/place\/([^/?#@]+)/); let name = "";
+  if (nm) { try { name = decodeURIComponent(nm[1].replace(/\+/g, " ")).trim(); } catch { name = ""; } }
+  return { ...c, name: name.slice(0, 200) };
+}
 // 嵌入碼裡帶著產生它那個人的語言（例如 !1sen!2sus），換成這一頁的語言，地圖上的字才會跟頁面一致。
 export function mapEmbedSrc(e, x, l) {
   const hl = l === "en" ? "en" : "zh-TW", u = mapUrl(x);
   if (u && EMBED_RE.test(u)) return u.replace(/!([35])m2!1s[A-Za-z-]+!2s[A-Za-z]+/g, `!$1m2!1s${hl}!2stw`);
+  const pin = u ? mapPin(u) : null;
+  if (pin) return `https://www.google.com/maps?${pin.name ? `q=${encodeURIComponent(pin.name)}&ll=` : "q="}${pin.lat},${pin.lng}&z=17&hl=${hl}&output=embed`;
   const place = String((e && e.place) || "").trim();
   return place ? `https://www.google.com/maps?q=${encodeURIComponent(place)}&hl=${hl}&output=embed` : "";
 }
