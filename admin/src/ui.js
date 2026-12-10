@@ -1433,6 +1433,14 @@ export const evTitle = e => (lang() === "zh" ? (e.title_zh || e.title_en) : (e.t
 // 只收 Google 地圖的連結（分享出來的短網址，或 google.com/maps 開頭的），一定要 https。這一條跟資料庫的 map_url_ok() 是同一條，
 // events/src/ui.js 印對外頁之前也再對一次（同一條 regex 抄了一份，那邊不 import 後台的檔）。空的算可以（就是沒有連結）。
 export const EV_MAP_RE = /^https:\/\/(maps\.app\.goo\.gl\/|goo\.gl\/maps\/|(www\.)?google\.com(\.tw)?\/maps[/?]|maps\.google\.com(\.tw)?\/)[^\s<>"'`\\]*$/;
+// 貼進來的是 Google 地圖「分享」→「嵌入地圖」那一整串 <iframe …>（2026-12-10）：只留下 src 那一條網址
+// （https://www.google.com/maps/embed?pb=…），對外的活動頁會把它畫成一張圖釘在那個地方的地圖。不是 <iframe> 就原樣回去。
+export function evMapFromPaste(v) {
+  const t = String(v == null ? "" : v).trim();
+  if (!/^<iframe[\s>]/i.test(t)) return t;
+  const m = t.match(/\ssrc\s*=\s*("([^"]*)"|'([^']*)')/i);
+  return m ? (m[2] != null ? m[2] : m[3]).replace(/&amp;/g, "&").trim() : t;
+}
 export const evMapOk = u => { const v = String(u == null ? "" : u).trim(); return !v || (v.length <= 600 && EV_MAP_RE.test(v)); };
 // 這一列有沒有 map_url 這個鍵：沒有就是遷移檔還沒跑（data.js 讀的時候退了一步），那一格不畫。
 export const evHasMap = e => !!e && Object.prototype.hasOwnProperty.call(e, "map_url");
@@ -1446,7 +1454,7 @@ export function eventMapHTML(e, venue, canEdit, busy) {
   if (!canEdit) return url ? `<p class="ev-line ev-map-ro">${T("ev.map")}：${open}</p>` : "";
   const fromVenue = !url && venue && venue.map_url && evMapOk(venue.map_url)
     ? `<button type="button" class="btn ghost sm" data-act="ev-map-venue" data-id="${esc(e.id)}"${dis}>${T("ev.mapFromVenue", { name: esc(venue.name || "") })}</button>` : "";
-  return `<label class="wide"><i>${T("ev.map")}</i><input id="ev-map" type="url" inputmode="url" data-noauto="1" data-id="${esc(e.id)}" value="${esc(url)}" maxlength="600" placeholder="https://maps.app.goo.gl/…" autocomplete="off"${dis}></label>
+  return `<label class="wide"><i>${T("ev.map")}</i><input id="ev-map" type="url" inputmode="url" data-noauto="1" data-id="${esc(e.id)}" value="${esc(url)}" maxlength="2000" placeholder="https://maps.app.goo.gl/…  /  <iframe …>" autocomplete="off"${dis}></label>
         <span class="ev-help">${T("ev.mapHelp")}</span>${open || fromVenue ? `<div class="ev-acts ev-map-acts">${open}${fromVenue}</div>` : ""}`;
 }
 // ── 計畫的四格（2026-12-31-programmes.sql）──
@@ -2978,7 +2986,7 @@ function venueFields(v, dis, idp, hasMap) {
       <label><i>${T("vn.address")}</i><input id="${idp}-address" value="${esc(x.address || "")}" maxlength="200"${dis}></label>
       <label><i>${T("vn.capacity")}</i><input id="${idp}-capacity" type="number" min="0" value="${esc(x.capacity == null ? "" : String(x.capacity))}"${dis}></label>
       <label><i>${T("vn.cost")}</i><input id="${idp}-cost" value="${esc(x.cost || "")}" maxlength="120" placeholder="${esc(T("vn.costPh"))}"${dis}></label>
-      ${hasMap ? `<label class="wide"><i>${T("vn.map")}</i><input id="${idp}-map" type="url" inputmode="url" value="${esc(x.map_url || "")}" maxlength="600" placeholder="https://maps.app.goo.gl/…" autocomplete="off"${dis}><span class="ev-help">${T("vn.mapHelp")}</span></label>` : ""}
+      ${hasMap ? `<label class="wide"><i>${T("vn.map")}</i><input id="${idp}-map" type="url" inputmode="url" value="${esc(x.map_url || "")}" maxlength="2000" placeholder="https://maps.app.goo.gl/…  /  <iframe …>" autocomplete="off"${dis}><span class="ev-help">${T("vn.mapHelp")}</span></label>` : ""}
       <label class="wide"><i>${T("vn.url")}</i><input id="${idp}-url" value="${esc(x.url || "")}" maxlength="300" placeholder="https://…"${dis}></label>
       <label class="wide"><i>${T("vn.notes")}</i><textarea id="${idp}-notes" style="min-height:90px" placeholder="${esc(T("vn.notesPh"))}"${dis}>${esc(x.notes || "")}</textarea></label>
     </div>`;

@@ -45,7 +45,7 @@ test("★ 只收 Google 地圖的連結：後台、對外頁、資料庫三份�
 
 test("★ 後台「時間與地點」：地點底下多一格，自己存；有連結多一顆「在 Google 地圖上打開」；遷移檔沒跑不畫", () => {
   const h = F.eventMapHTML(EV, null, true, false);
-  assert.match(h, /<label class="wide"><i>Google 地圖連結<\/i><input id="ev-map" type="url" inputmode="url" data-noauto="1" data-id="e1" value="" maxlength="600"/, "data-noauto：整頁那條「改了就存」不碰這一格");
+  assert.match(h, /<label class="wide"><i>Google 地圖連結<\/i><input id="ev-map" type="url" inputmode="url" data-noauto="1" data-id="e1" value="" maxlength="2000"/, "data-noauto：整頁那條「改了就存」不碰這一格");
   assert.match(h, /到 Google 地圖找到地點，按「分享」/); assert.doesNotMatch(h, /ev-map-acts|ev-map-venue/, "沒有連結、也沒有場地：沒有按鈕");
   const has = F.eventMapHTML({ ...EV, map_url: GOOD[0] }, null, true, false);
   assert.match(has, new RegExp(`value="${GOOD[0].replace(/[.?/]/g, "\\$&")}"`));
@@ -88,7 +88,7 @@ test("★ 場地有連結、活動還沒有：一顆「用場地的連結」，�
 
 test("★ 場地頁：多一格 Google 地圖連結（遷移檔跑過才有）；唯讀的人看到一條可以點的；原本那一格改叫「網站」", () => {
   const ed = F.venueHTML({ can_edit: true, venue: { id: "v1", name: "NTU Hall", kind: "university", city: "Taipei", map_url: GOOD[0] }, contacts: [], events: [] }, "", false, false);
-  assert.match(ed, new RegExp(`<label class="wide"><i>Google 地圖連結</i><input id="vn-ed-map" type="url" inputmode="url" value="${GOOD[0].replace(/[.?/]/g, "\\$&")}" maxlength="600"`));
+  assert.match(ed, new RegExp(`<label class="wide"><i>Google 地圖連結</i><input id="vn-ed-map" type="url" inputmode="url" value="${GOOD[0].replace(/[.?/]/g, "\\$&")}" maxlength="2000"`));
   assert.match(ed, /只有幹部看得到。/);
   assert.match(ed, /<i>網站<\/i><input id="vn-ed-url"/, "原本叫「網站或地圖連結」的那一格現在只是網站");
   const old = F.venueHTML({ can_edit: true, venue: { id: "v1", name: "NTU Hall", kind: "university", city: "Taipei" }, contacts: [], events: [] }, "", false, false);
@@ -99,32 +99,54 @@ test("★ 場地頁：多一格 Google 地圖連結（遷移檔跑過才有）�
   assert.match(F.venuesListHTML({ can_edit: true, has_map: true, venues: [] }, "", "", false, true), /id="vn-new-map"/);
   assert.doesNotMatch(F.venuesListHTML({ can_edit: true, venues: [] }, "", "", false, true), /id="vn-new-map"/);
   const m = read("admin/src/main.js");
-  assert.match(m, /if \(document\.getElementById\(idp \+ "-map"\)\) p\.map_url = val\("map"\);/, "那一格有畫出來才帶 map_url");
+  assert.match(m, /if \(document\.getElementById\(idp \+ "-map"\)\) p\.map_url = UI\.evMapFromPaste\(val\("map"\)\);/, "那一格有畫出來才帶 map_url");
   assert.equal(count(m, /if \(!UI\.evMapOk\(p\.map_url\)\) \{ S\.msg = T\("err\.vnSave"\) \+ D\.says\("bad_map_url"\);/g), 2, "加場地與改場地都先擋一次");
 });
 
-test("★ 對外的活動頁：地點下面一顆「Google 地圖」按鈕，後台貼的連結優先；怪的連結不用", () => {
-  // 2026-12-09 Paul：「地圖拿掉 然後就 這個 icon 然後 Button google 地圖」。原本地點後面那一條字的連結併進這一顆按鈕。
-  const e = { place: "Taipei Main Station" }, SEARCH = "https://www.google.com/maps/search/?api=1&amp;query=Taipei%20Main%20Station";
+test("★ 對外的活動頁：地點下面一張嵌進來的地圖；後台貼嵌入碼就用它，其他用地點的字找；怪的連結不用", () => {
+  // 2026-12-10：「embed instead of the button」。12-09 那一顆「Google 地圖」按鈕換成嵌在卡片裡的地圖。
+  const e = { place: "Taipei Main Station" }, EMBED = "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d903.66!2d121.5169215!3d25.0458949!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3442a90b5f316757%3A0x7ed3ff3b50f0d05d!2sTaipei!5e0!3m2!1sen!2sus!4v1796887442381!5m2!1sen!2sus";
+  const BY_TEXT = l => `https://www.google.com/maps?q=Taipei%20Main%20Station&hl=${l}&output=embed`;
   assert.equal(P.placeHTML(e, { map_url: GOOD[0] }, "en"), "<li><b>Place</b><span>Taipei Main Station</span></li>", "地點那一行只有字");
-  assert.equal(P.placeHTML({ place: "" }, { map_url: GOOD[0] }, "en"), "", "沒有地點的字就沒有那一行（連結在按鈕上）");
-  const btn = (x, l) => P.mapButtonHTML(e, x, l);
-  assert.match(btn({ map_url: GOOD[0] }, "zh"), new RegExp(`^<a class="ev-mapbtn" href="${GOOD[0].replace(/[.?/]/g, "\\$&")}" target="_blank" rel="noopener"><svg [\\s\\S]*</svg><span>Google 地圖</span></a>$`), "後台有貼連結：用那一條");
-  assert.match(btn({ map_url: GOOD[2] }, "en"), /<span>Google Maps<\/span><\/a>$/);
-  assert.ok(btn(null, "zh").includes(`href="${SEARCH}"`), "沒有 extras：用地點的字去找");
-  assert.ok(btn({ map_url: null }, "zh").includes(`href="${SEARCH}"`));
-  for (const u of BAD) assert.ok(btn({ map_url: u }, "en").includes(`href="${SEARCH}"`), `怪的連結不用，退回用字找：${u}`);
-  assert.match(P.mapButtonHTML({ place: "" }, { map_url: GOOD[0] }, "en"), /^<a class="ev-mapbtn" href="/, "沒有地點的字但有連結：按鈕照樣有");
-  assert.equal(P.mapButtonHTML({ place: " " }, null, "en"), "", "兩樣都沒有就沒有按鈕");
-  assert.ok(P.mapButtonHTML({ place: '"><img src=x onerror=1>' }, null, "en").includes("query=%22%3E%3Cimg%20src%3Dx%20onerror%3D1%3E"), "地點的字進網址之前編碼過");
+  assert.equal(P.placeHTML({ place: "" }, { map_url: GOOD[0] }, "en"), "", "沒有地點的字就沒有那一行");
+  // 嵌入碼：直接用，語言換成這一頁的
+  assert.equal(P.mapEmbedSrc(e, { map_url: EMBED }, "zh"), EMBED.replace(/!1sen!2sus/g, "!1szh-TW!2stw"));
+  assert.equal(P.mapEmbedSrc(e, { map_url: EMBED }, "en"), EMBED.replace(/!1sen!2sus/g, "!1sen!2stw"));
+  assert.ok(F.evMapOk(EMBED) && P.MAP_RE.test(EMBED) && EMBED.length <= 600, "嵌入碼的網址那一條規則收得下（三份規則一樣，第一條測試守著）");
+  // 不是嵌入碼（短網址、一般的 google.com/maps）或沒有連結：用地點的字找
+  assert.equal(P.mapEmbedSrc(e, { map_url: GOOD[0] }, "zh"), BY_TEXT("zh-TW"));
+  assert.equal(P.mapEmbedSrc(e, { map_url: GOOD[2] }, "en"), BY_TEXT("en"));
+  assert.equal(P.mapEmbedSrc(e, null, "zh"), BY_TEXT("zh-TW"));
+  for (const u of BAD) assert.equal(P.mapEmbedSrc(e, { map_url: u }, "en"), BY_TEXT("en"), `怪的連結不用，退回用字找：${u}`);
+  assert.equal(P.mapEmbedSrc(e, { map_url: EMBED + "&q=x" }, "en"), BY_TEXT("en"), "嵌入碼後面多接參數的不收");
+  assert.ok(P.mapEmbedSrc({ place: "" }, { map_url: EMBED }, "en").startsWith("https://www.google.com/maps/embed?pb="), "沒有地點的字但有嵌入碼：地圖照樣有");
+  assert.equal(P.mapEmbedHTML({ place: " " }, null, "en"), "", "兩樣都沒有就沒有地圖");
+  assert.equal(P.mapEmbedHTML({ place: "" }, { map_url: GOOD[0] }, "en"), "", "只有短網址、沒有字：嵌不進來，就沒有地圖");
+  assert.ok(P.mapEmbedHTML({ place: '"><img src=x onerror=1>' }, null, "en").includes("q=%22%3E%3Cimg%20src%3Dx%20onerror%3D1%3E"), "地點的字進網址之前編碼過");
+  assert.match(P.mapEmbedHTML(e, null, "zh"), /^<iframe class="ev-mapframe" src="https:\/\/www\.google\.com\/maps\?q=Taipei%20Main%20Station&amp;hl=zh-TW&amp;output=embed" title="地點的地圖" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen><\/iframe>$/);
   assert.match(P.placeHTML({ place: '<img src=x onerror=1>' }, null, "en"), /&lt;img src=x onerror=1&gt;/);
-  // 整頁：按鈕在時間地點下面、報名上面，只有一顆
-  const page = P.detailHTML({ slug: "winter", team: "Curriculum Team", title_zh: "冬令營", title_en: "Winter", place: "Taipei", starts_at: "2027-01-03T01:00:00Z" }, "en", { photos: [], speakers: [], tickets: [], map_url: GOOD[0] }, { url: "https://x/#winter" });
-  assert.equal(count(page, /class="ev-mapbtn"/g), 1); assert.match(page, /<li><b>Place<\/b><span>Taipei<\/span><\/li>/);
-  assert.ok(page.indexOf('class="rows"') < page.indexOf('class="ev-mapbtn"') && page.indexOf('class="ev-mapbtn"') < page.indexOf("data-ev-signup"));
-  assert.match(read("events/index.html"), /\.ev-mapbtn\{display:flex;/);
-  // 卡片（清單、首頁、現在開放）整張是一條連結，裡面不能再放一條：那幾個地方不印地圖連結
-  assert.equal(count(read("events/src/ui.js"), /class="ev-mapbtn"/g), 1, "只有一場活動那一頁印（mapButtonHTML 一個地方）");
+  // 整頁：地圖在時間地點下面、報名上面，只有一張
+  const page = P.detailHTML({ slug: "winter", team: "Curriculum Team", title_zh: "冬令營", title_en: "Winter", place: "Taipei", starts_at: "2027-01-03T01:00:00Z" }, "en", { photos: [], speakers: [], tickets: [], map_url: EMBED }, { url: "https://x/#winter" });
+  assert.equal(count(page, /<iframe class="ev-mapframe"/g), 1); assert.match(page, /<li><b>Place<\/b><span>Taipei<\/span><\/li>/);
+  assert.ok(page.indexOf('class="rows"') < page.indexOf('class="ev-mapframe"') && page.indexOf('class="ev-mapframe"') < page.indexOf("data-ev-signup"));
+  assert.ok(!/ev-mapbtn/.test(page), "那一顆按鈕拿掉了");
+  assert.match(read("events/index.html"), /\.ev-mapframe\{display:block;/);
+  // 卡片（清單、首頁、現在開放）不放地圖：只有一場活動那一頁印
+  assert.equal(count(read("events/src/ui.js"), /class="ev-mapframe"/g), 1, "只有 mapEmbedHTML 一個地方");
+});
+
+test("★ 後台：貼 Google 地圖「嵌入地圖」那一整串 <iframe>，只留下 src 那一條網址", () => {
+  const src = "https://www.google.com/maps/embed?pb=!1m18!1m12!2sImperial%20College!5e0!3m2!1sen!2sus";
+  assert.equal(F.evMapFromPaste(`<iframe src="${src}" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy"></iframe>`), src);
+  assert.equal(F.evMapFromPaste(`  <IFRAME width="1" src='${src}'></IFRAME> `), src, "大小寫、單引號、前後空白都收");
+  assert.equal(F.evMapFromPaste(`<iframe src="https://www.google.com/maps/embed?pb=a&amp;b=c"></iframe>`), "https://www.google.com/maps/embed?pb=a&b=c");
+  assert.equal(F.evMapFromPaste(GOOD[0]), GOOD[0], "一般的連結原樣回去"); assert.equal(F.evMapFromPaste(null), ""); assert.equal(F.evMapFromPaste("  "), "");
+  assert.equal(F.evMapFromPaste("<iframe></iframe>"), "<iframe></iframe>", "沒有 src 就原樣回去，後面的檢查會擋");
+  assert.ok(F.evMapOk(F.evMapFromPaste(`<iframe src="${src}"></iframe>`)), "抽出來的網址後台那一條規則收得下");
+  assert.ok(!F.evMapOk(F.evMapFromPaste(`<iframe src="https://evil.example/maps"></iframe>`)), "別的網站的 iframe 照樣擋");
+  const m = read("admin/src/main.js");
+  assert.match(m, /const v = UI\.evMapFromPaste\(url\);/, "活動那一格存之前先抽");
+  assert.match(m, /p\.map_url = UI\.evMapFromPaste\(val\("map"\)\);/, "場地那一格也是");
 });
 
 test("★ 遷移檔：誰存得了、對外回什麼、場地的連結不對外；資料層叫的名字與退路", () => {

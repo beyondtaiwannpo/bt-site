@@ -627,13 +627,13 @@ function readVenue(idp) {
   const val = k => { const el = document.getElementById(idp + "-" + k); return el ? el.value.trim() : ""; };
   const p = { name: val("name"), kind: val("kind") || "other", city: val("city"), address: val("address"), capacity: val("capacity"), cost: val("cost"), url: val("url"), notes: val("notes") };
   // Google 地圖連結（2027-01-05-map-links.sql）：那一格有畫出來才帶（遷移檔還沒跑的時候沒有畫）。
-  if (document.getElementById(idp + "-map")) p.map_url = val("map");
+  if (document.getElementById(idp + "-map")) p.map_url = UI.evMapFromPaste(val("map"));
   return p;
 }
 // 活動地點的 Google 地圖連結：先在這裡擋一次不是 Google 地圖的（資料庫會再擋一次），存好把那一列的值換掉再重畫。空的就是拿掉。
 async function saveEventMap(eventId, url) {
   const ev = (S.events || []).find(x => x.id === eventId); if (!ev) return;
-  const v = String(url || "").trim();
+  const v = UI.evMapFromPaste(url);
   keepEventTyped();
   if (!UI.evMapOk(v)) { ev.map_url = v; S.msg = T("err.evMap") + D.says("bad_map_url"); render(); return; }
   if (v === String(ev.map_url || "")) return;
