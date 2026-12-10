@@ -338,7 +338,7 @@ footer.ft{margin-top:clamp(40px,6vh,80px);padding:18px var(--gut) 16px;backgroun
 /* 2026-12-09 第三版：卡片點得開（Paul：「點下去以後，它反過來，然後就拉到中間放大，然後上面我們的一句話」）。
    .p-slot 佔著版面上那一格（卡片飛出去的時候位置不會塌）。.p-card 是會轉的那一張，有正反兩面（.p-front、.p-back）。
    打開：最下面那段 script 把卡片改成固定在螢幕上（position:fixed），從原本的位置移到螢幕中間、放大，同時翻到背面（.open）。
-   背面是米白的信紙，放 Paul 給的兩段字。關上：按右上角的叉、按卡片外面暗的地方、按 Esc，或頁面一捲動。
+   背面跟正面是同一張卡（深藍、金色細框、同樣的小字），放 Paul 給的兩段字。第一版背面做成米白的信紙，Paul：「卡片要一樣呀，就是那張邀請函的背面呀」。關上：按右上角的叉、按卡片外面暗的地方、按 Esc，或頁面一捲動。
    遠近感（perspective）寫在卡片自己的 transform 裡，不寫在外層：寫在外層的話，固定在螢幕上的卡片會改成對著外層定位，飛不到螢幕中間。 */
 .p-slot{position:relative;aspect-ratio:5/3.2;min-width:0}
 .p-card{position:relative;width:100%;height:100%;transform-style:preserve-3d;
@@ -351,24 +351,28 @@ footer.ft{margin-top:clamp(40px,6vh,80px);padding:18px var(--gut) 16px;backgroun
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),0 3px 0 rgba(16,42,134,.55),0 60px 90px -24px rgba(16,42,134,.5),0 24px 40px -18px rgba(16,42,134,.4)}
 .p-front:focus-visible{outline:3px solid var(--bt-orange);outline-offset:4px}
 .p-front::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at var(--gx,72%) var(--gy,18%),rgba(255,196,108,.3),transparent 52%)}
+.p-back::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 26% 14%,rgba(255,196,108,.22),transparent 55%)}
 .p-front::after,.p-back::after{content:"";position:absolute;inset:clamp(10px,1.2vw,17px);border:1px solid rgba(255,196,108,.7);border-radius:8px;
   outline:1px solid rgba(255,196,108,.28);outline-offset:4px;pointer-events:none}
 .p-front>*{position:relative;margin:0;max-width:none}
-.p-front small{display:flex;align-items:center;gap:14px;font-family:var(--display);font-weight:700;letter-spacing:.34em;font-size:clamp(11px,1vw,14px);text-transform:uppercase;color:var(--bt-orange)}
-.p-front small::before,.p-front small::after{content:"";width:clamp(18px,3vw,46px);height:1px;background:rgba(255,196,108,.7)}
+.p-face small{display:flex;align-items:center;gap:14px;font-family:var(--display);font-weight:700;letter-spacing:.34em;font-size:clamp(11px,1vw,14px);text-transform:uppercase;color:var(--bt-orange)}
+.p-face small::before,.p-face small::after{content:"";width:clamp(18px,3vw,46px);height:1px;background:rgba(255,196,108,.7)}
 .p-front b{display:block;font-family:var(--han);font-weight:900;font-size:clamp(28px,3.9vw,64px);line-height:1.2;letter-spacing:.01em}
 .p-front b em{display:block;font-style:normal;font-family:var(--body);font-weight:500;font-size:.34em;letter-spacing:.3em;color:var(--bt-orange);margin-bottom:.5em}
 .en .p-front b{font-family:var(--display);font-weight:700;text-transform:uppercase;letter-spacing:.01em;line-height:1;font-size:clamp(32px,4.6vw,76px)}
 /* 卡片最下面：Beyond Taiwan 與屆別，再一行小字告訴人這張卡點得開。Logo 放過一版（底下墊米色牌子），Paul 2026-12-09 說不好看，拿掉了，印章也不放。 */
-.p-front .p-yr{font-family:var(--display);font-weight:700;font-size:clamp(13px,1.15vw,17px);letter-spacing:.3em;text-transform:uppercase;color:var(--bt-orange)}
+.p-face .p-yr{font-family:var(--display);font-weight:700;font-size:clamp(13px,1.15vw,17px);letter-spacing:.3em;text-transform:uppercase;color:var(--bt-orange)}
 .p-front .p-yr i{display:block;margin-top:.7em;font-style:normal;font-family:var(--body);font-weight:500;font-size:.8em;letter-spacing:.16em;text-transform:none;color:rgba(237,229,216,.72)}
-.p-back{transform:rotateY(180deg);background:var(--bt-cream);color:var(--bt-navy);display:flex;align-items:center;justify-content:center;
-  box-shadow:0 40px 90px -20px rgba(16,42,134,.55)}
-.p-back-t{position:relative;max-height:100%;overflow:auto;overscroll-behavior:contain;padding:clamp(62px,5vw,70px) clamp(26px,5vw,72px) clamp(40px,5vw,66px);text-align:left}
-.p-back-t p{margin:0 0 1em;max-width:none;font-family:var(--body);font-size:clamp(15.5px,1.25vw,18.5px);line-height:1.85}
-.p-back-t p:last-child{margin-bottom:0}
-.p-x{position:absolute;z-index:1;top:clamp(16px,1.8vw,24px);right:clamp(16px,1.8vw,24px);width:40px;height:40px;border-radius:50%;border:0;cursor:pointer;
-  background:var(--bt-navy);color:var(--bt-cream);font-family:var(--body);font-size:20px;line-height:1}
+.p-back{transform:rotateY(180deg);background:var(--bt-navy);color:var(--bt-cream);display:flex;align-items:center;justify-content:center;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),0 40px 90px -20px rgba(16,42,134,.6)}
+.p-back-t{position:relative;max-height:100%;overflow:auto;overscroll-behavior:contain;padding:clamp(44px,5vw,62px) clamp(30px,5.4vw,78px);
+  display:flex;flex-direction:column;align-items:center;gap:clamp(20px,2.6vw,34px);text-align:left}
+.p-back-t>*{margin:0;flex:none}
+.p-back-t p{max-width:none;font-family:var(--body);font-size:clamp(15.5px,1.25vw,18.5px);line-height:1.85;color:var(--bt-cream)}
+.p-back-t p+p{margin-top:calc(-1 * clamp(8px,1.4vw,18px))}
+.p-back-t .p-yr{text-align:center}
+.p-x{position:absolute;z-index:1;top:clamp(20px,2.2vw,30px);right:clamp(20px,2.2vw,30px);width:38px;height:38px;border-radius:50%;cursor:pointer;
+  border:1px solid rgba(255,196,108,.7);background:transparent;color:var(--bt-orange);font-family:var(--body);font-size:20px;line-height:1}
 .p-x:hover,.p-x:focus-visible{background:var(--bt-orange);color:var(--bt-navy);outline:none}
 /* 卡片打開的時候後面那一層暗的。main 平常排在頂欄下面一層，打開的時候提到頂欄上面（html.p-open），卡片才不會被頂欄蓋住。 */
 .p-veil{position:fixed;inset:0;z-index:1;background:rgba(16,42,134,.55);opacity:0;pointer-events:none;transition:opacity .45s ease}
@@ -379,6 +383,7 @@ html.p-open main{z-index:60}
   .p-hero h1{white-space:normal}
   .p-card{transform:perspective(1400px) rotateX(0deg) rotateY(0deg)}
   .p-front{box-shadow:0 18px 40px rgba(16,42,134,.22)}
+  .p-back-t .p-yr{display:none} /* 手機上背面的字已經很滿，最下面那一行不放 */
 }
 @media (prefers-reduced-motion:reduce){.p-card{transform:perspective(1400px) rotateX(0deg) rotateY(0deg);transition:none}}
 
@@ -526,8 +531,10 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
   <div class="p-slot"><div class="p-card">
     <button type="button" class="p-face p-front" aria-expanded="false" aria-label="打開邀請函"><small>Invitation</small><b><em>謹邀</em>下一位合作夥伴</b><span class="p-yr">Beyond Taiwan 2026-2027<i>點一下打開</i></span></button>
     <div class="p-face p-back" inert><button type="button" class="p-x" aria-label="關上">×</button><div class="p-back-t">
+      <small>Invitation</small>
       <p>Beyond Taiwan 的每一位幹部，都是曾走過留學申請路的台灣高中生與大學生。我們因為深知那段過程中的迷惘與掙扎，想把自己的經驗分享給學弟妹們，讓他們在追尋夢想的路上，能獲得更多機會與支持。</p>
       <p>從創立以來，我們用課餘與假期的時間，一起打造出這個溫暖的社群。身為非營利組織，Beyond Taiwan 幾乎所有活動皆為免費，只希望每位高中生都能不受經濟條件限制，獲得平等的教育與留學資源。如今，為了讓這份影響力能持續擴散，我們誠摯地邀請您加入，成為 Beyond Taiwan 社群的一份子。</p>
+      <span class="p-yr">Beyond Taiwan 2026-2027</span>
     </div></div>
   </div></div>
 </header>
@@ -595,8 +602,10 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
   <div class="p-slot"><div class="p-card">
     <button type="button" class="p-face p-front" aria-expanded="false" aria-label="Open the invitation"><small>Invitation</small><b><em>TO</em>Our next partner</b><span class="p-yr">Beyond Taiwan 2026-2027<i>Tap to open</i></span></button>
     <div class="p-face p-back" inert><button type="button" class="p-x" aria-label="Close">×</button><div class="p-back-t">
+      <small>Invitation</small>
       <p>Everyone on the Beyond Taiwan team is a high school or university student from Taiwan who has been through the overseas application process. We know how lost and how hard that stretch can feel, so we want to pass on what we learned to the students coming after us, and give them more opportunities and support as they go after what they want.</p>
       <p>Since we started, we have built this warm community together in the time we have outside class and during school breaks. As a non-profit, nearly everything Beyond Taiwan runs is free. We want every high school student to have equal access to education and study-abroad resources, whatever their family can afford. Now, to keep that impact spreading, we sincerely invite you to join us and become part of the Beyond Taiwan community.</p>
+      <span class="p-yr">Beyond Taiwan 2026-2027</span>
     </div></div>
   </div></div>
 </header>

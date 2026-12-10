@@ -228,6 +228,10 @@ test("★ /partner/ 最上面是邀請函卡片，中英各一張，沒有照片
   assert.equal((h.match(/<button type="button" class="p-face p-front" aria-expanded="false" aria-label="(打開邀請函|Open the invitation)">/g) || []).length, 2);
   assert.equal((h.match(/<div class="p-face p-back" inert><button type="button" class="p-x" aria-label="(關上|Close)">×<\/button>/g) || []).length, 2);
   assert.match(h, /\.p-card\.open\{transform:perspective\(1800px\) rotateX\(0deg\) rotateY\(180deg\)\}/, "打開就是翻到背面");
+  // 背面跟正面是同一張卡（Paul：「卡片要一樣呀，就是那張邀請函的背面呀」）：深藍底、米白字、同一圈金色細框、同樣的 Invitation 小字與屆別。
+  assert.match(h, /\.p-back\{transform:rotateY\(180deg\);background:var\(--bt-navy\);color:var\(--bt-cream\);/);
+  assert.match(h, /\.p-front::after,\.p-back::after\{[^}]*border:1px solid rgba\(255,196,108,\.7\)/, "正反兩面同一圈金框");
+  assert.equal((h.match(/<div class="p-back-t">\s*<small>Invitation<\/small>/g) || []).length, 2); assert.equal((h.match(/<span class="p-yr">Beyond Taiwan 2026-2027<\/span>\s*<\/div><\/div>/g) || []).length, 2);
   assert.match(h, /\.p-face\{[^}]*backface-visibility:hidden/); assert.match(h, /\.p-back\{transform:rotateY\(180deg\);/);
   assert.doesNotMatch(h, /\.p-hero\{[^}]*perspective:/, "遠近感不能寫在外層，不然固定在螢幕上的卡片飛不到螢幕中間");
   assert.match(h, /html\.p-open main\{z-index:60\}/, "打開的時候排到頂欄上面");
