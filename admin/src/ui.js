@@ -1467,12 +1467,13 @@ export function eventMapHTML(e, venue, canEdit, busy) {
   const url = String(e.map_url || ""), dis = busy ? " disabled" : "";
   const open = url && evMapOk(url) ? `<a class="btn ghost sm" href="${esc(url)}" target="_blank" rel="noopener">${T("ev.mapOpen")}</a>` : "";
   if (!canEdit) return url ? `<p class="ev-line ev-map-ro">${T("ev.map")}：${open}</p>` : "";
-  // 存的是分享的短網址（或一般的 google.com/maps 網址）：Google 不讓這種嵌進網頁，對外頁的地圖會改用「地點」的字去找，圖釘不一定在這裡。
+  // 存的是分享的短網址（或沒有座標的 google.com/maps 網址）：Google 不讓這種嵌進網頁，對外頁的地圖會改用「地點」的字去找，圖釘不一定在這裡。
   // 2026-12-10 Overseas Unpacked 就是這樣：存的是 maps.app.goo.gl，地圖找「台北車站」，圖釘跑到車站。所以講出來，叫人改貼嵌入碼。
-  const notEmbed = url && evMapOk(url) && !EV_EMBED_RE.test(url) ? `<span class="ev-help ev-map-warn">${T("ev.mapNotEmbed")}</span>` : "";
+  // 地點連結（網址列上那一條，裡面有 !3d…!4d… 或 /@緯度,經度）對外頁拿得到座標，圖釘準，不用講。
+  const notEmbed = url && evMapOk(url) && !EV_EMBED_RE.test(url) && !/!3d-?\d+(\.\d+)?!4d-?\d|\/@-?\d+(\.\d+)?,-?\d/.test(url) ? `<span class="ev-help ev-map-warn">${T("ev.mapNotEmbed")}</span>` : "";
   const fromVenue = !url && venue && venue.map_url && evMapOk(venue.map_url)
     ? `<button type="button" class="btn ghost sm" data-act="ev-map-venue" data-id="${esc(e.id)}"${dis}>${T("ev.mapFromVenue", { name: esc(venue.name || "") })}</button>` : "";
-  return `<label class="wide"><i>${T("ev.map")}</i><input id="ev-map" type="url" inputmode="url" data-noauto="1" data-id="${esc(e.id)}" value="${esc(url)}" maxlength="2000" placeholder="https://maps.app.goo.gl/…  /  <iframe …>" autocomplete="off"${dis}></label>
+  return `<label class="wide"><i>${T("ev.map")}</i><input id="ev-map" type="url" inputmode="url" data-noauto="1" data-id="${esc(e.id)}" value="${esc(url)}" maxlength="2000" placeholder="https://www.google.com/maps/place/…  /  <iframe …>" autocomplete="off"${dis}></label>
         <span class="ev-help">${T("ev.mapHelp")}</span>${notEmbed}${open || fromVenue ? `<div class="ev-acts ev-map-acts">${open}${fromVenue}</div>` : ""}`;
 }
 // ── 計畫的四格（2026-12-31-programmes.sql）──
@@ -3008,7 +3009,7 @@ function venueFields(v, dis, idp, hasMap) {
       <label><i>${T("vn.address")}</i><input id="${idp}-address" value="${esc(x.address || "")}" maxlength="200"${dis}></label>
       <label><i>${T("vn.capacity")}</i><input id="${idp}-capacity" type="number" min="0" value="${esc(x.capacity == null ? "" : String(x.capacity))}"${dis}></label>
       <label><i>${T("vn.cost")}</i><input id="${idp}-cost" value="${esc(x.cost || "")}" maxlength="120" placeholder="${esc(T("vn.costPh"))}"${dis}></label>
-      ${hasMap ? `<label class="wide"><i>${T("vn.map")}</i><input id="${idp}-map" type="url" inputmode="url" value="${esc(x.map_url || "")}" maxlength="2000" placeholder="https://maps.app.goo.gl/…  /  <iframe …>" autocomplete="off"${dis}><span class="ev-help">${T("vn.mapHelp")}</span></label>` : ""}
+      ${hasMap ? `<label class="wide"><i>${T("vn.map")}</i><input id="${idp}-map" type="url" inputmode="url" value="${esc(x.map_url || "")}" maxlength="2000" placeholder="https://www.google.com/maps/place/…  /  <iframe …>" autocomplete="off"${dis}><span class="ev-help">${T("vn.mapHelp")}</span></label>` : ""}
       <label class="wide"><i>${T("vn.url")}</i><input id="${idp}-url" value="${esc(x.url || "")}" maxlength="300" placeholder="https://…"${dis}></label>
       <label class="wide"><i>${T("vn.notes")}</i><textarea id="${idp}-notes" style="min-height:90px" placeholder="${esc(T("vn.notesPh"))}"${dis}>${esc(x.notes || "")}</textarea></label>
     </div>`;
