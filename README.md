@@ -1847,6 +1847,7 @@ Paul 2026-12-06 看著「所有表單」那一頁問：「Why is internal form f
 - **只拿掉這一排卡片。** 後台那兩筆固定計畫、它們自己的介紹頁、`/team/` 上的那兩行都還在。同一頁下面的「這一屆的年曆」是從後台資料畫的，**那兩筆還會出現在年曆上**；要連年曆一起拿掉，是到後台改那兩筆，不是改這一頁。
 - 要放回來：從 git 歷史抄回那兩個 `<li>`（`data-name="coffee"`、`data-name="essay"`），再把 `repeat(5,…)` 改回 `repeat(4,…)`。
 - 同一天「講座／Talks」那一張改名「職涯圓桌／Career Roundtable」（「change talks to career roundtable」）。只改卡片上的字；`data-name="講座"` 沒改，那是拿來找後台對應專案的關鍵字。後台專案的名字如果也改了、名字裡不再有「講座」，這張卡就不會連到介紹頁，要把 `data-name` 改成新名字裡有的字。
+- 同一天英文卡片名也改：「High school internship」→「High School Internship」、「Team recruitment」→「Board Recruitment」。中文（高中生實習、幹部招募）沒動。
 
 ## 活動頁的卡片：地圖嵌回卡片裡，一打開就在（2026-12-10）
 
