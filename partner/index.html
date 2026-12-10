@@ -313,7 +313,7 @@ footer.ft{margin-top:clamp(40px,6vh,80px);padding:18px var(--gut) 16px;backgroun
 
 /* ═════════ 合作頁（2026-11-24 改版）═════════ */
 /* Paul：「more attractive to our sponsors」。字沒有換，換的是順序與份量：
-   一張大照片加一顆「聯絡我們」的按鈕（捲到最下面的表格）→ 四個數字 → 合作過誰 → 合作價值與形式（2026-12-09 加的）→ 有話想對我們說（聯絡表單）。
+   一張邀請函卡片（點了翻面放大）加一顆「聯絡我們」的按鈕（捲到最下面的表格）→ 四個數字 → 合作過誰 → 合作形式（六個圈）→ 有話想對我們說（聯絡表單）。
    「可以怎麼合作」那四格與「贊助的錢用在哪」（三顆按鈕與探索營的預算圖）2026-12-09 Paul 說全部拿掉；要找回來看 git 歷史（49c16cb 之前的 partner/index.html）。
    ⚠ 這一頁的數字只准用 /impact/ 上已經有的那幾個，字也要一樣（test/public-pages-2026-11-24.test.mjs 守著）。
    ⚠ 用語的紅線照舊：只有「贊助」「支持」。 */
@@ -322,7 +322,7 @@ footer.ft{margin-top:clamp(40px,6vh,80px);padding:18px var(--gut) 16px;backgroun
    有滑鼠的螢幕上，卡片跟著滑鼠傾斜、反光跟著移動（頁尾那一小段 script 把 --rx、--ry、--gx、--gy 寫在卡片上）。
    手機與開了「減少動態效果」的人：卡片是平的，排在按鈕下面。 */
 .p-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,5vw,90px);align-items:center;
-  min-height:clamp(480px,calc(100svh - 96px),820px);padding:clamp(28px,6vh,70px) var(--gut);perspective:1400px}
+  min-height:clamp(480px,calc(100svh - 96px),820px);padding:clamp(28px,6vh,70px) var(--gut)}
 .p-hero-in{min-width:0}
 .p-hero h1{font-size:clamp(46px,7.2vw,118px);max-width:none;white-space:nowrap}
 .en .p-hero h1{font-size:clamp(50px,7vw,112px);line-height:.9;text-transform:uppercase;max-width:none;white-space:normal}
@@ -335,27 +335,52 @@ footer.ft{margin-top:clamp(40px,6vh,80px);padding:18px var(--gut) 16px;backgroun
    頂欄是黏在上面的，所以表格那一塊（.p-start）有 scroll-margin-top，捲過去標題才不會被頂欄蓋住。 */
 /* 卡片的樣子（2026-12-09 第二版）。Paul：「looks kind of fragile… why is there a line across it… make it more noble」。
    第一版像一張票（中間一條撕線、字靠左），改成正式的邀請函：字置中、一圈金色的細框、右下角一顆印章，橫的那條虛線拿掉，影子加深。 */
-.p-card{position:relative;overflow:hidden;aspect-ratio:5/3.2;border-radius:16px;background:var(--bt-navy);color:var(--bt-cream);
-  padding:clamp(30px,4vw,62px) clamp(26px,3.4vw,54px);display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;min-width:0;
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),0 3px 0 rgba(16,42,134,.55),0 60px 90px -24px rgba(16,42,134,.5),0 24px 40px -18px rgba(16,42,134,.4);
-  transform:rotateX(var(--rx,5deg)) rotateY(var(--ry,-9deg));transition:transform .15s ease-out}
-.p-card::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at var(--gx,72%) var(--gy,18%),rgba(255,196,108,.3),transparent 52%)}
-.p-card::after{content:"";position:absolute;inset:clamp(10px,1.2vw,17px);border:1px solid rgba(255,196,108,.7);border-radius:8px;
+/* 2026-12-09 第三版：卡片點得開（Paul：「點下去以後，它反過來，然後就拉到中間放大，然後上面我們的一句話」）。
+   .p-slot 佔著版面上那一格（卡片飛出去的時候位置不會塌）。.p-card 是會轉的那一張，有正反兩面（.p-front、.p-back）。
+   打開：最下面那段 script 把卡片改成固定在螢幕上（position:fixed），從原本的位置移到螢幕中間、放大，同時翻到背面（.open）。
+   背面是米白的信紙，放 Paul 給的兩段字。關上：按右上角的叉、按卡片外面暗的地方、按 Esc，或頁面一捲動。
+   遠近感（perspective）寫在卡片自己的 transform 裡，不寫在外層：寫在外層的話，固定在螢幕上的卡片會改成對著外層定位，飛不到螢幕中間。 */
+.p-slot{position:relative;aspect-ratio:5/3.2;min-width:0}
+.p-card{position:relative;width:100%;height:100%;transform-style:preserve-3d;
+  transform:perspective(1400px) rotateX(var(--rx,5deg)) rotateY(var(--ry,-9deg));transition:transform .15s ease-out}
+.p-card.fly{position:fixed;z-index:2;margin:0;transition:left .75s cubic-bezier(.2,.8,.2,1),top .75s cubic-bezier(.2,.8,.2,1),width .75s cubic-bezier(.2,.8,.2,1),height .75s cubic-bezier(.2,.8,.2,1),transform .75s cubic-bezier(.2,.8,.2,1)}
+.p-card.open{transform:perspective(1800px) rotateX(0deg) rotateY(180deg)}
+.p-face{position:absolute;inset:0;border-radius:16px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.p-front{appearance:none;border:0;margin:0;font:inherit;cursor:pointer;background:var(--bt-navy);color:var(--bt-cream);
+  padding:clamp(30px,4vw,62px) clamp(26px,3.4vw,54px);display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),0 3px 0 rgba(16,42,134,.55),0 60px 90px -24px rgba(16,42,134,.5),0 24px 40px -18px rgba(16,42,134,.4)}
+.p-front:focus-visible{outline:3px solid var(--bt-orange);outline-offset:4px}
+.p-front::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at var(--gx,72%) var(--gy,18%),rgba(255,196,108,.3),transparent 52%)}
+.p-front::after,.p-back::after{content:"";position:absolute;inset:clamp(10px,1.2vw,17px);border:1px solid rgba(255,196,108,.7);border-radius:8px;
   outline:1px solid rgba(255,196,108,.28);outline-offset:4px;pointer-events:none}
-.p-card>*{position:relative;margin:0;max-width:none}
-.p-card small{display:flex;align-items:center;gap:14px;font-family:var(--display);font-weight:700;letter-spacing:.34em;font-size:clamp(11px,1vw,14px);text-transform:uppercase;color:var(--bt-orange)}
-.p-card small::before,.p-card small::after{content:"";width:clamp(18px,3vw,46px);height:1px;background:rgba(255,196,108,.7)}
-.p-card b{display:block;font-family:var(--han);font-weight:900;font-size:clamp(28px,3.9vw,64px);line-height:1.2;letter-spacing:.01em}
-.p-card b em{display:block;font-style:normal;font-family:var(--body);font-weight:500;font-size:.34em;letter-spacing:.3em;color:var(--bt-orange);margin-bottom:.5em}
-.en .p-card b{font-family:var(--display);font-weight:700;text-transform:uppercase;letter-spacing:.01em;line-height:1;font-size:clamp(32px,4.6vw,76px)}
-/* 卡片最下面一行字：Beyond Taiwan 與屆別。Logo 放過一版（底下墊米色牌子），Paul 2026-12-09 說不好看，拿掉了，印章也不放。 */
-.p-card p{font-family:var(--display);font-weight:700;font-size:clamp(13px,1.15vw,17px);letter-spacing:.3em;text-transform:uppercase;color:var(--bt-orange)}
+.p-front>*{position:relative;margin:0;max-width:none}
+.p-front small{display:flex;align-items:center;gap:14px;font-family:var(--display);font-weight:700;letter-spacing:.34em;font-size:clamp(11px,1vw,14px);text-transform:uppercase;color:var(--bt-orange)}
+.p-front small::before,.p-front small::after{content:"";width:clamp(18px,3vw,46px);height:1px;background:rgba(255,196,108,.7)}
+.p-front b{display:block;font-family:var(--han);font-weight:900;font-size:clamp(28px,3.9vw,64px);line-height:1.2;letter-spacing:.01em}
+.p-front b em{display:block;font-style:normal;font-family:var(--body);font-weight:500;font-size:.34em;letter-spacing:.3em;color:var(--bt-orange);margin-bottom:.5em}
+.en .p-front b{font-family:var(--display);font-weight:700;text-transform:uppercase;letter-spacing:.01em;line-height:1;font-size:clamp(32px,4.6vw,76px)}
+/* 卡片最下面：Beyond Taiwan 與屆別，再一行小字告訴人這張卡點得開。Logo 放過一版（底下墊米色牌子），Paul 2026-12-09 說不好看，拿掉了，印章也不放。 */
+.p-front .p-yr{font-family:var(--display);font-weight:700;font-size:clamp(13px,1.15vw,17px);letter-spacing:.3em;text-transform:uppercase;color:var(--bt-orange)}
+.p-front .p-yr i{display:block;margin-top:.7em;font-style:normal;font-family:var(--body);font-weight:500;font-size:.8em;letter-spacing:.16em;text-transform:none;color:rgba(237,229,216,.72)}
+.p-back{transform:rotateY(180deg);background:var(--bt-cream);color:var(--bt-navy);display:flex;align-items:center;justify-content:center;
+  box-shadow:0 40px 90px -20px rgba(16,42,134,.55)}
+.p-back-t{position:relative;max-height:100%;overflow:auto;overscroll-behavior:contain;padding:clamp(62px,5vw,70px) clamp(26px,5vw,72px) clamp(40px,5vw,66px);text-align:left}
+.p-back-t p{margin:0 0 1em;max-width:none;font-family:var(--body);font-size:clamp(15.5px,1.25vw,18.5px);line-height:1.85}
+.p-back-t p:last-child{margin-bottom:0}
+.p-x{position:absolute;z-index:1;top:clamp(16px,1.8vw,24px);right:clamp(16px,1.8vw,24px);width:40px;height:40px;border-radius:50%;border:0;cursor:pointer;
+  background:var(--bt-navy);color:var(--bt-cream);font-family:var(--body);font-size:20px;line-height:1}
+.p-x:hover,.p-x:focus-visible{background:var(--bt-orange);color:var(--bt-navy);outline:none}
+/* 卡片打開的時候後面那一層暗的。main 平常排在頂欄下面一層，打開的時候提到頂欄上面（html.p-open），卡片才不會被頂欄蓋住。 */
+.p-veil{position:fixed;inset:0;z-index:1;background:rgba(16,42,134,.55);opacity:0;pointer-events:none;transition:opacity .45s ease}
+html.p-open .p-veil{opacity:1;pointer-events:auto}
+html.p-open main{z-index:60}
 @media (max-width:820px){
-  .p-hero{grid-template-columns:1fr;min-height:0;perspective:none}
+  .p-hero{grid-template-columns:1fr;min-height:0}
   .p-hero h1{white-space:normal}
-  .p-card{transform:none;box-shadow:0 18px 40px rgba(16,42,134,.22)}
+  .p-card{transform:perspective(1400px) rotateX(0deg) rotateY(0deg)}
+  .p-front{box-shadow:0 18px 40px rgba(16,42,134,.22)}
 }
-@media (prefers-reduced-motion:reduce){.p-card{transform:none;transition:none}}
+@media (prefers-reduced-motion:reduce){.p-card{transform:perspective(1400px) rotateX(0deg) rotateY(0deg);transition:none}}
 
 /* 四個數字。跟 /impact/ 同一份字，這裡只挑贊助的人最先想知道的四個。 */
 .p-nums{padding:clamp(34px,6vh,76px) var(--gut) 0}
@@ -392,25 +417,25 @@ footer.ft{margin-top:clamp(40px,6vh,80px);padding:18px var(--gut) 16px;backgroun
 .p-names li img.sq{border-radius:10px}
 @media (max-width:900px){.p-names{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-/* 合作價值與形式（2026-12-09）：兩欄，左邊寬一點。SDG 是兩張圖（Paul 給的，從合作提案簡報第 24 頁取出來），合作形式是六顆圓。窄螢幕疊成一欄。 */
-.p-val{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(26px,4.5vw,76px);align-items:start}
-.p-val h3{margin:0 0 12px;font-family:var(--han);font-weight:900;font-size:clamp(20px,1.9vw,28px);line-height:1.25;color:var(--bt-navy)}
-.en .p-val h3{font-family:var(--display);font-weight:700;font-size:clamp(22px,2.1vw,31px);line-height:1.1}
-.p-val p{margin:0 0 14px;max-width:34em;font-size:clamp(15.5px,1.15vw,17.5px);line-height:1.75}
-.p-val h4{margin:clamp(18px,2.4vh,28px) 0 12px;font-family:var(--body);font-weight:600;font-size:clamp(15px,1.1vw,17px);color:var(--bt-navy)}
-.p-sdg,.p-forms{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:10px}
-.p-sdg{margin-top:clamp(14px,2vh,22px);gap:clamp(10px,1.2vw,16px)}
-.p-sdg li{flex:none;width:clamp(104px,11vw,150px)}
-.p-sdg img{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:6px}
-.p-forms li{width:clamp(92px,9.5vw,128px);aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;text-align:center;padding:10px;
-  background:var(--bt-sand);font-family:var(--han);font-weight:900;font-size:clamp(16px,1.5vw,21px);line-height:1.25}
-.en .p-forms li{font-family:var(--display);font-weight:700;font-size:clamp(14px,1.25vw,18px);line-height:1.1}
+/* 合作形式：六個圈，一個一個顏色（2026-12-09 Paul：「六個圈圈能不能不同顏色，我的 color palette 在這裡」，色票是他給的那一張）。
+   桌機一排六個，窄一點三個一排。原本這裡是「合作價值與形式」一整段（兩段字、品牌形象、青年人才、SDG 圖），同一天 Paul 說整段不需要了；
+   那兩段字搬到最上面卡片的背面。要找回來看 git 歷史（0e94243 的 partner/index.html）。
+   PARTNER-PALETTE：六色裡有兩色不在 shared/brand.css（珊瑚 F2B6A0、淺藍 B5C7E5），只給這六個圈用，所以定義在這裡，不加進全站的色票。
+   米白那一顆跟頁面底色一樣，所以多一圈深藍的細邊；深藍那一顆字改米白。 */
+.p-forms{--p-coral:#F2B6A0;--p-sky:#B5C7E5;list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(10px,1.6vw,26px);max-width:1180px}
+.p-forms li{aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;text-align:center;padding:10px;min-width:0;
+  background:var(--bt-sand);color:var(--bt-navy);font-family:var(--han);font-weight:900;font-size:clamp(16px,1.7vw,25px);line-height:1.25}
+.en .p-forms li{font-family:var(--display);font-weight:700;font-size:clamp(14px,1.45vw,21px);line-height:1.1}
+/* 這一段的標題是一整句話，比別段的標題小一號。 */
+.sec h2.p-forms-h{font-size:clamp(22px,2.4vw,36px);line-height:1.3;max-width:none}
+.en .sec h2.p-forms-h{font-size:clamp(24px,2.6vw,38px);line-height:1.1}
 .p-forms li:nth-child(1){background:var(--bt-orange)}
-/* 合作價值與形式最上面那兩段（2026-12-09 Paul 給的字）：整欄寬的兩段，跟下面兩欄隔開一點。 */
-.p-why{max-width:46em;margin:0 0 clamp(28px,4.5vh,54px)}
-.p-why p{margin:0 0 14px;font-size:clamp(16px,1.25vw,18.5px);line-height:1.8}
-.p-why p:last-child{margin-bottom:0}
-@media (max-width:820px){.p-val{grid-template-columns:1fr}}
+.p-forms li:nth-child(2){background:var(--bt-navy);color:var(--bt-cream)}
+.p-forms li:nth-child(3){background:var(--bt-sand)}
+.p-forms li:nth-child(4){background:var(--bt-cream);box-shadow:inset 0 0 0 2px var(--bt-navy)}
+.p-forms li:nth-child(5){background:var(--p-coral)}
+.p-forms li:nth-child(6){background:var(--p-sky)}
+@media (max-width:820px){.p-forms{grid-template-columns:repeat(3,minmax(0,1fr));max-width:520px}}
 
 /* 有話想對我們說（原本叫「怎麼開始」）：一張聯絡表單（2026-12-08 Paul：「這邊改成一個 build in 一個 contact form」）。原本這裡是一個很大的 email。
    桌機左邊是說明與 email，右邊是表單；手機上下疊。送出的事在這一頁最下面那一段腳本，資料庫那一半在
@@ -498,7 +523,13 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
     <p class="lead">一起陪伴更多台灣學生，看見世界、改變未來</p>
     <p class="p-acts"><a class="cta warm" href="#contact">聯絡我們</a></p>
   </div>
-  <div class="p-card"><small>Invitation</small><b><em>謹邀</em>下一位合作夥伴</b><p>Beyond Taiwan 2026-2027</p></div>
+  <div class="p-slot"><div class="p-card">
+    <button type="button" class="p-face p-front" aria-expanded="false" aria-label="打開邀請函"><small>Invitation</small><b><em>謹邀</em>下一位合作夥伴</b><span class="p-yr">Beyond Taiwan 2026-2027<i>點一下打開</i></span></button>
+    <div class="p-face p-back" inert><button type="button" class="p-x" aria-label="關上">×</button><div class="p-back-t">
+      <p>Beyond Taiwan 的每一位幹部，都是曾走過留學申請路的台灣高中生與大學生。我們因為深知那段過程中的迷惘與掙扎，想把自己的經驗分享給學弟妹們，讓他們在追尋夢想的路上，能獲得更多機會與支持。</p>
+      <p>從創立以來，我們用課餘與假期的時間，一起打造出這個溫暖的社群。身為非營利組織，Beyond Taiwan 幾乎所有活動皆為免費，只希望每位高中生都能不受經濟條件限制，獲得平等的教育與留學資源。如今，為了讓這份影響力能持續擴散，我們誠摯地邀請您加入，成為 Beyond Taiwan 社群的一份子。</p>
+    </div></div>
+  </div></div>
 </header>
 
 <section class="p-nums">
@@ -524,30 +555,11 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
   </div>
 </section>
 
-<!-- 合作價值與形式（2026-12-09 Paul：合作提案簡報那一頁放進來，「字都不要改」）。中文跟簡報一字不差、粗體也照簡報，只改了一個錯字（活動金費 → 活動經費）與全形冒號。
-     同一天稍晚 Paul 再改：標題加「合作」兩個字；最上面加兩段他給的字；SDG 改放他給的兩張圖（partner/sdg-4.png、sdg-10.png，從簡報第 24 頁取出來）；
-     「贊助形式」改成「合作形式」，多「講者」「學校合作」兩顆。英文是照中文翻的。 -->
+<!-- 合作形式（2026-12-09）：只剩一行字與六個圈。原本的「合作價值與形式」整段 Paul 同一天說不需要了，那兩段字在最上面卡片的背面。 -->
 <section class="sec" id="value">
   <div class="sec-in one">
-    <h2>合作價值與形式</h2>
-    <div class="p-why">
-      <p>Beyond Taiwan 的每一位幹部，都是曾走過留學申請路的台灣高中生與大學生。我們因為深知那段過程中的迷惘與掙扎，想把自己的經驗分享給學弟妹們，讓他們在追尋夢想的路上，能獲得更多機會與支持。</p>
-      <p>從創立以來，我們用課餘與假期的時間，一起打造出這個溫暖的社群。身為非營利組織，Beyond Taiwan 幾乎所有活動皆為免費，只希望每位高中生都能不受經濟條件限制，獲得平等的教育與留學資源。如今，為了讓這份影響力能持續擴散，我們希望邀請更多夥伴加入，成為 Beyond Taiwan 社群的一份子。</p>
-    </div>
-    <div class="p-val">
-      <div>
-        <h3>提升品牌形象與社會影響力</h3>
-        <p>企業透過支持 Beyond Taiwan 的教育計畫與公益活動，不僅能展現對<b>教育平權、青年發展與國際交流</b>的長期承諾，更能塑造具前瞻性與社會責任感的品牌形象。Beyond Taiwan 匯聚全台公立高中學生、海外留學生與年輕專業人才，合作宣傳可有效觸及<b>具潛力的青年族群</b>，擴大品牌於教育與青年議題領域的正向影響。</p>
-        <p>此外，此類合作也能協助企業<b>實際落實聯合國永續發展目標</b>（特別是 SDG 4：優質教育、SDG 10：減少不平等），共同推動教育資源的公平分配，打造兼具社會價值與長遠影響力的合作模式。</p>
-        <ul class="p-sdg"><li><img src="./sdg-4.png" alt="SDG 4 優質教育" width="450" height="450" loading="lazy" decoding="async"></li><li><img src="./sdg-10.png" alt="SDG 10 減少不平等" width="450" height="450" loading="lazy" decoding="async"></li></ul>
-      </div>
-      <div>
-        <h3>青年人才連結與培育</h3>
-        <p>Beyond Taiwan 擁有活躍的學生與校友網絡，涵蓋多所<b>國內外大學及跨國產業</b>。企業可透過<b>合作計畫、講座、或贊助活動</b>，提前與具國際視野、主動學習力強的青年人才<b>建立連結</b>，打造企業未來的<b>人才儲備基礎</b>。</p>
-        <h4>合作形式包括但不限於：</h4>
-        <ul class="p-forms"><li>活動經費</li><li>場地</li><li>飲食</li><li>技能服務</li><li>講者</li><li>學校合作</li></ul>
-      </div>
-    </div>
+    <h2 class="p-forms-h">合作形式包括但不限於：</h2>
+    <ul class="p-forms"><li>活動經費</li><li>場地</li><li>飲食</li><li>技能服務</li><li>講者</li><li>學校合作</li></ul>
   </div>
 </section>
 
@@ -580,7 +592,13 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
     <p class="lead">Help us walk alongside more students in Taiwan as they see the world and change their future.</p>
     <p class="p-acts"><a class="cta warm" href="#contact-en">Contact us</a></p>
   </div>
-  <div class="p-card"><small>Invitation</small><b><em>TO</em>Our next partner</b><p>Beyond Taiwan 2026-2027</p></div>
+  <div class="p-slot"><div class="p-card">
+    <button type="button" class="p-face p-front" aria-expanded="false" aria-label="Open the invitation"><small>Invitation</small><b><em>TO</em>Our next partner</b><span class="p-yr">Beyond Taiwan 2026-2027<i>Tap to open</i></span></button>
+    <div class="p-face p-back" inert><button type="button" class="p-x" aria-label="Close">×</button><div class="p-back-t">
+      <p>Everyone on the Beyond Taiwan team is a high school or university student from Taiwan who has been through the overseas application process. We know how lost and how hard that stretch can feel, so we want to pass on what we learned to the students coming after us, and give them more opportunities and support as they go after what they want.</p>
+      <p>Since we started, we have built this warm community together in the time we have outside class and during school breaks. As a non-profit, nearly everything Beyond Taiwan runs is free. We want every high school student to have equal access to education and study-abroad resources, whatever their family can afford. Now, to keep that impact spreading, we sincerely invite you to join us and become part of the Beyond Taiwan community.</p>
+    </div></div>
+  </div></div>
 </header>
 
 <section class="p-nums">
@@ -608,25 +626,8 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
 
 <section class="sec" id="value-en">
   <div class="sec-in one">
-    <h2>Why partner with us, and how</h2>
-    <div class="p-why">
-      <p>Everyone on the Beyond Taiwan team is a high school or university student from Taiwan who has been through the overseas application process. We know how lost and how hard that stretch can feel, so we want to pass on what we learned to the students coming after us, and give them more opportunities and support as they go after what they want.</p>
-      <p>Since we started, we have built this warm community together in the time we have outside class and during school breaks. As a non-profit, nearly everything Beyond Taiwan runs is free. We want every high school student to have equal access to education and study-abroad resources, whatever their family can afford. Now, to keep that impact spreading, we would like to invite more partners to join us and become part of the Beyond Taiwan community.</p>
-    </div>
-    <div class="p-val">
-      <div>
-        <h3>Brand image and social impact</h3>
-        <p>By supporting Beyond Taiwan's education programmes and public-interest activities, a company shows a long-term commitment to <b>equal access to education, youth development and international exchange</b>, and builds a brand seen as forward-looking and socially responsible. Beyond Taiwan brings together public high school students from across Taiwan, students studying overseas and young professionals. Joint promotion reaches <b>young people with real potential</b> and widens the brand's positive influence in education and youth issues.</p>
-        <p>This kind of partnership also helps a company <b>put the UN Sustainable Development Goals into practice</b> (especially SDG 4: Quality Education and SDG 10: Reduced Inequalities), working together towards a fairer distribution of educational resources and a partnership with both social value and lasting impact.</p>
-        <ul class="p-sdg"><li><img src="./sdg-4.png" alt="SDG 4 Quality Education" width="450" height="450" loading="lazy" decoding="async"></li><li><img src="./sdg-10.png" alt="SDG 10 Reduced Inequalities" width="450" height="450" loading="lazy" decoding="async"></li></ul>
-      </div>
-      <div>
-        <h3>Connecting with and developing young talent</h3>
-        <p>Beyond Taiwan has an active network of students and alumni across many <b>universities in Taiwan and overseas, and across international industries</b>. Through <b>joint programmes, talks or sponsored events</b>, a company can <b>build connections</b> early with young people who have an international outlook and a strong drive to learn, laying the foundation of its future <b>talent pool</b>.</p>
-        <h4>Forms of partnership include, but are not limited to:</h4>
-        <ul class="p-forms"><li>Event funding</li><li>Venue</li><li>Food and drink</li><li>Skills and services</li><li>Speakers</li><li>School partnerships</li></ul>
-      </div>
-    </div>
+    <h2 class="p-forms-h">Forms of partnership include, but are not limited to:</h2>
+    <ul class="p-forms"><li>Event funding</li><li>Venue</li><li>Food and drink</li><li>Skills and services</li><li>Speakers</li><li>School partnerships</li></ul>
   </div>
 </section>
 
@@ -825,7 +826,7 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
 <script>
 /* 最上面那張邀請函：有滑鼠的螢幕上，卡片跟著滑鼠傾斜，反光也跟著移動（2026-12-09）。
    只把四個數字寫在卡片上（--rx、--ry 是傾斜幾度，--gx、--gy 是反光在哪），樣子都在上面的 CSS。
-   手機沒有滑鼠、開了「減少動態效果」的人：這一段什麼都不做，卡片是平的。 */
+   手機沒有滑鼠、開了「減少動態效果」的人：這一段什麼都不做，卡片是平的。打開著的那一張不跟著動。 */
 (function () {
   if (!matchMedia("(hover:hover) and (min-width:821px)").matches || matchMedia("(prefers-reduced-motion:reduce)").matches) return;
   var tick = 0, ev = null;
@@ -834,7 +835,7 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
     if (tick) return;
     tick = requestAnimationFrame(function () {
       tick = 0;
-      document.querySelectorAll(".p-card").forEach(function (c) {
+      document.querySelectorAll(".p-card:not(.fly)").forEach(function (c) {
         var r = c.getBoundingClientRect();
         if (!r.width || r.bottom < 0 || r.top > innerHeight) return;
         var x = (ev.clientX - r.left) / r.width - .5, y = (ev.clientY - r.top) / r.height - .5;
@@ -845,6 +846,52 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
       });
     });
   }, { passive: true });
+})();
+</script>
+<script>
+/* 邀請函點得開（2026-12-09 Paul：「點下去以後，它反過來，然後就拉到中間放大，然後上面我們的一句話」）。
+   打開：卡片從版面上原本那一格（.p-slot）飛到螢幕中間、放大，同時翻到背面。背面的字在上面的 HTML（.p-back-t），要改字改那裡。
+   關上：右上角的叉、卡片外面暗的地方、Esc，或頁面一捲動。關上之後卡片飛回原位，鍵盤的位置回到卡片上。
+   開了「減少動態效果」的人沒有飛與翻的過程，直接換成打開的樣子（DUR 是 0）。要改快慢：這裡的 DUR 與 CSS .p-card.fly 那一行的 .75s 一起改。 */
+(function () {
+  var main = document.querySelector("main"); if (!main) return;
+  var DUR = matchMedia("(prefers-reduced-motion:reduce)").matches ? 0 : 750;
+  var veil = document.createElement("div"); veil.className = "p-veil"; main.appendChild(veil);
+  var cur = null, timer = 0;
+  function box(c, r) { c.style.left = r.left + "px"; c.style.top = r.top + "px"; c.style.width = r.width + "px"; c.style.height = r.height + "px"; }
+  function open(c) {
+    if (cur) return;
+    var slot = c.parentElement, from = slot.getBoundingClientRect(), text = c.querySelector(".p-back-t");
+    var w = Math.min(innerWidth - 28, 860);
+    // 背面要多高：先把卡片擺成打開的寬度量一次字的高度（這一刻還沒有動畫，畫面上看不到），再擺回原位開始飛。
+    c.style.transition = "none"; c.classList.add("fly"); box(c, { left: from.left, top: from.top, width: w, height: from.height });
+    var h = Math.min(innerHeight - 28, Math.max(Math.round(w * .56), text.scrollHeight + 4));
+    box(c, from); c.getBoundingClientRect(); c.style.transition = "";
+    cur = c; clearTimeout(timer);
+    document.documentElement.classList.add("p-open");
+    c.classList.add("open"); box(c, { left: (innerWidth - w) / 2, top: (innerHeight - h) / 2, width: w, height: h });
+    c.querySelector(".p-front").setAttribute("aria-expanded", "true"); c.querySelector(".p-front").inert = true;
+    c.querySelector(".p-back").inert = false;
+    timer = setTimeout(function () { if (cur === c) c.querySelector(".p-x").focus({ preventScroll: true }); }, DUR);
+  }
+  function close() {
+    var c = cur; if (!c) return; cur = null; clearTimeout(timer);
+    document.documentElement.classList.remove("p-open");
+    c.classList.remove("open"); box(c, c.parentElement.getBoundingClientRect());
+    c.querySelector(".p-back").inert = true;
+    var front = c.querySelector(".p-front"); front.inert = false; front.setAttribute("aria-expanded", "false");
+    timer = setTimeout(function () {
+      c.classList.remove("fly"); c.style.left = c.style.top = c.style.width = c.style.height = "";
+      front.focus({ preventScroll: true });
+    }, DUR);
+  }
+  document.addEventListener("click", function (e) {
+    var f = e.target.closest(".p-front"); if (f) { open(f.parentElement); return; }
+    if (e.target.closest(".p-x") || e.target === veil) close();
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  addEventListener("scroll", close, { passive: true });
+  addEventListener("resize", close);
 })();
 </script>
 <script src="../shared/public.js" defer></script>

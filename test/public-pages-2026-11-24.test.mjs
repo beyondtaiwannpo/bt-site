@@ -113,26 +113,27 @@ test("★ /about/ 的捲動故事關得掉：減少動態效果、?motion=off、
 });
 
 // ── 聯絡表單（2026-12-08 Paul：「這邊改成一個 build in 一個 contact form」，送出之後選「存後台，並寄通知信」）──
-test("★ /partner/「合作價值與形式」：字照合作提案簡報與 Paul 給的兩段，中英各一塊，排在合作夥伴與聯絡表單中間", () => {
-  // 2026-12-09 Paul：「字都不要改用我上面的字」。只改了一個錯字（活動金費 → 活動經費）與全形冒號。
-  const flat = partner.replace(/<\/?b>/g, "");
-  for (const t of ["<h2>合作價值與形式</h2>", "<h3>提升品牌形象與社會影響力</h3>", "<h3>青年人才連結與培育</h3>",
-    "企業透過支持 Beyond Taiwan 的教育計畫與公益活動，不僅能展現對教育平權、青年發展與國際交流的長期承諾，更能塑造具前瞻性與社會責任感的品牌形象。Beyond Taiwan 匯聚全台公立高中學生、海外留學生與年輕專業人才，合作宣傳可有效觸及具潛力的青年族群，擴大品牌於教育與青年議題領域的正向影響。",
-    "此外，此類合作也能協助企業實際落實聯合國永續發展目標（特別是 SDG 4：優質教育、SDG 10：減少不平等），共同推動教育資源的公平分配，打造兼具社會價值與長遠影響力的合作模式。",
-    "Beyond Taiwan 擁有活躍的學生與校友網絡，涵蓋多所國內外大學及跨國產業。企業可透過合作計畫、講座、或贊助活動，提前與具國際視野、主動學習力強的青年人才建立連結，打造企業未來的人才儲備基礎。",
-    // 2026-12-09 稍晚 Paul：標題加「合作」、最上面加這兩段（一字不改）、「贊助形式」改「合作形式」、多「講者」「學校合作」。
-    "<p>Beyond Taiwan 的每一位幹部，都是曾走過留學申請路的台灣高中生與大學生。我們因為深知那段過程中的迷惘與掙扎，想把自己的經驗分享給學弟妹們，讓他們在追尋夢想的路上，能獲得更多機會與支持。</p>",
-    "<p>從創立以來，我們用課餘與假期的時間，一起打造出這個溫暖的社群。身為非營利組織，Beyond Taiwan 幾乎所有活動皆為免費，只希望每位高中生都能不受經濟條件限制，獲得平等的教育與留學資源。如今，為了讓這份影響力能持續擴散，我們希望邀請更多夥伴加入，成為 Beyond Taiwan 社群的一份子。</p>",
-    "<h4>合作形式包括但不限於：</h4>", '<ul class="p-forms"><li>活動經費</li><li>場地</li><li>飲食</li><li>技能服務</li><li>講者</li><li>學校合作</li></ul>',
-    "<h2>Why partner with us, and how</h2>", '<ul class="p-forms"><li>Event funding</li><li>Venue</li><li>Food and drink</li><li>Skills and services</li><li>Speakers</li><li>School partnerships</li></ul>'])
-    assert.ok(flat.includes(t), "價值與形式少了或改了：" + t.slice(0, 24));
+test("★ /partner/「合作形式」：只剩一行字與六個不同顏色的圈；「合作價值與形式」整段拿掉了，那兩段字在卡片背面", () => {
+  // 2026-12-09 稍晚 Paul：「合作價值與形式，就這一整段就可以刪掉，就不需要了。然後下面那個合作形式包括但不限於 6 個圈圈，能不能不同顏色」。
+  for (const t of ['<h2 class="p-forms-h">合作形式包括但不限於：</h2>', '<ul class="p-forms"><li>活動經費</li><li>場地</li><li>飲食</li><li>技能服務</li><li>講者</li><li>學校合作</li></ul>',
+    '<h2 class="p-forms-h">Forms of partnership include, but are not limited to:</h2>', '<ul class="p-forms"><li>Event funding</li><li>Venue</li><li>Food and drink</li><li>Skills and services</li><li>Speakers</li><li>School partnerships</li></ul>'])
+    assert.ok(partner.includes(t), "合作形式少了或改了：" + t.slice(0, 24));
+  assert.doesNotMatch(partner, /<h2>合作價值與形式<\/h2>|提升品牌形象與社會影響力|青年人才連結與培育|Why partner with us, and how|class="p-(val|why|sdg)"|\.p-(val|why|sdg)[ {.:]|sdg-\d+\.png/, "整段（標題、兩欄、SDG 圖）與它的樣式都不留");
   const at = k => partner.indexOf(k);
-  assert.ok(at("<h2>合作夥伴</h2>") < at('id="value"') && at('id="value"') < at('id="contact"'), "中文：合作夥伴 → 合作價值與形式 → 聯絡表單");
+  assert.ok(at("<h2>合作夥伴</h2>") < at('id="value"') && at('id="value"') < at('id="contact"'), "中文：合作夥伴 → 合作形式 → 聯絡表單");
   assert.ok(at("<h2>Our partners</h2>") < at('id="value-en"') && at('id="value-en"') < at('id="contact-en"'), "英文同一個順序");
-  assert.ok(at('<div class="p-why">') > at("<h2>合作價值與形式</h2>") && at('<div class="p-why">') < at('<div class="p-val">'), "那兩段在標題下面、兩欄上面");
-  // SDG 是 Paul 給的兩張圖（2026-12-09 稍晚：「用這兩張圖」），檔在 partner/ 裡，中英共用。
-  assert.deepEqual([...partner.matchAll(/<li><img src="\.\/(sdg-\d+)\.png" alt="SDG \d+ [^"]+" width="450" height="450" loading="lazy" decoding="async"><\/li>/g)].map(m => m[1]), ["sdg-4", "sdg-10", "sdg-4", "sdg-10"]);
-  for (const f of ["partner/sdg-4.png", "partner/sdg-10.png"]) assert.ok(readFileSync(f).length > 5000, f + " 在");
+  // 六個圈六個顏色（Paul 給的色票）：主橘、深藍（字改米白）、淺橘、米白（跟底色一樣，多一圈深藍的邊）、珊瑚、淺藍。
+  const bg = n => (partner.match(new RegExp("\\.p-forms li:nth-child\\(" + n + "\\)\\{([^}]*)\\}")) || [])[1] || "";
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map(n => /background:var\((--[a-z-]+)\)/.exec(bg(n))[1]), ["--bt-orange", "--bt-navy", "--bt-sand", "--bt-cream", "--p-coral", "--p-sky"]);
+  assert.match(bg(2), /color:var\(--bt-cream\)/, "深藍那一顆字是米白，不然讀不到"); assert.match(bg(4), /box-shadow:inset 0 0 0 2px var\(--bt-navy\)/, "米白那一顆有一圈邊，不然跟底色分不出來");
+  assert.match(partner, /\.p-forms\{--p-coral:#F2B6A0;--p-sky:#B5C7E5;/, "不在全站色票裡的兩色只定義在這六個圈上");
+  assert.doesNotMatch(readFileSync("shared/brand.css", "utf8"), /F2B6A0|B5C7E5/i, "沒有加進全站的色票");
+  // 那兩段字（Paul 給的，一字不改；只把「誠摯得」改成「誠摯地」）在卡片背面，中英各一份。
+  for (const t of ["<p>Beyond Taiwan 的每一位幹部，都是曾走過留學申請路的台灣高中生與大學生。我們因為深知那段過程中的迷惘與掙扎，想把自己的經驗分享給學弟妹們，讓他們在追尋夢想的路上，能獲得更多機會與支持。</p>",
+    "<p>從創立以來，我們用課餘與假期的時間，一起打造出這個溫暖的社群。身為非營利組織，Beyond Taiwan 幾乎所有活動皆為免費，只希望每位高中生都能不受經濟條件限制，獲得平等的教育與留學資源。如今，為了讓這份影響力能持續擴散，我們誠摯地邀請您加入，成為 Beyond Taiwan 社群的一份子。</p>",
+    "we sincerely invite you to join us and become part of the Beyond Taiwan community.</p>"])
+    assert.equal(partner.split(t).length - 1, 1, "卡片背面少了或改了：" + t.slice(0, 24));
+  for (const m of partner.matchAll(/<div class="p-face p-back" inert>[\s\S]*?<\/div><\/div>/g)) assert.equal((m[0].match(/<p>/g) || []).length, 2, "背面兩段");
   // 第一屏那一句也換了
   assert.ok(partner.includes('<h1>加入我們</h1>\n    <p class="lead">一起陪伴更多台灣學生，看見世界、改變未來</p>'));
   assert.doesNotMatch(partner, /仍持續在尋找|still looking for individuals/, "原本那一句拿掉了");
@@ -185,7 +186,7 @@ test("★ /partner/：「可以怎麼合作」四格與「贊助的錢用在哪�
   assert.doesNotMatch(partner, /可以怎麼合作<\/h2>|贊助的錢用在哪<\/h2>|Ways to work with us<\/h2>|Where sponsorship goes<\/h2>/);
   assert.doesNotMatch(partner, /id="ways|class="p-(ways|band|three|pick|shown|budget)"|\.p-(ways|band|three|pick|shown|budget)[ {.:]|NT\$131,200/, "標記、樣式、預算的數字都不留");
   assert.doesNotMatch(partner, /querySelectorAll\("\.p-band"\)/, "那三顆按鈕的程式也拿掉了");
-  assert.match(partner, /<\/section>\s*<section class="p-start" id="contact">/, "合作價值與形式下面直接是聯絡表單");
+  assert.match(partner, /<\/section>\s*<section class="p-start" id="contact">/, "合作形式下面直接是聯絡表單");
 });
 
 // ── 首頁「BT 遍及」那一排大學（2026-12-09 Paul：「我要在 home 做一個像這樣的校友行列」）──
@@ -214,15 +215,28 @@ test("★ 首頁「BT 遍及」：名單在 universities/list.json；空的時�
 });
 
 // 2026-12-09：/partner/ 最上面的大合照換成一張「邀請函」卡片（Paul 選的，幹部說字壓在照片上不搭）。
-test("★ /partner/ 最上面是邀請函卡片，中英各一張，沒有照片；手機與減少動態效果的人看到平的", () => {
+// 同一天稍晚：卡片點得開（Paul：「點下去以後，它反過來，然後就拉到中間放大，然後上面我們的一句話」）。
+test("★ /partner/ 最上面是邀請函卡片，中英各一張，沒有照片；點了翻面放大，背面是那兩段字；手機與減少動態效果的人看到平的", () => {
   const h = readFileSync("partner/index.html", "utf8");
-  assert.equal((h.match(/<div class="p-card">/g) || []).length, 2);
+  assert.equal((h.match(/<div class="p-slot"><div class="p-card">/g) || []).length, 2);
   assert.match(h, /<b><em>謹邀<\/em>下一位合作夥伴<\/b>/); assert.match(h, /<b><em>TO<\/em>Our next partner<\/b>/);
-  assert.equal((h.match(/<p>Beyond Taiwan 2026-2027<\/p><\/div>/g) || []).length, 2, "卡片最下面是 Beyond Taiwan 與屆別");
+  assert.equal((h.match(/<span class="p-yr">Beyond Taiwan 2026-2027<i>(點一下打開|Tap to open)<\/i><\/span><\/button>/g) || []).length, 2, "卡片最下面是 Beyond Taiwan 與屆別，再一行小字說點得開");
   assert.doesNotMatch(h, /p-seal|p-logo|場地 · 講者 · 學校 · 贊助|Venue · Speaking/, "印章、Logo 與四種合作方式那一行 Paul 2026-12-09 都拿掉了");
-  assert.doesNotMatch(h, /\.p-card::after\{[^}]*dashed/, "卡片中間那條虛線 Paul 2026-12-09 要拿掉");
+  assert.doesNotMatch(h, /\.p-(card|front|back)::after\{[^}]*dashed/, "卡片中間那條虛線 Paul 2026-12-09 要拿掉");
   for (const m of h.matchAll(/<header class="p-hero">[\s\S]*?<\/header>/g)) assert.doesNotMatch(m[0], /<img|<picture/, "最上面不該再有照片");
-  assert.match(h, /@media \(prefers-reduced-motion:reduce\)\{\.p-card\{transform:none;transition:none\}\}/);
-  assert.match(h, /@media \(max-width:820px\)\{[\s\S]*?\.p-card\{transform:none/);
+  // 正面是一顆真的按鈕（鍵盤按得到），背面平常碰不到（inert），有一顆關上的叉。
+  assert.equal((h.match(/<button type="button" class="p-face p-front" aria-expanded="false" aria-label="(打開邀請函|Open the invitation)">/g) || []).length, 2);
+  assert.equal((h.match(/<div class="p-face p-back" inert><button type="button" class="p-x" aria-label="(關上|Close)">×<\/button>/g) || []).length, 2);
+  assert.match(h, /\.p-card\.open\{transform:perspective\(1800px\) rotateX\(0deg\) rotateY\(180deg\)\}/, "打開就是翻到背面");
+  assert.match(h, /\.p-face\{[^}]*backface-visibility:hidden/); assert.match(h, /\.p-back\{transform:rotateY\(180deg\);/);
+  assert.doesNotMatch(h, /\.p-hero\{[^}]*perspective:/, "遠近感不能寫在外層，不然固定在螢幕上的卡片飛不到螢幕中間");
+  assert.match(h, /html\.p-open main\{z-index:60\}/, "打開的時候排到頂欄上面");
+  // 關上的四條路：叉、外面暗的地方、Esc、頁面捲動。
+  assert.match(h, /if \(e\.target\.closest\("\.p-x"\) \|\| e\.target === veil\) close\(\);/);
+  assert.match(h, /if \(e\.key === "Escape"\) close\(\);/); assert.match(h, /addEventListener\("scroll", close, \{ passive: true \}\);/);
+  assert.match(h, /var DUR = matchMedia\("\(prefers-reduced-motion:reduce\)"\)\.matches \? 0 : 750;/, "減少動態效果：沒有飛與翻的過程");
+  assert.match(h, /@media \(prefers-reduced-motion:reduce\)\{\.p-card\{transform:perspective\(1400px\) rotateX\(0deg\) rotateY\(0deg\);transition:none\}\}/);
+  assert.match(h, /@media \(max-width:820px\)\{[\s\S]*?\.p-card\{transform:perspective\(1400px\) rotateX\(0deg\) rotateY\(0deg\)\}/, "手機上卡片是平的");
   assert.match(h, /matchMedia\("\(hover:hover\) and \(min-width:821px\)"\)\.matches \|\| matchMedia\("\(prefers-reduced-motion:reduce\)"\)\.matches\) return;/, "沒有滑鼠或開了減少動態效果就不傾斜");
+  assert.match(h, /querySelectorAll\("\.p-card:not\(\.fly\)"\)/, "打開著的那一張不跟著滑鼠動");
 });
