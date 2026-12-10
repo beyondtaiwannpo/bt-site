@@ -397,6 +397,8 @@ a.subtab{text-decoration:none}
    .ev-chk 是「一個勾選加它的說明」。.ev-state 是頁面最上面那一行狀態（不是一段，沒有會改狀態的按鈕）。 */
 .ev-help{display:block;font-size:12.5px;line-height:1.55;color:rgba(16,42,134,.8);margin:5px 0 0}
 .ev-help:empty{display:none}
+/* 地圖那一格存的是分享連結（嵌不進對外頁）的時候那一句（2026-12-10）：比一般說明粗一點，讓人看到。 */
+.ev-help.ev-map-warn{font-weight:600}
 .ev-help .autosave{margin-left:6px}
 div.ev-help,p.ev-help{margin:0 0 10px}
 .two > .ev-help{grid-column:1/-1;margin:-2px 0 12px}

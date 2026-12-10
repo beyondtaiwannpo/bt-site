@@ -144,6 +144,12 @@ test("★ 後台：貼 Google 地圖「嵌入地圖」那一整串 <iframe>，�
   assert.equal(F.evMapFromPaste("<iframe></iframe>"), "<iframe></iframe>", "沒有 src 就原樣回去，後面的檢查會擋");
   assert.ok(F.evMapOk(F.evMapFromPaste(`<iframe src="${src}"></iframe>`)), "抽出來的網址後台那一條規則收得下");
   assert.ok(!F.evMapOk(F.evMapFromPaste(`<iframe src="https://evil.example/maps"></iframe>`)), "別的網站的 iframe 照樣擋");
+  // 存的是分享連結：講出來對外地圖會用字找；存的是嵌入碼：不講（2026-12-10 Overseas Unpacked 存的是短網址，圖釘跑到台北車站）
+  assert.equal(F.EV_EMBED_RE.source, P.EMBED_RE.source, "後台與對外頁的嵌入碼規則同一條");
+  const ev = url => F.eventMapHTML({ id: "e1", map_url: url }, null, true, false);
+  assert.match(ev(GOOD[0]), /<span class="ev-help ev-map-warn">這是分享的連結，Google 不讓它嵌進網頁/);
+  assert.doesNotMatch(ev(src.replace(/!5e0.*/, "")), /ev-map-warn/, "嵌入碼不講");
+  assert.doesNotMatch(ev(""), /ev-map-warn/, "空的不講"); assert.doesNotMatch(ev("https://evil.example/x"), /ev-map-warn/, "不合規則的另外有錯誤訊息，不講這一句");
   const m = read("admin/src/main.js");
   assert.match(m, /const v = UI\.evMapFromPaste\(url\);/, "活動那一格存之前先抽");
   assert.match(m, /p\.map_url = UI\.evMapFromPaste\(val\("map"\)\);/, "場地那一格也是");

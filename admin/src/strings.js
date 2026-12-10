@@ -780,6 +780,7 @@ export const MINE = {
   "ev.map":           { zh: "Google 地圖連結", en: "Google Maps link" },
   "ev.mapHelp":       { zh: "到 Google 地圖找到地點，按「分享」→「嵌入地圖」→「複製 HTML」，把那一整串貼進來（最準）；貼「分享」的連結也可以。活動上架之後，對外的活動頁會在地點下面放一張這個地方的地圖。", en: "Find the place in Google Maps, press Share, then Embed a map, then Copy HTML, and paste all of it here (most accurate). A Share link also works. Once the event is live, the public event page shows a map of the place under the location." },
   "ev.mapOpen":       { zh: "在 Google 地圖上打開", en: "Open in Google Maps" },
+  "ev.mapNotEmbed":   { zh: "這是分享的連結，Google 不讓它嵌進網頁，所以對外頁的地圖會用「地點」那幾個字去找，圖釘不一定在這裡。要圖釘準，改貼「分享」→「嵌入地圖」的那一串。", en: "This is a Share link, which Google does not allow to be embedded, so the public page's map searches for the place text and the pin may land somewhere else. For an exact pin, paste the code from Share, then Embed a map." },
   "ev.mapFromVenue":  { zh: "用「{name}」的地圖連結", en: "Use the map link from {name}" },
   "msg.evMapSaved":   { zh: "地圖連結存好了。", en: "Map link saved." },
   "msg.evMapCleared": { zh: "地圖連結拿掉了。", en: "Map link removed." },
