@@ -271,7 +271,7 @@ test("★ 自動儲存只送得出個人檔案那六個鍵；關係那四格 202
   assert.equal(UI.personRelHTML, undefined); assert.equal(UI.teamOf, undefined);
   const m = read("admin/records/src/main.js");
   assert.match(m, /if \(act === "pf-save"\) return saveProfileField\(box, field\);\n  if \(act === "pp-save"\) return savePersonField\(box, field\);\n  if \(!S\.results\) return;/, "個人檔案與畢業年、備註的自動儲存排在「沒有打開表單就不存」那一句前面");
-  assert.match(m, /const id = S\.id, r = UI\.profileFieldPatch\(field\.name, field\.value\);/); assert.match(m, /await D\.saveProfile\(id, r\.patch\);/);
+  assert.match(m, /const id = S\.id, r = UI\.profileFieldPatch\(field\.name, field\.value\);/); assert.match(m, /await \(r\.about \? D\.saveAbout\(id, r\.patch\) : D\.saveProfile\(id, r\.patch\)\);/, "2027-03-09：暱稱與「怎麼認識 BT」走另一支");
 });
 
 test("★ 加、改標籤：十一種都可以加；已經加過的每一種一塊（存、拿掉），沒加過的在「加一個標籤」的選單裡；只有管的人有編輯區", () => {

@@ -8009,5 +8009,96 @@ ue3=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${UEM}" 2>&1 || true)
 if echo "${ue3}" | grep -q "OVERALL.*PASS"; then echo "  ok   破壞測試之後裝回正確的那一版"; pass=$((pass+1)); else echo "  FAIL 裝回正確版沒過：${ue3}" | head -5; fail=$((fail+1)); fi
 psql -d "${DB}" -X -A -t -q -c "delete from storage.objects where bucket_id in ('rc-uploads', 'team-form-uploads');" >/dev/null 2>&1 || true
 echo
+echo "── 名單多兩格、個人連結的照片傳到名單上（2027-03-09-profile-photo-nickname.sql）──"
+# Paul 2026-12-11：「the file that I choose needed to be saved to records as their avatar… 昵称… how do you know BT?」
+# 守的是：照片傳進公開的 people bucket，只能用資料庫發的一次性號碼傳，號碼只能用一次、只能傳進那個人的資料夾、30 分鐘內有效；
+# 存照片的網址要在那個人的資料夾、號碼是發給他的。號碼那張表沒有人讀得到。
+PHM=supabase/migrations/2027-03-09-profile-photo-nickname.sql
+# 先準備兩個人與各自的連結，其中一個留著以前的暱稱答案（看遷移檔有沒有抄過來）。
+PHA=$(psql -d "${DB}" -X -A -t -q -c "insert into public.people (name_zh, kind) values ('照片甲', 'guest') returning id" | head -1 | tr -d ' \n')
+PHB=$(psql -d "${DB}" -X -A -t -q -c "insert into public.people (name_zh, kind) values ('照片乙', 'guest') returning id" | head -1 | tr -d ' \n')
+psql -d "${DB}" -X -A -t -q -c "insert into public.rc_profiles (person_id, story) values ('${PHA}', '{\"nickname\":\"小甲\",\"met_bt\":\"朋友介紹\"}'::jsonb) on conflict (person_id) do update set story = excluded.story;" >/dev/null 2>&1 || true
+chkas "${PAUL}" "開甲的連結" "true" "select (public.rc_profile_link_picks('${PHA}', 'create', array['${UEP}']::uuid[]) ? 'token')::text"
+chkas "${PAUL}" "開乙的連結" "true" "select (public.rc_profile_link_picks('${PHB}', 'create', array['${UEP}']::uuid[]) ? 'token')::text"
+PHTA=$(psql -d "${DB}" -X -A -t -q -c "select token from public.rc_profile_links where person_id = '${PHA}' and revoked_at is null" | head -1 | tr -d ' \n')
+PHTB=$(psql -d "${DB}" -X -A -t -q -c "select token from public.rc_profile_links where person_id = '${PHB}' and revoked_at is null" | head -1 | tr -d ' \n')
+ph1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${PHM}" 2>&1 || true)
+if echo "${ph1}" | grep -q "OVERALL.*PASS" && ! echo "${ph1}" | grep -q "|FAIL"; then echo "  ok   照片與暱稱那一支驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 照片與暱稱那一支驗收表："; echo "${ph1}" | head -20; fail=$((fail+1)); fi
+ph2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${PHM}" 2>&1 || true)
+if echo "${ph2}" | grep -q "OVERALL.*PASS" && ! echo "${ph2}" | grep -q "|FAIL"; then echo "  ok   重跑一次也全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後："; echo "${ph2}" | head -10; fail=$((fail+1)); fi
+chk "以前的暱稱與「怎麼認識 BT」抄進新的兩格，故事裡原本的答案還在" "小甲|朋友介紹|小甲" "select nickname || '|' || how_known || '|' || (story->>'nickname') from public.rc_profiles where person_id = '${PHA}'"
+
+# ── 暱稱與「怎麼認識 BT」 ──
+uehas "★ 個人連結讀得到這兩格" "小甲" anon "" "select public.rc_public_profile_about('${PHTA}')::text"
+chkrole anon "" "★ 連結不對讀不到（回 null）" "t" "select public.rc_public_profile_about('$(printf 'z%.0s' {1..40})') is null"
+uehas "★ 暱稱超過 60 字擋下" "too_long:nickname" anon "" "select public.rc_public_profile_about_save('${PHTA}', jsonb_build_object('adult', true, 'nickname', repeat('長', 61)))"
+uehas "★「怎麼認識 BT」超過 500 字擋下" "too_long:how_known" anon "" "select public.rc_public_profile_about_save('${PHTA}', jsonb_build_object('adult', true, 'how_known', repeat('長', 501)))"
+uehas "★ 連結不對存不了" "bad_link" anon "" "select public.rc_public_profile_about_save('$(printf 'z%.0s' {1..40})', '{\"nickname\":\"x\"}'::jsonb)"
+uehas "個人連結存得進暱稱" "true" anon "" "select (public.rc_public_profile_about_save('${PHTA}', jsonb_build_object('adult', true, 'nickname', ' 阿甲 ')) ->> 'ok')"
+chk "只送暱稱，「怎麼認識 BT」不動；前後空白去掉" "阿甲|朋友介紹" "select nickname || '|' || how_known from public.rc_profiles where person_id = '${PHA}'"
+uehas "★ 不管紀錄的幹部讀不到後台那一支" "not_records_viewer" authenticated "${UEC1}" "select public.rc_person_about('${PHA}')"
+uehas "★ 不管紀錄的幹部改不了" "not_records_manager" authenticated "${UEC1}" "select public.rc_save_person_about('${PHA}', '{\"nickname\":\"x\"}'::jsonb)"
+chkas "${PAUL}" "管紀錄的人改得了" "t" "select public.rc_save_person_about('${PHA}', '{\"how_known\":\"IG\"}'::jsonb)"
+chkas "${PAUL}" "管紀錄的人讀得到" "阿甲|IG" "select (public.rc_person_about('${PHA}')->>'nickname') || '|' || (public.rc_person_about('${PHA}')->>'how_known')"
+uehas "★ 後台也擋太長" "too_long:how_known" authenticated "${PAUL}" "select public.rc_save_person_about('${PHA}', jsonb_build_object('how_known', repeat('長', 501)))"
+uehas "★ 沒登入叫不到後台那兩支" "permission denied" anon "" "select public.rc_person_about('${PHA}')"
+
+# ── 照片：一次性的號碼 ──
+uehas "★ 連結不對拿不到號碼" "bad_link" anon "" "select public.rc_public_photo_slot('$(printf 'z%.0s' {1..40})')"
+PHS=$(psql -d "${DB}" -X -A -t -q -c "set role anon; select public.rc_public_photo_slot('${PHTA}')::text" 2>&1 | tail -1)
+PHN=$(echo "${PHS}" | sed -E 's/.*"nonce": *"([0-9a-f]+)".*/\1/')
+if echo "${PHS}" | grep -q "\"person\": *\"${PHA}\"" && [ "${#PHN}" -eq 64 ]; then echo "  ok   ★ 號碼發給連結上的那個人，64 個十六進位字"; pass=$((pass+1)); else echo "  FAIL 號碼（${PHS}）"; fail=$((fail+1)); fi
+chkrole anon "" "★ 沒登入讀不到號碼那張表" "ERROR:permissiondeniedfortablerc_photo_slots" "select count(*) from public.rc_photo_slots"
+chkrole authenticated "${PAUL}" "★ 連管紀錄的人也讀不到號碼那張表" "ERROR:permissiondeniedfortablerc_photo_slots" "select count(*) from public.rc_photo_slots"
+uehas "★ 號碼用在別人的資料夾，傳不進去" "row-level security" anon "" "$(ueput people "${PHB}/self-${PHN}.jpg")"
+uehas "★ 檔名不是 self-<號碼>，傳不進去" "row-level security" anon "" "$(ueput people "${PHA}/avatar.jpg")"
+uehas "★ 不是圖的副檔名，傳不進去" "row-level security" anon "" "$(ueput people "${PHA}/self-${PHN}.gif")"
+uehas "★ 路徑多一層，傳不進去" "row-level security" anon "" "$(ueput people "${PHA}/x/self-${PHN}.jpg")"
+uehas "★ 沒發過的號碼，傳不進去" "row-level security" anon "" "$(ueput people "${PHA}/self-$(printf 'c%.0s' {1..64}).jpg")"
+uehas "★ 號碼傳進別的 bucket 也不行" "row-level security" anon "" "$(ueput events "${PHA}/self-${PHN}.jpg")"
+uehas "★ 拿號碼傳進他自己的資料夾：收" "inserted" anon "" "$(ueput people "${PHA}/self-${PHN}.jpg")"
+uehas "★ 同一個號碼再傳一次（換副檔名也一樣），傳不進去" "row-level security" anon "" "$(ueput people "${PHA}/self-${PHN}.png")"
+uehas "★ 原本的門照舊：沒登入不能用一般檔名傳進 people" "row-level security" anon "" "$(ueput people "${PHA}/photo-1.jpg")"
+PHS2=$(psql -d "${DB}" -X -A -t -q -c "set role anon; select public.rc_public_photo_slot('${PHTA}')::text" 2>&1 | tail -1)
+PHN2=$(echo "${PHS2}" | sed -E 's/.*"nonce": *"([0-9a-f]+)".*/\1/')
+psql -d "${DB}" -X -A -t -q -c "update public.rc_photo_slots set created_at = now() - interval '31 minutes' where nonce = '${PHN2}';" >/dev/null 2>&1 || true
+uehas "★ 號碼超過 30 分鐘，傳不進去" "row-level security" anon "" "$(ueput people "${PHA}/self-${PHN2}.jpg")"
+psql -d "${DB}" -X -A -t -q -c "update public.people set forgotten_at = now() where id = '${PHB}';" >/dev/null 2>&1 || true
+uehas "★ 被刪掉（忘記）的人拿不到號碼" "bad_link" anon "" "select public.rc_public_photo_slot('${PHTB}')"
+psql -d "${DB}" -X -A -t -q -c "update public.people set forgotten_at = null where id = '${PHB}';" >/dev/null 2>&1 || true
+chkas "${PAUL}" "乙重新開一條連結" "true" "select (public.rc_profile_link_picks('${PHB}', 'create', array['${UEP}']::uuid[]) ? 'token')::text"
+PHTB=$(psql -d "${DB}" -X -A -t -q -c "select token from public.rc_profile_links where person_id = '${PHB}' and revoked_at is null" | head -1 | tr -d ' \n')
+uehas "乙的新連結讀得到" "nickname" anon "" "select public.rc_public_profile_about('${PHTB}')::text"
+
+# ── 照片：存到名單上 ──
+PHURL="https://norjaglyaotzewxavmhv.supabase.co/storage/v1/object/public/people"
+uehas "★ 網址在別人的資料夾，bad_photo" "bad_photo" anon "" "select public.rc_public_profile_photo('${PHTA}', jsonb_build_object('adult', true, 'url', '${PHURL}/${PHB}/self-${PHN}.jpg'))"
+uehas "★ 網址的主機不是 supabase.co，bad_photo" "bad_photo" anon "" "select public.rc_public_profile_photo('${PHTA}', jsonb_build_object('adult', true, 'url', 'https://evil.example.com/storage/v1/object/public/people/${PHA}/self-${PHN}.jpg'))"
+uehas "★ 號碼沒發過，bad_photo" "bad_photo" anon "" "select public.rc_public_profile_photo('${PHTA}', jsonb_build_object('adult', true, 'url', '${PHURL}/${PHA}/self-$(printf 'd%.0s' {1..64}).jpg'))"
+uehas "★ 號碼發過但檔案沒傳上去，bad_photo" "bad_photo" anon "" "select public.rc_public_profile_photo('${PHTA}', jsonb_build_object('adult', true, 'url', '${PHURL}/${PHA}/self-${PHN2}.jpg'))"
+uehas "★ 乙的連結拿甲的照片網址，bad_photo" "bad_photo" anon "" "select public.rc_public_profile_photo('${PHTB}', jsonb_build_object('adult', true, 'url', '${PHURL}/${PHA}/self-${PHN}.jpg'))"
+uehas "★ 存照片：自己傳上去的那一張，收" "true" anon "" "select (public.rc_public_profile_photo('${PHTA}', jsonb_build_object('adult', true, 'url', '${PHURL}/${PHA}/self-${PHN}.jpg')) ->> 'ok')"
+chk "名單上的照片換成那一張" "${PHURL}/${PHA}/self-${PHN}.jpg" "select photo_url from public.rc_profiles where person_id = '${PHA}'"
+chk "留一筆紀錄" "1" "select count(*) from public.rc_log where what = 'profile_photo_self' and ref = '${PHA}'"
+chkrole anon "" "那張照片照舊公開讀得到（people bucket 本來就是公開的）" "1" "select count(*) from storage.objects where bucket_id = 'people' and name = '${PHA}/self-${PHN}.jpg'"
+psql -d "${DB}" -X -A -t -q -c "delete from public.rc_photo_slots where person_id = '${PHA}'; insert into public.rc_photo_slots (nonce, person_id) select md5(g::text) || md5((g + 100)::text), '${PHA}' from generate_series(1, 10) g;" >/dev/null 2>&1 || true
+uehas "★ 一個人一天最多 10 個號碼" "too_many" anon "" "select public.rc_public_photo_slot('${PHTA}')"
+psql -d "${DB}" -X -A -t -q -c "update public.rc_photo_slots set created_at = now() - interval '25 hours' where person_id = '${PHA}';" >/dev/null 2>&1 || true
+uehas "一天以前的號碼清掉，又拿得到" "nonce" anon "" "select public.rc_public_photo_slot('${PHTA}')::text"
+chk "清掉一天以前的那十個" "1" "select count(*) from public.rc_photo_slots where person_id = '${PHA}'"
+chkas "${PAUL}" "撤銷甲的連結" "true" "select (public.rc_profile_link_picks('${PHA}', 'create', array['${UEP}']::uuid[]) ? 'token')::text"
+uehas "★ 連結作廢之後拿不到號碼" "bad_link" anon "" "select public.rc_public_photo_slot('${PHTA}')"
+uehas "★ 連結作廢之後存不了照片" "bad_link" anon "" "select public.rc_public_profile_photo('${PHTA}', jsonb_build_object('adult', true, 'url', '${PHURL}/${PHA}/self-${PHN}.jpg'))"
+
+# ── 破壞測試：傳的門拿掉「號碼是發給這個資料夾那個人的」，驗收表要變紅 ──
+sed "s/ and s.person_id::text = v_dir and / and /" "${PHM}" > "${BROKEN}"
+bk=$(psql -d "${DB}" -X -A -t -q -f "${BROKEN}" 2>&1 || true)
+if echo "${bk}" | grep -q "OVERALL.*FAIL"; then echo "  ok   ★ 破壞測試：傳的門拿掉「號碼是發給這個人的」，驗收表變紅"; pass=$((pass+1)); else echo "  FAIL 拿掉號碼對人驗收表沒變紅"; fail=$((fail+1)); fi
+sed "s/  if (select count(\*) from public.rc_photo_slots where person_id = v_person) >= 10 then raise exception 'too_many' using errcode = 'P0001'; end if;//" "${PHM}" > "${BROKEN}"
+bk=$(psql -d "${DB}" -X -A -t -q -f "${BROKEN}" 2>&1 || true)
+if echo "${bk}" | grep -q "OVERALL.*FAIL"; then echo "  ok   ★ 破壞測試：發號碼拿掉一天 10 個的上限，驗收表變紅"; pass=$((pass+1)); else echo "  FAIL 拿掉上限驗收表沒變紅"; fail=$((fail+1)); fi
+ph3=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${PHM}" 2>&1 || true)
+if echo "${ph3}" | grep -q "OVERALL.*PASS"; then echo "  ok   破壞測試之後裝回正確的那一版"; pass=$((pass+1)); else echo "  FAIL 裝回正確版沒過：${ph3}" | head -5; fail=$((fail+1)); fi
+echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi
 exit "$fail"

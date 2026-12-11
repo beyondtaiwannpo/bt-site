@@ -47,7 +47,11 @@ const ALL_CONTACTS = CONTACT_KEYS.concat(EXTRA_CONTACTS);
 export const FLAGS = ["share_profile", "share_story", "contact_ok", "offer_speak", "offer_mentor"];
 // 2027-02-07 到 2026-12-11 這一段時間畫面上不問同意（填了就是願意，第一次存三個都送 true）。
 // 2026-12-11 稍晚改回用勾的：五個勾是「同意與意願」那一套題目裡的五題，見下面的 flagQs、flagsOut。沒有那幾題的人，五個值照資料庫現在的送回去。
-const TEXT_KEYS = ["name_en", "name_zh", "school", "city", "country", "job_title", "job_org", "field", "bio"];
+const TEXT_KEYS = ["name_en", "name_zh", "school", "city", "country", "job_title", "job_org", "field", "bio", "nickname", "how_known"];
+// 暱稱與「怎麼認識 BT」（2027-03-09，Paul：「昵称, which is like how we call them… And how do you know BT?」）：名單上新的兩格。
+// 「關於我」不畫，只有題目的格子「寫回名單」選了才有；讀與存各走另外一支小函式（2027-03-09-profile-photo-nickname.sql 的
+// rc_public_profile_about、rc_public_profile_about_save）。那一支還沒跑（state.aboutV 是 false）的時候，連到這兩格的格子當成一般的題目。
+export const ABOUT_KEYS = ["nickname", "how_known"];
 const PROFILE_KEYS = ["city", "country", "job_title", "job_org", "field", "bio"];
 // 2027-02-14（Paul 2026-12-07：「for high school, middle school, university… they can add one, they can delete one」）：
 // 國中與高中也是可以加、可以拿掉的一串（middle、high），每一筆是學校的名字與畢業年，存在 rc_profiles.more。
@@ -56,7 +60,7 @@ const PROFILE_KEYS = ["city", "country", "job_title", "job_org", "field", "bio"]
 // 狀態裡還留著 middle、high、education、career 這四串：資料庫還沒有新函式的時候，legacyRows 與 legacyOut 要讀它們。
 const SCHOOL_LISTS = ["middle", "high"];
 // 上限跟資料庫同一組數字（rc_public_profile_save、rc_contact_norm、rc_profile_more_norm）。改資料庫就要回來改這裡。
-export const LIMITS = { name_zh: 40, name_en: 80, school: 120, city: 80, country: 80, job_title: 120, job_org: 120, field: 120, bio: 600,
+export const LIMITS = { name_zh: 40, name_en: 80, school: 120, city: 80, country: 80, job_title: 120, job_org: 120, field: 120, bio: 600, nickname: 60, how_known: 500,
                         story: 3000, contact: 200, institution: 160, major: 120, title: 120, name: 120, rows: 10 };
 
 // 六題故事。**字是定稿，一個字都不要動**（測試逐字比對）。
@@ -79,6 +83,7 @@ export const LABEL = {
   school: ["高中", "High school"],
   job_title: ["現在的職稱", "Current job title"], job_org: ["現在的公司或單位", "Current organisation"],
   field: ["專長領域", "Field or area of expertise"], bio: ["簡短的自我介紹", "Short bio"],
+  nickname: ["暱稱", "Nickname"], how_known: ["怎麼認識 BT", "How you know BT"],
   // 2026-12-11：education.*、middle.*、high.*、career.* 那幾格的名字拿掉了（「學經歷」那一頁拿掉了，Paul 選「整頁拿掉」，學校與工作改成表單編輯器裡的題目）。
 };
 
@@ -178,6 +183,9 @@ export const TX = {
          "What you type is kept in this browser tab only, so a refresh or switching sections does not lose it. Closing the browser tab clears it. Nothing counts until you press Save."],
   fix: ["有幾格要再看一下，已經標出來了。", "A few boxes need another look. They are marked below."],
   uploadFail: ["檔案沒傳上去，再選一次試試看。一直不行的話，寫信到 main@beyondtaiwannpo.com。", "The file did not upload. Please choose it again. If it keeps failing, write to main@beyondtaiwannpo.com."],
+  // 2027-03-09：照片那一格。一天最多換 10 次（rc_public_photo_slot）。
+  photoTooMany: ["今天換照片的次數已經到上限了，明天再傳一次就好。", "You have changed your photo too many times today. Please upload it again tomorrow."],
+  photoNow: ["名單上現在的照片", "Your current photo on record"], photoNew: ["你剛選的照片", "The photo you just chose"],
   doneH: ["存好了，謝謝你。", "Saved. Thank you."], doneLead: ["BT 現在有的是這些：", "Here is what BT now has:"],
   doneName: ["名字：{v}", "Name: {v}"], doneEdu: ["學校：{n} 所", "Schools: {n}"], doneCareer: ["工作：{n} 筆", "Jobs: {n}"],
   doneStory: ["故事：{of} 題裡寫了 {n} 題", "Story questions answered: {n} of {of}"],
@@ -240,6 +248,9 @@ export const ERR = {
   row_need_school: ["這一筆少了學校的名字。補上去，或是把這一筆拿掉。", "This entry has no school name. Add one, or remove the entry."],
   row_need_org: ["這一筆少了公司或單位的名字。補上去，或是把這一筆拿掉。", "This entry has no organisation name. Add one, or remove the entry."],
   years_backwards: ["結束的年份不能比開始的早。", "The end year cannot be before the start year."],
+  // 2027-03-09：照片沒有寫進名單（傳完太久才存、或那張不是這條連結傳的）。其他的在這之前已經存好了。
+  bad_photo: ["其他的都存好了，只有照片沒有存進名單。再選一次照片，然後按儲存。",
+              "Everything else was saved, but the photo did not reach your record. Please choose the photo again and press Save."],
   network: ["連不上 BT 的資料庫，所以還沒存進去。你打的內容都還在，確認網路之後再按一次儲存。",
             "We could not reach BT's database, so nothing has been saved yet. Everything you typed is still here. Check your connection and press Save again."],
   unknown: ["沒有存進去。你打的內容都還在，再按一次儲存；還是不行就寫信到 main@beyondtaiwannpo.com。",
@@ -251,7 +262,7 @@ export function parseError(err) {
   const tl = m.match(/too_long:([a-z0-9_.]+)/);
   if (tl) return { code: "too_long", field: tl[1] };
   // too_many_rows 要排在 too_many 前面：後者是前者的開頭。
-  for (const c of ["bad_link", "adult_only", "need_name", "bad_email", "too_many_rows", "too_many", "bad_list", "bad_year", "years_backwards", "row_need_school", "row_need_org"]) if (m.includes(c)) return { code: c, field: "" };
+  for (const c of ["bad_link", "adult_only", "need_name", "bad_email", "too_many_rows", "too_many", "bad_list", "bad_year", "years_backwards", "row_need_school", "row_need_org", "bad_photo"]) if (m.includes(c)) return { code: c, field: "" };
   if (m.includes("too_long")) return { code: "too_long", field: "" };
   if (/failed to fetch|networkerror|load failed|network request failed|fetch failed|no_client/i.test(m)) return { code: "network", field: "" };
   return { code: "unknown", field: "" };
@@ -261,7 +272,7 @@ function longTarget(field) {
   const f = String(field || "");
   if (f === "name" || f === "name_en") return { path: "name_en", key: "name_en", n: LIMITS.name_en };
   if (f === "name_zh") return { path: "name_zh", key: "name_zh", n: LIMITS.name_zh };
-  if (["school", "city", "country", "job_title", "job_org", "field", "bio"].includes(f)) return { path: f, key: f, n: LIMITS[f] };
+  if (["school", "city", "country", "job_title", "job_org", "field", "bio", "nickname", "how_known"].includes(f)) return { path: f, key: f, n: LIMITS[f] };
   if (STORY_KEYS.includes(f)) return { path: "story." + f, key: "story." + f, n: LIMITS.story };
   if (f.startsWith("story.") && STORY_KEYS.includes(f.slice(6))) return { path: f, key: f, n: LIMITS.story };
   if (ALL_CONTACTS.includes(f)) return { path: "contacts." + f, key: "contacts." + f, n: LIMITS.contact };
@@ -355,7 +366,7 @@ export function tabLabel(tab, en) {
   return fl.length === 1 && SET_TAB[fl[0]] ? SET_TAB[fl[0]][en ? 1 : 0] : str(tab.set && tab.set.title) || t("s_story", en);
 }
 // 資料庫回的那一份（rc_public_profile）→ 表單的狀態。五個勾只有資料庫裡真的是 true 才勾；adult 永遠是 false。
-export function fromServer(d, srvRows, srvCt) {
+export function fromServer(d, srvRows, srvCt, srvAbout) {
   const s = blank(), pe = (d && d.person) || {}, pf = (d && d.profile) || {}, st = pf.story || {}, ct = (d && d.contacts) || {};
   s.name_en = str(pe.name_en); s.name_zh = str(pe.name_zh); s.school = str(pe.school);
   for (const k of PROFILE_KEYS) s[k] = str(pf[k]);
@@ -363,6 +374,8 @@ export function fromServer(d, srvRows, srvCt) {
   for (const k of CONTACT_KEYS) s.contacts[k] = str(ct[k]);
   // ctV：資料庫有沒有那一支（有才記，沒有就不留這個鍵）。
   if (srvCt && srvCt.v) { s.ctV = true; for (const k of EXTRA_CONTACTS) s.contacts[k] = str((srvCt.contacts || {})[k]); }
+  // aboutV（2027-03-09）：資料庫有 rc_public_profile_about 那一支。有才讀暱稱與「怎麼認識 BT」、照片那一格才傳到名單上（photoBox）。
+  if (srvAbout && srvAbout.v) { s.aboutV = true; for (const k of ABOUT_KEYS) s[k] = str(srvAbout[k]); }
   for (const k of FLAGS) s[k] = pf[k] === true;
   // 2027-02-12（Paul：「only students need that」）：這個人存的時候要不要勾「我已滿 18 歲」，照資料庫講的（rc_needs_adult）。
   // 資料庫沒講（還沒跑那一支遷移檔）就照舊要勾：那時候資料庫也還是每一個人都擋。
@@ -481,9 +494,55 @@ const LINK_OK = new Set(F.PERSON_LINKS.map(l => l.v));
 export function linkedBoxes(state) {
   const seen = new Set(), out = [];
   const extra = to => to.startsWith("contacts.") && EXTRA_CONTACTS.includes(to.slice(9));
-  const ok = to => LINK_OK.has(to) && (!extra(to) || !!(state && state.ctV));
-  for (const q of setInputs(state)) F.boxesOf(q).forEach((b, box) => { if (b.to && ok(b.to) && !seen.has(b.to)) { seen.add(b.to); out.push({ q, box, path: b.to }); } });
+  // 2027-03-09：暱稱、「怎麼認識 BT」、照片要資料庫有新的那幾支（aboutV）。上傳的格子只能連到照片，照片只能接在上傳的格子（跟 shared/forms.js 的 normalize 同一條）。
+  const about = to => ABOUT_KEYS.includes(to) || to === F.PHOTO_LINK.v;
+  const fits = (to, b) => (to === F.PHOTO_LINK.v ? F.cellKind(b) === "file" : LINK_OK.has(to) && F.cellKind(b) !== "file");
+  const ok = (to, b) => fits(to, b) && (!extra(to) || !!(state && state.ctV)) && (!about(to) || !!(state && state.aboutV));
+  for (const q of setInputs(state)) F.boxesOf(q).forEach((b, box) => { if (b.to && ok(b.to, b) && !seen.has(b.to)) { seen.add(b.to); out.push({ q, box, path: b.to }); } });
   return out;
+}
+// 暱稱與「怎麼認識 BT」要另外存的那一包：只送有題目連過去的那幾格（沒連的不動名單上的值）。資料庫還沒有那一支、或沒有題目連過去就回 null。
+export function aboutPayload(state) {
+  const s = state || {};
+  if (!s.aboutV) return null;
+  const ks = ABOUT_KEYS.filter(k => isLinked(s, k));
+  return ks.length ? Object.assign({ adult: s.adult === true }, obj(ks, k => str(s[k]).trim())) : null;
+}
+// ── 照片那一格（2027-03-09，Paul：「the file that I choose needed to be saved to records as their avatar」）──
+// 表單編輯器裡上傳的格子「寫回名單」選了「名單上的照片」（config.to 或 extra[i].to 是 photo）。
+// 這一格傳的檔**不進私人的 rc-uploads**，進公開的 people bucket（名單上的照片本來就放那裡），路徑 <名單上這個人的 id>/self-<一次性的號碼>.<副檔名>：
+//   1. 選了檔案，先跟資料庫要一個號碼（rc_public_photo_slot，連結有效才給，一個人一天最多 10 個）。
+//   2. 用那個號碼傳。storage 的門（rc_photo_slot_ok）看號碼是不是發給這個人的、30 分鐘內、沒用過。**原本的檔名不進路徑。**
+//   3. 按儲存，那張的公開網址交給 rc_public_profile_photo，資料庫再驗一次號碼與檔案，才換掉名單上的 photo_url。
+// 號碼是一次性的：照片公開之後，看得到網址的人拿同一個號碼傳不了第二張。
+// 資料庫還沒有那幾支（aboutV 是 false）：這一格照舊是一般的上傳題（私人的 rc-uploads、答案存進故事），名單上的照片不動。
+const PHOTO_EXT = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+export const PHOTO_PATH_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/self-[0-9a-f]{32,64}\.(jpg|jpeg|png|webp)$/;
+// 連到照片的那一格：{ q, box }（整題的 box 是 null）。沒有、或資料庫還沒有那幾支就回 null。
+export function photoBox(state) {
+  const l = linkedBoxes(state).find(x => x.path === F.PHOTO_LINK.v);
+  return l ? { q: l.q, box: F.isGrid(l.q) ? l.box : null } : null;
+}
+// 這一次選的檔是不是要傳到名單的照片：那一題、那一格；好幾格的題只認第一筆（跟寫回名單的其他格子一樣）。
+export function isPhotoAt(state, qid, box, row) {
+  const p = photoBox(state);
+  return !!p && String(p.q.id) === String(qid) && (p.box == null ? box == null : Number(box) === p.box && !row);
+}
+// 傳到 people 的路徑。slot 是 rc_public_photo_slot 回的 { person, nonce }。副檔名照檔案的種類（不認得就照檔名），兩個都對不上回 ""。
+export function photoPath(slot, file) {
+  const person = str(slot && slot.person), nonce = str(slot && slot.nonce);
+  const byName = { jpg: "jpg", jpeg: "jpg", png: "png", webp: "webp" }[str(file && file.name).split(".").pop().toLowerCase()];
+  const ext = PHOTO_EXT[str(file && file.type)] || byName || "";
+  const p = `${person}/self-${nonce}.${ext}`;
+  return ext && PHOTO_PATH_RE.test(p) ? p : "";
+}
+// 存的時候要寫進名單的那一張：照片那一格現在的值是剛傳好的路徑才回它（沒換照片、或那一題被條件邏輯藏起來就回 ""）。
+export function photoAnswer(state) {
+  const p = photoBox(state); if (!p) return "";
+  const set = (state.sets || []).find(x => inputsOf(x).some(q => String(q.id) === String(p.q.id)));
+  if (set && setEval(state, set).hidden.has(p.q.id)) return "";
+  const v = boxGet(state, p.q, p.box == null ? 0 : p.box).trim();
+  return PHOTO_PATH_RE.test(v) ? v : "";
 }
 // 多的那三種聯絡方式要另外存的那一包：只送有題目連過去的那幾種（沒連的不動名單上的值）。沒有就回 null。
 export function contactsPayload(state) {
@@ -501,10 +560,11 @@ function boxSet(s, q, i, val) {
 }
 // 名單 → 題目的格子（改的是傳進來的那一份，回同一份）。
 // 多的那三種聯絡方式：名單上還是空的、而這一格以前當一般的題目答過（那一支遷移檔還沒跑的時候），就留著他答過的字，下一次存才寫進名單。
+// 暱稱與「怎麼認識 BT」同一個規矩（2027-03-09）。照片那一格打開時是空的：名單上存的是網址，不是這一格的路徑，現在的照片另外畫一張小圖（setHTML）。
 function pullLinked(s) {
   for (const l of linkedBoxes(s)) {
-    const v = pathGet(s, l.path);
-    if (!v && l.path.startsWith("contacts.") && EXTRA_CONTACTS.includes(l.path.slice(9)) && boxGet(s, l.q, l.box)) continue;
+    const v = l.path === F.PHOTO_LINK.v ? "" : pathGet(s, l.path);
+    if (!v && ((l.path.startsWith("contacts.") && EXTRA_CONTACTS.includes(l.path.slice(9))) || ABOUT_KEYS.includes(l.path)) && boxGet(s, l.q, l.box)) continue;
     boxSet(s, l.q, l.box, v);
   }
   return s;
@@ -823,10 +883,18 @@ function setHTML(set, s, v) {
   const e = setEval(s, set), en = v.en;
   // 2027-03-08：上傳檔案的題也畫。v.up 是正在傳的那幾格（整題用題目 id，好幾格的用「題目~第幾筆~第幾格」），v.names 是傳好的檔名（只在這一頁記著，不存）。
   const up = v.up || {}, names = v.names || {};
+  // 2027-03-09：照片那一格多一張小圖。v.thumbs 是剛傳好的那幾張（路徑 → 公開網址，只在這一頁記著）；還沒換的時候畫名單上現在那一張。
+  const ph = photoBox(s), thumbs = v.thumbs || {}, nowPhoto = str((v.meta || {}).photo_url);
+  const photoOpts = it => {
+    if (!ph || String(ph.q.id) !== String(it.id)) return {};
+    if (ph.box != null) return { thumbMap: thumbs };
+    const a = str((s.answers || {})[it.id]);
+    return a ? { thumb: thumbs[a] || "", thumbAlt: t("photoNew", en) } : { thumb: nowPhoto, thumbAlt: t("photoNow", en) };
+  };
   const items = e.items.filter(it => it.type !== "page").map(it => {
     const code = (v.errors || {})["ans." + it.id];
-    const h = F.questionHTML(it, (s.answers || {})[it.id], { en, err: code ? errorText(code, en) : "", required: e.required.has(it.id),
-      uploading: !!up[it.id], fileName: names[it.id] || "", upMap: up, nameMap: names });
+    const h = F.questionHTML(it, (s.answers || {})[it.id], Object.assign({ en, err: code ? errorText(code, en) : "", required: e.required.has(it.id),
+      uploading: !!up[it.id], fileName: names[it.id] || "", upMap: up, nameMap: names }, photoOpts(it)));
     return e.hidden.has(it.id) ? h.replace(/^<div class="fx-q/, '<div hidden class="fx-q') : h;
   }).join("");
   return `${hasFlags(set) ? "" : showsHTML((set.for_labels || []).includes("speaker") ? "showsSpeaker" : "showsInternal", en)}

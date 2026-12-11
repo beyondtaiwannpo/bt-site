@@ -2816,6 +2816,56 @@ Paul 2026-12-04：「I was trying to log a meeting and I accidentally click onto
 
 驗證：測試 1468 條（新的 `test/meeting-draft.test.mjs` 六條，先寫、先看它不過）；`check.sh` 全過。本機瀏覽器用示範帳號：打標題與一段紀錄，草稿那一行出現、游標沒有跳；到首頁再回來、在同一頁按到會議清單再回來，標題、紀錄、勾的人都在；按「重新開始」先問一次，確定之後表單空白；再打一份按「記下來」，會建好、草稿清掉。
 
+## 個人連結的照片傳到名單上、名單多兩格：暱稱與怎麼認識 BT（2026-12-11 稍晚，遷移檔 `2027-03-09-profile-photo-nickname.sql`，還沒在正式 Supabase 跑）
+
+Paul 的原話：「For the personal link about you form, the file that I choose needed to be saved to records as their avatar… there are a couple of the questions that don't [have a record field]. For example… 昵称… how do you know BT?… people records… do that.」
+
+**改了什麼**
+
+- 名單（people records）多兩格：**暱稱**（BT 平常怎麼叫他，跟名字不一樣，最多 60 個字）與**怎麼認識 BT**（最多 500 個字）。
+  - 個人連結的題目「寫回名單」多這兩個選項。連過去的題目打開時帶著名單上現在的值，他改了按儲存就寫回名單。
+  - 後台一個人的頁面，城市與國家上面多這兩格。管紀錄的人改得了，看得到名單的人看得到。
+  - 以前的答案：2027-02-14 那一套「更多關於你」本來就有「暱稱」與「你是怎麼認識 BT 的？」兩題（代號 `nickname`、`met_bt`），答案在他的故事裡。遷移檔把這些答案抄進新的兩格，只抄那一格還空著的人，故事裡原本的答案不動。**那兩題本身沒有自動改成「寫回名單」**，要的話在後台那一套題目的編輯器裡，兩題各選一次就好。
+- 個人連結上傳檔案的題目，「寫回名單」可以選**名單上的照片（頭像）**。整題是上傳的、或好幾格裡的一格是上傳的都可以。選了之後：
+  - 那一格只收圖片（JPG、PNG、WebP），5 MB 以內。編輯器下面多一句說明。
+  - 他選了照片馬上傳，畫面上多一張小圓圖。按儲存，名單上他的照片就換成這一張。後台一個人的頁面照舊顯示那一張。
+  - 回饋表、內部表單沒有「寫回名單」，上傳題跟以前一樣。
+
+**照片放哪裡、誰傳得進去**
+
+- 照片放在 `people` 這個 bucket（放名單照片的公開資料夾，管紀錄的人在後台放的照片本來就在這裡），路徑是 `<名單上這個人的 id>/self-<一次性號碼>.<副檔名>`。**原本的檔名不放進路徑。**
+- 個人連結不用登入，`people` 又是誰都讀得到的。如果只看路徑長什麼樣子就讓人傳，看過照片網址的人都能照樣再傳一張。所以每一張照片都要先跟資料庫拿一個號碼：
+  1. `rc_public_photo_slot`：連結有效（沒作廢、沒過期、那個人沒被刪）才給號碼，64 個字，資料庫產的。一個人一天最多 10 個。
+  2. 傳檔時資料庫檢查（`rc_photo_slot_ok`，新的那一條權限規則 `people_self_insert` 只管「新增」）：路徑剛好兩段、檔名是 `self-<號碼>.<jpg、jpeg、png、webp>`、號碼是發給這個資料夾那個人的、30 分鐘內拿的、那個人沒被刪、這個號碼還沒用過。bucket 原本的上限（只收圖、5 MB）照舊。
+  3. 按儲存時資料庫再檢查一次（`rc_public_profile_photo`）：網址在 `https://<專案>.supabase.co/storage/v1/object/public/people/<這個人>/` 底下、號碼是發給他的、檔案真的在。學員一樣要勾「我已滿 18 歲」。
+- 號碼那張表（`rc_photo_slots`）沒有任何人讀得到，連管紀錄的人也讀不到，只有上面三支函式碰得到。
+- `people` 原本的四條權限規則（誰都讀得到、管紀錄的人傳、改、刪）一條都沒動。
+- 遷移檔還沒跑的時候：頁面照樣開，連到暱稱、怎麼認識 BT、照片的格子當成一般的題目。照片那一格照舊傳進私人的 `rc-uploads`，名單上的照片不動。
+
+**Paul 要做的事**
+
+1. 在 Supabase 的 SQL Editor 貼上 `supabase/migrations/2027-03-09-profile-photo-nickname.sql` 整支跑一次（接在 `2027-03-08-uploads-everywhere.sql` 後面）。最後一張表第一列 OVERALL 要是 PASS，每一列都是 PASS（最後一列是 INFO，告訴你幾個人有暱稱）。可以重跑。
+2. 這一支沒有改寫任何一支既有的函式，只新增。
+
+**怎麼驗證**
+
+1. 後台打開一套個人連結的題目，加一題「上傳檔案」，「寫回名單」選「名單上的照片（頭像）」，下面要多一句只收圖片。再加一題短答，選「暱稱（怎麼稱呼他）」。
+2. 開一條測試用的個人連結（給一個假的人），打開，選一張照片，畫面上要出現小圓圖；暱稱填一個字。按儲存。
+3. 回後台那個人的頁面：照片換成剛那一張，「暱稱」那一格是剛填的字。
+4. 再打開那條連結，暱稱那一題帶著剛填的字，照片那一題上面是名單上現在的照片。
+
+**知道的限制**
+
+- 換照片時舊的那一張不會自動刪（SQL 刪不了 storage 裡的檔），留在那個人的資料夾裡。後台「忘記這個人」會刪掉 `people` 裡他整個資料夾，這些檔也一起刪。
+- 號碼在他勾「我已滿 18 歲」之前就給了，所以學員沒勾也傳得上去一張照片，只是存不進名單（存的那一步會擋）。
+- 照片網址的主機只認 `<專案>.supabase.co`。之後 Supabase 換成自己的網域，要回來改 `rc_public_profile_photo` 裡那一句。
+- 合併兩個人（`rc_move_network`）不會搬這兩格。
+- 名單上的照片會出現在哪裡沒有變：後台看得到名單的人，還有活動頁上「放在對外頁」、自己沒放照片的講者卡（`public_event_extras`，2027-01-14）。那一條不看他有沒有勾「願意公開個人資料」。
+
+程式：`shared/forms.js`（`PERSON_LINKS` 多兩格、`PHOTO_LINK`、編輯器的選單與說明、上傳那一格的小圖）；`profile/src/ui.js`（`aboutPayload`、`photoBox`、`isPhotoAt`、`photoPath`、`photoAnswer`）與 `profile/src/main.js`；`admin/records/src/data.js`（`mergeAbout`、`saveAbout`）、`ui.js`、`main.js`、`strings.js`。
+
+驗證：單元測試 1704 條全過（新的 `test/profile-photo-nickname.test.mjs` 十條）；`check.sh` 全過；`scripts/db/smoke.sh` 多一段（號碼用兩次、用在別人的資料夾、超過 30 分鐘、網址是別人的、沒登入讀號碼那張表，都被擋）。
+
 ## 每一種表單都可以上傳檔案（2026-12-11 稍晚，遷移檔 `2027-03-08-uploads-everywhere.sql`，2026-12-11 已在正式 Supabase 跑過）
 
 Paul 的原話：「I need every form to be able to do that」。以前只有申請表單（`/apply/`）有「上傳檔案」這一種題，現在另外三種也有：回饋表（`/feedback/`）、個人連結的題目（`/profile/?t=...`）、內部表單（`/admin/team-forms/`）。圖片、PDF、Word 都收，一個檔最大 10 MB。

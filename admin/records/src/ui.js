@@ -1716,8 +1716,11 @@ export function photoFit(w, h, max) {
 export const PF_KEYS = ["city", "country", "job_title", "job_org", "field", "bio"];
 export const STORY_KEYS = ["highschool", "turning", "hardest", "decision", "wish17", "first_step"];
 // 自動儲存的一格 → rc_save_profile 的 { 鍵: 值 }。回 { patch } 或 null（這一格不歸這裡存）。
+// 2027-03-09：暱稱與「怎麼認識 BT」也從這裡存，但走另一支（rc_save_person_about）：回的那一份多 about: true，main.js 照它選。
+export const ABOUT_KEYS = ["nickname", "how_known"];
 export function profileFieldPatch(name, value) {
   const v = typeof value === "string" ? value.trim() : value;
+  if (ABOUT_KEYS.includes(name)) return { patch: { [name]: v == null ? "" : v }, about: true };
   if (!PF_KEYS.includes(name)) return null;
   return { patch: { [name]: v == null ? "" : v } };
 }
@@ -1984,7 +1987,7 @@ export function personProfileHTML(d, S, canEdit, details) {
   // 看的人：只有照片（名字與標籤在頁首）。沒有照片就不畫這一塊；連現在在做什麼、介紹都沒有的人，照舊印一句「還沒有資料」。
   if (!canEdit) {
     if (photo) return sectionHTML(T("pf.title"), `<div class="rc-pf">${photoHTML(photo, p.name)}</div>`, { id: "rc-profile" });
-    const any = pf.job_title || pf.job_org || pf.field || pf.city || pf.country || pf.bio;
+    const any = pf.job_title || pf.job_org || pf.field || pf.city || pf.country || pf.bio || pf.nickname || pf.how_known;
     return any ? "" : sectionHTML(T("pf.title"), `<div class="mini">${esc(T("pf.empty"))}</div>`, { id: "rc-profile" });
   }
   return sectionHTML(T("pf.title"), `<div class="rc-pf rc-who">
@@ -2064,8 +2067,10 @@ export function workRowsOf(d) {
 export function personWhereHTML(d, S) {
   const pf = d.profile || {};
   const inp = (name, key, max) => `<label><i>${esc(T(key))}</i><input name="${name}" value="${esc(pf[name] || "")}" maxlength="${max}" autocomplete="off"></label>`;
+  // 2027-03-09：暱稱與「怎麼認識 BT」排在最上面（資料庫有那一支才畫，d.aboutV）。他自己在個人連結上填的也是這兩格。
+  const about = d.aboutV ? `<div class="two">${inp("nickname", "pf.nickname", 60)}${inp("how_known", "pf.howKnown", 500)}</div>` : "";
   return `<div class="rc-pf-f rc-where" data-autosave="pf-save" data-part="now">
-        <div class="two">${inp("city", "pf.city", 80)}${inp("country", "pf.country", 80)}</div>
+        ${about}<div class="two">${inp("city", "pf.city", 80)}${inp("country", "pf.country", 80)}</div>
         ${inp("field", "pf.field", 120)}
         <div class="form-foot">${autosaveHint("pf-save")}</div>
       </div>`;
@@ -2075,7 +2080,8 @@ export function personWhereHTML(d, S) {
 export function personNowHTML(d, S, canEdit) {
   if (canEdit) return "";
   const pf = d.profile || {};
-  const lines = [pf.field, [pf.city, pf.country].filter(Boolean).join(", ")].filter(Boolean);
+  const lines = [pf.nickname ? T("pf.nicknameIs", { v: pf.nickname }) : "", pf.how_known ? T("pf.howKnownIs", { v: pf.how_known }) : "",
+    pf.field, [pf.city, pf.country].filter(Boolean).join(", ")].filter(Boolean);
   return lines.length ? sectionHTML(T("pf.where"), `<div class="rc-pf-f">${lines.map(l => `<div>${esc(l)}</div>`).join("")}</div>`, { id: "rc-now" }) : "";
 }
 // 一段介紹。2026-12-11 稍晚搬到上面（Paul：「move short bio up to like their profile」）：管的人的那一格在照片旁邊、領域底下（personBioFieldHTML），

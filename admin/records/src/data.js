@@ -52,12 +52,19 @@ export async function fileUrl(path) {
 // 還沒跑那一支、或這一趟失敗，就是沒有那兩樣，頁面照舊（年份只有一個、學校種類照校名判斷）。
 export const loadPerson    = async id => {
   // 2027-03-03：他學生帳號上自己填的年級（rc_person_grade，只回學生帳號的），掛在 account_grade，拿來印「現在還在念高中」旁邊那一句。一樣是沒有就沒有。
-  const [d, av, ex, gr] = await Promise.all([rpc("rc_person", { p_person: id }), rpc("rc_person_avatar", { p_person: id }).catch(() => null), rpc("rc_person_extra", { p_person: id }).catch(() => null),
-    rpc("rc_person_grade", { p_person: id }).catch(() => null)]);
+  // 2027-03-09：暱稱與「怎麼認識 BT」另外問一支（rc_person_about，2027-03-09-profile-photo-nickname.sql），沒有就沒有，那兩格不畫。
+  const [d, av, ex, gr, ab] = await Promise.all([rpc("rc_person", { p_person: id }), rpc("rc_person_avatar", { p_person: id }).catch(() => null), rpc("rc_person_extra", { p_person: id }).catch(() => null),
+    rpc("rc_person_grade", { p_person: id }).catch(() => null), rpc("rc_person_about", { p_person: id }).catch(() => null)]);
   if (d && typeof av === "string" && /^data:image\/(?:jpeg|png|webp);base64,/.test(av)) d.account_avatar = av;
   if (d && ["高一", "高二", "高三", "已畢業"].includes(gr)) d.account_grade = gr;
-  return mergeExtra(d, ex);
+  return mergeAbout(mergeExtra(d, ex), ab);
 };
+// 暱稱與「怎麼認識 BT」併進 d.profile，d.aboutV 記資料庫有那一支（有才畫那兩格）。
+export function mergeAbout(d, ab) {
+  if (!d || !d.profile || !ab || typeof ab !== "object" || !ab.v) return d;
+  d.profile.nickname = String(ab.nickname || ""); d.profile.how_known = String(ab.how_known || ""); d.aboutV = true;
+  return d;
+}
 export function mergeExtra(d, ex) {
   if (!d || !ex || typeof ex !== "object") return d;
   const to = ex.outcome_to || {}, lv = ex.school_level || {};
@@ -141,6 +148,8 @@ export function saveProfile(person, p) {
   delete patch.share_profile; delete patch.share_story;
   return rpc("rc_save_profile", { p_person: person, p: patch });
 }
+// 暱稱與「怎麼認識 BT」（2027-03-09）：p 只帶要改的那一格。只有管紀錄的人存得了（門在 rc_save_person_about 第一句）。
+export const saveAbout = (person, p) => rpc("rc_save_person_about", { p_person: person, p: p || {} });
 // 替他取消一個同意。寫死送 false：同意只有本人在個人連結上給得了（資料庫的 consent_needs_self 也擋 true），這一頁沒有任何一條路送得出 true。
 export const withdrawConsent = (person, which) => rpc("rc_save_profile", { p_person: person, p: { [which === "share_story" ? "share_story" : "share_profile"]: false } });
 // 個人連結：action 是 create（舊的撤掉、開一條新的，回 { token, expires_at }）或 revoke。
@@ -261,7 +270,7 @@ const SAYS = [
   ["slug_taken", "says.slugTaken"], ["bad_slug", "says.badSlug"], ["not_president", "says.notPresident"], ["both_have_accounts", "says.bothAccounts"], ["not_both_accounts", "says.notBothAccounts"], ["has_unused_invite", "says.unusedInvite"], ["cannot_remove_self", "says.cannotSelf"], ["cannot_retire_president", "says.cannotPresident"], ["need_name_or_email", "err.needName"],
   // 關係網（2027-01-03）。too_long:bio 這幾條要排在下面那句 too_long 前面（誰先被 includes 命中誰贏）。
   ["consent_needs_self", "says.consentSelf"], ["minor_no_link", "link.minor"], ["bad_label", "says.badLabel"], ["bad_years", "says.badYears"], ["bad_year", "says.badYear"], ["bad_rel_open", "says.badRelOpen"],
-  ["photo_not_https", "says.photoNotHttps"], ["too_long:bio", "says.longBio"], ["too_long:rel_note", "says.longNote"], ["too_long:", "says.longField"],
+  ["photo_not_https", "says.photoNotHttps"], ["too_long:bio", "says.longBio"], ["too_long:rel_note", "says.longNote"], ["too_long:nickname", "says.longNickname"], ["too_long:how_known", "says.longHowKnown"], ["too_long:", "says.longField"],
   ["contact_taken", "says.contactTaken"], ["need_value", "says.needValue"], ["bad_email", "says.badEmail"], ["login_email", "says.loginEmail"], ["bad_contact_kind", "says.badContactKind"], ["too_long", "says.tooLong"],
   // 2027-02-18：要排在 rc_event 前面（後者是前者的開頭）。
   ["rc_set_event_public", "says.noPages"], ["rc_event_public", "says.noPages"], ["set_event_programme", "says.noPages"], ["event_programme_options", "says.noPages"],

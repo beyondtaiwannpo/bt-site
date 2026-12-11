@@ -972,6 +972,11 @@ export const MINE = {
   "pf.jobOrg":        { zh: "公司或單位", en: "Organisation" },
   "pf.field":         { zh: "專長領域", en: "Field" },
   "pf.bio":           { zh: "一段簡短的介紹", en: "Short bio" },
+  // 2027-03-09：名單上新的兩格（rc_profiles.nickname、how_known）。他自己在個人連結上填（題目「寫回名單」選這兩格），管紀錄的人也改得了。
+  "pf.nickname":      { zh: "暱稱（怎麼稱呼他）", en: "Nickname" },
+  "pf.howKnown":      { zh: "怎麼認識 BT", en: "How they know BT" },
+  "pf.nicknameIs":    { zh: "暱稱：{v}", en: "Nickname: {v}" },
+  "pf.howKnownIs":    { zh: "怎麼認識 BT：{v}", en: "How they know BT: {v}" },
   "pf.empty":         { zh: "還沒有資料。", en: "Nothing here yet." },
   // 2027-02-13：每個人都問的那幾格（rc_profiles.more），後台只讀。選項的字跟 profile/src/ui.js 的 MORE_OPT 同一份（test/profile-general.test.mjs 守著）。
   "pm.title": { zh: "國中與高中", en: "Junior high and high school" },
@@ -989,6 +994,8 @@ export const MINE = {
   "says.noBucket":    { zh: "放照片的地方還不在，要先在 Supabase 跑 2027-01-03-people-network.sql。", en: "The photo storage is not there yet. Run 2027-01-03-people-network.sql on Supabase first." },
   "says.longBio":     { zh: "介紹太長了，最多 600 個字。", en: "The bio is too long. 600 characters at most." },
   "says.longNote":    { zh: "備註太長了，最多 2000 個字。", en: "The note is too long. 2000 characters at most." },
+  "says.longNickname": { zh: "暱稱最多 60 個字。", en: "A nickname can be up to 60 characters." },
+  "says.longHowKnown": { zh: "「怎麼認識 BT」最多 500 個字。", en: "“How they know BT” can be up to 500 characters." },
   "says.longField":   { zh: "有一格太長了。城市與國家最多 80 個字，職稱、單位、領域最多 120 個字。", en: "One field is too long. City and country take 80 characters, job title, organisation and field take 120." },
   // 跟 BT 的關係
   "says.badRelOpen":  { zh: "「他多願意幫忙」那一格的值不對，重新選一次。", en: "The value for how open they are is not valid. Pick it again." },

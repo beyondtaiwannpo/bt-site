@@ -130,7 +130,17 @@ export const PERSON_LINKS = [
   { v: "city", zh: "現在住的城市", en: "City" }, { v: "country", zh: "現在住的國家", en: "Country" },
   // 一段簡短的介紹（名單上最多 600 字）：通常接在長答題上。
   { v: "bio", zh: "一段簡短的介紹", en: "Short bio" },
+  // 2027-03-09（Paul：「昵称, which is like how we call them. It's kind of different than their names. And how do you know BT?」）：
+  // 名單上新的兩格（rc_profiles.nickname 最多 60 字、how_known 最多 500 字）。讀與存走另外兩支小函式（2027-03-09-profile-photo-nickname.sql）；
+  // 那一支還沒跑的時候 /profile/ 把連到這兩格的題目當一般的題目存（跟上面 Facebook 那三種一樣）。
+  { v: "nickname", zh: "暱稱（怎麼稱呼他）", en: "Nickname" }, { v: "how_known", zh: "怎麼認識 BT", en: "How they know BT" },
 ];
+// 上傳檔案的那一格只能寫回這一格：名單上的照片（2027-03-09，Paul：「the file that I choose needed to be saved to records as their avatar」）。
+// 照片放進公開的 people bucket，所以只收圖、最多 5 MB（跟那個 bucket 的上限一樣，2027-01-03-people-network.sql）。
+// 別種格子不能選它，上傳的格子也不能選上面那一串（normalize 會把對不上的拿掉）。傳與存的門見 profile/src/ui.js 的 photoBox。
+export const PHOTO_LINK = { v: "photo", zh: "名單上的照片（頭像）", en: "Record photo (avatar)" };
+export const PHOTO_MAX_MB = 5;
+const toFits = (to, kind) => to === PHOTO_LINK.v ? kind === "file" : kind !== "file";
 // ── 一筆寫成名單上的一列（2026-12-11）──
 // Paul：「whenever they add a school, there's gonna be one row in their people databases… The same applies for work. I went to Google,
 // I went to Microsoft. I can add as many as I want, and then it just automatically goes into our databases as different rows」。
@@ -200,6 +210,8 @@ function boxSet(b) {
   if (Array.isArray(b.lvl) && b.lvl.some(x => String(x || "").trim())) o.lvl = SCHOOL_LEVELS.map((_, i) => String(b.lvl[i] || "").trim().slice(0, 60));
   if (Array.isArray(b.lvoff)) { const off = SCHOOL_LEVELS.filter(k => b.lvoff.includes(k)); if (off.length && off.length < SCHOOL_LEVELS.length) o.lvoff = off; }
   if (kind === "file") { o.accept = FILE_KINDS[b.accept] ? b.accept : "any"; o.max_mb = Math.min(FILE_MAX_MB, Math.max(1, num(b.max_mb) || FILE_MAX_MB)); }
+  // 寫回名單照片的那一格：只收圖、最多 5 MB（2027-03-09）。b.to 是這一格寫回哪裡（第一格的由 normalize 帶進來）。
+  if (kind === "file" && b.to === PHOTO_LINK.v) { o.accept = "image"; o.max_mb = Math.min(o.max_mb, PHOTO_MAX_MB); }
   return o;
 }
 export function boxesOf(rawQ) {
@@ -280,21 +292,24 @@ export function normalize(q) {
   // to：這一格的答案寫回名單的哪一格（只有個人連結的題目會用，見 profile/src/ui.js 的 LINKS）。只留看起來像代號的字。
   const slug = v => /^[a-z][a-z_.]{0,39}$/.test(String(v || "")) ? String(v) : "";
   if (slug(c.to)) c.to = slug(c.to); else delete c.to;
+  if (t === "file" && c.to === PHOTO_LINK.v) { c.accept = "image"; c.max_mb = Math.min(c.max_mb, PHOTO_MAX_MB); }
   // 2026-12-11 稍晚：每一格有自己的種類（boxSet）。好幾格的題在資料庫裡是短答或長答：有一格要放很多字（長答、多選、檔案）就用長答。
   let t2 = t, gridReq = null;
   if (t === "short" || t === "long") {
     const ex = (Array.isArray(c.extra) ? c.extra : []).filter(b => b && typeof b === "object").slice(0, BOX_MAX - 1)
-      .map(b => Object.assign({ placeholder: String(b.placeholder || "").slice(0, 200) }, slug(b.to) ? { to: slug(b.to) } : {}, boxSet(b)));
+      .map(b => { const bs = boxSet(b), to = slug(b.to); return Object.assign({ placeholder: String(b.placeholder || "").slice(0, 200) }, to && toFits(to, bs.kind || "short") ? { to } : {}, bs); });
     if (ex.length) c.extra = ex; else delete c.extra;
     if (c.repeat) c.repeat = true; else delete c.repeat;
     if (ex.length || c.repeat) {
-      const b1 = boxSet(c.box); if (Object.keys(b1).length) c.box = b1; else delete c.box;
+      const b1 = boxSet(Object.assign({}, c.box, c.to ? { to: c.to } : {})); if (Object.keys(b1).length) c.box = b1; else delete c.box;
       t2 = [b1].concat(ex).some(b => BIG_KINDS.includes(b.kind)) ? "long" : "short";
       // 必填在每一格上（need）。以前整題必填、還沒有任何一格標必填的（2026-12-11 稍晚以前存的），第一格算必填，填的人遇到的跟以前一樣。
       if (![c.box || {}].concat(ex).some(b => b.need) && (!!(q && q.required) || !!c.req)) c.box = Object.assign({}, c.box || {}, { need: true });
       gridReq = [c.box || {}].concat(ex).some(b => b.need);
     } else delete c.box;
   } else { delete c.extra; delete c.repeat; delete c.box; }
+  // 2027-03-09：上傳的格子只能寫回照片，照片只能接在上傳的格子（toFits）。第一格對不上就拿掉（例如上傳題改成短答之後還留著 photo）。
+  { const k1 = (c.extra || c.repeat) ? ((c.box && c.box.kind) || "short") : t; if (c.to && !toFits(c.to, k1)) delete c.to; }
   // 2026-12-11 藏起來的題也可以必填（Paul：「once it show up, it should be required. But if it's hide, then it's not required」）。
   // 資料庫那一端會擋「必填、而且沒有規則影響」的空題，藏起來又沒有規則的題永遠看不到，所以這種題的必填不存在 required 那一欄，
   // 存在 config.req（readBlock 寫的）。讀進來在這裡併回 required：出現了才必填（evaluate 本來就不要求藏著的題）。
@@ -712,7 +727,9 @@ function fieldHTML(q, value, o, id, errId, reqTag) {
     case "file": {
       const k = FILE_KINDS[c.accept] || FILE_KINDS.any;
       const accept = k.mime.concat(k.ext.map(e => "." + e)).join(",");
-      return `<div class="fx-file" data-fxfile="${esc(q.id)}">
+      // 2027-03-09：寫回名單照片的那一格多一張小圖（o.thumb，只收 https 的網址：people bucket 的公開網址）。
+      const th = /^https:\/\//.test(String(o.thumb || "")) ? `<img class="fx-thumb" src="${esc(o.thumb)}" alt="${esc(o.thumbAlt || "")}">` : "";
+      return `<div class="fx-file" data-fxfile="${esc(q.id)}">${th}
         ${v ? `<p class="fx-done">${o.fileName ? `${esc(say("uploaded", en))}<b>${esc(o.fileName)}</b>` : esc(say("uploadedOne", en))}</p>` : ""}
         <label class="fx-pick${o.uploading ? " busy" : ""}"><input type="file" id="${id}" data-fxup="${esc(q.id)}"${o.upAttr || ""} accept="${esc(accept)}"${desc}${dis || (o.uploading ? " disabled" : "")}><span>${esc(o.uploading ? say("uploading", en) : v ? say("replace", en) : say("upload", en))}</span></label>
         <p class="fx-help">${esc(say("fileHint", en, { n: c.max_mb, t: en ? k.en : k.zh }))}</p></div>`;
@@ -745,7 +762,7 @@ function gridHTML(q, value, o, id, errId) {
     // 自己佔一行的那幾種：借一題的畫法（fieldHTML），名字每一筆每一格不一樣（單選的圓點是靠名字分組的）。
     const cid = `${id}-r${ri}-b${bi}`, cv = k === "multi" ? String(r[bi] || "").split(MSEP).filter(Boolean) : r[bi];
     const inner = fieldHTML(cellQ(b, q.id), cv, { en, disabled: o.disabled, nm: ` name="${esc(cid)}" data-fxq="${esc(q.id)}"${bx}`, otherAttr: `data-fxother="${esc(q.id)}" data-fxbother="${bi}"`, upAttr: ` data-fxupbox="${bi}"`,
-      uploading: !!(o.upMap && o.upMap[q.id + "~" + ri + "~" + bi]), fileName: (o.nameMap && r[bi] && o.nameMap[r[bi]]) || "" }, cid, errId, "");
+      uploading: !!(o.upMap && o.upMap[q.id + "~" + ri + "~" + bi]), fileName: (o.nameMap && r[bi] && o.nameMap[r[bi]]) || "", thumb: (o.thumbMap && r[bi] && o.thumbMap[r[bi]]) || "" }, cid, errId, "");
     return `<div class="fx-cell fx-cell-${k}" data-fxcell="${bi}">${b.placeholder && k !== "consent" ? `<span class="fx-clab" id="${esc(cid)}-l">${esc(b.placeholder)}${b.need ? ' <span class="fx-bstar" aria-hidden="true">*</span>' : ""}</span>` : ""}${inner}${k === "file" ? `<input type="hidden"${bx} value="${esc(r[bi])}">` : ""}</div>`; }).join("")}${
     rep ? `<button type="button" class="fx-delrow" data-fxdelrow aria-label="${esc(say("delRow", en))}" title="${esc(say("delRow", en))}"${dis}${rows.length < 2 ? " hidden" : ""}>×</button>` : ""}</div>`;
   return `<div class="fx-grid fx-g${bs.length}" data-fxgrid="${esc(q.id)}" data-max="${ROW_MAX}">${rows.map(row).join("")}${
@@ -913,6 +930,7 @@ export const CSS = `
 .fx-file .fx-pick input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
 .fx-file .fx-pick.busy{opacity:.6}
 .fx-file .fx-done{margin:0 0 8px;font-size:15px}
+.fx-file .fx-thumb{display:block;width:88px;height:88px;object-fit:cover;border-radius:50%;margin:0 0 10px;background:rgba(16,42,134,.08)}
 .fx-file .fx-help{margin-top:8px}
 .fx-prog{display:flex;align-items:center;gap:12px;margin:0 0 22px;font-size:13px;color:rgba(16,42,134,.8)}
 .fx-bar{flex:1;height:6px;border-radius:999px;background:rgba(16,42,134,.12);overflow:hidden}
@@ -1134,6 +1152,8 @@ const E = {
   tplNoDb: ["範本還不能用：資料庫要先跑 2027-03-05-question-templates.sql。", "Templates are not available yet: run 2027-03-05-question-templates.sql on the database first."],
   tplErr: ["範本沒有存成：", "The template was not saved: "],
   toLab: ["寫回名單", "Save to record"], toNone: ["不寫回", "Don't save"],
+  photoNote: ["只收圖片（JPG、PNG 或 WebP，5 MB 以內）。他傳了之後，名單上他的照片就換成這一張。",
+              "Images only (JPG, PNG or WebP, up to 5 MB). What they upload replaces their photo on the record."],
   noteEmail: ["只收 email：填的字裡沒有 @ 就送不出去，手機上會跳出打 email 用的鍵盤。", "Email only: it will not submit without an @, and phones show the email keyboard."],
   notePhone: ["只收電話號碼：至少要有 7 個數字，手機上會跳出數字鍵盤。", "Phone numbers only: at least 7 digits, and phones show the number pad."],
   noteNumber: ["只收數字。", "Numbers only."],
@@ -1404,8 +1424,11 @@ export function blockHTML(rawQ, rawItems, opts) {
   const nameph = `placeholder="${esc(t("boxName", en))}" aria-label="${esc(t("boxName", en))}" maxlength="200"`;
   let field = "";
   // 寫回名單的哪一格（2026-12-11）：呼叫的人給了 o.links（個人連結的題目才給）才畫。一格一顆。
-  const linkSel = (name, cur) => (o.links && o.links.length) ? `<label class="fx-to"><span>${esc(t("toLab", en))}</span><select name="${name}" data-fx-redraw="1"${dis}><option value="">${esc(t("toNone", en))}</option>${
-    o.links.concat(ROW_LINKS).map(l => `<option value="${esc(l.v)}"${l.v === cur ? " selected" : ""}>${esc(en ? l.en : l.zh)}</option>`).join("")}</select></label>` : "";
+  // 2027-03-09：上傳檔案的格子只有一個選項「名單上的照片」（PHOTO_LINK），選了下面多一句只收圖、會換掉他的照片（photoNote）。
+  const linkSel = (name, cur, kind) => (o.links && o.links.length) ? `<label class="fx-to"><span>${esc(t("toLab", en))}</span><select name="${name}" data-fx-redraw="1"${dis}><option value="">${esc(t("toNone", en))}</option>${
+    (kind === "file" ? [PHOTO_LINK] : o.links.concat(ROW_LINKS)).map(l => `<option value="${esc(l.v)}"${l.v === cur ? " selected" : ""}>${esc(en ? l.en : l.zh)}</option>`).join("")}</select></label>` : "";
+  const photoNote = to => o.links && o.links.length && to === PHOTO_LINK.v ? `<p class="fx-anote" data-fx-photo="1">${esc(t("photoNote", en))}</p>` : "";
+  const afile = `<div class="fx-afile" aria-hidden="true">${esc(say("upload", en))}</div>`;
   const glyphOf = to => `<span class="fx-aglyph" data-fx-glyph="1" aria-hidden="true">${esc(kindSay[boxKind(to)][0])}</span>`;
   const kindOf = to => `<span class="fx-akind" data-fx-kind="1"${kindSay[boxKind(to)][1] ? "" : " hidden"}>${esc(kindSay[boxKind(to)][1])}</span>`;
   const kindData = ` data-k-lv="${esc(kindSay.lv[0])}" data-k-yr="${esc(kindSay.yr[0])}" data-n-lv="${esc(kindSay.lv[1])}" data-n-yr="${esc(kindSay.yr[1])}"`;
@@ -1450,8 +1473,8 @@ export function blockHTML(rawQ, rawItems, opts) {
       ? `<div class="fx-afield fx-awide"><textarea name="xph" class="fx-abox fx-along" rows="2" ${ph}${dis}>${esc(b.placeholder || "")}</textarea><span class="fx-aglyph" aria-hidden="true">AB</span></div>`
       : `<div class="fx-afield"><input name="xph" class="fx-abox${texty ? "" : " fx-aname"}" value="${esc(b.placeholder || "")}" ${texty ? ph : nameph}${dis}>${k === "short" ? glyphOf(b.to || "") : `<span class="fx-aglyph" aria-hidden="true">${xGlyph[k] || esc(typeLabel(k, en))}</span>`}</div>`;
     const sub = boxKind(b.to || "") === "lv" ? lvEd(b, "x", q.id + ":lv" + n) : ch ? optFold(q.id + ":o" + n, b.options || [], k, "xopt", 'data-fx-xopts="1"')
-      : k === "scale" ? scaleEd(b, ["xsmin", "xsmax", "xlmin", "xlmax"]) : k === "file" ? `<div class="fx-afile" aria-hidden="true">${esc(say("upload", en))}</div>` : "";
-    return `<div class="fx-brow fx-axtra fx-xk-${k}${b.other ? " fx-xother" : ""}" data-fx-xbox="1">${menu}${first}${k === "file" ? "" : linkSel("xto", b.to || "")}${kindOf(b.to || "")}${
+      : k === "scale" ? scaleEd(b, ["xsmin", "xsmax", "xlmin", "xlmax"]) : k === "file" ? afile + photoNote(b.to) : "";
+    return `<div class="fx-brow fx-axtra fx-xk-${k}${b.other ? " fx-xother" : ""}" data-fx-xbox="1">${menu}${first}${linkSel("xto", b.to || "", k)}${kindOf(b.to || "")}${
       can ? `<button type="button" class="fx-xdel" data-fx-local="box-op" data-op="del:${i + 1}" aria-label="${esc(t("delBox", en))}" title="${esc(t("delBox", en))}">×</button>` : ""}${sub}</div>`; };
   // Email、電話、數字在編輯器裡長得跟短答一樣（Paul 2026-12-11：「I don't get email and phone. Like they came up as the same thing」）：格子下面講一句差在哪。
   const NOTE = { email: "noteEmail", phone: "notePhone", number: "noteNumber" };
@@ -1464,7 +1487,7 @@ export function blockHTML(rawQ, rawItems, opts) {
   else if (q.type === "date") field = `<div class="fx-brow fx-brow1"><div class="fx-afield"><span class="fx-abox fx-afake">${esc(t("datePh", en))}</span></div>${linkSel("to", c.to || "")}</div>`;
   else if (isChoice(q)) { const ls = linkSel("to", c.to || ""); field = ls ? `<div class="fx-brow fx-orow">${optFold(q.id + ":o1", q.options, q.type, "opt", 'data-fx-opts="1"')}${ls}</div>` : optFold(q.id + ":o1", q.options, q.type, "opt", 'data-fx-opts="1"'); }
   else if (q.type === "scale") field = scaleEd(c, ["scale_min", "scale_max", "min_label", "max_label"]);
-  else if (q.type === "file") field = `<div class="fx-afile" aria-hidden="true">${esc(say("upload", en))}</div>`;
+  else if (q.type === "file") { const ls = linkSel("to", c.to || "", "file"); field = ls ? `<div class="fx-brow fx-brow1">${afile}${ls}</div>${photoNote(c.to)}` : afile; }
   // 好幾格的題裡，選的、分數、日期、同意、檔案那幾種的第一格也要有名字（填的人靠它分得出哪一格是什麼）。打字的那幾種名字就是格子裡的提示字。
   const nameRow = grid && input && !["short", "long", "email", "phone", "number"].includes(q.type)
     ? `<div class="fx-afield fx-alab"><input name="placeholder" class="fx-abox fx-aname" value="${esc(c.placeholder || "")}" ${nameph}${dis}><span class="fx-aglyph" aria-hidden="true">${esc(typeLabel(q.type, en))}</span></div>` : "";

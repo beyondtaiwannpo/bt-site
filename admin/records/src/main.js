@@ -335,7 +335,7 @@ async function saveProfileField(box, field) {
   if (!dirty.changed(key, v)) return;
   UI.autosaveState(box, "saving");
   try {
-    await D.saveProfile(id, r.patch);
+    await (r.about ? D.saveAbout(id, r.patch) : D.saveProfile(id, r.patch));
     dirty.mark(key, v);
     // 手上那一份跟著改，之後這一頁因為別的事重畫（傳照片、開連結）才不會印回舊的字。
     if (S.person && S.id === id) S.person.profile = Object.assign({}, S.person.profile, r.patch);
