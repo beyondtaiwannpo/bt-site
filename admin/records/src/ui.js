@@ -1327,9 +1327,11 @@ export function directoryHTML(S) {
   const nameOf = id => ((dir.find(p => p.id === id) || {}).name) || T("common.noName");
   // 一列：名字、標籤（沒跑遷移檔的退回舊的那排）、有沒有帳號；他自己舉的手；現在做什麼（領域、職稱、單位、城市，有填才印）；再來是原本那一行。
   const now = p => [p.field, p.job_title, p.job_org, [p.city, p.country_now].filter(Boolean).join(", ")].filter(Boolean);
+  // 2027-03-07：從公開連結自己加進來、還沒有人看過的，名字後面多一個記號（管紀錄的人才拿得到那份名單）。
+  const selfAdded = unseenJoins(S);
   const offers = p => `${p.offer_speak ? ` <span class="tag ok">${esc(T("dir.offerSpeak"))}</span>` : ""}${p.offer_mentor ? ` <span class="tag ok">${esc(T("dir.offerMentor"))}</span>` : ""}`;
   const tick = p => mm ? `<label class="pick rc-pickbox"><input type="checkbox" class="rc-pick" value="${esc(p.id)}" data-noauto="1"${picked.includes(p.id) ? " checked" : ""} aria-label="${esc(T("mrg.tick", { name: p.name || T("common.noName") }))}"></label>` : "";
-  const row = p => `<li${mm ? ' class="rc-pickrow"' : ""}>${tick(p)}<div><div class="fhead"><a href="#people/${esc(p.id)}" data-act="open-person" data-id="${esc(p.id)}"><b>${esc(p.name || T("common.noName"))}</b></a> ${hasNetwork(p) ? labelChipsHTML(p.labels) : rowTags(p)}${p.has_account ? ` <span class="tag open">${esc(acctTag(p))}</span>` : ""}${offers(p)}</div>
+  const row = p => `<li${mm ? ' class="rc-pickrow"' : ""}>${tick(p)}<div><div class="fhead"><a href="#people/${esc(p.id)}" data-act="open-person" data-id="${esc(p.id)}"><b>${esc(p.name || T("common.noName"))}</b></a> ${hasNetwork(p) ? labelChipsHTML(p.labels) : rowTags(p)}${p.has_account ? ` <span class="tag open">${esc(acctTag(p))}</span>` : ""}${selfAdded.has(p.id) ? ` <span class="tag closed">${esc(T("open.selfTag"))}</span>` : ""}${offers(p)}</div>
       ${now(p).length ? `<div class="fmeta rc-now">${now(p).map(v => esc(String(v))).join("・")}</div>` : ""}<div class="fmeta">${[p.school, p.grad_year, p.team, (p.terms || []).slice().sort().reverse().join(" "), p.n ? T("dir.events", { n: p.n }) : "", p.latest, (p.countries || []).join(" ")].filter(Boolean).map(v => esc(String(v))).join("・")}</div></div></li>`;
   // 篩選收在搜尋框右邊那一顆裡（2026-11-25 Paul：「they're not supposed to be there. Instead, can you build maybe a filter icon to the right」）。
   // 開著的篩選印成搜尋框底下一排 chip，按一下就拿掉；面板收著的時候也看得到現在篩了什麼。
@@ -1493,9 +1495,11 @@ export function dupPick(box) {
 // 「人」那一頁：三個分頁，名錄是主畫面，「可能重複」與「加一個人」在後面（2026-12-03 之前只有後兩樣，Paul 點進來以為壞了）。
 export function peopleHTML(boot, S) {
   const b = boot || {}, dups = b.duplicates || [];
-  const tab = S.ptab === "dups" || S.ptab === "add" ? S.ptab : "dir";
+  const tab = S.ptab === "dups" || S.ptab === "add" || (S.ptab === "open" && b.can_manage) ? S.ptab : "dir";
   const n = Array.isArray(S.dir) ? S.dir.length : ((b.counts || {}).people || 0);
-  const tabs = [["dir", T("dir.tab", { n })], ["dups", T("dir.dupTab", { n: dups.filter(d => (Array.isArray(d.members) ? d.members.length >= 2 : !!d.a)).length })]].concat(b.can_manage ? [["add", T("dir.addTab")]] : []);
+  // 2027-03-07：管紀錄的人多一個「公開連結」分頁（名單上還沒有的人自己加進名單）。有還沒看過的就把人數印在分頁上。
+  const unseen = unseenJoins(S).size;
+  const tabs = [["dir", T("dir.tab", { n })], ["dups", T("dir.dupTab", { n: dups.filter(d => (Array.isArray(d.members) ? d.members.length >= 2 : !!d.a)).length })]].concat(b.can_manage ? [["add", T("dir.addTab")], ["open", unseen ? T("open.tabN", { n: unseen }) : T("open.tab")]] : []);
   const tabHTML = `<nav class="subtabs ptabs" aria-label="${esc(T("pp.title"))}">${tabs.map(([k, l]) => `<button type="button" class="subtab${k === tab ? " on" : ""}"${k === tab ? ' aria-current="page"' : ""} data-act="ptab" data-t="${k}">${esc(l)}</button>`).join("")}</nav>`;
   const cards = dups.filter(d => (Array.isArray(d.members) ? d.members.length >= 2 : !!d.a));   // 只剩 set_aside 的群不算一張卡
   const dupHTML = sectionHTML(T("pp.dups", { n: cards.length }), cards.length ? `<div class="mini">${esc(T("pp.dupsHint"))}</div>${cards.map(d => dupGroupHTML(d, S.busy, !!(S.me && S.me.pres))).join("")}` : `<div class="mini">${esc(T("pp.noDups"))}</div>`) + `<div class="mini rc-duphow">${esc(T("mrg.fromDups"))}</div>`;
@@ -1504,7 +1508,65 @@ export function peopleHTML(boot, S) {
       <div class="two"><label><i>${esc(T("person.gradYear"))}</i><input name="grad_year" type="number" min="2000" max="2100"></label><span></span></div>
       ${hsCheckHTML(false, false)}
       <div class="form-foot"><button class="btn sm" data-act="person-add"${S.busy ? " disabled" : ""}>${esc(T("pp.addBtn"))}</button><span class="mini">${esc(T("pp.addHint"))}</span></div></div>`) : "";
-  return pageHead(T("pp.title"), "", []) + msgHTML(S.msg) + tabHTML + (tab === "dups" ? dupHTML : tab === "add" ? add : directoryHTML(S));
+  return pageHead(T("pp.title"), "", []) + msgHTML(S.msg) + tabHTML + (tab === "dups" ? dupHTML : tab === "add" ? add : tab === "open" ? openLinksHTML(S) : directoryHTML(S));
+}
+// ── 公開連結（2027-03-07，supabase/migrations/2027-03-07-open-links.sql）─────────────────────────────
+// Paul 2026-12-11：「I'm building the link for entire stranger that can build a new person in the databases.」
+// S.open 是 rc_open_links() 回的 { links, joined }；還沒拿到是 null；那一支沒跑的時候 S.openErr 是一句要先跑哪一支。
+export const openURL = (token, lang) => `${typeof location === "undefined" ? "https://beyondtaiwannpo.com" : location.origin}/profile/?j=${encodeURIComponent(token || "")}&lang=${lang === "en" ? "en" : "zh"}`;
+// 公開連結上可以掛的標籤：給外面的人的那七種（成員、實習生、學員、工作人員不從這裡來）。跟資料庫那一份同一串。
+export const OPEN_LABELS = ["speaker", "mentor", "mentee", "volunteer", "professor", "admission_officer", "connection"];
+// 自己加進來、還沒有人看過的那幾位（id 的集合）。名單的每一列、一個人的那一頁都拿它來標記號。
+export function unseenJoins(S) { return new Set((((S && S.open) || {}).joined || []).filter(j => !j.seen).map(j => j.person)); }
+// 一條連結現在是哪一種：live 開著、revoked 撤銷了、expired 過期了、full 收滿了。now 給測試用。
+export function openState(l, now) {
+  if (!l) return "closed";
+  if (l.revoked_at) return "revoked";
+  if (new Date(l.expires_at).getTime() <= (now == null ? Date.now() : now)) return "expired";
+  if (Number(l.uses) >= Number(l.max_uses)) return "full";
+  return "live";
+}
+// 「開一條新的」那張表讀成要送的那一包。sets 是 null 就是沒有那一排可以勾（沒有開放中的題目），不送那一格。
+export function openPayload(f) {
+  const n = (v, d) => { const x = parseInt(String(v == null ? "" : v).trim(), 10); return Number.isFinite(x) ? x : d; };
+  const p = { title: String(f.title || "").trim().slice(0, 80), label: OPEN_LABELS.includes(f.label) ? f.label : "", lang: f.lang === "en" ? "en" : "zh", days: n(f.days, 30), max_uses: n(f.max_uses, 100) };
+  // 一套都沒勾：照標籤（送 null）。勾了才送勾的那幾套。
+  p.set_ids = Array.isArray(f.sets) && f.sets.length ? f.sets.slice() : null;
+  return p;
+}
+export function openLinksHTML(S) {
+  if (S.openErr) return `<div class="msg err" role="status"><span class="msg-k">${esc(T("msg.err"))}</span><span>${esc(S.openErr)}</span></div>`;
+  if (!S.open) return `<div class="mini">${esc(T("open.loading"))}</div>`;
+  const dis = S.busy ? " disabled" : "", links = S.open.links || [], joined = S.open.joined || [];
+  const who = j => `<li><div><div class="fhead"><a href="#people/${esc(j.person)}" data-act="open-person" data-id="${esc(j.person)}"><b>${esc(j.name || T("common.noName"))}</b></a>${j.seen ? "" : ` <span class="tag closed">${esc(T("open.selfTag"))}</span>`}${j.adult ? "" : ` <span class="tag">${esc(T("open.minorTag"))}</span>`}</div>
+      <div class="fmeta">${esc(j.link_title ? T("open.from", { day: fmtDay(j.at), link: j.link_title }) : T("open.fromGone", { day: fmtDay(j.at) }))}${j.adult ? `・${esc(T(j.account ? "open.hasAccount" : "open.noAccount"))}` : ""}</div>
+      <div class="form-foot"><button type="button" class="btn ${j.seen ? "quiet" : "ghost"} sm" data-act="join-seen" data-id="${esc(j.person)}" data-seen="${j.seen ? "0" : "1"}"${dis}>${esc(T(j.seen ? "open.unseen" : "open.seen"))}</button></div></div></li>`;
+  const one = l => { const st = openState(l), url = openURL(l.token, l.lang);
+    return `<li class="rc-olink"><div><div class="fhead"><b>${esc(l.title || T("open.untitled"))}</b> <span class="tag ${st === "live" ? "open" : "closed"}">${esc(T("open." + st))}</span></div>
+      <div class="fmeta">${esc(T("open.meta", { uses: l.uses, max: l.max_uses, exp: fmtDay(l.expires_at) }))}・${esc(l.label ? T("open.metaLabel", { label: labelName(l.label) }) : T("open.metaNoLabel"))}</div>
+      ${st === "live" ? `<label><i>${esc(T("open.url"))}</i><input id="rc-olink-${esc(l.id)}" readonly value="${esc(url)}" data-noauto="1"></label>
+      <div class="form-foot"><button type="button" class="btn sm" data-act="open-copy" data-id="${esc(l.id)}">${esc(T("link.copy"))}</button><button type="button" class="btn ghost sm" data-act="open-qr" data-id="${esc(l.id)}">${esc(T("link.qr"))}</button><button type="button" class="btn quiet sm" data-act="open-revoke" data-id="${esc(l.id)}"${dis}>${esc(T("link.revoke"))}</button></div>
+      <div id="rc-oqr-${esc(l.id)}" data-link="${esc(url)}"></div>` : ""}</div></li>`; };
+  const sets = ((S.boot && S.boot.forms) || []).filter(f => f.kind === "profile" && f.status === "open");
+  const pickRow = f => { const all = (f.for_labels || []).includes("everyone");
+    return `<label class="check"><input type="checkbox" name="open-set" value="${esc(f.id)}" data-noauto="1"${all ? " checked disabled" : dis}><span>${esc(f.title)}${all ? ` <span class="tag">${esc(T("link.pickAll"))}</span>` : ""}</span></label>`; };
+  const form = `<div data-oadd>
+      <label><i>${esc(T("open.fTitle"))}</i><input name="title" maxlength="80" placeholder="${esc(T("open.fTitlePh"))}" data-noauto="1"></label>
+      <div class="two"><label><i>${esc(T("open.fLabel"))}</i><select name="label" data-noauto="1"><option value="">${esc(T("open.fNoLabel"))}</option>${OPEN_LABELS.map(l => `<option value="${l}">${esc(labelName(l))}</option>`).join("")}</select></label>
+        <label><i>${esc(T("open.fLang"))}</i><select name="lang" data-noauto="1"><option value="zh">中文</option><option value="en">English</option></select></label></div>
+      ${sets.length ? `<div class="rc-linkpicks" role="group" aria-label="${esc(T("open.fSets"))}"><i class="rc-linkpicks-h">${esc(T("open.fSets"))}</i>${sets.map(pickRow).join("")}</div><div class="mini">${esc(T("open.fSetsHint"))}</div>` : ""}
+      <div class="two"><label><i>${esc(T("open.fDays"))}</i><input name="days" type="number" min="1" max="90" value="30" data-noauto="1"></label><label><i>${esc(T("open.fMax"))}</i><input name="max_uses" type="number" min="1" max="500" value="100" data-noauto="1"></label></div>
+      <div class="form-foot"><button type="button" class="btn sm" data-act="open-create"${dis}>${esc(T("open.create"))}</button></div></div>`;
+  return `<div class="mini rc-openhint">${esc(T("open.hint"))}</div>`
+    + sectionHTML(T("open.joined", { n: joined.length }), joined.length ? `<div class="mini">${esc(T("open.joinedHint"))}</div><ul class="flist">${joined.map(who).join("")}</ul>` : `<div class="mini">${esc(T("open.noJoined"))}</div>`)
+    + sectionHTML(T("open.links", { n: links.length }), links.length ? `<ul class="flist">${links.map(one).join("")}</ul>` : `<div class="mini">${esc(T("open.noLinks"))}</div>`)
+    + sectionHTML(T("open.new"), form);
+}
+// 一個人的那一頁最上面：他是自己加進來的、還沒有人看過，就印一句與一顆「看過了」。
+export function joinNoteHTML(personId, S) {
+  const j = (((S && S.open) || {}).joined || []).find(x => x.person === personId && !x.seen);
+  if (!j) return "";
+  return `<div class="note rc-joinnote">${esc(T("open.note", { day: fmtDay(j.at) }))} <button type="button" class="btn ghost sm" data-act="join-seen" data-id="${esc(personId)}" data-seen="1"${S.busy ? " disabled" : ""}>${esc(T("open.seen"))}</button></div>`;
 }
 // 收起來的「加一個…」表單（2026-11-10 Paul：加學校、加聯絡方式這些一直開著，找資料的時候很干擾）。
 // 預設收著只剩一行；打開過的在重畫之後還開著（例如加失敗、自動存檔重畫），換到別的人或別頁就是另一把 key。
@@ -2224,7 +2286,7 @@ export function personHTML(d, S) {
   //   settings 設定        移除的要求（只有 Co-President 有，其他人沒有這個分頁）
   // 遷移檔還沒跑的那一句提醒（network）留在分頁外面。看不到的那一塊是空字串，整個分頁都空的就不畫那個分頁。
   const on = network == null;
-  return head + aliasHTML + msgHTML(S.msg) + (network || "") + hsTop + RAIL.pageTabsHTML("rc-person", [
+  return head + aliasHTML + msgHTML(S.msg) + (manage ? joinNoteHTML(p.id, S) : "") + (network || "") + hsTop + RAIL.pageTabsHTML("rc-person", [
     // 2026-12-11：標籤自己一塊（以前塞在照片右邊那一欄，Paul：「why aren't labels the same level as anything else」）；
     // 領域、城市、國家接在名字底下（whereHTML）；「現在」那一塊拿掉，職稱與公司是「工作」的一筆；他自己填的國中、高中併進「學校」。
     { key: "details", label: T("ptab.details"), body: (on ? personProfileHTML(d, S, canEdit, inProfile ? editInner + personWhereHTML(d, S) + personBioFieldHTML(d) : "") : "")

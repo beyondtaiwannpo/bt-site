@@ -15,6 +15,7 @@
 //   連結帶著一套故事題的時候，第 4 步是表單引擎畫的那一套（格子名字是 fx-題目 id），讀回來走 UI.readSet，條件邏輯走 UI.refreshSet。
 import { supabase } from "../../shared/supabase.js";
 import * as UI from "./ui.js";
+import * as Join from "./join.js";
 
 // view：loading（HTML 裡那一句）、form、done、wrong（連結不對）、fail（載不進來）
 // self：登入的人改自己的那一份（沒有網址上的 token）。tok：那時候跟資料庫要來的那一條。account：存完之後開帳號那一步的結果。
@@ -25,6 +26,9 @@ const root = () => document.getElementById("pf-root");
 const isEn = () => document.documentElement.getAttribute("data-lang") === "en";
 const urlToken = () => new URLSearchParams(location.search).get("t") || "";
 const token = () => urlToken() || S.tok;
+// 2026-12-11 公開連結（?j=…）：名單上還沒有的人自己加進名單。那一步整個在 ./join.js，這一支只負責把路讓給它（最下面）。
+// 網址上同時有 ?t= 的時候照個人連結走。
+const joinToken = () => (urlToken() ? "" : new URLSearchParams(location.search).get("j") || "");
 const meta = () => { const d = S.data || {}, pf = d.profile || {}; return { events: d.events, photo_url: pf.photo_url, expires_at: d.expires_at, done_at: pf.done_at, self: S.self, account: S.account }; };
 
 function render() {
@@ -245,12 +249,12 @@ function langLink() {
   a.setAttribute("href", UI.langHref(urlToken(), isEn() ? "zh" : "en"));
 }
 document.addEventListener("bt-lang", () => {
+  if (joinToken()) return; // 公開連結那一步自己聽這一聲（join.js）
   sync();
   if (S.msg) S.msg = "";
   S.ok = "";
   try { history.replaceState(null, "", UI.langHref(urlToken(), isEn() ? "en" : "zh")); } catch (e) { /* 換不了網址不影響填寫 */ }
   langLink(); render();
 });
-langLink();
-UI.ensureFx(document);
-boot();
+if (joinToken()) Join.start({ supabase, root, isEn, token: joinToken() });
+else { langLink(); UI.ensureFx(document); boot(); }

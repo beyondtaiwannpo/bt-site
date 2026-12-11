@@ -141,6 +141,12 @@ export const profileLink = (person, action) => rpc("rc_profile_link", { p_person
 // 2027-03-06：一條連結裡有哪幾套題目，用勾的（2027-03-06-profile-link-picks.sql）。action：get 回 { picked, shown }；create 開一條新的並記下勾的；set 只換現在那一條勾的。
 // sets 是勾的那幾套的 id（每個人都有的那幾套不用送，一定在）。那一支還沒跑的時候 get 會丟例外，main.js 接住，畫面退回一次挑一套的下拉選單。
 export const profileLinkPicks = (person, action, sets) => rpc("rc_profile_link_picks", { p_person: person, p_action: ["create", "set"].includes(action) ? action : "get", p_sets: sets || null });
+// 2027-03-07 公開連結（supabase/migrations/2027-03-07-open-links.sql）：名單上還沒有的人自己加進名單用的連結。
+// openLinks 回 { links, joined }（連結，與自己加進來的人）；openLinkSave(id, p)：id 是 null 就開一條新的，p.action 是 revoke 就撤銷；
+// joinSeen 把一個自己加進來的人標成看過了（或改回沒看過）。三支都只有管紀錄的人叫得到。那一支還沒跑的時候 openLinks 會丟例外，main.js 接住。
+export const openLinks = () => rpc("rc_open_links");
+export const openLinkSave = (id, p) => rpc("rc_open_link_save", { p_id: id || null, p: p || {} });
+export const joinSeen = (person, seen) => rpc("rc_join_seen", { p_person: person, p_seen: seen !== false });
 export const profileLinkSet = (person, action, set) => rpc("rc_profile_link_set", { p_person: person, p_action: action === "set" ? "set" : "create", p_set: set || "" });
 // 照片傳到 Storage 的 people bucket（公開讀；上傳與刪除只給管紀錄的人；5 MB；只收圖）。做法跟活動照片同一套（admin/src/data.js 的 uploadEventImage），
 // 這裡自己一份（後台資料夾之間不互相 import）。路徑 <人的 id>/<時間>-<亂數>.jpg，不用原檔名（原檔名可能有人名）。
@@ -244,6 +250,8 @@ const SAYS = [
   ["rc_bootstrap", "says.noTables"], ["rc_event", "says.noTables"],
   // 函式還不在（2027-01-03-people-network.sql 沒跑）：PostgREST 回的句子裡有函式的名字。
   ["set_not_open", "says.setNotOpen"], ["no_link", "says.noLink"],
+  // 2027-03-07 公開連結。那一支還沒跑：PostgREST 回的句子裡有函式的名字。
+  ["bad_days", "says.badDays"], ["bad_max", "says.badMax"], ["no_such_link", "says.noLink"], ["rc_open_link", "says.noOpen"], ["rc_join_seen", "says.noOpen"],
   // 2027-01-26 那一支還沒跑：要排在 rc_profile_link 前面（後者是前者的開頭）。
   ["rc_profile_link_set", "says.noSets"],
   ["rc_label_set", "says.noNetwork"], ["rc_save_profile", "says.noNetwork"], ["rc_profile_link", "says.noNetwork"],

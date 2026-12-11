@@ -7725,5 +7725,106 @@ if echo "${lp2}" | grep -q "OVERALL.*PASS" && ! echo "${lp2}" | grep -q "|FAIL";
 chk "★ 重跑之後勾過的那一條還是勾過的（空的一串，不是 null）" "{}" "select set_ids::text from public.rc_profile_links where person_id = '${LPP}' and revoked_at is null"
 psql -d "${DB}" -X -A -t -q -c "delete from public.rc_profile_links where person_id = '${LPP}'; delete from public.rc_forms where id in ('${LPA}', '${LPB}', '${LPC}', '${LPE}');" >/dev/null 2>&1 || true
 echo
+echo "── 公開連結：名單上還沒有的人自己加進名單（2027-03-07-open-links.sql）──"
+# Paul 2026-12-11：「I'm building the link for entire stranger that can build a new person in the databases. So yeah, build that.」
+# 守的是：沒登入的人只多兩支叫得動的；email 在不在名單上回的都一樣；已經在名單上的不建第二列、那一列一個字都不改；
+# 未滿 18 歲的不開個人連結、不寄信；收滿、撤銷、過期都關；只有管紀錄的人開得了連結、看得到名單。
+OLM=supabase/migrations/2027-03-07-open-links.sql
+OLPOL=$(psql -d "${DB}" -X -A -t -q -c "select count(*) from pg_policies where schemaname = 'public'" | tr -d ' \n')
+OLSRC=$(psql -d "${DB}" -X -A -t -q -c "select md5(string_agg(prosrc, '|' order by proname)) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and proname in ('rc_public_profile', 'rc_public_profile_save', 'rc_claim_connection', 'rc_my_profile_link', 'send_pending_mail', 'mail_button_url', 'rc_profile_sets_for')" | tr -d ' \n')
+ol1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${OLM}" 2>&1 || true)
+if echo "${ol1}" | grep -q "OVERALL.*PASS" && ! echo "${ol1}" | grep -q "|FAIL"; then echo "  ok   公開連結那一支驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 公開連結那一支：${ol1}" | head -14; fail=$((fail+1)); fi
+chk "沒有任何一條 RLS 政策多出來或少掉" "${OLPOL}" "select count(*) from pg_policies where schemaname = 'public'"
+chk "★ 個人連結讀與存、認領、登入拿連結、寄信、按鈕網址那幾支，一個字都沒改" "${OLSRC}" "select md5(string_agg(prosrc, '|' order by proname)) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and proname in ('rc_public_profile', 'rc_public_profile_save', 'rc_claim_connection', 'rc_my_profile_link', 'send_pending_mail', 'mail_button_url', 'rc_profile_sets_for')"
+chkraise "★ 沒登入的人開不了連結" "permission denied" "set local role anon; perform public.rc_open_link_save(null, '{\"title\":\"x\"}'::jsonb);"
+chkraise "★ 沒登入的人列不出連結" "permission denied" "set local role anon; perform public.rc_open_links();"
+chkraise "★ 不是管紀錄的人開不了連結" "not_records_manager" "perform set_config('test.uid','${STU}',true); perform public.rc_open_link_save(null, '{\"title\":\"x\"}'::jsonb);"
+chkraise "★ 不是管紀錄的人列不出連結與自己加進來的人" "not_records_manager" "perform set_config('test.uid','${STU}',true); perform public.rc_open_links();"
+chkraise "★ 沒登入的人直接讀那兩張表被擋" "permission denied" "set local role anon; perform count(*) from public.rc_open_links;"
+chkraise "★ 登入的人直接讀自己加進來的人那張表被擋" "permission denied" "perform set_config('test.uid','${DIR}',true); set local role authenticated; perform count(*) from public.rc_joins;"
+OLSET=c0ffee00-0000-4000-8000-0000000000f6
+psql -d "${DB}" -X -A -t -q -c "insert into public.rc_forms (id, kind, title, status, for_labels) values ('${OLSET}', 'profile', 'zq-open-set', 'open', '{}');" >/dev/null
+chkraise "標籤只收給外面的人的那七種（成員不行）" "bad_label" "perform set_config('test.uid','${PAUL}',true); perform public.rc_open_link_save(null, '{\"title\":\"x\",\"label\":\"member\"}'::jsonb);"
+chkraise "最多開 90 天" "bad_days" "perform set_config('test.uid','${PAUL}',true); perform public.rc_open_link_save(null, '{\"title\":\"x\",\"days\":91}'::jsonb);"
+chkraise "關著的、不是個人連結的題目勾不進去" "set_not_open" "perform set_config('test.uid','${PAUL}',true); perform public.rc_open_link_save(null, jsonb_build_object('title', 'x', 'set_ids', jsonb_build_array((select id from public.rc_forms where kind <> 'profile' limit 1))));"
+chkas "${PAUL}" "★ 管紀錄的人開一條：講者標籤、勾一套題目、最多兩個人" "true|speaker|2|0|true" "select (length(r->>'token') = 32)::text || '|' || (r->>'label') || '|' || (r->>'max_uses') || '|' || (r->>'uses') || '|' || (r->>'live') from (select public.rc_open_link_save(null, '{\"title\":\"zq-open\",\"label\":\"speaker\",\"set_ids\":[\"${OLSET}\"],\"max_uses\":2,\"lang\":\"en\"}'::jsonb) r) x"
+OLT=$(psql -d "${DB}" -X -A -t -q -c "select token from public.rc_open_links where title = 'zq-open'" | head -1 | tr -d ' \n')
+chkrole anon "" "★ 沒登入的人看這條連結：只知道開著與語言" '{"lang":"en","state":"open"}' "select public.rc_public_join_info('${OLT}')"
+chkrole anon "" "不對的連結：關著（分不出是哪一種關）" '{"state":"closed"}' "select public.rc_public_join_info('nope')"
+OLN0=$(psql -d "${DB}" -X -A -t -q -c "select count(*) from public.people" | tr -d ' \n')
+OLM0=$(psql -d "${DB}" -X -A -t -q -c "select count(*) from public.mail_outbox" | tr -d ' \n')
+# 填錯的：講得出哪裡不對（跟 email 是誰無關），而且不算次數、不建人。
+chkraise "沒勾同意被擋" "need_agree" "set local role anon; perform public.rc_public_join('${OLT}', '{\"name\":\"Zq New\",\"email\":\"zq-open-new@example.com\",\"adult\":true}'::jsonb);"
+chkraise "email 不像 email 被擋" "bad_email" "set local role anon; perform public.rc_public_join('${OLT}', '{\"name\":\"Zq New\",\"email\":\"nope\",\"adult\":true,\"agree\":true}'::jsonb);"
+chkraise "沒說滿 18 歲了沒被擋" "need_age" "set local role anon; perform public.rc_public_join('${OLT}', '{\"name\":\"Zq New\",\"email\":\"zq-open-new@example.com\",\"agree\":true}'::jsonb);"
+chkraise "未滿 18 歲沒填學校被擋" "need_school" "set local role anon; perform public.rc_public_join('${OLT}', '{\"name\":\"Zq Kid\",\"email\":\"zq-open-kid@example.com\",\"adult\":false,\"agree\":true,\"grad_year\":\"2099\"}'::jsonb);"
+chkraise "未滿 18 歲畢業年不合理被擋" "bad_grad_year" "set local role anon; perform public.rc_public_join('${OLT}', '{\"name\":\"Zq Kid\",\"email\":\"zq-open-kid@example.com\",\"adult\":false,\"agree\":true,\"school\":\"zq 高中\",\"grad_year\":\"1999\"}'::jsonb);"
+chk "★ 填錯被擋的那幾次：一個人都沒建、沒有算次數" "${OLN0}|0" "select (select count(*) from public.people) || '|' || (select tries from public.rc_open_links where token = '${OLT}')"
+# 滿 18、新的 email。
+OLOK='{"ok":true,"adult":true}'
+chkrole anon "" "★ 滿 18 歲、新的 email：回 ok" "${OLOK}" "select public.rc_public_join('${OLT}', '{\"name\":\"Zq New\",\"email\":\"Zq-Open-New@Example.com\",\"adult\":true,\"agree\":true,\"lang\":\"en\"}'::jsonb)"
+OLP=$(psql -d "${DB}" -X -A -t -q -c "select person_id from public.rc_identities where kind = 'email' and value = 'zq-open-new@example.com'" | head -1 | tr -d ' \n')
+chk "★ 名單上多一個人：來賓、英文名字、沒有帳號" "$((OLN0+1))|guest|ZqNew||true" "select (select count(*) from public.people) || '|' || kind || '|' || coalesce(name_en, '') || '|' || coalesce(name_zh, '') || '|' || (profile_id is null)::text from public.people where id = '${OLP}'"
+chk "★ 記在「自己加進來的」那張表：滿 18、有同意的時間、還沒看過" "true|true|true" "select adult::text || '|' || (agreed_at is not null)::text || '|' || (seen_at is null)::text from public.rc_joins where person_id = '${OLP}'"
+chk "★ 掛了連結上的標籤，個人連結先開好、勾的是連結上那一套" "1|1|{${OLSET}}" "select (select count(*) from public.rc_labels where person_id = '${OLP}' and label = 'speaker') || '|' || (select count(*) from public.rc_profile_links where person_id = '${OLP}' and revoked_at is null) || '|' || (select set_ids::text from public.rc_profile_links where person_id = '${OLP}')"
+chk "★ 排了一封信到他填的 email：開帳號那一種，綁著這個人" "1|profile_account|${OLP}|connection" "select (select count(*) from public.mail_outbox where to_email = 'zq-open-new@example.com') || '|' || (select kind from public.mail_outbox where to_email = 'zq-open-new@example.com') || '|' || (select person_id from public.invite_codes where email = 'zq-open-new@example.com') || '|' || (select grants from public.invite_codes where email = 'zq-open-new@example.com')"
+chk "信裡中英各一段，按鈕連到登入那一頁" "true|true|true" "select (body like '%如果不是你，不用理這封信%')::text || '|' || (body like '%[[en]]%If it was not you%')::text || '|' || (body like '%/app/?invite=bt-%')::text from public.mail_outbox where to_email = 'zq-open-new@example.com'"
+OLPT=$(psql -d "${DB}" -X -A -t -q -c "select token from public.rc_profile_links where person_id = '${OLP}'" | head -1 | tr -d ' \n')
+chkrole anon "" "先開好的那一條個人連結讀得到他自己、看得到勾的那一套題目" "true" "select (public.rc_public_profile('${OLPT}')::text like '%zq-open-set%')::text"
+# 同一個 email 再送一次（現在已經在名單上了）。
+chkrole anon "" "★ 同一個 email 再送一次：回的東西一模一樣" "${OLOK}" "select public.rc_public_join('${OLT}', '{\"name\":\"Somebody Else\",\"email\":\"zq-open-new@example.com\",\"adult\":true,\"agree\":true}'::jsonb)"
+chk "★ 沒有多一個人、名字沒被改、連結沒有多算一個、沒有再寄一封（已經有一組活著的邀請）" "$((OLN0+1))|ZqNew|1|1" "select (select count(*) from public.people) || '|' || (select name_en from public.people where id = '${OLP}') || '|' || (select uses from public.rc_open_links where token = '${OLT}') || '|' || (select count(*) from public.mail_outbox where to_email = 'zq-open-new@example.com')"
+# 名單上本來就有、還沒有帳號的人。
+OLE=$(psql -d "${DB}" -X -A -t -q -c "insert into public.people (name_zh, kind, email) values ('zq舊人', 'guest', 'zq-open-old@example.com') returning id" | head -1 | tr -d ' \n')
+psql -d "${DB}" -X -A -t -q -c "insert into public.rc_identities (person_id, kind, value, source) values ('${OLE}', 'email', 'zq-open-old@example.com', 'admin');" >/dev/null
+OLEROW=$(psql -d "${DB}" -X -A -t -q -c "select md5(to_jsonb(pe)::text) from public.people pe where id = '${OLE}'" | tr -d ' \n')
+chkrole anon "" "★ 名單上已經有的 email（滿 18）：回的東西還是一模一樣" "${OLOK}" "select public.rc_public_join('${OLT}', '{\"name\":\"Fake Name\",\"email\":\"zq-open-old@example.com\",\"adult\":true,\"agree\":true}'::jsonb)"
+chk "★ 沒有多一個人，名單上那一列一個字都沒改，也沒有記成「自己加進來的」" "$((OLN0+2))|${OLEROW}|0" "select (select count(*) from public.people) || '|' || (select md5(to_jsonb(pe)::text) from public.people pe where id = '${OLE}') || '|' || (select count(*) from public.rc_joins where person_id = '${OLE}')"
+chk "★ 信寄到那個 email（只有信箱的主人收得到），稱呼用名單上的名字、不是剛剛打的" "1|true|false" "select count(*) || '|' || bool_and(body like '%zq舊人 你好%')::text || '|' || bool_or(body like '%Fake Name%')::text from public.mail_outbox where to_email = 'zq-open-old@example.com'"
+chk "紀錄裡記了一筆，管的人看得到有人用已經在名單上的 email 送過" "true" "select (count(*) >= 2)::text from public.rc_log where what = 'open_link_existing'"
+# 名單上還在念高中的學員：不寄。
+OLH=$(psql -d "${DB}" -X -A -t -q -c "insert into public.people (name_zh, kind, email, grad_year) values ('zq高中生', 'student', 'zq-open-hs@example.com', extract(year from now())::int + 1) returning id" | head -1 | tr -d ' \n')
+psql -d "${DB}" -X -A -t -q -c "insert into public.rc_identities (person_id, kind, value, source) values ('${OLH}', 'email', 'zq-open-hs@example.com', 'admin');" >/dev/null
+chkrole anon "" "名單上還在念高中的學員的 email，自稱滿 18：回的還是一樣" "${OLOK}" "select public.rc_public_join('${OLT}', '{\"name\":\"X\",\"email\":\"zq-open-hs@example.com\",\"adult\":true,\"agree\":true}'::jsonb)"
+chk "★ 不寄信、不開邀請、不開個人連結給他" "0|0|0" "select (select count(*) from public.mail_outbox where to_email = 'zq-open-hs@example.com') || '|' || (select count(*) from public.invite_codes where person_id = '${OLH}') || '|' || (select count(*) from public.rc_profile_links where person_id = '${OLH}')"
+# 已經有帳號的 email。
+OLSTUMAIL=zq-open-acct@example.com
+psql -d "${DB}" -X -A -t -q -c "insert into auth.users (id, email) values ('c0ffee00-0000-4000-8000-0000000000f7', '${OLSTUMAIL}') on conflict do nothing;" >/dev/null
+OLN1=$(psql -d "${DB}" -X -A -t -q -c "select count(*) from public.people" | tr -d ' \n')
+chkrole anon "" "已經有帳號的 email：回的還是一樣" "${OLOK}" "select public.rc_public_join('${OLT}', '{\"name\":\"X\",\"email\":\"${OLSTUMAIL}\",\"adult\":true,\"agree\":true}'::jsonb)"
+chk "★ 不建人、不寄信（他直接登入就可以）" "${OLN1}|0" "select (select count(*) from public.people) || '|' || (select count(*) from public.mail_outbox where to_email = '${OLSTUMAIL}' and kind = 'profile_account')"
+# 未滿 18、新的 email。這條連結最多兩個人，這是第二個。
+chkrole anon "" "★ 未滿 18 歲、新的 email：回 ok" '{"ok":true,"adult":false}' "select public.rc_public_join('${OLT}', jsonb_build_object('name', '王小明', 'email', 'zq-open-kid@example.com', 'adult', false, 'agree', true, 'school', 'zq 高中', 'grad_year', (extract(year from now())::int + 2)::text))"
+OLK=$(psql -d "${DB}" -X -A -t -q -c "select person_id from public.rc_identities where kind = 'email' and value = 'zq-open-kid@example.com'" | head -1 | tr -d ' \n')
+chk "★ 建成學員：中文名字、學校、畢業年" "student|王小明|zq高中|true" "select kind || '|' || name_zh || '|' || school || '|' || (grad_year = extract(year from now())::int + 2)::text from public.people where id = '${OLK}'"
+chk "★ 未滿 18 歲的：不掛標籤、不開個人連結、不開邀請、不寄信" "0|0|0|0" "select (select count(*) from public.rc_labels where person_id = '${OLK}') || '|' || (select count(*) from public.rc_profile_links where person_id = '${OLK}') || '|' || (select count(*) from public.invite_codes where person_id = '${OLK}') || '|' || (select count(*) from public.mail_outbox where to_email = 'zq-open-kid@example.com')"
+chkraise "★ 個人連結那一道門照舊擋他（管的人也開不出來）" "minor_no_link" "perform set_config('test.uid','${PAUL}',true); perform public.rc_profile_link('${OLK}', 'create');"
+# 收滿了。
+chkrole anon "" "★ 收滿兩個人：連結關了" '{"state":"closed"}' "select public.rc_public_join_info('${OLT}')"
+chkraise "★ 收滿之後送不進來（已經在名單上的 email 也一樣被擋，分不出來）" "closed_link" "set local role anon; perform public.rc_public_join('${OLT}', '{\"name\":\"X\",\"email\":\"zq-open-old@example.com\",\"adult\":true,\"agree\":true}'::jsonb);"
+# 管的人看得到的。
+chkas "${PAUL}" "★ 管紀錄的人列出來：這條連結收了兩個人、不再開著；自己加進來的兩位都還沒看過" "2|false|2|0" "select (select (x->>'uses') || '|' || (x->>'live') from jsonb_array_elements(r->'links') x where x->>'title' = 'zq-open') || '|' || (select count(*) from jsonb_array_elements(r->'joined') x where x->>'link_title' = 'zq-open') || '|' || (select count(*) from jsonb_array_elements(r->'joined') x where x->>'link_title' = 'zq-open' and (x->>'seen')::boolean) from (select public.rc_open_links() r) y"
+chkas "${PAUL}" "★ 標成看過了" "true" "select public.rc_join_seen('${OLP}', true)::text"
+chk "記了是誰、什麼時候按的" "true" "select (seen_at is not null and seen_by = '${PAUL}')::text from public.rc_joins where person_id = '${OLP}'"
+chkas "${PAUL}" "可以改回沒看過" "false|true" "select public.rc_join_seen('${OLP}', false)::text || '|' || (select count(*) = 1 from public.rc_joins where person_id = '${OLP}')::text"
+chk "改回去之後那兩格是空的" "true" "select (seen_at is null and seen_by is null)::text from public.rc_joins where person_id = '${OLP}'"
+chkraise "不是管紀錄的人不能標" "not_records_manager" "perform set_config('test.uid','${STU}',true); perform public.rc_join_seen('${OLP}', true);"
+# 次數上限、撤銷、過期。
+chkas "${PAUL}" "再開一條（不掛標籤、不勾題目）" "true|true" "select (r->>'label' is null)::text || '|' || (r->'set_ids' = 'null'::jsonb)::text from (select public.rc_open_link_save(null, '{\"title\":\"zq-open-2\"}'::jsonb) r) x"
+OLT2=$(psql -d "${DB}" -X -A -t -q -c "select token from public.rc_open_links where title = 'zq-open-2'" | head -1 | tr -d ' \n')
+psql -d "${DB}" -X -A -t -q -c "update public.rc_open_links set tries = 40, tries_from = now() where token = '${OLT2}';" >/dev/null
+chkraise "★ 一小時 40 次用完就擋" "too_many" "set local role anon; perform public.rc_public_join('${OLT2}', '{\"name\":\"X\",\"email\":\"zq-open-rate@example.com\",\"adult\":true,\"agree\":true}'::jsonb);"
+psql -d "${DB}" -X -A -t -q -c "update public.rc_open_links set tries_from = now() - interval '2 hours' where token = '${OLT2}';" >/dev/null
+chkrole anon "" "過了一小時又收得進來" '{"ok":true,"adult":true}' "select public.rc_public_join('${OLT2}', '{\"name\":\"Zq Rate\",\"email\":\"zq-open-rate@example.com\",\"adult\":true,\"agree\":true}'::jsonb)"
+chk "沒勾題目的連結：新的人的個人連結照標籤（set_ids 是空的），次數從 1 重新算" "true|1" "select (select (count(*) = 1 and bool_and(l.set_ids is null))::text from public.rc_profile_links l join public.rc_identities i on i.person_id = l.person_id where i.value = 'zq-open-rate@example.com') || '|' || (select tries from public.rc_open_links where token = '${OLT2}')"
+chkas "${PAUL}" "★ 撤銷" "false" "select public.rc_open_link_save((select id from public.rc_open_links where token = '${OLT2}'), '{\"action\":\"revoke\"}'::jsonb)->>'live'"
+chkraise "★ 撤銷之後送不進來" "closed_link" "set local role anon; perform public.rc_public_join('${OLT2}', '{\"name\":\"X\",\"email\":\"zq-open-x@example.com\",\"adult\":true,\"agree\":true}'::jsonb);"
+psql -d "${DB}" -X -A -t -q -c "update public.rc_open_links set revoked_at = null, expires_at = now() - interval '1 minute' where token = '${OLT2}';" >/dev/null
+chkraise "★ 過期之後送不進來" "closed_link" "set local role anon; perform public.rc_public_join('${OLT2}', '{\"name\":\"X\",\"email\":\"zq-open-x@example.com\",\"adult\":true,\"agree\":true}'::jsonb);"
+ol2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${OLM}" 2>&1 || true)
+if echo "${ol2}" | grep -q "OVERALL.*PASS" && ! echo "${ol2}" | grep -q "|FAIL"; then echo "  ok   重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後：${ol2}" | head -14; fail=$((fail+1)); fi
+chk "★ 重跑之後連結與自己加進來的人都還在" "2|3" "select (select count(*) from public.rc_open_links where title like 'zq-open%') || '|' || (select count(*) from public.rc_joins)"
+psql -d "${DB}" -X -A -t -q -c "delete from public.rc_forms where id = '${OLSET}';" >/dev/null 2>&1 || true
+echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi
 exit "$fail"

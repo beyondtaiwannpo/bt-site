@@ -18,7 +18,7 @@ let S = {
   view: "overview", id: null, sub: "questions",
   boot: null, event: null, results: null, person: null, yearly: null,
   people: [], pq: "", pastDraft: null, newDraft: null,
-  dir: null, dirErr: "", df: {}, dirN: 0, ptab: "dir",
+  dir: null, dirErr: "", df: {}, dirN: 0, ptab: "dir", open: null, openErr: "",
   dfOpen: false,                                            // 名錄的篩選面板開著沒（2026-11-25：篩選收在搜尋框右邊那一顆裡）
   mergeMode: false, pick: [], manual: null,                 // 名錄上自己挑人合併：在不在挑、挑了誰、比一比之後那張卡（{ key: "manual", members, suggest }）
   dirStale: false,                                          // 個人檔案或標籤改過了，名錄手上那一份舊了：回名錄的時候重拿（先不丟，一個人的頁面還要用它當清單）
@@ -231,6 +231,8 @@ async function openRoute(keepMsg) {
   render();
   // 進到「人」那幾頁：學校清單在背景拿（已經有就不拿），學校那一格打字的時候才有建議。拿不到不擋，那一格照舊可以自己打。
   if (S.view === "people" && S.boot && S.boot.can_view) { if (S.schools && !S.scStale) syncSchoolNames(); else loadSchools().then(syncSchoolNames).catch(() => {}); }
+  // 自己加進來、還沒看過的那幾位（名單上要標記號）：在背景拿一次，拿到再畫。正在打字的時候不重畫（那一頁有搜尋框）。
+  if (S.view === "people" && S.boot && S.boot.can_manage && !S.open && !S.openErr) loadOpen().then(() => { if (S.view === "people" && S.open && (S.open.joined || []).some(j => !j.seen) && !S.busy && !(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))) render(); });
 }
 function resetAud() {
   const a = (S.results && S.results.audience) || [];
@@ -239,6 +241,12 @@ function resetAud() {
   S.find = {};
 }
 function go(hash) { history.pushState(null, "", "#" + hash); parseHash(); openRoute(); }
+// 2027-03-07 公開連結與自己加進來的人。只有管紀錄的人拿得到；那一支還沒跑就記一句要先跑哪一支（只在「公開連結」分頁印），名單照常。
+async function loadOpen() {
+  if (!(S.boot && S.boot.can_manage)) { S.open = null; return; }
+  try { S.open = await D.openLinks(); S.openErr = ""; }
+  catch (e) { S.open = null; S.openErr = D.says(e); }
+}
 async function run(label, fn) {
   S.busy = true; S.msg = ""; render();
   try { const r = await fn(); S.busy = false; return r; }
@@ -859,7 +867,39 @@ document.addEventListener("click", async e => {
   }
 
   // ── 人 ──
-  if (act === "ptab") { S.ptab = b.dataset.t; S.msg = ""; render(); return; }
+  if (act === "ptab") { S.ptab = b.dataset.t; S.msg = ""; render(); if (S.ptab === "open") { await loadOpen(); render(); } return; }
+  // ── 公開連結（2027-03-07）：名單上還沒有的人自己加進名單 ──
+  if (act === "open-create") {
+    const box = document.querySelector("[data-oadd]"); if (!box) return;
+    const val = n => (box.querySelector(`[name="${n}"]`) || {}).value || "";
+    const sets = [...box.querySelectorAll('input[name="open-set"]:checked:not(:disabled)')].map(x => x.value);
+    const r = await run("err.open", () => D.openLinkSave(null, UI.openPayload({ title: val("title"), label: val("label"), lang: val("lang"), days: val("days"), max_uses: val("max_uses"), sets })));
+    if (r === undefined) return;
+    await loadOpen(); S.msg = T("msg.openMade"); render(); return;
+  }
+  if (act === "open-revoke") {
+    if (UI.needAsk(S, b, T("open.revokeAsk"))) return;
+    const r = await run("err.revoke", () => D.openLinkSave(b.dataset.id, { action: "revoke" }));
+    if (r === undefined) return;
+    await loadOpen(); S.msg = T("msg.openRevoked"); render(); return;
+  }
+  if (act === "open-copy") {
+    const el = document.getElementById("rc-olink-" + b.dataset.id); if (!el) return;
+    try { await navigator.clipboard.writeText(el.value); UI.toast(T("msg.copied")); } catch (x) { el.select(); }
+    return;
+  }
+  if (act === "open-qr") {
+    const box = document.getElementById("rc-oqr-" + b.dataset.id);
+    if (!box || !box.dataset.link) return;
+    if (box.innerHTML) { box.innerHTML = ""; return; }
+    try { const { qrSVG } = await import("./qr.js"); box.innerHTML = UI.qrBoxHTML(qrSVG(box.dataset.link, { px: 260 })); } catch (x) { UI.toast(T("link.qrFail")); }
+    return;
+  }
+  if (act === "join-seen") {
+    const r = await run("err.seen", () => D.joinSeen(b.dataset.id, b.dataset.seen !== "0"));
+    if (r === undefined) return;
+    await loadOpen(); render(); return;
+  }
   if (act === "dir-clear") { S.df = {}; S.pq = ""; S.people = []; S.dirN = 0; render(); return; }
   // 篩選收在搜尋框右邊那一顆裡（2026-11-25）：按一下開、再按一下收；搜尋框底下那排 chip 按一下拿掉那一個篩選。
   if (act === "dir-filters") { S.dfOpen = !S.dfOpen; render(); return; }

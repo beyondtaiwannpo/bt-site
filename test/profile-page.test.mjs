@@ -465,7 +465,7 @@ test("HTML 外殼：noindex、no-referrer、預設中文、不載 nav.js、沒�
   // ui.js 只 import 表單引擎（2027-01-26，一套故事題用它畫；純函式，node 底下照樣測得了）；main.js 只 import 共用的連線與 ui.js
   const ui = readFileSync(new URL("../profile/src/ui.js", import.meta.url), "utf8"), main = readFileSync(new URL("../profile/src/main.js", import.meta.url), "utf8");
   assert.deepEqual([...ui.matchAll(/^\s*import .* from "([^"]+)";$/gm)].map(m => m[1]), ["../../shared/forms.js"]);
-  assert.deepEqual([...main.matchAll(/^import .* from "([^"]+)";$/gm)].map(m => m[1]), ["../../shared/supabase.js", "./ui.js"]);
+  assert.deepEqual([...main.matchAll(/^import .* from "([^"]+)";$/gm)].map(m => m[1]), ["../../shared/supabase.js", "./ui.js", "./join.js"]);   // 2026-12-11：公開連結那一步（?j=）在 join.js，同一個資料夾
   assert.match(main, /supabase\.rpc\("rc_public_profile", \{ p_token: token\(\) \}\)/);
   assert.match(main, /supabase\.rpc\("rc_public_profile_save", \{ p_token: token\(\), p: UI\.toPayload\(S\.form, S\.data && S\.data\.profile\) \}\)/);
 });

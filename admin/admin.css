@@ -1275,6 +1275,12 @@ input[type=file]:active::file-selector-button{background:rgba(255,196,108,.6)}
 #rc-plink{font-size:13px}
 #rc-qr{margin-top:12px}
 #rc-qr:empty{display:none}
+/* 2027-03-07 公開連結（名單頁的「公開連結」分頁、一個人那一頁最上面的那一句）。 */
+.rc-openhint{margin:0 0 18px;line-height:1.7;max-width:68ch}
+.rc-olink input[readonly]{font-size:13px}
+.rc-olink [id^="rc-oqr-"]{margin-top:12px}
+.rc-olink [id^="rc-oqr-"]:empty{display:none}
+.rc-joinnote .btn{margin-left:8px}
 .rc-qrbox{display:inline-block;padding:10px;background:#fff;border-radius:10px;line-height:0}
 .rc-qrbox svg{width:220px;height:220px;display:block}
 @media (max-width:640px){

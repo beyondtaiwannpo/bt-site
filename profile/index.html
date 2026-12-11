@@ -12,6 +12,9 @@
      ── 這一頁不碰 auth ──
      不判斷登入狀態。讀用 rc_public_profile(token)，存用 rc_public_profile_save(token, p)，兩支是開給 anon 的。
      資料庫那一半在 supabase/migrations/2027-01-03-people-network.sql；畫面與每一句字在 src/ui.js，載入與存檔在 src/main.js。
+     ── 2026-12-11 公開連結（?j=…）──
+     名單上還沒有的人用這一種連結自己加進名單：名字、email、滿 18 歲了沒、同意。那一步整個在 src/join.js，
+     資料庫那一半在 supabase/migrations/2027-03-07-open-links.sql。
      ── 網址上的 token 是鑰匙 ──
      所以這一頁有 referrer 的 no-referrer（點出去的連結、載字體，都不會把這條網址帶給別人）與 noindex。
      token 只出現在叫資料庫的那兩句與右上角換語言的網址；草稿的鑰匙是它的雜湊。改這一頁的時候不要把它接到別的地方。
@@ -138,6 +141,14 @@ html[data-lang="zh"] .pf-card h2{font-family:var(--han);font-weight:900;font-siz
 .pf-photo .pf-h{margin:0;min-width:0}
 .pf-adult{margin-top:26px;padding-top:22px;border-top:1px solid rgba(16,42,134,.14)}
 .pf-nav{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:26px}
+/* 2026-12-11 公開連結那一步（?j=…，src/join.js）：滿不滿 18 歲那兩個選項並排，未滿 18 歲才出現的那一塊往內縮一點。 */
+fieldset.pf-f{border:0;padding:0}
+fieldset.pf-f legend{padding:0}
+.pj-opts{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+@media (min-width:620px){.pj-opts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pj-minor{border-left:3px solid var(--bt-orange);padding:2px 0 0 16px;margin:0 0 18px}
+.pj-minor[hidden]{display:none}
+.pf-oh a{color:inherit}
 .pf-keep{margin:16px 2px 0}
 .pf-done h1{margin-bottom:12px}
 .pf-done p{margin:0 0 10px;font-size:16px;line-height:1.7}

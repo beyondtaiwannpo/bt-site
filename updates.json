@@ -11,6 +11,36 @@
   ],
   "updates": [
     {
+      "id": "2026-12-11-open-links",
+      "date": "2026-12-11",
+      "kind": "new",
+      "area": {
+        "zh": "紀錄",
+        "en": "Records"
+      },
+      "title": {
+        "zh": "公開連結：還不在名單上的人自己加進來",
+        "en": "Open links: people not on the list yet can add themselves"
+      },
+      "body": {
+        "zh": "以前要先在名單上有這個人，才開得出他的個人連結。現在可以開一條誰拿到都能填的公開連結：他留名字與 email，滿 18 歲的會收到信、登入之後繼續填個人檔案。自己加進來的人在名單上有記號，看過再按「看過了」。",
+        "en": "A personal link needs the person on the list first. An open link can be filled in by anyone: they leave a name and email, and adults get an email and carry on with their profile after signing in. People who added themselves are marked on the list until you press Looked at."
+      },
+      "steps": {
+        "zh": [
+          "到「紀錄」的「人」，點「公開連結」分頁。",
+          "在「開一條新的」選標籤與題目，按「開一條公開連結」。",
+          "複製連結或顯示 QR code 傳出去；有人加進來會列在最上面。"
+        ],
+        "en": [
+          "Go to Records, People, and open the Open links tab.",
+          "Under Create a link, pick a label and question sets, then press Create open link.",
+          "Copy the link or show its QR code and share it. People who join are listed at the top."
+        ]
+      },
+      "link": "admin/records/#people"
+    },
+    {
       "id": "2026-12-11-box-kinds",
       "date": "2026-12-11",
       "kind": "new",
