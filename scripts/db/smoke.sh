@@ -7597,5 +7597,58 @@ mc2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${MCM}" 2>&1 || true)
 if echo "${mc2}" | grep -q "OVERALL.*PASS" && ! echo "${mc2}" | grep -q "|FAIL"; then echo "  ok   重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後：${mc2}" | head -20; fail=$((fail+1)); fi
 chk "★ 重跑之後剛才存的都還在" "1" "select count(*) from public.rc_identities where person_id = '${PRP}' and kind = 'facebook' and value like '%stranger.new%'"
 echo
+echo "── 「現在還在念高中」照學生帳號的年級自動勾（2027-03-03-high-school-from-grade.sql）──"
+# Paul 2026-12-11：「if they were registered their account as a student… and they say they were a sophomore, then they're high school students」，規則他回「照建議做」。
+# 這一段在守：只會把來賓變成學員；改成已畢業不會自動取消；成員不動；管的人手動取消之後不會被勾回去；學生自己改年級不會被觸發器擋住；
+# 讀年級的那一支只給看得到紀錄的人、只回學生帳號的。
+HSM=supabase/migrations/2027-03-03-high-school-from-grade.sql
+HS1=aaaa0303-0000-4000-8000-000000000001; HS2=aaaa0303-0000-4000-8000-000000000002; HS3=aaaa0303-0000-4000-8000-000000000003; HS4=aaaa0303-0000-4000-8000-000000000004; HS5=aaaa0303-0000-4000-8000-000000000005
+psql -d "${DB}" -X -A -t -q -c "insert into auth.users (id, email) values ('${HS1}', 'hs1@example.com'), ('${HS2}', 'hs2@example.com'), ('${HS3}', 'hs3@example.com'), ('${HS4}', 'hs4@example.com'), ('${HS5}', 'hs5@example.com') on conflict (id) do nothing;
+  insert into public.profiles (id, name_en) values ('${HS1}', 'HS One'), ('${HS2}', 'HS Two'), ('${HS3}', 'HS Three'), ('${HS4}', 'HS Four'), ('${HS5}', 'HS Five') on conflict (id) do nothing;
+  update public.profiles set role = 'student', grade = '高二' where id = '${HS1}';
+  update public.profiles set role = 'student', grade = '已畢業' where id = '${HS2}';
+  update public.profiles set role = 'student', grade = '高一' where id in ('${HS3}', '${HS5}');
+  update public.profiles set role = 'student' where id = '${HS4}';" >/dev/null
+# 遷移檔還沒跑：先擺好幾種人。HP1 來賓連著高二的帳號（要被補勾）；HP2 學員連著已畢業的帳號（不能被取消）；HP3 成員連著高一的帳號（不動）；HP4 來賓連著沒填年級的帳號。
+psql -d "${DB}" -X -A -t -q -c "delete from public.people where profile_id in ('${HS1}', '${HS2}', '${HS3}', '${HS4}', '${HS5}');" >/dev/null
+HP1=$(psql -d "${DB}" -X -A -t -q -c "insert into public.people (name_en, kind, profile_id) values ('HS One', 'guest', '${HS1}') returning id" | head -1 | tr -d ' \n')
+HP2=$(psql -d "${DB}" -X -A -t -q -c "insert into public.people (name_en, kind, profile_id) values ('HS Two', 'student', '${HS2}') returning id" | head -1 | tr -d ' \n')
+HP3=$(psql -d "${DB}" -X -A -t -q -c "insert into public.people (name_en, kind, profile_id) values ('HS Three', 'member', '${HS3}') returning id" | head -1 | tr -d ' \n')
+HP4=$(psql -d "${DB}" -X -A -t -q -c "insert into public.people (name_en, kind, profile_id) values ('HS Four', 'guest', '${HS4}') returning id" | head -1 | tr -d ' \n')
+HSPOL=$(psql -d "${DB}" -X -A -t -q -c "select count(*) from pg_policies where schemaname = 'public'" | tr -d ' \n')
+HSSRC=$(psql -d "${DB}" -X -A -t -q -c "select md5(string_agg(prosrc, '|' order by proname)) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and proname in ('rc_person', 'rc_save_person', 'rc_needs_adult', 'rc_profile_to_people', 'account_type_for')" | tr -d ' \n')
+hs1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${HSM}" 2>&1 || true)
+if echo "${hs1}" | grep -q "OVERALL.*PASS" && ! echo "${hs1}" | grep -q "|FAIL"; then echo "  ok   高中生自動勾那一支驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 高中生自動勾那一支驗收表：${hs1}" | head -20; fail=$((fail+1)); fi
+chk "沒有任何一條 RLS 政策多出來或少掉" "${HSPOL}" "select count(*) from pg_policies where schemaname = 'public'"
+chk "★ rc_person、rc_save_person、rc_needs_adult 這幾支一個字都沒改" "${HSSRC}" "select md5(string_agg(prosrc, '|' order by proname)) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and proname in ('rc_person', 'rc_save_person', 'rc_needs_adult', 'rc_profile_to_people', 'account_type_for')"
+chk "★ 補勾：來賓連著高二的學生帳號，變成學員" "student" "select kind from public.people where id = '${HP1}'"
+chk "★ 已畢業的不會被取消" "student" "select kind from public.people where id = '${HP2}'"
+chk "★ 成員不動" "member" "select kind from public.people where id = '${HP3}'"
+chk "沒填年級的不動" "guest" "select kind from public.people where id = '${HP4}'"
+chk "系統勾的記了一筆，查得到年級" "高二" "select after->>'grade' from public.rc_log where what = 'hs_auto' and ref = '${HP1}' order by at desc limit 1"
+# 學生自己在設定頁改年級（authenticated，只有那幾欄的權限）：觸發器不能把他擋下來
+chkrole authenticated "${HS4}" "★ 學生自己把年級填成高三：存得進去，名單上那一格跟著勾" "高三|student" "update public.profiles set grade = '高三' where id = '${HS4}'; select (select grade from public.profiles where id = '${HS4}') || '|' || (select kind from public.people where id = '${HP4}')"
+chkrole authenticated "${HS1}" "★ 學生自己把年級改成已畢業：存得進去，那一格不會自動取消" "已畢業|student" "update public.profiles set grade = '已畢業' where id = '${HS1}'; select (select grade from public.profiles where id = '${HS1}') || '|' || (select kind from public.people where id = '${HP1}')"
+# 管的人手動取消之後
+psql -d "${DB}" -X -A -t -q -c "update public.people set kind = 'guest' where id = '${HP4}';" >/dev/null
+chkrole authenticated "${HS4}" "★ 管的人取消之後，學生存別的欄位（年級沒變）：不會被勾回去" "guest" "update public.profiles set school = 'Demo High', grade = '高三' where id = '${HS4}'; select kind from public.people where id = '${HP4}'"
+chkrole authenticated "${HS4}" "年級真的又變了（高三改高二）：照規則再勾一次" "student" "update public.profiles set grade = '高二' where id = '${HS4}'; select kind from public.people where id = '${HP4}'"
+# 名單上那一列後來才連到帳號
+HP5=$(psql -d "${DB}" -X -A -t -q -c "insert into public.people (name_en, kind) values ('HS Five', 'guest') returning id" | head -1 | tr -d ' \n')
+chk "還沒連到帳號的來賓不動" "guest" "select kind from public.people where id = '${HP5}'"
+psql -d "${DB}" -X -A -t -q -c "update public.people set profile_id = '${HS5}' where id = '${HP5}';" >/dev/null
+chk "★ 連到高一的學生帳號那一刻：自動勾" "student" "select kind from public.people where id = '${HP5}'"
+psql -d "${DB}" -X -A -t -q -c "update public.profiles set role = 'cadre' where id = '${HS3}'; update public.profiles set grade = '高二' where id = '${HS3}';" >/dev/null
+chk "★ 幹部的帳號改年級：成員照舊是成員" "member" "select kind from public.people where id = '${HP3}'"
+# 讀年級的那一支
+chkas "${PAUL}" "★ 管紀錄的人讀得到學生帳號的年級" "已畢業" "select public.rc_person_grade('${HP1}')"
+chkas "${PAUL}" "幹部的帳號不回年級" "true" "select (public.rc_person_grade('${HP3}') is null)::text"
+chkraise "★ 學生自己叫讀年級的那一支：擋（not_records_viewer）" "not_records_viewer" "perform set_config('test.uid','${HS1}',true); set local role authenticated; perform public.rc_person_grade('${HP1}');"
+chkraise "★ 沒登入的人叫不到讀年級的那一支" "permission denied" "set local role anon; perform public.rc_person_grade('${HP1}');"
+chkraise "★ 自動勾的那一支前端叫不到" "permission denied" "set local role authenticated; perform public.rc_hs_from_grade('${HS1}');"
+hs2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${HSM}" 2>&1 || true)
+if echo "${hs2}" | grep -q "OVERALL.*PASS" && ! echo "${hs2}" | grep -q "|FAIL"; then echo "  ok   重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後：${hs2}" | head -20; fail=$((fail+1)); fi
+chk "★ 重跑之後：已畢業的照舊勾著、成員照舊是成員" "student|student|member" "select (select kind from public.people where id = '${HP1}') || '|' || (select kind from public.people where id = '${HP2}') || '|' || (select kind from public.people where id = '${HP3}')"
+echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi
 exit "$fail"

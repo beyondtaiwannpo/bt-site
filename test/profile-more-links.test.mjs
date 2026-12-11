@@ -94,3 +94,51 @@ test("編輯器：題目、說明、答案格之間拉開（6px、16px）；沒�
   for (const sel of [".fx-afield{position:relative;max-width:440px;margin-top:16px}", ".fx-boxes{display:grid;gap:9px;margin-top:16px;", ".fx-brow1{margin-top:16px}", ".fx-afile{display:inline-flex;margin-top:16px;"]) assert.ok(src.includes(sel), sel);
   assert.match(src, /\.fx-oeds\{[^}]*margin-top:16px/);
 });
+
+// ── 高中生照學生帳號的年級自動判斷（2027-03-03-high-school-from-grade.sql）──
+// Paul：「if they were registered their account as a student… and they say they were a sophomore, then they're high school students」，規則他回「照建議做」：
+// 高一到高三自動勾（資料庫做）；改成已畢業不自動取消，後台提醒管的人確認之後取消。
+const HS_PROFILE = { photo_url: null, city: "", country: "", job_title: "", job_org: "", field: "", bio: "", story: {}, share_profile: false, share_story: false };
+const HS_PERSON = kind => ({ person: { id: "p1", name: "示範學員", name_zh: "示範學員", name_en: "", kind, school: "", grad_year: null, note: "" }, labels: [], given: [], profile: HS_PROFILE,
+  identities: [], schools: [], outcomes: [], participation: [], pairs: [], responses: [], positions: [], link: null, speaking: [] });
+const HS_MGR = { boot: { can_manage: true, forms: [], labels: [] }, me: { pres: false }, busy: false, msg: "", open: {}, schools: { schools: [] } };
+
+test("★ 高中那一格跟學生帳號的年級對不上的時候，後台講一句；系統永遠不自己取消", () => {
+  UI.setLang("zh");
+  assert.deepEqual(UI.hsNote({ ...HS_PERSON("student"), account_grade: "高二" }), { key: "auto", grade: "高二" });
+  assert.deepEqual(UI.hsNote({ ...HS_PERSON("student"), account_grade: "已畢業" }), { key: "grad", grade: "已畢業" });
+  assert.deepEqual(UI.hsNote({ ...HS_PERSON("guest"), account_grade: "高一" }), { key: "off", grade: "高一" });
+  assert.equal(UI.hsNote({ ...HS_PERSON("guest"), account_grade: "已畢業" }), null, "沒勾、也畢業了：沒什麼好講的");
+  assert.equal(UI.hsNote({ ...HS_PERSON("member"), account_grade: "高二" }), null, "成員沒有那一格");
+  assert.equal(UI.hsNote(HS_PERSON("student")), null, "沒有學生帳號、或那一支遷移檔還沒跑：照舊什麼都不印");
+  // 已畢業還勾著：分頁外面一句（打開這個人就看得到），「設定」分頁那一格底下一句
+  const grad = UI.personHTML({ ...HS_PERSON("student"), account_grade: "已畢業" }, HS_MGR);
+  assert.match(grad, /<div class="note" data-hs-top>他的學生帳號已經改成「已畢業」，但「現在還在念高中」還勾著。系統不會自己取消：確認他滿 18 歲了，再到「設定」分頁取消。<\/div>/);
+  assert.ok(grad.indexOf("data-hs-top") < grad.indexOf('data-ptab="rc-person"'), "在分頁前面");
+  assert.match(grad.slice(grad.indexOf('id="rc-hs"')), /name="hs" checked>[^]*?<div class="note" data-hs-note="grad">/);
+  // 高二、勾著：只在「設定」分頁講一句小字，分頁外面不吵
+  const auto = UI.personHTML({ ...HS_PERSON("student"), account_grade: "高二" }, HS_MGR);
+  assert.doesNotMatch(auto, /data-hs-top/);
+  assert.match(auto, /<div class="mini" data-hs-note="auto">他的學生帳號寫的是高二，所以這一格是系統自動勾的。<\/div>/);
+  // 高一、沒勾（有人手動取消過）
+  assert.match(UI.personHTML({ ...HS_PERSON("guest"), account_grade: "高一" }, HS_MGR), /<div class="note" data-hs-note="off">他的學生帳號寫的是高一，但這一格沒有勾（有人手動取消過）。他還在念高中的話請勾回來。<\/div>/);
+  assert.doesNotMatch(UI.personHTML(HS_PERSON("student"), HS_MGR), /data-hs-note|data-hs-top/);
+  // 看的人（改不了的人）不印
+  assert.doesNotMatch(UI.personHTML({ ...HS_PERSON("student"), account_grade: "已畢業" }, { ...HS_MGR, boot: { can_manage: false, forms: [], labels: [] } }), /data-hs-top|data-hs-note/);
+  UI.setLang("en");
+  try { assert.match(UI.personHTML({ ...HS_PERSON("student"), account_grade: "高二" }, HS_MGR), /Their student account says Grade 11, so this was ticked automatically\./); } finally { UI.setLang("zh"); }
+  const dj = read("admin/records/src/data.js");
+  assert.match(dj, /rpc\("rc_person_grade", \{ p_person: id \}\)\.catch\(\(\) => null\)/, "那一支還沒跑就是沒有，頁面照舊");
+  assert.match(dj, /if \(d && \["高一", "高二", "高三", "已畢業"\]\.includes\(gr\)\) d\.account_grade = gr;/);
+});
+
+test("★ 遷移檔：只會把來賓變成學員，沒有任何一句會取消那一格或碰成員", () => {
+  const sql = read("supabase/migrations/2027-03-03-high-school-from-grade.sql").replace(/^\s*--.*$/gm, "");
+  assert.equal((sql.match(/update public\.people/g) || []).length, 1, "整支只有一句改名單");
+  assert.match(sql, /update public\.people pe set kind = 'student'[\s\S]*?and pe\.kind = 'guest' and pr\.role = 'student' and pr\.grade in \('高一', '高二', '高三'\)/);
+  assert.doesNotMatch(sql, /set kind = 'guest'|set kind = 'member'|delete from public\.people/);
+  assert.match(sql, /if tg_op = 'UPDATE' and new\.grade is not distinct from old\.grade and new\.role is not distinct from old\.role then return new; end if;/, "年級沒變不重勾：管的人手動取消之後不會被勾回去");
+  assert.match(sql, /revoke all on function public\.rc_hs_from_grade\(uuid\) from public, anon, authenticated;/);
+  assert.match(sql, /if not public\.rc_can_view\(\) then raise exception 'not_records_viewer'/);
+  assert.doesNotMatch(sql, /create policy|alter table|create or replace function public\.rc_(person|save_person|needs_adult)\(/);
+});

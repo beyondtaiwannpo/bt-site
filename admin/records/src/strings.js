@@ -941,6 +941,13 @@ export const MINE = {
   // 加一個人、基本資料：不再問「是誰」，只問還在不在念高中
   "pp.hs":            { zh: "現在還在念高中", en: "Currently a high school student" },
   "pp.hsTitle":       { zh: "高中生", en: "High school student" },
+  "pp.hsNote.auto":   { zh: "他的學生帳號寫的是{grade}，所以這一格是系統自動勾的。", en: "Their student account says {grade}, so this was ticked automatically." },
+  "pp.hsNote.grad":   { zh: "他的學生帳號已經改成「已畢業」，但「現在還在念高中」還勾著。系統不會自己取消：確認他滿 18 歲了，再到「設定」分頁取消。", en: "Their student account now says Graduated, but \"Currently a high school student\" is still ticked. It is never unticked automatically: confirm they are 18 or older, then untick it on the Settings tab." },
+  "pp.hsNote.off":    { zh: "他的學生帳號寫的是{grade}，但這一格沒有勾（有人手動取消過）。他還在念高中的話請勾回來。", en: "Their student account says {grade}, but this is not ticked (someone unticked it by hand). Tick it again if they are still in high school." },
+  "pp.grade.高一":    { zh: "高一", en: "Grade 10" },
+  "pp.grade.高二":    { zh: "高二", en: "Grade 11" },
+  "pp.grade.高三":    { zh: "高三", en: "Grade 12" },
+  "pp.grade.已畢業":  { zh: "已畢業", en: "Graduated" },
   "pp.hsHint":        { zh: "勾了的話，他的去向不會連名字公開，也不能開個人連結（未成年不對外）。", en: "If ticked, their outcomes are never public with a name and no personal link can be made (minors are never shown publicly)." },
   // 個人檔案
   "pf.title":         { zh: "個人檔案", en: "Profile" },

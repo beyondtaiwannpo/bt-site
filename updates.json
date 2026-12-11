@@ -11,6 +11,34 @@
   ],
   "updates": [
     {
+      "id": "2026-12-11-high-school-auto",
+      "date": "2026-12-11",
+      "kind": "better",
+      "area": {
+        "zh": "紀錄",
+        "en": "Records"
+      },
+      "title": {
+        "zh": "高中生那一格照學生帳號的年級自動勾",
+        "en": "The high school tick now follows the student's own grade"
+      },
+      "body": {
+        "zh": "學生帳號的年級是高一到高三，名單上「現在還在念高中」會自動勾。學生把年級改成已畢業的時候不會自動取消，那個人的頁面最上面會提醒一句，請確認他滿 18 歲再到「設定」分頁取消。",
+        "en": "When a student account says Grade 10 to 12, \"Currently a high school student\" is ticked for you. It is never unticked automatically: when a student changes to Graduated, a note appears at the top of their page. Confirm they are 18 or older, then untick it on the Settings tab."
+      },
+      "steps": {
+        "zh": [
+          "到「紀錄」→「人」點一位學員。",
+          "最上面有提醒的話，確認他滿 18 歲了，再到「設定」分頁取消那一格。"
+        ],
+        "en": [
+          "Go to Records, People and open a student.",
+          "If there is a note at the top, confirm they are 18 or older, then untick it on the Settings tab."
+        ]
+      },
+      "link": "admin/records/#people"
+    },
+    {
       "id": "2026-12-11-person-autosave",
       "date": "2026-12-11",
       "kind": "better",

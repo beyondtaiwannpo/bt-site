@@ -1647,6 +1647,19 @@ export function profileFieldPatch(name, value) {
 function hsCheckHTML(on, locked, auto) {
   return `<label class="check"><input type="checkbox" name="hs"${auto ? "" : ' data-noauto="1"'}${on ? " checked" : ""}${locked ? " disabled" : ""}><span>${esc(T("pp.hs"))}<br><span class="mini">${esc(T("pp.hsHint"))}</span></span></label>`;
 }
+// 「現在還在念高中」跟他學生帳號上的年級對不對得上（2027-03-03-high-school-from-grade.sql）。回 { key, grade } 或 null。
+//   auto  勾著、帳號寫高一到高三：系統勾的，講一句就好。
+//   grad  勾著、帳號寫已畢業：系統不會自己取消（剛畢業的人可能還沒滿 18 歲），提醒管的人確認之後取消。
+//   off   沒勾、帳號寫高一到高三：有人手動取消過，提醒一句。
+// 成員沒有那一格；沒有學生帳號、或那一支遷移檔還沒跑（沒有 account_grade）就是 null。
+export function hsNote(d) {
+  const p = (d && d.person) || {}, g = d && d.account_grade;
+  if (!g || p.kind === "member" || p.forgotten_at) return null;
+  const hs = g !== "已畢業";
+  if (p.kind === "student") return { key: hs ? "auto" : "grad", grade: g };
+  return hs ? { key: "off", grade: g } : null;
+}
+const hsNoteText = n => T("pp.hsNote." + n.key, { grade: T("pp.grade." + n.grade) });
 // 基本資料存的時候 kind 要送什麼：成員照舊是成員（這一頁不改），其他人看那一格勾了沒。
 export function kindFromForm(oldKind, hs) { return oldKind === "member" ? "member" : hs ? "student" : "guest"; }
 const brText = v => esc(String(v || "")).replace(/\r?\n/g, "<br>");
@@ -2188,7 +2201,10 @@ export function personHTML(d, S) {
       <div class="form-foot"><button class="btn sm" data-act="out-add"${S.busy ? " disabled" : ""}>${esc(T("out.addBtn"))}</button><span class="mini">${esc(T("out.addHint"))} ${esc(T("out.minorHint"))}</span></div></div></details>` : ""}`);
   const resp = d.responses || [];
   const respHTML = resp.length ? sectionHTML(T("person.responses", { n: resp.length }), `<ul class="flist">${resp.map(r => `<li><div class="fhead"><a href="#forms/${esc(r.form_id)}/results" data-act="open-form" data-id="${esc(r.form_id)}"><b>${esc(r.title)}</b></a> <span class="mini">${esc(fmtWhen(r.submitted_at))}</span></div><div class="fmeta">${(r.answers || []).map(a => `${esc(a.key || a.label)}: ${esc(a.value)}`).join("・")}</div></li>`).join("")}</ul>`) : "";
-  const hsHTML = inProfile && p.kind !== "member" ? sectionHTML(T("pp.hsTitle"), `<div data-autosave="pp-save" data-part="hs">${hsCheckHTML(p.kind === "student", false, true)}<div class="form-foot">${autosaveHint("pp-save")}</div></div>`, { id: "rc-hs" }) : "";
+  const hsN = hsNote(d);
+  const hsHTML = inProfile && p.kind !== "member" ? sectionHTML(T("pp.hsTitle"), `<div data-autosave="pp-save" data-part="hs">${hsCheckHTML(p.kind === "student", false, true)}<div class="form-foot">${autosaveHint("pp-save")}</div></div>${hsN ? `<div class="${hsN.key === "auto" ? "mini" : "note"}" data-hs-note="${hsN.key}">${esc(hsNoteText(hsN))}</div>` : ""}`, { id: "rc-hs" }) : "";
+  // 帳號已經寫「已畢業」而那一格還勾著：這一句也放在分頁外面，打開這個人就看得到（不然要點進「設定」才知道）。
+  const hsTop = manage && hsN && hsN.key === "grad" ? `<div class="note" data-hs-top>${esc(hsNoteText(hsN))}</div>` : "";
   const forget = pres && !p.forgotten_at ? sectionHTML(T("person.remove"), `<div class="mini">${esc(T(p.has_account ? "person.removeAccount" : "person.removeHint"))}</div>${p.has_account ? "" : `<div class="form-foot"><button class="btn quiet sm" data-act="forget" data-id="${esc(p.id)}">${esc(T("person.forget"))}</button></div>`}`) : "";
   // 順序：他是誰（標籤、基本資料、個人檔案）→ 他在 BT 做過什麼 → 他自己寫的與同意的 → 當講者的活動 → 個人連結與聯絡方式（傳連結要用）→ 原本的時間軸。
   // 已經移除的人那幾塊不畫：個人檔案、標籤、連結在移除時一起清掉了。
@@ -2200,7 +2216,7 @@ export function personHTML(d, S) {
   //   settings 設定        移除的要求（只有 Co-President 有，其他人沒有這個分頁）
   // 遷移檔還沒跑的那一句提醒（network）留在分頁外面。看不到的那一塊是空字串，整個分頁都空的就不畫那個分頁。
   const on = network == null;
-  return head + aliasHTML + msgHTML(S.msg) + (network || "") + RAIL.pageTabsHTML("rc-person", [
+  return head + aliasHTML + msgHTML(S.msg) + (network || "") + hsTop + RAIL.pageTabsHTML("rc-person", [
     // 2026-12-11：標籤自己一塊（以前塞在照片右邊那一欄，Paul：「why aren't labels the same level as anything else」）；
     // 領域、城市、國家接在名字底下（whereHTML）；「現在」那一塊拿掉，職稱與公司是「工作」的一筆；他自己填的國中、高中併進「學校」。
     { key: "details", label: T("ptab.details"), body: (on ? personProfileHTML(d, S, canEdit, inProfile ? editInner + personWhereHTML(d, S) + personBioFieldHTML(d) : "") : "")

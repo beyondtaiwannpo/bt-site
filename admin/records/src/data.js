@@ -34,8 +34,11 @@ export const loadResults   = id => rpc("rc_results", { p_form: id });
 // 2027-02-28：工作的結束年、學校是哪一種，另外問一支（rc_person_extra）再併進去：rc_person 很長，那一支遷移檔沒有重寫它。
 // 還沒跑那一支、或這一趟失敗，就是沒有那兩樣，頁面照舊（年份只有一個、學校種類照校名判斷）。
 export const loadPerson    = async id => {
-  const [d, av, ex] = await Promise.all([rpc("rc_person", { p_person: id }), rpc("rc_person_avatar", { p_person: id }).catch(() => null), rpc("rc_person_extra", { p_person: id }).catch(() => null)]);
+  // 2027-03-03：他學生帳號上自己填的年級（rc_person_grade，只回學生帳號的），掛在 account_grade，拿來印「現在還在念高中」旁邊那一句。一樣是沒有就沒有。
+  const [d, av, ex, gr] = await Promise.all([rpc("rc_person", { p_person: id }), rpc("rc_person_avatar", { p_person: id }).catch(() => null), rpc("rc_person_extra", { p_person: id }).catch(() => null),
+    rpc("rc_person_grade", { p_person: id }).catch(() => null)]);
   if (d && typeof av === "string" && /^data:image\/(?:jpeg|png|webp);base64,/.test(av)) d.account_avatar = av;
+  if (d && ["高一", "高二", "高三", "已畢業"].includes(gr)) d.account_grade = gr;
   return mergeExtra(d, ex);
 };
 export function mergeExtra(d, ex) {
