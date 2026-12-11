@@ -199,3 +199,71 @@ test("編輯器：選單與年份的格子看得出來；題目左邊的「＋�
   assert.doesNotMatch(c2, /fx-addpop/); assert.match(c2, /class="fx-tail">[\s\S]*class="fx-menu"/, "最後一題的「＋」開的是最底下那一排");
   assert.doesNotMatch(F.canvasHTML(items, { canEdit: false, en: true, menuAt: 1 }), /fx-addpop|fx-menu"/, "不能改的人沒有");
 });
+
+// 題目範本（2026-12-11 Paul：「there's several questions that's gonna be the same for every event… can we make a question template as well?」，
+// 問過要一張新的表，他回「Yes, build it」）。資料表在 supabase/migrations/2027-03-05-question-templates.sql，scripts/db/smoke.sh 守權限。
+test("題目範本：存哪幾題、存成什麼樣、加進來的樣子、選單與三個按鈕", async () => {
+  const items = [Q("h1", "heading", { label: "基本資料" }), Q("a", "short", { label: "名字", key: "name", required: true, config: { to: "name_zh", extra: [{ placeholder: "English", to: "name_en" }], hidden: true, req: true }, logic: [{ match: "all", when: [{ q: "b", op: "is", v: "x" }], do: "show", target: "b" }] }),
+    Q("b", "file", { label: "照片" }), Q("pg", "page"), Q("c", "long", { label: "下一頁" }), Q("h2", "heading", { label: "第二段" }), Q("d", "single", { label: "選", options: ["一", "二"] })];
+  // 標題：它與下面的題目，到下一個標題或換頁為止。別的題就那一題。
+  assert.deepEqual(F.tplPick(items, "h1").map(q => q.id), ["h1", "a", "b"]);
+  assert.deepEqual(F.tplPick(items, "h2").map(q => q.id), ["h2", "d"]);
+  assert.deepEqual(F.tplPick(items, "a").map(q => q.id), ["a"]);
+  assert.deepEqual(F.tplPick(items, "nope"), []);
+  // 存進範本：只留題目本身。id、網址代號、規則、藏起來都不帶；換頁不存。
+  const clean = F.tplClean(F.tplPick(items, "h1").concat([items[3]]));
+  assert.deepEqual(clean.map(q => Object.keys(q).join()), Array(3).fill("type,label,help,required,options,config"));
+  assert.deepEqual(clean[1], { type: "short", label: "名字", help: "", required: true, options: [], config: { to: "name_zh", extra: [{ placeholder: "English", to: "name_en" }] } });
+  // 加進表單：只留這一種表單收的題型；不是個人連結的題目，「寫回名單」拿掉。
+  const tpl = { id: "t1", name: "基本資料", items: clean };
+  const noFile = F.ALL_TYPES.filter(t => t !== "file");
+  const plain = F.tplBlocks(tpl, noFile, false);
+  assert.deepEqual(plain.map(q => q.type), ["heading", "short"], "這一種表單不收檔案上傳，那一題不加");
+  assert.deepEqual(plain[1].config, { extra: [{ placeholder: "English" }] }, "別種表單沒有寫回名單那一格");
+  assert.deepEqual([plain[1].id, plain[1].key, plain[1].logic], ["", "", []]);
+  assert.deepEqual(F.tplBlocks(tpl, null, true)[1].config, { to: "name_zh", extra: [{ placeholder: "English", to: "name_en" }] }, "個人連結的題目留著");
+  // 選單：範本在最下面自己一行，名字後面一顆「×」；這一種表單一題都用不上的範本不列；打 / 的字也篩範本。
+  F.tplSet([tpl, { id: "t2", name: "只有檔案", items: [{ type: "file", label: "x" }] }]);
+  const menu = F.insertMenuHTML(noFile, 3, true, "");
+  assert.match(menu, /<p class="fx-menu-h">Templates<\/p><span class="fx-tpl"><button type="button" role="menuitem" class="fx-mi fx-mi-tpl" data-act="fx-tpl-insert" data-tpl="t1" data-at="3">基本資料<i>2 blocks<\/i><\/button><button type="button" class="fx-tpl-x" data-act="fx-tpl-del" data-tpl="t1"/);
+  assert.doesNotMatch(menu, /data-tpl="t2"/);
+  assert.doesNotMatch(F.insertMenuHTML(noFile, 3, true, "email"), /fx-menu-h/, "篩的字對不上就不列");
+  assert.match(F.insertMenuHTML(noFile, 3, true, "基本"), /data-tpl="t1"/);
+  // 六個點：一般的題是「存成範本」，標題是「這一段存成範本」，換頁沒有。畫布帶著收哪幾種題型與有沒有寫回名單（tplAction 讀這兩個）。
+  assert.match(F.blockHTML(items[1], items, { canEdit: true, en: true }), /data-act="fx-tpl-save" data-id="a">[\s\S]*?<span>Save as template<\/span>/);
+  assert.match(F.blockHTML(items[0], items, { canEdit: true, en: true }), /<span>Save this section as a template<\/span>/);
+  assert.doesNotMatch(F.blockHTML(items[3], items, { canEdit: true, en: true }), /fx-tpl-save/);
+  assert.match(F.canvasHTML(items, { canEdit: true, en: true, types: noFile, links: F.PERSON_LINKS }), /data-fx-canvas="1" data-fx-types="short,[^"]*" data-fx-links="1"/);
+  // 三個按鈕（資料庫那三支是假的）。
+  const db = []; let asked = "";
+  F.tplUse({ list: async () => db.slice(), save: async (name, its) => { const r = { id: "n" + db.length, name, items: its }; db.push(r); return r; }, del: async id => { db.splice(db.findIndex(x => x.id === id), 1); } });
+  await F.tplLoad(true);
+  const cv = { dataset: { fxTypes: noFile.join(",") } }, btn = d => ({ dataset: d, closest: () => cv });
+  const win = { prompt: (q, def) => { asked = def; return "  報名基本題  "; }, confirm: () => true };
+  const saved = await F.tplAction("fx-tpl-save", btn({ id: "h1" }), { items, en: false, win });
+  assert.equal(asked, "基本資料", "名字預設是第一題的字");
+  assert.match(saved.msg, /範本「報名基本題」存好了/); assert.equal(db.length, 1); assert.equal(db[0].items.length, 3);
+  assert.equal(await F.tplAction("fx-tpl-save", btn({ id: "a" }), { items, en: false, win: { prompt: () => null } }), null, "按取消就什麼都不做");
+  const ins = await F.tplAction("fx-tpl-insert", btn({ tpl: "n0", at: "2" }), { items, en: false, win });
+  assert.equal(ins.at, 2); assert.deepEqual(ins.insert.map(q => q.type), ["heading", "short"]);
+  assert.equal(await F.tplAction("fx-tpl-del", btn({ tpl: "n0" }), { items, en: false, win: { confirm: () => false } }), null, "不確認就不拿掉");
+  await F.tplAction("fx-tpl-del", btn({ tpl: "n0" }), { items, en: false, win }); assert.equal(db.length, 0); assert.deepEqual(F.tplList(), []);
+  // 資料表還沒建：讀不到，選單沒有範本、六個點沒有「存成範本」，編輯器照常用。
+  F.tplUse({ list: async () => { throw new Error("relation does not exist"); }, save: async () => { throw new Error("x"); }, del: async () => {} });
+  assert.equal(await F.tplLoad(true), null);
+  assert.doesNotMatch(F.blockHTML(items[1], items, { canEdit: true, en: true }), /fx-tpl-save/);
+  assert.doesNotMatch(F.insertMenuHTML(noFile, 0, true, ""), /fx-menu-h/);
+  F.tplUse(null); F.tplSet(undefined);
+  // 這一支不碰資料庫：三個編輯器的 data.js 各自交三支函式進來，main.js 把三個按鈕交給 tplAction。
+  for (const dir of ["admin", "admin/records", "admin/team-forms"]) {
+    assert.match(read(dir + "/src/data.js"), /tplUse\(\{\s+list: async \(\) => \{ need\(\); const r = await supabase\.from\("form_question_templates"\)\.select\("id,name,items"\)\.order\("name"\)/, dir);
+    const m = read(dir + "/src/main.js");
+    assert.match(m, /await UI\.F\.tplLoad\(\);/, dir + "：開選單之前讀一次");
+    assert.match(m, /act === "fx-tpl-save" \|\| act === "fx-tpl-del" \|\| act === "fx-tpl-insert"\)[^\n]*\n\s+const r = await UI\.F\.tplAction\(act, b, \{/, dir);
+  }
+  const sql = read("supabase/migrations/2027-03-05-question-templates.sql");
+  assert.match(sql, /for select to authenticated using \(public\.is_cadre\(\)\)/);
+  assert.match(sql, /for insert to authenticated with check \(public\.is_cadre\(\) and created_by = auth\.uid\(\)\)/);
+  assert.doesNotMatch(sql, /for update/, "沒有改的政策");
+  assert.match(read("scripts/db/smoke.sh"), /QTM=supabase\/migrations\/2027-03-05-question-templates\.sql/, "smoke 有跑這一支");
+});

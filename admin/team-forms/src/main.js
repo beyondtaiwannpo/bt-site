@@ -320,8 +320,17 @@ document.addEventListener("click", async e => {
     const id = b.dataset.id;
     if (act === "fx-menu") {
       const at = Number(b.dataset.at);
+      await UI.F.tplLoad();   // 題目範本：第一次開選單的時候讀一次，之後用記著的那一份
       S.fx.menuAt = S.fx.menuAt === at ? null : at; S.fx.filter = ""; render();
       const first = document.querySelector(".fx-menu .fx-mi"); if (first && S.fx.menuAt != null) first.focus();
+      return;
+    }
+    // 題目範本（2026-12-11，shared/forms.js 的 tplAction）：存成範本、拿掉範本、把範本的題目加進來（id 在這裡配，跟加一題同一條路）。
+    if (act === "fx-tpl-save" || act === "fx-tpl-del" || act === "fx-tpl-insert") {
+      const r = await UI.F.tplAction(act, b, { items: screenQuestions(), en: lang() === "en", win: window }); if (!r) return;
+      if (!r.insert) { S.msg = r.msg || ""; render(); return; }
+      const add = r.insert.map(q => Object.assign(q, { id: UI.newId() }));
+      await restructure(qs => { const c = qs.slice(); c.splice(Math.max(0, Math.min(r.at, c.length)), 0, ...add); return c; }, add[0].id);
       return;
     }
     if (act === "fx-insert") {

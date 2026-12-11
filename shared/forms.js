@@ -937,6 +937,14 @@ const E = {
   gLv: ["選單 ▾", "Dropdown ▾"], gYr: ["年份", "Year"], kindLv: ["填的人用選的：{list}", "People pick one: {list}"], kindYr: ["只收四位數的年份", "4-digit year only"],
   // 題目左邊的「＋」按了，選單開在那一顆旁邊（2026-12-11 Paul：「it just shows up below the question that I press plus, which is kind of hard to see」）。
   addHere: ["加在這一題下面", "Add below this question"],
+  // 題目範本（2026-12-11，說明在下面「題目範本」那一段）。
+  tplHead: ["範本", "Templates"], tplSave: ["存成範本", "Save as template"], tplSaveSec: ["這一段存成範本", "Save this section as a template"],
+  tplName: ["這個範本叫什麼？（之後在「＋ 加一題」的選單裡用這個名字找）", "Name this template (you will find it by this name in the + Add a block menu)"],
+  tplSaved: ["範本「{name}」存好了，在「＋ 加一題」的選單最下面。", "Template \"{name}\" saved. It is at the bottom of the + Add a block menu."],
+  tplDel: ["拿掉範本", "Remove template"], tplDelAsk: ["要拿掉範本「{name}」嗎？已經用它加進表單的題目不會動。", "Remove the template \"{name}\"? Questions already added from it stay as they are."],
+  tplN: ["{n} 題", "{n} blocks"], tplNone: ["這個範本裡的題型這一種表單都不能用。", "None of the block types in this template can be used in this kind of form."],
+  tplNoDb: ["範本還不能用：資料庫要先跑 2027-03-05-question-templates.sql。", "Templates are not available yet: run 2027-03-05-question-templates.sql on the database first."],
+  tplErr: ["範本沒有存成：", "The template was not saved: "],
   toLab: ["寫回名單", "Save to record"], toNone: ["不寫回", "Don't save"],
   noteEmail: ["只收 email：填的字裡沒有 @ 就送不出去，手機上會跳出打 email 用的鍵盤。", "Email only: it will not submit without an @, and phones show the email keyboard."],
   notePhone: ["只收電話號碼：至少要有 7 個數字，手機上會跳出數字鍵盤。", "Phone numbers only: at least 7 digits, and phones show the number pad."],
@@ -966,13 +974,20 @@ const t = (k, en, v) => fill((E[k] || [k, k])[en ? 1 : 0], v);
 export const ed = t;
 
 // 「加一題」那一排選單。filter 是打在 / 後面的字（中英都比對）。
-export function insertMenuHTML(types, at, en, filter, presets) {
+export function insertMenuHTML(types, at, en, filter, presets, templates) {
   const f = low(filter || "");
+  // 範本（templates 沒給就用記著的那一份，見 tplLoad）：排在最下面自己一行。只列這一種表單至少有一題用得上的。
+  const okTypes = types || ALL_TYPES;
+  const tps = (templates === undefined ? TPL.list : templates) || [];
+  const tpl = tps.filter(x => x && (!f || low(x.name).includes(f)) && (x.items || []).some(q => okTypes.includes(q && q.type)))
+    .map(x => { const n = (x.items || []).filter(q => okTypes.includes(q && q.type)).length;
+      return `<span class="fx-tpl"><button type="button" role="menuitem" class="fx-mi fx-mi-tpl" data-act="fx-tpl-insert" data-tpl="${esc(x.id)}" data-at="${at}">${esc(x.name)}${n > 1 ? `<i>${esc(t("tplN", en, { n }))}</i>` : ""}</button><button type="button" class="fx-tpl-x" data-act="fx-tpl-del" data-tpl="${esc(x.id)}" aria-label="${esc(t("tplDel", en))}" title="${esc(t("tplDel", en))}">×</button></span>`; }).join("");
+  const tplRow = tpl ? `<p class="fx-menu-h">${esc(t("tplHead", en))}</p>${tpl}` : "";
   // 現成的題目（presets，個人連結的題目才給）：排在最後，按了就是一題短答，格子與「寫回名單」都排好了。
   const pre = (presets || []).filter(x => !f || low(x.zh).includes(f) || low(x.en).includes(f) || x.v.includes(f))
     .map(x => `<button type="button" role="menuitem" class="fx-mi fx-mi-pre" data-act="fx-insert" data-type="short" data-preset="${x.v}" data-at="${at}">${esc(en ? x.en : x.zh)}</button>`).join("");
   const list = TYPES.filter(x => (types || ALL_TYPES).includes(x.v)).filter(x => !f || low(x.zh).includes(f) || low(x.en).includes(f) || x.v.includes(f));
-  return `<div class="fx-menu" role="menu" aria-label="${esc(t("menu", en))}">${list.map(x => `<button type="button" role="menuitem" class="fx-mi" data-act="fx-insert" data-type="${x.v}" data-at="${at}">${esc(en ? x.en : x.zh)}</button>`).join("") + pre || `<span class="mini">—</span>`}</div>`;
+  return `<div class="fx-menu" role="menu" aria-label="${esc(t("menu", en))}">${list.map(x => `<button type="button" role="menuitem" class="fx-mi" data-act="fx-insert" data-type="${x.v}" data-at="${at}">${esc(en ? x.en : x.zh)}</button>`).join("") + pre + tplRow || `<span class="mini">—</span>`}</div>`;
 }
 // 每兩塊之間那一條：選單開著的時候畫在這裡。「＋」現在在每一題左邊（加在它下面），只有最上面那一條自己留一顆（加在最前面）。
 export function gapHTML(at, en, open, types, filter, presets) {
@@ -1058,6 +1073,7 @@ const IC = {
   hide: ic('<path d="M2 8s2.2-4 6-4 6 4 6 4-2.2 4-6 4-6-4-6-4z"/><circle cx="8" cy="8" r="1.8"/><path d="M2.5 2.5l11 11"/>'),
   logic: ic('<circle cx="4" cy="3.5" r="1.5"/><circle cx="12" cy="12.5" r="1.5"/><circle cx="4" cy="12.5" r="1.5"/><path d="M4 5v6M4 8h5a3 3 0 0 1 3 3"/>'),
   turn: ic('<path d="M3 6h9L9.5 3.5M13 10H4l2.5 2.5"/>'),
+  tpl: ic('<path d="M4 2.5h8a1 1 0 0 1 1 1v10L8 11l-5 2.5v-10a1 1 0 0 1 1-1z"/>'),
   up: ic('<path d="M8 13V3M4 7l4-4 4 4"/>'),
   down: ic('<path d="M8 3v10M4 9l4 4 4-4"/>'),
 };
@@ -1115,6 +1131,7 @@ export function blockHTML(rawQ, rawItems, opts) {
           ${settings ? `<div class="fx-pop-sep"></div>` : ""}
           ${o.locked ? "" : pi("fx-del", IC.del, t("del", en))}
           ${pi("fx-dup", IC.dup, t("dup", en))}
+          ${TPL.list === null || pgb ? "" : pi("fx-tpl-save", IC.tpl, t(head ? "tplSaveSec" : "tplSave", en))}
           ${pgb ? "" : `<label class="fx-pi fx-hide">${IC.hide}<input type="checkbox" name="hidden"${c.hidden ? " checked" : ""}${dis}><span class="a">${esc(t("hideIt", en))}</span><span class="b">${esc(t("hiddenOn", en))}</span></label>
           <p class="fx-pop-note fx-hnote">${esc(t("hideNote", en))}</p>`}
           ${input ? pi("fx-add-rule", IC.logic, t("addLogic", en)) : ""}
@@ -1208,7 +1225,7 @@ export function canvasHTML(rawItems, opts) {
       <input class="fx-slash" data-fx-slash="1" data-noauto="1" placeholder="${esc(t("slash", en))}" aria-label="${esc(t("insert", en))}" value="${esc(o.menuAt === n ? "/" + (o.filter || "") : "")}">
       <button type="button" class="btn ghost sm" data-act="fx-menu" data-at="${n}">${esc(t("insert", en))}</button>
       ${o.menuAt === n ? insertMenuHTML(o.types, n, en, o.filter, o.links ? ROW_PRESETS : null) : ""}</div>` : "";
-  return `<div class="fx-canvas${o.canEdit ? "" : " fx-cro"}" data-fx-canvas="1">${blocks}${tail}</div>`;
+  return `<div class="fx-canvas${o.canEdit ? "" : " fx-cro"}" data-fx-canvas="1" data-fx-types="${esc((o.types || ALL_TYPES).join(","))}"${o.links ? ' data-fx-links="1"' : ""}>${blocks}${tail}</div>`;
 }
 
 // 從一塊讀回一題（存檔用）。只讀這一塊畫出來的那幾格；沒畫的設定維持原樣（old）。
@@ -1273,6 +1290,81 @@ export function logicAction(act, rawQ, rawItems, ruleIdx, condIdx) {
   return Object.assign({}, q, { logic });
 }
 // 新的一塊預設長什麼樣。
+// ═══════════════════════════════════════════════════════════════════════
+// 題目範本（2026-12-11，資料表在遷移檔 2027-03-05-question-templates.sql）
+// ═══════════════════════════════════════════════════════════════════════
+// Paul：「I will have multiple events that's going to need a event registration… there's several questions that's gonna be the same for every event.
+//        I mean, obviously we can make a form template, but also for these questions, can we make a question template as well?」
+// 一個範本是「一個名字加一題或好幾題」。六個點的選單裡「存成範本」存那一題；標題的六個點是「這一段存成範本」，存標題與它下面的題目（到下一個標題或換頁為止）。
+// 存好的範本列在每一個「＋」選單的最下面，按了就把那幾題抄一份加進去。抄進去之後跟範本沒有關係，之後改範本不會動到已經加進表單的題目。
+// 三個編輯器共用：範本是所有幹部一起用的一份清單。規則（條件邏輯）不存進範本，因為規則指的是那一份表單裡的別題。
+// 各個編輯器的 main.js 只接兩件事：按「＋」之前叫一次 tplLoad()，以及把 fx-tpl-* 那三個按鈕交給 tplAction()，回來的題目照它自己加題的方式加進去。
+export const TPL_MAX = 40;
+// 記著的那一份清單：undefined 還沒讀、null 讀不到（資料表還沒建，那時候選單沒有範本、六個點也沒有「存成範本」）、陣列是讀到的。
+const TPL = { list: undefined, store: null };
+// 這一支不碰資料庫：每個編輯器的 data.js 叫一次 tplUse，把「讀清單、存一個、拿掉一個」三支函式交進來（它們自己去讀寫 form_question_templates）。
+//   store：{ list(): [{ id, name, items }], save(name, items): { id, name, items }, del(id) }，出錯就丟例外。
+export function tplUse(store) { TPL.store = store || null; }
+export const tplList = () => TPL.list;
+export const tplSet = list => { TPL.list = list; };   // 測試用
+export async function tplLoad(force) {
+  if (!TPL.store || (TPL.list !== undefined && !force)) return TPL.list;
+  try { TPL.list = await TPL.store.list(); } catch (e) { TPL.list = null; }
+  return TPL.list;
+}
+// 要存的是哪幾題：標題 → 它與下面的題目，到下一個標題或換頁為止；別的 → 就那一題。
+export function tplPick(rawItems, id) {
+  const items = (rawItems || []).map(N), i = items.findIndex(q => q.id === id); if (i < 0) return [];
+  if (items[i].type !== "heading") return [items[i]];
+  let j = i + 1; while (j < items.length && items[j].type !== "heading" && items[j].type !== "page") j++;
+  return items.slice(i, j).slice(0, TPL_MAX);
+}
+// 存進範本的樣子：只留題目本身（題型、字、選項、設定）。id、網址代號、規則、藏起來都不帶。
+export function tplClean(rawItems) {
+  return (rawItems || []).map(N).filter(q => q.type !== "page").map(q => {
+    const c = Object.assign({}, q.config); delete c.hidden; delete c.req;
+    return { type: q.type, label: q.label, help: q.help, required: !!q.required, options: q.options.slice(), config: c };
+  });
+}
+// 從範本抄出來要加進表單的題目：只留這一種表單收的題型；不是個人連結的題目就把「寫回名單」拿掉（別種表單沒有那一格）。
+export function tplBlocks(tpl, types, withLinks) {
+  const ok = types && types.length ? types : ALL_TYPES;
+  return ((tpl && tpl.items) || []).filter(q => q && ok.includes(q.type)).map(q => {
+    const n = normalize(Object.assign({}, q, { id: "", key: "", logic: [] })), c = Object.assign({}, n.config);
+    if (!withLinks) { delete c.to; if (c.extra) c.extra = c.extra.map(b => ({ placeholder: b.placeholder })); }
+    return { id: "", key: "", type: n.type, label: n.label, help: n.help, required: n.required, options: n.options, config: c, logic: [] };
+  });
+}
+// 三個按鈕的事都在這裡做完，回給編輯器「接下來要做什麼」：
+//   { insert: [題目…], at }  把這幾題加在第 at 個位置（編輯器照自己加題的方式加，id 它自己配）
+//   { msg }                  印一句話（存好了、出錯了）；回 null 是什麼都不用做（他按了取消）。
+// ctx：{ items: 現在畫面上的題目, en, win: window（問名字與確認用） }
+export async function tplAction(act, btn, ctx) {
+  const c = ctx || {}, en = !!c.en, win = c.win, d = (btn && btn.dataset) || {};
+  const cv = btn && btn.closest ? btn.closest("[data-fx-canvas]") : null;
+  const types = cv && cv.dataset.fxTypes ? cv.dataset.fxTypes.split(",") : ALL_TYPES, withLinks = !!(cv && cv.dataset.fxLinks);
+  if (!TPL.store) return null;
+  if (act === "fx-tpl-save") {
+    const items = tplClean(tplPick(c.items, d.id)); if (!items.length) return null;
+    const first = String(items[0].label || "").trim().slice(0, 60);
+    const name = win ? win.prompt(t("tplName", en), first) : first;
+    if (name == null || !String(name).trim()) return null;
+    try { const row = await TPL.store.save(String(name).trim().slice(0, 80), items); await tplLoad(true); return { msg: t("tplSaved", en, { name: row.name }) }; }
+    catch (e) { await tplLoad(true); return { msg: TPL.list === null ? t("tplNoDb", en) : t("tplErr", en) + ((e && e.message) || "") }; }
+  }
+  const tpl = (TPL.list || []).find(x => x.id === d.tpl); if (!tpl) return null;
+  if (act === "fx-tpl-del") {
+    if (win && !win.confirm(t("tplDelAsk", en, { name: tpl.name }))) return null;
+    try { await TPL.store.del(tpl.id); } catch (e) { return { msg: t("tplErr", en) + ((e && e.message) || "") }; }
+    await tplLoad(true); return { msg: "" };
+  }
+  if (act === "fx-tpl-insert") {
+    const blocks = tplBlocks(tpl, types, withLinks);
+    return blocks.length ? { insert: blocks, at: Number(d.at) || 0 } : { msg: t("tplNone", en) };
+  }
+  return null;
+}
+
 export function blankBlock(type, en, preset) {
   if (preset && ROW_PRESETS.some(x => x.v === preset)) return presetBlock(preset, en);
   const label = type === "page" ? "" : type === "heading" ? (en ? "Section" : "一個段落") : type === "text" ? "" : type === "consent" ? (en ? "I agree to the terms above." : "我同意上面的說明。") : "";
@@ -1323,6 +1415,13 @@ export const EDITOR_CSS = `
 .fx-addpop{position:absolute;z-index:41;top:32px;left:8px;width:min(520px,calc(100vw - 40px));padding:6px;border:1px solid rgba(16,42,134,.16);border-radius:14px;background:var(--paper);box-shadow:0 16px 44px rgba(16,42,134,.2);text-align:left;font:400 14.5px var(--body);color:var(--ink)}
 .fx-addpop .fx-menu{margin:0;padding:6px 6px 8px;border:0;box-shadow:none;background:none;max-width:none}
 .fx-akind{font:500 13px/1.4 var(--body);color:rgba(16,42,134,.66)}
+/* 範本：選單最下面自己一行，名字後面一顆小的「×」拿掉。 */
+.fx-menu-h{flex-basis:100%;margin:6px 2px 0;padding-top:8px;border-top:1px solid rgba(16,42,134,.12);font:600 12px var(--body);letter-spacing:.08em;text-transform:uppercase;color:rgba(16,42,134,.66)}
+.fx-tpl{display:inline-flex;align-items:center}
+.fx-mi.fx-mi-tpl{border-color:var(--bt-orange);border-radius:999px 0 0 999px;border-right:0}
+.fx-mi-tpl i{font-style:normal;font-weight:500;margin-left:6px;opacity:.7}
+.fx-tpl-x{border:1px solid var(--bt-orange);border-left:1px solid rgba(16,42,134,.14);background:rgba(255,255,255,.9);border-radius:0 999px 999px 0;padding:6px 9px 6px 7px;font:600 13px/1.25 var(--body);color:rgba(16,42,134,.6);cursor:pointer}
+.fx-tpl-x:hover,.fx-tpl-x:focus-visible{background:var(--bt-navy);color:var(--bt-cream)}
 .fx-pop{position:absolute;z-index:40;top:32px;left:0;width:min(304px,calc(100vw - 40px));padding:6px;border:1px solid rgba(16,42,134,.16);border-radius:14px;background:var(--paper);box-shadow:0 16px 44px rgba(16,42,134,.2);font:400 14.5px var(--body);color:var(--ink);cursor:default}
 .fx-pop-h{margin:0 0 4px;padding:8px 10px 8px;font-weight:600;font-size:13px;color:rgba(16,42,134,.72);border-bottom:1px solid rgba(16,42,134,.1)}
 .fx-pop-sep{height:1px;background:rgba(16,42,134,.1);margin:5px 0}

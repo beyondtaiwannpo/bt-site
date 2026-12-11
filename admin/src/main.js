@@ -2089,8 +2089,23 @@ document.addEventListener("click", async e => {
   if (act === "fx-share") { if (!S.form) return; UI.F.openShare(document, { url: `${location.origin}/apply/?f=${S.form.id}`, en: lang() === "en", state: S.form.status, who: "account", qr: async u => (await import("./qr.js")).qrSVG(u, { px: 260 }) }); return; }
   if (act === "fx-menu") {
     const at = Number(b.dataset.at);
+    await UI.F.tplLoad();   // 題目範本：第一次開選單的時候讀一次，之後用記著的那一份
     S.fx.menuAt = S.fx.menuAt === at ? null : at; S.fx.filter = ""; render();
     const first = document.querySelector(".fx-menu .fx-mi"); if (first && S.fx.menuAt != null) first.focus();
+    return;
+  }
+  // 題目範本（2026-12-11，shared/forms.js 的 tplAction）：存成範本、拿掉範本、把範本的題目加進來。加進來是一題一題照順序加（跟「＋」加一題同一條路）。
+  if (act === "fx-tpl-save" || act === "fx-tpl-del" || act === "fx-tpl-insert") {
+    const r = await UI.F.tplAction(act, b, { items: S.questions, en: lang() === "en", win: window }); if (!r) return;
+    if (!r.insert) { S.msg = r.msg || ""; render(); return; }
+    S.busy = true; S.fx.menuAt = null; S.fx.filter = ""; render();
+    try {
+      let at = r.at, first = null;
+      for (const q of r.insert) { const nid = await D.insertQuestion(S.form.id, q, at++, S.questions); first = first || nid; await reloadQuestions(); }
+      S.msg = ""; S.busy = false; render();
+      const el = first && document.querySelector(`[data-fx-blk="${CSS.escape(first)}"] [name="label"]`);
+      if (el) { el.scrollIntoView({ block: "center" }); el.focus(); }
+    } catch (err) { S.busy = false; S.msg = T("err.save") + D.says(err); await reloadQuestions().catch(() => {}); render(); }
     return;
   }
   if (act === "fx-insert") { await fxInsert(UI.F.blankBlock(b.dataset.type, S.form.lang === "en"), Number(b.dataset.at)); return; }

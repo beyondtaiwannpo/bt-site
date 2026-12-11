@@ -7667,5 +7667,31 @@ psql -d "${DB}" -X -A -t -q -c "update public.rc_forms set for_labels = '{everyo
 sf2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${SFM}" 2>&1 || true)
 if echo "${sf2}" | grep -q "OVERALL.*PASS" && ! echo "${sf2}" | grep -q "|FAIL"; then echo "  ok   重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後：${sf2}" | head -20; fail=$((fail+1)); fi
 echo
+echo "── 題目範本：表單編輯器存起來、之後每一份表單都能再加的題目（2027-03-05-question-templates.sql）──"
+# Paul 2026-12-11：「there's several questions that's gonna be the same for every event… can we make a question template as well?」
+# 一張新的表。守的是：只有幹部讀得到、存得進去；存的那一列一定記在自己名下；別人的拿不掉（Co-President 可以）；沒有人改得了；學員與沒登入的人什麼都碰不到。
+QTM=supabase/migrations/2027-03-05-question-templates.sql
+QTPOL=$(psql -d "${DB}" -X -A -t -q -c "select count(*) from pg_policies where schemaname = 'public'" | tr -d ' \n')
+qt1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${QTM}" 2>&1 || true)
+if echo "${qt1}" | grep -q "OVERALL.*PASS" && ! echo "${qt1}" | grep -q "|FAIL"; then echo "  ok   題目範本那一支驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 題目範本那一支：${qt1}" | head -12; fail=$((fail+1)); fi
+chk "剛好多三條 RLS 政策，都在新的那張表上" "$((QTPOL+3))|3" "select (select count(*) from pg_policies where schemaname = 'public') || '|' || (select count(*) from pg_policies where schemaname = 'public' and tablename = 'form_question_templates')"
+psql -d "${DB}" -X -A -t -q -c "update public.profiles set role = 'cadre' where id in ('${DIR}', '${OTHER}'); update public.profiles set role = 'student' where id = '${STU}';" >/dev/null
+QTI='[{"type":"short","label":"zq-name","help":"","required":true,"options":[],"config":{}}]'
+chkrole authenticated "${DIR}" "★ 幹部存得進去，那一列記在他自己名下" "1" "insert into public.form_question_templates (name, items) values ('zq-tpl', '${QTI}'::jsonb); select count(*) from public.form_question_templates where name = 'zq-tpl' and created_by = '${DIR}'"
+chkrole authenticated "${OTHER}" "★ 別的幹部讀得到（範本是大家共用的）" "1|zq-name" "select count(*) || '|' || min(items->0->>'label') from public.form_question_templates where name = 'zq-tpl'"
+chkrole authenticated "${STU}" "★ 學員一列都讀不到" "0" "select count(*) from public.form_question_templates"
+chkraise "★ 學員存不進去" "row-level security" "perform set_config('test.uid','${STU}',true); set local role authenticated; insert into public.form_question_templates (name, items) values ('zq-stu', '${QTI}'::jsonb);"
+chkraise "★ 沒登入的人連讀都被擋" "permission denied" "set local role anon; perform count(*) from public.form_question_templates;"
+chkraise "★ 幹部不能把範本記在別人名下" "row-level security" "perform set_config('test.uid','${DIR}',true); set local role authenticated; insert into public.form_question_templates (name, items, created_by) values ('zq-fake', '${QTI}'::jsonb, '${OTHER}');"
+chkraise "★ 沒有人改得了（要改就拿掉再存）" "permission denied" "perform set_config('test.uid','${DIR}',true); set local role authenticated; update public.form_question_templates set name = 'zq-x' where name = 'zq-tpl';"
+chkraise "空的一包題目存不進去" "form_question_templates_items_ok" "insert into public.form_question_templates (name, items) values ('zq-empty', '[]'::jsonb);"
+chkraise "沒有名字存不進去" "form_question_templates_name_len" "insert into public.form_question_templates (name, items) values ('   ', '${QTI}'::jsonb);"
+psql -d "${DB}" -X -A -t -q -c "insert into public.form_question_templates (name, items, created_by) values ('zq-paul', '${QTI}'::jsonb, '${PAUL}');" >/dev/null
+chkrole authenticated "${DIR}" "★ 別人存的範本拿不掉（不是 Co-President）：那一列還在" "1" "delete from public.form_question_templates where name = 'zq-paul'; select count(*) from public.form_question_templates where name = 'zq-paul'"
+chkrole authenticated "${DIR}" "★ 自己存的拿得掉" "0" "delete from public.form_question_templates where name = 'zq-tpl'; select count(*) from public.form_question_templates where name = 'zq-tpl'"
+qt2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${QTM}" 2>&1 || true)
+if echo "${qt2}" | grep -q "OVERALL.*PASS" && ! echo "${qt2}" | grep -q "|FAIL"; then echo "  ok   重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後：${qt2}" | head -12; fail=$((fail+1)); fi
+chk "★ 重跑之後剛才存的那一列還在" "1" "select count(*) from public.form_question_templates where name = 'zq-paul'"
+echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi
 exit "$fail"

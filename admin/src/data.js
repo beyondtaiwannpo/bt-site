@@ -6,6 +6,13 @@ import { T, lang } from "./strings.js";
 import * as F from "../../shared/forms.js";
 
 const need = () => { if (!supabase) throw new Error(authMessage(null)); };
+// 題目範本（2026-12-11，資料表 form_question_templates，遷移檔 2027-03-05-question-templates.sql）：讀清單、存一個、拿掉一個。
+// 三個編輯器的 data.js 各有這一段（功能資料夾不互相 import）；怎麼用在 shared/forms.js 的「題目範本」那一段。
+F.tplUse({
+  list: async () => { need(); const r = await supabase.from("form_question_templates").select("id,name,items").order("name"); if (r.error) throw r.error; return r.data || []; },
+  save: async (name, items) => { need(); const r = await supabase.from("form_question_templates").insert({ name, items }).select("id,name,items").single(); if (r.error) throw r.error; return r.data; },
+  del: async id => { need(); const r = await supabase.from("form_question_templates").delete().eq("id", id); if (r.error) throw r.error; },
+});
 
 // 我是誰。role 決定看不看得到這一頁，board_role 決定改不改得動，
 // team 決定看得到哪一份表單。**三個都要**，少一個就得在別的地方猜。

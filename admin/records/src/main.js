@@ -628,9 +628,17 @@ document.addEventListener("click", async e => {
   if (act === "fx-mode") { S.fx.mode = b.dataset.v === "preview" ? "preview" : "edit"; S.fx.menuAt = null; render(); return; }
   if (act === "fx-menu") {
     const at = Number(b.dataset.at);
+    await UI.F.tplLoad();   // 題目範本：第一次開選單的時候讀一次，之後用記著的那一份
     S.fx.menuAt = S.fx.menuAt === at ? null : at; S.fx.filter = ""; render();
     const first = document.querySelector(".fx-menu .fx-mi"); if (first && S.fx.menuAt != null) first.focus();
     return;
+  }
+  // 題目範本（2026-12-11，shared/forms.js 的 tplAction）：存成範本、拿掉範本、把範本的題目加進來（一次整份送，跟加一題同一條路）。
+  if ((act === "fx-tpl-save" || act === "fx-tpl-del" || act === "fx-tpl-insert") && canEditQs()) {
+    const r = await UI.F.tplAction(act, b, { items: S.questions, en: lang() === "en", win: window }); if (!r) return;
+    if (!r.insert) { S.msg = r.msg || ""; render(); return; }
+    const at = Math.max(0, Math.min(r.at, S.questions.length)), add = r.insert.map(fresh);
+    await restructure(qs => { qs.splice(at, 0, ...add); return qs; }, at); return;
   }
   if (act === "fx-insert" && canEditQs()) {
     const at = Math.max(0, Math.min(Number(b.dataset.at) || 0, S.questions.length));
