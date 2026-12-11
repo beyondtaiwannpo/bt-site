@@ -219,6 +219,8 @@ export const MINE = {
   "punct.sent":       { zh: "", en: " " },
   "m.typeDelete":     { zh: "要在那一格打「刪除」兩個字才會執行。", en: "Type delete in that box to proceed." },
   "m.delFail":        { zh: "刪不掉：", en: "Could not delete: " },
+  "m.filesLeft":      { zh: "還有 {n} 個你傳過的檔沒刪掉，所以帳號先不刪。請再按一次，還是不行就寫信到 main@beyondtaiwannpo.com。",
+                        en: "{n} {n:file|files} you uploaded could not be deleted, so your account has not been deleted yet. Please try again, or write to main@beyondtaiwannpo.com if it still does not work." },
 };
 
 export const STRINGS = { ...COMMON, ...MINE };

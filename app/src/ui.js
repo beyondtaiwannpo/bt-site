@@ -470,3 +470,19 @@ export function deleteHTML(msg, busy) {
     <div class="nav"><button class="link" data-act="back-account">${T("del.no")}</button></div>
   </div>`;
 }
+
+// ── 刪帳號的時候，自己傳過的檔一起刪掉（2027-03-08-leave-files.sql，2026-12-11）──
+// start_leaving 回 { uploads, photos }：申請時上傳的檔（form-uploads）與名單上的照片（people）。
+// 這裡排成一批一批給 Storage API 刪：[bucket, [路徑…]]，一批最多 100 個。
+// /app/ 與 /settings/ 各一份（資料夾之間不互相 import），改一邊要改另一邊。
+export function leaveBatches(r) {
+  const out = [];
+  for (const [bucket, key] of [["form-uploads", "uploads"], ["people", "photos"]]) {
+    const names = Array.isArray(r && r[key]) ? r[key].filter(n => typeof n === "string" && n) : [];
+    for (let i = 0; i < names.length; i += 100) out.push([bucket, names.slice(i, i + 100)]);
+  }
+  return out;
+}
+export const leaveCount = r => leaveBatches(r).reduce((n, b) => n + b[1].length, 0);
+// 那一支還沒在正式資料庫跑：叫不到 start_leaving。這時照舊直接刪帳號（檔留著，跟以前一樣）。
+export const leaveNotInstalled = e => !!e && (String(e.code) === "PGRST202" || /could not find the function/i.test(String(e.message || "")));

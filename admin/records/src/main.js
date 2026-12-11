@@ -1038,6 +1038,7 @@ document.addEventListener("click", async e => {
     if (UI.needAsk(S, b, T("person.forgetAsk"))) return;
     const ok = await run("err.forget", () => D.forgetPerson(b.dataset.id));
     if (ok === undefined) return;
+    await D.removePersonFolder(b.dataset.id);
     S.dir = null; await Promise.all([loadPerson(), loadBoot()]); S.msg = T("msg.forgot"); render(); return;
   }
   // ── 在哪幾屆做過事（2026-11-26，2027-01-17-term-seasons.sql）。門在資料庫（Co-President 與 Senior Adviser），這裡只是叫。──

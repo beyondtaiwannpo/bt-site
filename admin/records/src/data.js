@@ -163,6 +163,17 @@ export async function removePersonFile(path) {
   if (!path || !supabase) return;
   try { await supabase.storage.from("people").remove([path]); } catch (e) { /* 檔留著，不擋 */ }
 }
+// 「忘記這個人」之後，把他在 people bucket 的整個資料夾（<人的 id>/…）刪掉（2026-12-11，隱私權保護政策 10.2）。
+// forget_person 只清得掉資料庫裡的網址，公開 bucket 裡的檔要從這裡刪，不然舊網址還打得開。
+// 管紀錄的人本來就有刪 people bucket 的權限（people_delete）。刪不掉不擋，資料庫那一半已經清了。
+export async function removePersonFolder(personId) {
+  if (!personId || !supabase) return;
+  try {
+    const { data } = await supabase.storage.from("people").list(personId, { limit: 1000 });
+    const names = (data || []).filter(f => f && f.name).map(f => `${personId}/${f.name}`);
+    if (names.length) await supabase.storage.from("people").remove(names);
+  } catch (e) { /* 檔留著，不擋 */ }
+}
 
 // ── 學校（2026-12-01，supabase/migrations/2027-01-29-schools.sql）──
 // 看：讀得到紀錄的人；改：管得了紀錄的人。門在每一支函式第一句。

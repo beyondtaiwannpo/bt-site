@@ -11,6 +11,24 @@
   ],
   "updates": [
     {
+      "id": "2026-12-11-leave-files",
+      "date": "2026-12-11",
+      "kind": "fixed",
+      "area": {
+        "zh": "帳號",
+        "en": "Accounts"
+      },
+      "title": {
+        "zh": "刪帳號會一起刪掉自己傳過的檔",
+        "en": "Deleting an account now deletes the files you uploaded"
+      },
+      "body": {
+        "zh": "學員、校友、實習生、合作夥伴刪帳號的時候，申請時上傳的檔案與名單上的照片會一起刪掉，不用再寫信來。後台「忘記這個人」也會刪掉他的照片。幹部照舊要寫信。",
+        "en": "When a student, alumnus, intern or partner deletes their account, the files they uploaded with applications and their photo on the list are deleted too, so they no longer need to email us. \"Forget this person\" in the back office also deletes their photos. Organisers still need to email."
+      },
+      "link": "privacy/#zh-rights"
+    },
+    {
       "id": "2026-12-11-privacy-rewrite",
       "date": "2026-12-11",
       "kind": "better",

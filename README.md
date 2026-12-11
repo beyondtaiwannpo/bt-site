@@ -648,6 +648,19 @@ Paul 要做的：(1) 跑 `2027-02-04-contact-email.sql`（OVERALL PASS，不改�
 
 ---
 
+## 刪帳號會一起刪掉自己傳過的檔（2026-12-11，遷移檔 `2027-03-08-leave-files.sql`）
+
+隱私權保護政策重寫時照實寫了「上傳的申請檔案與照片不會自動刪除，請來信」，Paul 回「Yes, fix it」。
+
+- **為什麼是瀏覽器刪檔，不是資料庫刪**：Supabase 的檔案本體不在 `storage.objects` 那張表裡。在 SQL 裡 delete 那一列，檔案本體還在（新版 Supabase 直接擋這種刪法）。真的刪檔只能走 Storage API。
+- **刪帳號的順序**（`/app/` 與 `/settings/` 的 `removeMyFiles()`，兩邊各一份）：叫 `start_leaving()` 拿到自己的檔名（`form-uploads` 裡 `<表單>/<本人>/…`、`people` 裡 `<名單上那一列的 id>/…`），用 Storage API 刪，再叫一次確認刪光，才叫 `delete_my_account()`。**刪不光就停下來說，帳號先不刪。**
+- **資料庫那一半**：新表 `account_leaving`（開 RLS、沒有政策、不發權限），`start_leaving()` 擋幹部（跟刪帳號同一道門），`storage.objects` 多三條政策，條件都是「自己的資料夾」加「30 分鐘內按過 start_leaving」。**平常跟以前一模一樣**：自己送出的申請檔讀不回來、刪不掉，審核的人一定看得到。`delete_my_account` 一個字沒改：`account_leaving` 接 `auth.users`，帳號刪掉那一列跟著消失。
+- **後台「忘記這個人」**（`admin/records`）：`forget_person` 成功之後，把那個人在 `people` bucket 的整個資料夾刪掉。公開 bucket 的檔不刪的話，舊網址還打得開。
+- 那一支沒跑的時候：叫不到 `start_leaving`，前端照舊直接刪帳號（檔留著，跟以前一樣）。
+- 隱私權保護政策 10.2 跟著改了（刪帳號會一起刪檔、不用來信），「最近的更新」多一條。**要等那一支在正式資料庫跑過再 push**，不然政策講的事還沒發生。
+- 沒處理的：網站問題回報的截圖（`feedback` bucket）。那是幹部與實習生在後台回報問題時附的圖，跟著回報單留著。
+- 驗證：`scripts/db/smoke.sh` 多一段（平常刪不掉、按了之後只刪得掉自己的、別人的碰不到、30 分鐘後又刪不掉、幹部與沒登入的叫不了、帳號刪掉那一列跟著消失）；`test/leave-files.test.mjs` 守「先刪檔再刪帳號」的順序與那一支沒有在 SQL 裡刪檔。
+
 ## 隱私權保護政策照網站現況重寫（2026-12-11）
 
 Paul 2026-12-11 要「重新根據現在網站擬一次隱私政策」，看過第一版（口語）之後，貼了 Yahoo 的隱私權政策，要照那個語氣再寫一次，說「Yes, this tone」。

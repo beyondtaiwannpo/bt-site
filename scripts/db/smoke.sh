@@ -7848,5 +7848,44 @@ if echo "${cs2}" | grep -q "OVERALL.*PASS" && ! echo "${cs2}" | grep -q "|FAIL";
 chk "重跑不會多出題目" "5" "select count(*) from public.rc_questions where form_id = 'b7a1c0de-0000-4000-8000-000000000007'"
 psql -d "${DB}" -X -A -t -q -c "delete from public.rc_profile_links where person_id = '${CSP}';" >/dev/null 2>&1 || true
 echo
+echo "── 刪帳號的時候，自己傳過的檔一起刪掉（2027-03-08-leave-files.sql）──"
+# Paul 2026-12-11：「Yes, fix it」（申請時上傳的檔案，刪帳號不會跟著刪）。
+# 守的是：平常自己傳的申請檔照舊讀不回來、刪不掉；叫了 start_leaving 之後 30 分鐘內，只刪得掉自己資料夾裡的檔，別人的一個都碰不到；
+# 幹部叫不了；沒登入叫不了；帳號刪掉那一列跟著消失；public 那一邊的 RLS 政策沒有多也沒有少。
+LFM=supabase/migrations/2027-03-08-leave-files.sql
+LFPOL=$(psql -d "${DB}" -X -A -t -q -c "select count(*) from pg_policies where schemaname = 'public'" | tr -d ' \n')
+lf1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${LFM}" 2>&1 || true)
+if echo "${lf1}" | grep -q "OVERALL.*PASS" && ! echo "${lf1}" | grep -q "|FAIL"; then echo "  ok   刪帳號帶走檔那一支驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 刪帳號帶走檔那一支：${lf1}" | head -14; fail=$((fail+1)); fi
+chk "★ public 那一邊沒有任何一條 RLS 政策多出來或少掉" "${LFPOL}" "select count(*) from pg_policies where schemaname = 'public'"
+LFU=$(psql -d "${DB}" -X -A -t -q -c "insert into auth.users (email) values ('zq-leave@example.com') returning id" | head -1 | tr -d ' \n')
+LFO=$(psql -d "${DB}" -X -A -t -q -c "insert into auth.users (email) values ('zq-leave-other@example.com') returning id" | head -1 | tr -d ' \n')
+psql -d "${DB}" -X -A -t -q -c "insert into public.profiles (id, name_zh, role) values ('${LFU}', 'zq要走', 'student');" >/dev/null
+LFP=$(psql -d "${DB}" -X -A -t -q -c "insert into public.people (name_zh, kind, profile_id) values ('zq要走', 'student', '${LFU}') returning id" | head -1 | tr -d ' \n')
+LFQ=$(psql -d "${DB}" -X -A -t -q -c "insert into public.people (name_zh, kind) values ('zq別人', 'guest') returning id" | head -1 | tr -d ' \n')
+psql -d "${DB}" -X -A -t -q -c "insert into storage.objects (bucket_id, name) values
+  ('form-uploads', 'f1/${LFU}/q1-a.pdf'), ('form-uploads', 'f2/${LFU}/q2-b.jpg'), ('form-uploads', 'f1/${LFO}/q1-c.pdf'),
+  ('people', '${LFP}/1-a.jpg'), ('people', '${LFQ}/1-b.jpg');" >/dev/null
+chkraise "★ 沒登入的人叫不了" "permission denied" "set local role anon; perform public.start_leaving();"
+chkraise "★ 幹部叫不了（要先交接，跟刪帳號同一道門）" "cadre_must_ask" "perform set_config('test.uid','${DIR}',true); perform public.start_leaving();"
+chkraise "★ 登入的人直接讀那張表被擋" "permission denied" "perform set_config('test.uid','${LFU}',true); set local role authenticated; perform count(*) from public.account_leaving;"
+chkrole authenticated "${LFU}" "★ 平常：自己傳的申請檔讀不回來（跟以前一樣）" "0" "select count(*) from storage.objects where bucket_id = 'form-uploads'"
+chkrole authenticated "${LFU}" "★ 平常：自己傳的申請檔刪不掉（送出去的檔審核的人一定看得到）" "0" "with d as (delete from storage.objects where bucket_id = 'form-uploads' returning 1) select count(*) from d"
+chkrole authenticated "${LFU}" "★ 平常：自己的照片刪不掉" "0" "with d as (delete from storage.objects where bucket_id = 'people' and name like '${LFP}/%' returning 1) select count(*) from d"
+chkas "${LFU}" "★ 叫 start_leaving：回自己的兩個申請檔與一張照片，別人的不在裡面" "2|1|false|false" "select jsonb_array_length(r->'uploads') || '|' || jsonb_array_length(r->'photos') || '|' || (r::text like '%${LFO}%')::text || '|' || (r::text like '%${LFQ}%')::text from (select public.start_leaving() r) x"
+chkrole authenticated "${LFU}" "刪帳號那幾分鐘：讀得到自己的兩個申請檔（Storage API 刪檔要讀得到），別人的讀不到" "2" "select count(*) from storage.objects where bucket_id = 'form-uploads'"
+chkrole authenticated "${LFU}" "★ 別人的申請檔刪不到" "0" "with d as (delete from storage.objects where bucket_id = 'form-uploads' and name like '%/${LFO}/%' returning 1) select count(*) from d"
+chkrole authenticated "${LFU}" "★ 別人的照片刪不到" "0" "with d as (delete from storage.objects where bucket_id = 'people' and name like '${LFQ}/%' returning 1) select count(*) from d"
+chkrole authenticated "${LFU}" "★ 自己的申請檔刪得掉" "2" "with d as (delete from storage.objects where bucket_id = 'form-uploads' returning 1) select count(*) from d"
+chkrole authenticated "${LFU}" "★ 自己的照片刪得掉" "1" "with d as (delete from storage.objects where bucket_id = 'people' returning 1) select count(*) from d"
+chkas "${LFU}" "再叫一次：都刪光了" "0|0" "select jsonb_array_length(r->'uploads') || '|' || jsonb_array_length(r->'photos') from (select public.start_leaving() r) x"
+chk "別人的檔都還在" "2" "select count(*) from storage.objects where name like '%${LFO}%' or name like '${LFQ}/%'"
+psql -d "${DB}" -X -A -t -q -c "insert into storage.objects (bucket_id, name) values ('form-uploads', 'f3/${LFU}/q3-d.pdf'); update public.account_leaving set started_at = now() - interval '31 minutes' where uid = '${LFU}';" >/dev/null
+chkrole authenticated "${LFU}" "★ 過了 30 分鐘又刪不掉了" "0" "with d as (delete from storage.objects where bucket_id = 'form-uploads' returning 1) select count(*) from d"
+psql -d "${DB}" -X -A -t -q -c "update public.people set profile_id = null where id = '${LFP}'; delete from public.profiles where id = '${LFU}'; delete from auth.users where id = '${LFU}';" >/dev/null
+chk "★ 帳號刪掉，正在刪帳號那一列跟著消失" "0" "select count(*) from public.account_leaving where uid = '${LFU}'"
+lf2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${LFM}" 2>&1 || true)
+if echo "${lf2}" | grep -q "OVERALL.*PASS" && ! echo "${lf2}" | grep -q "|FAIL"; then echo "  ok   重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後：${lf2}" | head -14; fail=$((fail+1)); fi
+psql -d "${DB}" -X -A -t -q -c "delete from storage.objects where name like '%${LFU}%' or name like '%${LFO}%' or name like '${LFP}/%' or name like '${LFQ}/%'; delete from public.people where id in ('${LFP}', '${LFQ}'); delete from auth.users where id = '${LFO}';" >/dev/null 2>&1 || true
+echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi
 exit "$fail"

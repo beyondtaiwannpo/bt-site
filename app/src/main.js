@@ -409,6 +409,7 @@ document.addEventListener("click", async e => {
     if (!UI.typedDelete(typed)) { S.authMsg = T("m.typeDelete"); render(); return; }
     S.busy = true; S.authMsg = ""; render();
     try {
+      await removeMyFiles();
       const { error } = await supabase.rpc("delete_my_account");
       if (error) throw error;
       // 帳號沒了，本機的 session 也要清掉，不然下一次載入會拿著一張
@@ -444,3 +445,19 @@ try { const q = new URLSearchParams(location.search); if (q.get("invite") && (q.
 AUTH.setAuthLang(lang());
 document.documentElement.lang = lang() === "zh" ? "zh-Hant" : "en";
 boot();
+
+// 刪帳號之前，先用 Storage API 刪掉自己傳過的申請檔與照片（2027-03-08-leave-files.sql）。
+// 檔案本體只有 Storage API 刪得掉，資料庫那一邊只負責「刪帳號的那幾分鐘，本人刪得掉自己的資料夾」。
+// 刪完再問一次還剩幾個；刪不光就丟錯，帳號先不刪（不然檔就永遠留著，而政策寫了會刪）。
+async function removeMyFiles() {
+  const first = await supabase.rpc("start_leaving");
+  if (first.error) { if (UI.leaveNotInstalled(first.error)) return; throw first.error; }
+  for (const [bucket, names] of UI.leaveBatches(first.data)) {
+    const { error } = await supabase.storage.from(bucket).remove(names);
+    if (error) throw error;
+  }
+  const again = await supabase.rpc("start_leaving");
+  if (again.error) throw again.error;
+  const left = UI.leaveCount(again.data);
+  if (left) throw new Error(T("m.filesLeft", { n: left }));
+}

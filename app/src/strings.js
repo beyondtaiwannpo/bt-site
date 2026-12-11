@@ -179,6 +179,8 @@ export const MINE = {
   "m.typeDelete":     { zh: "要在那一格打「刪除」兩個字才會執行。", en: "Type delete in that box to proceed." },
   "m.deleted":        { zh: "帳號已經刪掉了。謝謝你來過。", en: "Your account has been deleted. Thank you for being here." },
   "m.delFail":        { zh: "刪不掉：", en: "Could not delete: " },
+  "m.filesLeft":      { zh: "還有 {n} 個你傳過的檔沒刪掉，所以帳號先不刪。請再按一次，還是不行就寫信到 main@beyondtaiwannpo.com。",
+                        en: "{n} {n:file|files} you uploaded could not be deleted, so your account has not been deleted yet. Please try again, or write to main@beyondtaiwannpo.com if it still does not work." },
   // 隱私政策更新的提醒（2026-11-24、2026-12-02，這一次 2026-12-11）。下次改政策：改這一句，再改 ui.js 的 POLICY_NOTICE 兩個日期。
   "policy.notice":    { zh: "隱私權保護政策在 2026-12-11 更新了：全文依網站現況重新整理，並寫清楚每一類資料由誰看得到、保存多久、怎麼刪除。<a href=\"../privacy/#changes\">看改了什麼</a>",
                         en: "Our privacy policy was updated on 11 December 2026: it has been rewritten to match how the site works today, and now says who can see each type of data, how long we keep it and how to delete it. <a href=\"../privacy/#changes\">See what changed</a>" },
