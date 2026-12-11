@@ -1939,6 +1939,9 @@ Paul 2026-12-06 看著「所有表單」那一頁問：「Why is internal form f
 - 寬螢幕一排五張，越窄越少。程式在 `team/src/programmes.js` 的 `runGroups`、`runCardHTML`，樣式在 `team/index.html` 的 `.tm-runs`。只有 Curriculum 有（`HISTORY_TEAMS`）。
 - ⚠ 正式站現在只有一張卡「College Bootcamp，辦過 2 次」：因為後台把 College Application Clinics 2026 也掛在探索營那個專案底下。Clinics 要自己一張卡，到後台把它從探索營拿出來（或掛到自己的專案）。
 
+- 照片是橫的（4:3），使用者說「make the photo landscape instead of squared」。比例在 `team/index.html` 的 `.tm-run-front img,.tm-run-ph`。
+- 接著說「make the pictures bigger the frame smaller」：寬螢幕一排從五張改四張（照片變大），照片四周的白框從 7% 縮成 3.5%，下面那行月份的空間也縮小。一排幾張在 `.tm-runs`，白框在 `.tm-run-front`。
+
 ## 「開放時通知我」改成彈出一張不用登入的表單（2026-12-10，還在討論，還沒定案）
 
 > **還在討論。** 要不要不用登入就收 email、隱私政策怎麼寫，都還沒定，要跟 Paul 談過才算數。**定案之前不要在正式 Supabase 上跑 `2027-02-27-notify-signups.sql`，也不要把這一支分支合進 main。**
