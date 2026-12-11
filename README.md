@@ -2856,6 +2856,11 @@ Paul 傳了一張個人連結「學校經歷」的截圖：「can you layout tha
 
 驗證：單元測試全過（`test/profile-rows.test.mjs` 多一條）；本機瀏覽器看過寬的、窄的（像截圖那張卡）、手機三種寬度，編輯器關掉、打開、存進資料庫都試過。
 
+**對不齊的根本原因**（同一天 Paul 又傳一張：「look at the layout can we stop making layout mistake?」）：後台的 `admin/admin.css` 給每一個 `label` 14px 的下邊距、給 `label i` 5px，
+這兩條也套到表單編輯器與後台預覽裡排在一行的勾與開關上，勾就比旁邊的字高一截。對外的頁面沒有載 admin.css，所以預覽跟填的人看到的也不一樣。
+現在 `shared/forms.js` 在編輯器（`:where(.fx-canvas) label`）與表單（`:where(.fx-q) label`）把那個下邊距拿掉，開關的軌道（`.fx-sw i`）也是。
+之後改排版，在瀏覽器量一次：每一排「置中對齊」的，同一行裡每一個東西的中線差不能超過 2px，三個後台的編輯與預覽、收著與打開都量。這一次量完是零。
+
 ## 個人連結的照片傳到名單上、名單多兩格：暱稱與怎麼認識 BT（2026-12-11 稍晚，遷移檔 `2027-03-09-profile-photo-nickname.sql`，還沒在正式 Supabase 跑）
 
 Paul 的原話：「For the personal link about you form, the file that I choose needed to be saved to records as their avatar… there are a couple of the questions that don't [have a record field]. For example… 昵称… how do you know BT?… people records… do that.」

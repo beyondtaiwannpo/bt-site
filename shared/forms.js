@@ -878,6 +878,8 @@ function bindGrid(doc) {
 // 引擎畫的東西自己帶樣式（shared/ 只多這一支，不另開 css 檔）。只用 shared/brand.css 的 token。
 // 每一頁第一次畫表單時叫 ensureStyle() 塞一次 <style id="fx-style">。
 export const CSS = `
+/* 同上：後台預覽裡的表單也吃到 admin.css 那個 14px，對外的頁面沒有，預覽才會跟填的人看到的一樣。 */
+:where(.fx-q) label{margin-bottom:0}
 .fx-form{max-width:40em}
 .fx-q{margin:0 0 28px}
 .fx-q[hidden]{display:none}
@@ -1805,6 +1807,10 @@ export function reorderPatch(items, ids) {
 // 一題不是一張卡，是一列：左邊 54px 的溝放「＋」與六個點（滑過或點進那一題才出現，觸控螢幕一直看得到），右邊是題目本身。
 // 必填的星、「藏起來了」的標籤、「其他」那一顆，都是看選單裡那個勾選框的狀態（:has），勾了馬上變，不用重畫。
 export const EDITOR_CSS = `
+/* 後台的 admin.css 給每一個 label 一個 14px 的下邊距（給一般的表單用）。編輯器裡的 label 都是排在一行裡的勾與開關，那個邊距會把它往上推、跟旁邊的字對不齊
+   （2026-12-11 Paul 傳了兩次截圖）。:where 讓這一條的權重最低，各自有寫邊距的（例如 .fx-lvrow）照舊。 */
+:where(.fx-canvas) label{margin-bottom:0}
+/* admin.css 的 label i 也有 5px 下邊距（給欄位上面的小標題）；開關的軌道（.fx-sw i）不要。 */
 .fx-canvas{max-width:800px;margin-left:-14px}
 .fx-canvas.fx-cro{margin-left:0}
 .fx-blk{position:relative;display:grid;grid-template-columns:54px minmax(0,1fr);padding:10px 14px 14px 0;border-radius:14px;transition:background var(--dur-2) var(--ease)}
@@ -1878,7 +1884,7 @@ export const EDITOR_CSS = `
 @media (prefers-reduced-motion:reduce){.fx-fchev{transition:none}}
 .fx-lvrow{display:flex;align-items:center;gap:10px;margin:4px 0}
 .fx-lvrow input[type=checkbox]{width:17px;height:17px;flex:none;accent-color:var(--bt-navy)}
-.fx-nowed{display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex:1 1 100%;margin:2px 0 0 30px;font:500 13.5px var(--body);color:rgba(16,42,134,.75)}
+.fx-nowed{display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex:1 1 100%;margin:2px 0 0;font:500 13.5px var(--body);color:rgba(16,42,134,.75)}
 .fx-nowsw{display:inline-flex;align-items:center;gap:7px;cursor:pointer}
 .fx-nowsw input{width:16px;height:16px;margin:0;accent-color:var(--bt-navy)}
 .fx-nowin{flex:0 1 220px;min-width:0;padding:5px 10px;border:1px solid rgba(16,42,134,.2);border-radius:8px;background:rgba(255,255,255,.6);font:500 13.5px var(--body);color:var(--ink)}
@@ -1908,7 +1914,7 @@ export const EDITOR_CSS = `
 .fx-sw{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 10px;border-radius:8px;cursor:pointer;position:relative}
 .fx-sw:hover,.fx-pi:hover,.fx-pi:focus-visible{background:rgba(16,42,134,.06)}
 .fx-sw input,.fx-hide input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
-.fx-sw i{flex:none;width:36px;height:21px;border-radius:999px;background:rgba(16,42,134,.26);position:relative;transition:background var(--dur-2) var(--ease)}
+.fx-sw i{flex:none;margin:0;width:36px;height:21px;border-radius:999px;background:rgba(16,42,134,.26);position:relative;transition:background var(--dur-2) var(--ease)}
 .fx-sw i::after{content:"";position:absolute;top:2px;left:2px;width:17px;height:17px;border-radius:50%;background:var(--bt-cream);transition:transform var(--dur-2) var(--ease)}
 .fx-sw input:checked+i{background:var(--bt-navy)}
 .fx-sw input:checked+i::after{transform:translateX(15px)}
