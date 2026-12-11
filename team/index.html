@@ -663,6 +663,8 @@ html[data-tm] .tm-serv{border-top:0;margin-top:clamp(36px,6vw,72px);padding:clam
 .tm-serv li>span:not(.tm-note-i){display:block;margin-top:8px;font-size:14.5px;line-height:1.55;color:var(--bt-navy)}
 .tm-serv em{display:block;margin-top:auto;padding-top:14px;font-style:normal;font-size:13px}
 .tm-serv li>span:not(.tm-note-i){flex:none}
+/* 寬螢幕五張排一排（2026-12-10 使用者：「can all the post-its fit on one row」→「Yes, make it」）。窄過 1100 回到三加二，手機一欄一張。 */
+@media (min-width:1100px){.tm-serv ul{width:100%;grid-template-columns:repeat(5,minmax(0,1fr));column-gap:clamp(16px,1.8vw,28px)}.tm-serv li,.tm-serv li:nth-child(4),.tm-serv li:nth-child(5){grid-column:auto}.tm-serv li{min-height:0}}
 @media (max-width:760px){.tm-serv ul{width:min(100%,340px);grid-template-columns:1fr}.tm-serv li,.tm-serv li:nth-child(4),.tm-serv li:nth-child(5){grid-column:1}}
 /* 合作過誰：跟 /partner/ 那一排同一個樣子（logo 在上、小字在下），底色換成淡橘色，因為這一頁的底是米色不是那一頁的色塊。
    ⚠ 這些是別人的商標。/partner/ 那一排拿掉哪一家，這裡也要一起拿掉（中英兩版）。 */
