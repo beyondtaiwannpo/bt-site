@@ -2816,7 +2816,7 @@ Paul 2026-12-04：「I was trying to log a meeting and I accidentally click onto
 
 驗證：測試 1468 條（新的 `test/meeting-draft.test.mjs` 六條，先寫、先看它不過）；`check.sh` 全過。本機瀏覽器用示範帳號：打標題與一段紀錄，草稿那一行出現、游標沒有跳；到首頁再回來、在同一頁按到會議清單再回來，標題、紀錄、勾的人都在；按「重新開始」先問一次，確定之後表單空白；再打一份按「記下來」，會建好、草稿清掉。
 
-## 每一種表單都可以上傳檔案（2026-12-11 稍晚，遷移檔 `2027-03-08-uploads-everywhere.sql`，**還沒在正式資料庫跑過**）
+## 每一種表單都可以上傳檔案（2026-12-11 稍晚，遷移檔 `2027-03-08-uploads-everywhere.sql`，2026-12-11 已在正式 Supabase 跑過）
 
 Paul 的原話：「I need every form to be able to do that」。以前只有申請表單（`/apply/`）有「上傳檔案」這一種題，現在另外三種也有：回饋表（`/feedback/`）、個人連結的題目（`/profile/?t=...`）、內部表單（`/admin/team-forms/`）。圖片、PDF、Word 都收，一個檔最大 10 MB。
 
