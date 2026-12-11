@@ -48,6 +48,41 @@
 <meta property="og:url" content="https://beyondtaiwannpo.com/">
 <meta property="og:image" content="https://beyondtaiwannpo.com/photos/hero-listening.jpg">
 <meta name="theme-color" content="#EDE5D8">
+<!-- 2026-12-11：給 Google 看的組織資料。告訴它這個網站、IG、Linktree、舊的 WordPress 網站是同一個組織，
+     搜尋「Beyond Taiwan」的時候才會把這個網站當成正式的那一個。只放事實資料庫裡有的東西（名稱、立案名稱、成立年月、信箱）。
+     要加 Facebook 或別的帳號，加在 sameAs 那一串。 -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "NGO",
+      "@id": "https://beyondtaiwannpo.com/#org",
+      "name": "Beyond Taiwan",
+      "alternateName": ["BT", "臺灣理想行教育協會"],
+      "legalName": "臺灣理想行教育協會",
+      "url": "https://beyondtaiwannpo.com/",
+      "logo": "https://beyondtaiwannpo.com/shared/icon-512.png",
+      "email": "main@beyondtaiwannpo.com",
+      "foundingDate": "2020-05",
+      "sameAs": [
+        "https://www.instagram.com/beyondtaiwan/",
+        "https://linktr.ee/beyondtaiwan",
+        "https://beyondtw.wordpress.com/"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://beyondtaiwannpo.com/#site",
+      "name": "Beyond Taiwan",
+      "alternateName": "BT",
+      "url": "https://beyondtaiwannpo.com/",
+      "inLanguage": ["zh-Hant", "en"],
+      "publisher": { "@id": "https://beyondtaiwannpo.com/#org" }
+    }
+  ]
+}
+</script>
 
 <link rel="icon" type="image/png" sizes="32x32" href="./shared/favicon-32.png">
 <link rel="icon" type="image/png" sizes="48x48" href="./shared/favicon-48.png">

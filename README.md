@@ -648,6 +648,24 @@ Paul 要做的：(1) 跑 `2027-02-04-contact-email.sql`（OVERALL PASS，不改�
 
 ---
 
+## Google 搜尋得到這個網站：sitemap、robots.txt、組織資料（2026-12-11）
+
+Paul 問陌生人搜尋「Beyond Taiwan」看不看得到我們。2026-12-11 在台灣的 Google 搜：第一名是舊的 WordPress 網站（`beyondtw.wordpress.com`），第二是 IG，這個網站排第三。Google 已經收了這個網站的頁面，但有些說明是舊的（還列著 12-09 拿掉的 `/impact/`）。搜「公立高中 留學 免費 海外大學 申請」這類的字，網站完全沒出現，只出現 IG 與 Accupass 的活動頁。
+
+這一次加了三樣東西：
+
+- **`sitemap.xml`**：給搜尋引擎的頁面清單，只放不用登入就看得到的頁面。**新增一個對外的頁面，要加一段 `<url>` 進去**，`test/sitemap.test.mjs` 會擋忘了加的。只是轉址的頁面（`/impact/`、`/join/`、`/programs/`、`/year/`）不放。
+- **`robots.txt`**：叫搜尋引擎不要進要登入的頁面（後台、時間看板、首頁、護照、設定），它進去只看得到登入畫面。`/app/`、`/profile/`、`/feedback/`、`/reset/` 刻意不擋：那幾頁自己有 noindex，擋了搜尋引擎反而讀不到 noindex。
+- **首頁 `<head>` 裡的組織資料**（一段 `application/ld+json`）：告訴 Google 這個網站、IG、Linktree、舊的 WordPress 網站是同一個組織。只放事實資料庫裡有的東西：名稱、立案名稱「臺灣理想行教育協會」、成立年月 2020-05、信箱。要加 Facebook 或其他帳號，加在 `sameAs` 那一串。
+
+**還要人做的（程式做不到）：**
+
+1. **Google Search Console**：用 `beyondtaiwan2020@gmail.com` 登入 search.google.com/search-console，加一個「網域」資源 `beyondtaiwannpo.com`，照它給的 TXT 記錄加進 GoDaddy 的 DNS，驗證之後在「Sitemap」送出 `https://beyondtaiwannpo.com/sitemap.xml`。用組織帳號，不要用個人帳號，交接才不會斷。之後每個月看一次「成效」，就知道大家搜什麼字找到我們。
+2. **舊的 WordPress 網站**：最上面放一行「我們搬家了」加一個連結到 beyondtaiwannpo.com。要整站自動轉過來，WordPress.com 要付費。
+3. **Linktree、Accupass 主辦單位頁、IG 簡介**：網站那一格換成 beyondtaiwannpo.com。
+
+**沒有動的**：首頁的 `meta description` 還是 12-08 從頁面上拿掉的那一句，Google 搜尋結果顯示的就是它。要換一句要 Paul 定字。
+
 ## 怎麼改活動文案
 
 **2026-10-20 起，Co-President 直接在後台改就好**：登入後到 `/admin/passports/?tab=cadre`

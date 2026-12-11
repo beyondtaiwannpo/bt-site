@@ -1,0 +1,13 @@
+# 給搜尋引擎看的（2026-12-11）。
+# 下面這幾頁要登入才看得到內容，搜尋引擎進去只會看到登入畫面，所以叫它不要進去。
+# 不要把 /app/、/profile/、/feedback/、/reset/ 加進來：那幾頁自己有 noindex，要讓搜尋引擎讀得到才會照做。
+# 新增一個對外的頁面，記得加進 sitemap.xml（test/sitemap.test.mjs 會檢查）。
+User-agent: *
+Disallow: /admin/
+Disallow: /availability/
+Disallow: /home/
+Disallow: /intern-passport/
+Disallow: /passport/
+Disallow: /settings/
+
+Sitemap: https://beyondtaiwannpo.com/sitemap.xml

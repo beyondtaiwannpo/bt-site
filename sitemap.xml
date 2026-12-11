@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 給搜尋引擎看的頁面清單（2026-12-11）。只放任何人不用登入就看得到的頁面。
+     新增一個對外的頁面：照下面的樣子加一段 <url>。只是轉址的頁面（/impact/、/join/、/programs/、/year/）不放。
+     test/sitemap.test.mjs 會檢查：每一個對外的資料夾都在這裡，這裡的每一個都真的存在。 -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://beyondtaiwannpo.com/</loc></url>
+  <url><loc>https://beyondtaiwannpo.com/about/</loc></url>
+  <url><loc>https://beyondtaiwannpo.com/apply/</loc></url>
+  <url><loc>https://beyondtaiwannpo.com/events/</loc></url>
+  <url><loc>https://beyondtaiwannpo.com/team/</loc></url>
+  <url><loc>https://beyondtaiwannpo.com/partner/</loc></url>
+  <url><loc>https://beyondtaiwannpo.com/resources/</loc></url>
+  <url><loc>https://beyondtaiwannpo.com/alumni/</loc></url>
+  <url><loc>https://beyondtaiwannpo.com/island/</loc></url>
+  <url><loc>https://beyondtaiwannpo.com/history/</loc></url>
+  <url><loc>https://beyondtaiwannpo.com/privacy/</loc></url>
+</urlset>
