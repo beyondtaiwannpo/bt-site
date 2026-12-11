@@ -24,6 +24,7 @@ export { esc };
 // 引擎自己畫的字（驗證訊息、按鈕、編輯器）中英兩版都在這裡。題目本身是單語的（一份表單一種語言，2026-09-07 拍板）。
 const W = {
   required: ["這一題要填。", "This one is required."],
+  boxReq: ["這一格要填。", "this box is required."],
   consent: ["要勾這一格才能送出。", "Please tick this box to continue."],
   email: ["email 的格式不對，像 name@example.com 這樣。", "That email does not look right. Try name@example.com."],
   phone: ["電話的格式不對，只寫數字，可以加 + 與空格。", "That phone number does not look right. Digits, spaces and + only."],
@@ -175,7 +176,9 @@ const SEP = "｜";
 export const BOX_KINDS = ["short", "long", "email", "phone", "number", "date", "single", "multi", "dropdown", "scale", "consent", "file"];
 const BIG_KINDS = ["long", "multi", "file"], BLOCK_KINDS = ["long", "single", "multi", "scale", "consent", "file"];
 export const MSEP = "；", NLS = "↵";
-const BOX_KEYS = ["other", "scale_min", "scale_max", "min_label", "max_label", "accept", "max_mb", "min", "max"];
+// 2026-12-11 稍晚（Paul：「answer boxes, I need to have them to be able to be required… maybe one answer is required and the other 3 isn't」）：
+//   need 這一格必填；min_len、max_len 這一格的字數；lvl、lvoff「學校：哪一種」那四個選項各自的名字與不要的那幾個（見 lvChoices）。
+const BOX_KEYS = ["other", "scale_min", "scale_max", "min_label", "max_label", "accept", "max_mb", "min", "max", "need", "min_len", "max_len", "lvl", "lvoff"];
 const cleanOpts = a => (Array.isArray(a) ? a : []).map(x => String(x == null ? "" : x).split(SEP).join(" ").split(MSEP).join(" ").trim()).filter(Boolean).slice(0, 60);
 // 一格自己的設定整理成固定的樣子（只留那一種用得到的）。
 function boxSet(b) {
@@ -191,6 +194,11 @@ function boxSet(b) {
     for (const k of ["min_label", "max_label"]) if (b[k]) o[k] = String(b[k]).slice(0, 200);
   }
   if (kind === "number") for (const k of ["min", "max"]) if (num(b[k]) != null) o[k] = num(b[k]);
+  if (kind === "short" || kind === "long") for (const k of ["min_len", "max_len"]) if (num(b[k]) != null && num(b[k]) > 0) o[k] = Math.round(num(b[k]));
+  if (b.need) o.need = true;
+  // 「學校：哪一種」那一格的四個選項：名字可以改、不要的可以關掉（名單上存的照舊是那四個代號）。
+  if (Array.isArray(b.lvl) && b.lvl.some(x => String(x || "").trim())) o.lvl = SCHOOL_LEVELS.map((_, i) => String(b.lvl[i] || "").trim().slice(0, 60));
+  if (Array.isArray(b.lvoff)) { const off = SCHOOL_LEVELS.filter(k => b.lvoff.includes(k)); if (off.length && off.length < SCHOOL_LEVELS.length) o.lvoff = off; }
   if (kind === "file") { o.accept = FILE_KINDS[b.accept] ? b.accept : "any"; o.max_mb = Math.min(FILE_MAX_MB, Math.max(1, num(b.max_mb) || FILE_MAX_MB)); }
   return o;
 }
@@ -200,6 +208,13 @@ export function boxesOf(rawQ) {
   return [Object.assign({ placeholder: c.placeholder || "", to: c.to || "", kind: "short" }, c.box || {})]
     .concat((c.extra || []).map(b => Object.assign({ placeholder: "", to: "", kind: "short" }, b)));
 }
+// 「學校：哪一種」那一格填的人看到的選項：[{ v: 代號, label }]，關掉的不列（cur 是他現在的值，關掉了也留著，不然他存過的會看不到）。
+export function lvChoices(b, en, cur) {
+  const lv = (b && b.lvl) || [], off = (b && b.lvoff) || [];
+  return SCHOOL_LEVELS.map((v, i) => ({ v, label: String(lv[i] || "").trim() || say("lv" + v[0].toUpperCase() + v.slice(1), en) })).filter(x => !off.includes(x.v) || x.v === cur);
+}
+// 好幾格的題裡有哪幾格是必填。題目的必填就是「至少一格必填」（normalize 算的）。
+export const boxNeeds = rawQ => { if (!rawQ) return []; const q = N(rawQ); return isGrid(q) ? boxesOf(q).map(b => !!b.need) : []; };
 export const isGrid = rawQ => { if (!rawQ) return false; const q = N(rawQ); return (q.type === "short" || q.type === "long") && (!!(q.config.extra && q.config.extra.length) || !!q.config.repeat); };
 // 填的人在這一格看到的是什麼：名單要的兩種（lv 選單、yr 年份）優先，不然就是那一格自己的種類。
 export const cellKind = b => boxKind(b && b.to) || (b && BOX_KINDS.includes(b.kind) ? b.kind : "short");
@@ -266,7 +281,7 @@ export function normalize(q) {
   const slug = v => /^[a-z][a-z_.]{0,39}$/.test(String(v || "")) ? String(v) : "";
   if (slug(c.to)) c.to = slug(c.to); else delete c.to;
   // 2026-12-11 稍晚：每一格有自己的種類（boxSet）。好幾格的題在資料庫裡是短答或長答：有一格要放很多字（長答、多選、檔案）就用長答。
-  let t2 = t;
+  let t2 = t, gridReq = null;
   if (t === "short" || t === "long") {
     const ex = (Array.isArray(c.extra) ? c.extra : []).filter(b => b && typeof b === "object").slice(0, BOX_MAX - 1)
       .map(b => Object.assign({ placeholder: String(b.placeholder || "").slice(0, 200) }, slug(b.to) ? { to: slug(b.to) } : {}, boxSet(b)));
@@ -275,6 +290,9 @@ export function normalize(q) {
     if (ex.length || c.repeat) {
       const b1 = boxSet(c.box); if (Object.keys(b1).length) c.box = b1; else delete c.box;
       t2 = [b1].concat(ex).some(b => BIG_KINDS.includes(b.kind)) ? "long" : "short";
+      // 必填在每一格上（need）。以前整題必填、還沒有任何一格標必填的（2026-12-11 稍晚以前存的），第一格算必填，填的人遇到的跟以前一樣。
+      if (![c.box || {}].concat(ex).some(b => b.need) && (!!(q && q.required) || !!c.req)) c.box = Object.assign({}, c.box || {}, { need: true });
+      gridReq = [c.box || {}].concat(ex).some(b => b.need);
     } else delete c.box;
   } else { delete c.extra; delete c.repeat; delete c.box; }
   // 2026-12-11 藏起來的題也可以必填（Paul：「once it show up, it should be required. But if it's hide, then it's not required」）。
@@ -294,7 +312,7 @@ export function normalize(q) {
     type: t2,
     label: (q && q.label) || "",
     help: (q && q.help) || "",
-    required: (!!(q && q.required) || !!c.req) && !!TYPE[t].input,
+    required: gridReq != null ? gridReq : (!!(q && q.required) || !!c.req) && !!TYPE[t].input,
     options: Array.isArray(q && q.options) ? q.options.map(String).filter(s => s.trim()) : [],
     config: c,
     logic,
@@ -461,15 +479,24 @@ export function validate(rawQ, value, en, required) {
   const c = q.config || {};
   const req = required == null ? q.required : !!required;
   if (q.type === "consent") return req && value !== "yes" ? say("consent", en) : "";
-  // 好幾格的題：一格都沒填才算沒填（必填是「至少填一格」）。整題存成一段文字，長度照短答的上限。
+  // 好幾格的題：整題存成一段文字，長度照短答的上限。錯的那一句前面帶那一格的名字（boxName）。
+  // 2026-12-11 稍晚：必填在每一格上。第一筆的必填格要填；他自己多加、而且開始填了的那一筆，必填格也要填；加了沒填的那一筆不算（存的時候本來就丟掉）。
+  // 規則把整題變成必填、可是沒有任何一格標必填的時候，照以前的意思：至少填一格。
   if (isGrid(q)) {
     const txt = gridText(q, value), len = [...txt].length, max = DEFAULT_MAX[q.type] || DEFAULT_MAX.short;
-    if (!txt) return req ? say("required", en) : "";
-    // 每一格照它自己的種類驗（email 要像 email、選的要在選項裡…），錯的那一句前面帶那一格的名字。
-    const bs = boxesOf(q);
-    for (const r of gridRows(q, value)) for (let i = 0; i < bs.length; i++) {
+    const bs = boxesOf(q), rows = gridRows(q, value), name = i => boxName(bs[i], i, en) + (en ? ": " : "：");
+    if (req) {
+      if (!bs.some(b => b.need)) { if (!txt) return say("required", en); }
+      if (bs.some(b => b.need)) for (let ri = 0; ri < rows.length; ri++) {
+        const r = rows[ri]; if (ri > 0 && !r.some(x => String(x == null ? "" : x).trim())) continue;
+        for (let i = 0; i < bs.length; i++) if (bs[i].need && !String(r[i] == null ? "" : r[i]).trim()) return name(i) + say("boxReq", en);
+      }
+    }
+    if (!txt) return "";
+    // 每一格照它自己的種類驗（email 要像 email、選的要在選項裡、字數…）。
+    for (const r of rows) for (let i = 0; i < bs.length; i++) {
       const m = cellProblem(bs[i], r[i], en);
-      if (m) return (bs[i].placeholder.trim() ? bs[i].placeholder.trim() + (en ? ": " : "：") : "") + m;
+      if (m) return name(i) + m;
     }
     return len > max ? say("maxLen", en, { n: max, m: len }) : "";
   }
@@ -503,11 +530,17 @@ export function validate(rawQ, value, en, required) {
   }
   return "";
 }
-// 好幾格的題裡的一格：空的不管（必填是整題至少填一格），有填就照那一格的種類驗。年份那一種這裡不驗（個人連結那一頁自己有一句更清楚的）。
+// 一格在錯誤訊息裡叫什麼：那一格的名字（提示字），太長的截短；沒有名字就叫「第 n 格」。
+function boxName(b, i, en) {
+  const n = String((b && b.placeholder) || "").trim();
+  return n ? ([...n].length > 24 ? [...n].slice(0, 24).join("") + "…" : n) : say("boxN", en, { n: i + 1 });
+}
+// 好幾格的題裡的一格：空的不管（必填另外看），有填就照那一格的種類驗。年份那一種這裡不驗（個人連結那一頁自己有一句更清楚的）。
+// 短答、長答照那一格自己的字數（2026-12-11 稍晚起每一格可以設）。
 function cellProblem(b, s, en) {
   const v = String(s == null ? "" : s).trim(), k = cellKind(b);
-  if (!v || k === "yr" || k === "short" || k === "file") return "";
-  if (k === "lv") return SCHOOL_LEVELS.includes(v) ? "" : say("option", en);
+  if (!v || k === "yr" || k === "file") return "";
+  if (k === "lv") return lvChoices(b, en, "").some(x => x.v === v) || SCHOOL_LEVELS.includes(v) ? "" : say("option", en);
   if (k === "consent") return v === "yes" ? "" : say("option", en);
   if (k === "multi") { const list = v.split(MSEP); return list.includes(OTHER) ? say("otherEmpty", en) : validate(cellQ(b), list, en, false); }
   return validate(cellQ(b), k === "long" ? s : v, en, false);
@@ -622,7 +655,8 @@ export function questionHTML(rawQ, value, opts) {
   if (q.type === "heading") return `<div class="fx-q fx-head" data-fx="${esc(q.id)}"><h3 class="fx-h">${esc(q.label)}</h3>${q.help ? `<p class="fx-help">${esc(q.help)}</p>` : ""}</div>`;
   if (q.type === "text") return `<div class="fx-q fx-txt" data-fx="${esc(q.id)}">${q.label ? `<p class="fx-lead">${esc(q.label).replace(/\n/g, "<br>")}</p>` : ""}${q.help ? `<p class="fx-help">${esc(q.help).replace(/\n/g, "<br>")}</p>` : ""}</div>`;
   const id = "fx-" + q.id, req = o.required == null ? q.required : o.required;
-  const reqTag = req ? ` <span class="fx-req">*${en ? "required" : "必填"}</span>` : "";
+  // 好幾格、而且有格子自己標必填的題：星號在那幾格上，題目後面不再寫「必填」（不然看起來每一格都要填）。
+  const reqTag = req && !(boxNeeds(q).some(Boolean) && boxesOf(q).length > 1) ? ` <span class="fx-req">*${en ? "required" : "必填"}</span>` : "";
   const errId = id + "-err";
   const lab = q.type === "consent" ? "" : (isChoice(q) && q.type !== "dropdown") || q.type === "scale"
     ? `<p class="fx-label" id="${id}-l">${o.n ? `<span class="fx-n">${o.n}.</span> ` : ""}${esc(q.label)}${reqTag}</p>`
@@ -687,21 +721,23 @@ function gridHTML(q, value, o, id, errId) {
   const firstYr = kinds.indexOf("yr"), blocky = kinds.some(k => BLOCK_KINDS.includes(k));
   const TEXTY = { email: ' type="email" inputmode="email" autocomplete="email" spellcheck="false"', phone: ' type="tel" inputmode="tel" autocomplete="tel"', number: ' type="text" inputmode="decimal"', short: ' type="text"' };
   // 第一個年份格前面放一個看不到的斷點（fx-brk）：位子不夠的時候從這裡折成兩行，名字一行、兩個年份一行（樣式用 container query 決定要不要折）。
-  const row = (r, ri) => `<div class="fx-grow${blocky ? " fx-gblk" : ""}" data-fxrow>${bs.map((b, bi) => { const k = kinds[bi], lab = b.placeholder || say("boxN", en, { n: bi + 1 }), brk = bi === firstYr && bi > 0 ? '<i class="fx-brk" aria-hidden="true"></i>' : "";
-    const idAt = ri === 0 && bi === 0 ? ` id="${id}"` : "", bx = ` data-fxbox="${bi}"`;
+  // 必填的格子（2026-12-11 稍晚）：提示字後面一個「*」，讀螢幕的人聽到「必填」。他自己多加的那幾筆照樣標（開始填了就要填完）。
+  const star = bi => bs[bi].need ? " *" : "", reqA = bi => bs[bi].need ? ' aria-required="true"' : "";
+  const row = (r, ri) => `<div class="fx-grow${blocky ? " fx-gblk" : ""}" data-fxrow>${bs.map((b, bi) => { const k = kinds[bi], lab = (b.placeholder || say("boxN", en, { n: bi + 1 })) + (b.need ? (en ? " (required)" : "（必填）") : ""), brk = bi === firstYr && bi > 0 ? '<i class="fx-brk" aria-hidden="true"></i>' : "";
+    const idAt = (ri === 0 && bi === 0 ? ` id="${id}"` : "") + reqA(bi), bx = ` data-fxbox="${bi}"`, phs = esc((b.placeholder || "") + (b.placeholder ? star(bi) : ""));
     // 連到「學校：哪一種」的那一格是下拉（值是 middle、high、university、other，名單上存的就是這個）；連到年份的是四位數的窄格。
-    if (k === "lv") return `<select${idAt}${nm}${bx} class="fx-lv"${desc}${dis} aria-label="${esc(lab)}"><option value="">${esc(b.placeholder || say("lvPick", en))}</option>${
-      SCHOOL_LEVELS.map(x => `<option value="${x}"${r[bi] === x ? " selected" : ""}>${esc(say("lv" + x[0].toUpperCase() + x.slice(1), en))}</option>`).join("")}</select>`;
-    if (k === "yr") return `${brk}<input${idAt}${nm}${bx} class="fx-yr" inputmode="numeric"${desc}${dis} type="text" value="${esc(r[bi])}" placeholder="${esc(b.placeholder)}" aria-label="${esc(lab)}" maxlength="4">`;
-    if (k === "short") return `<input${idAt}${nm}${bx}${desc}${dis} type="text" value="${esc(r[bi])}" placeholder="${esc(b.placeholder)}" aria-label="${esc(lab)}" maxlength="200">`;
-    if (TEXTY[k]) return `<input${idAt}${nm}${bx} class="fx-gin"${desc}${dis}${TEXTY[k]} value="${esc(r[bi])}" placeholder="${esc(b.placeholder)}" aria-label="${esc(lab)}" maxlength="200">`;
-    if (k === "dropdown") return `<select${idAt}${nm}${bx} class="fx-gsel"${desc}${dis} aria-label="${esc(lab)}"><option value="">${esc(b.placeholder || say("pick", en))}</option>${(b.options || []).map(x => `<option${x === r[bi] ? " selected" : ""}>${esc(x)}</option>`).join("")}</select>`;
-    if (k === "date") return `<label class="fx-cell fx-cell-i">${b.placeholder ? `<span class="fx-clab">${esc(b.placeholder)}</span>` : ""}<input${idAt}${nm}${bx}${desc}${dis} type="date" value="${esc(r[bi])}" aria-label="${esc(lab)}"></label>`;
+    if (k === "lv") return `<select${idAt}${nm}${bx} class="fx-lv"${desc}${dis} aria-label="${esc(lab)}"><option value="">${esc((b.placeholder || say("lvPick", en)) + star(bi))}</option>${
+      lvChoices(b, en, r[bi]).map(x => `<option value="${x.v}"${r[bi] === x.v ? " selected" : ""}>${esc(x.label)}</option>`).join("")}</select>`;
+    if (k === "yr") return `${brk}<input${idAt}${nm}${bx} class="fx-yr" inputmode="numeric"${desc}${dis} type="text" value="${esc(r[bi])}" placeholder="${phs}" aria-label="${esc(lab)}" maxlength="4">`;
+    if (k === "short") return `<input${idAt}${nm}${bx}${desc}${dis} type="text" value="${esc(r[bi])}" placeholder="${phs}" aria-label="${esc(lab)}" maxlength="200">`;
+    if (TEXTY[k]) return `<input${idAt}${nm}${bx} class="fx-gin"${desc}${dis}${TEXTY[k]} value="${esc(r[bi])}" placeholder="${phs}" aria-label="${esc(lab)}" maxlength="200">`;
+    if (k === "dropdown") return `<select${idAt}${nm}${bx} class="fx-gsel"${desc}${dis} aria-label="${esc(lab)}"><option value="">${esc((b.placeholder || say("pick", en)) + star(bi))}</option>${(b.options || []).map(x => `<option${x === r[bi] ? " selected" : ""}>${esc(x)}</option>`).join("")}</select>`;
+    if (k === "date") return `<label class="fx-cell fx-cell-i">${b.placeholder ? `<span class="fx-clab">${esc(b.placeholder)}${b.need ? ' <span class="fx-bstar" aria-hidden="true">*</span>' : ""}</span>` : ""}<input${idAt}${nm}${bx}${desc}${dis} type="date" value="${esc(r[bi])}" aria-label="${esc(lab)}"></label>`;
     // 自己佔一行的那幾種：借一題的畫法（fieldHTML），名字每一筆每一格不一樣（單選的圓點是靠名字分組的）。
     const cid = `${id}-r${ri}-b${bi}`, cv = k === "multi" ? String(r[bi] || "").split(MSEP).filter(Boolean) : r[bi];
     const inner = fieldHTML(cellQ(b, q.id), cv, { en, disabled: o.disabled, nm: ` name="${esc(cid)}" data-fxq="${esc(q.id)}"${bx}`, otherAttr: `data-fxother="${esc(q.id)}" data-fxbother="${bi}"`, upAttr: ` data-fxupbox="${bi}"`,
       uploading: !!(o.upMap && o.upMap[q.id + "~" + ri + "~" + bi]), fileName: (o.nameMap && r[bi] && o.nameMap[r[bi]]) || "" }, cid, errId, "");
-    return `<div class="fx-cell fx-cell-${k}" data-fxcell="${bi}">${b.placeholder && k !== "consent" ? `<span class="fx-clab" id="${esc(cid)}-l">${esc(b.placeholder)}</span>` : ""}${inner}${k === "file" ? `<input type="hidden"${bx} value="${esc(r[bi])}">` : ""}</div>`; }).join("")}${
+    return `<div class="fx-cell fx-cell-${k}" data-fxcell="${bi}">${b.placeholder && k !== "consent" ? `<span class="fx-clab" id="${esc(cid)}-l">${esc(b.placeholder)}${b.need ? ' <span class="fx-bstar" aria-hidden="true">*</span>' : ""}</span>` : ""}${inner}${k === "file" ? `<input type="hidden"${bx} value="${esc(r[bi])}">` : ""}</div>`; }).join("")}${
     rep ? `<button type="button" class="fx-delrow" data-fxdelrow aria-label="${esc(say("delRow", en))}" title="${esc(say("delRow", en))}"${dis}${rows.length < 2 ? " hidden" : ""}>×</button>` : ""}</div>`;
   return `<div class="fx-grid fx-g${bs.length}" data-fxgrid="${esc(q.id)}" data-max="${ROW_MAX}">${rows.map(row).join("")}${
     rep ? `<button type="button" class="fx-addrow" data-fxaddrow${dis}${rows.length >= ROW_MAX ? " hidden" : ""}>＋ ${esc(say("addRow", en))}</button>` : ""}</div>`;
@@ -817,6 +853,7 @@ export const CSS = `
 .fx-cell{flex:1 0 100%;min-width:0}
 .fx-cell-i{flex:0 1 200px;display:block}
 .fx-clab{display:block;font-weight:600;font-size:14.5px;line-height:1.5;margin:0 0 5px;color:var(--ink)}
+.fx-bstar{color:var(--bt-orange);font-weight:700}
 .fx-cell textarea{min-height:96px}
 .fx-grid:has(.fx-addrow) .fx-gblk{padding:14px;border:1px solid rgba(16,42,134,.16);border-radius:14px;background:rgba(255,255,255,.35)}
 .fx-gblk .fx-delrow{margin-left:auto}
@@ -949,7 +986,7 @@ export function mount(el, rawItems, opts) {
       if (!node) continue;
       node.hidden = e.hidden.has(it.id);
       const tag = node.querySelector(".fx-req"), req = e.required.has(it.id);
-      if (req && !tag && isInput(it) && it.type !== "consent") { const l = node.querySelector(".fx-label"); if (l) l.insertAdjacentHTML("beforeend", ` <span class="fx-req">*${o.en ? "required" : "必填"}</span>`); }
+      if (req && !tag && isInput(it) && it.type !== "consent" && !(boxNeeds(it).some(Boolean) && boxesOf(it).length > 1)) { const l = node.querySelector(".fx-label"); if (l) l.insertAdjacentHTML("beforeend", ` <span class="fx-req">*${o.en ? "required" : "必填"}</span>`); }
       if (!req && tag && !it.required) tag.remove();
     }
     const step = e.path.indexOf(st.page) + 1, total = e.path.length;
@@ -1066,6 +1103,9 @@ const E = {
   whole: ["整題", "Whole question"], boxHead: ["第 {n} 格", "Box {n}"], boxAria: ["這一格的設定", "Box options"],
   boxName: ["這一格的名字", "Name of this box"],
   boxUp: ["往前移一格", "Move this box up"], boxDown: ["往後移一格", "Move this box down"],
+  lvHead: ["填的人可以選這幾個（勾著的才看得到，名字可以改）：", "People can pick these (only ticked ones show; you can rename them):"],
+  lvOn: ["填的人看得到「{x}」", "Show “{x}”"], lvName: ["「{x}」要叫什麼", "Name for “{x}”"],
+  lvNote: ["空著就用預設的名字。名單上只收這四種，要多一種（例如研究所）得改資料庫。", "Leave a name empty to use the default. The record only stores these four kinds, so adding a fifth needs a database change."],
   kindLocked: ["這一格連到名單上的「學校：哪一種」或年份。名單那一欄只收那一種值，所以這一格的種類跟著它走。要換種類，先把「寫回名單」改成別的。", "This box saves to the record's school kind or a year. That column only takes that kind of value, so the box type follows it. To change the type, change “Save to record” first."],
   addBox: ["再加一格答案", "Add another answer box"], delBox: ["拿掉這一格", "Remove this box"], repeatSw: ["填的人可以加好幾筆", "Let them answer several times"],
   repeatNote: ["打開之後，填的人在這一題下面有一顆「＋ 再加一筆」，同一組格子可以填好幾次。例如一所學校一筆。", "When on, the person filling this in gets a “+ Add another” button under the question and can fill the same boxes again, for example one row per school."],
@@ -1244,7 +1284,8 @@ export function blockHTML(rawQ, rawItems, opts) {
   const addOpen = can && o.index != null && o.menuAt === o.index + 1 && o.index + 1 < (o.count || 0);
 
   // 這一格填的人看到的是什麼：選單（學校：哪一種）、年份、或一般的字。換了「寫回名單」那一格，bindLocal 會跟著換這兩個小字（不用重畫）。
-  const kindSay = { lv: [t("gLv", en), t("kindLv", en, { list: SCHOOL_LEVELS.map(k => say("lv" + k[0].toUpperCase() + k.slice(1), en)).join(en ? ", " : "、") })], yr: [t("gYr", en), t("kindYr", en)], "": ["Aa", ""] };
+  // 2026-12-11 稍晚：「學校：哪一種」那一格不再只印一句「填的人用選的：…」，四個選項攤在格子下面改得動（lvEd），所以這裡那一句是空的。
+  const kindSay = { lv: [t("gLv", en), ""], yr: [t("gYr", en), t("kindYr", en)], "": ["Aa", ""] };
   // ── 六個點的選單 ──
   // 2026-12-11 稍晚（Paul：「the 6 dot thing shouldn't be on the text box. Instead, it should be on the answer boxes」）：
   // 六個點在答案那一格的左邊。只有一格的題：一張選單，題型與整題的設定都在裡面（跟以前同一張，只是換了位置）。
@@ -1254,7 +1295,9 @@ export function blockHTML(rawQ, rawItems, opts) {
   const swNum = (name, label, val, ph) => sw(label, `data-fx-sw="${name}" data-noauto="1"`, val != null && val !== "")
     + `<div class="fx-swv"><input name="${name}" inputmode="numeric" value="${esc(val == null ? "" : val)}"${ph ? ` placeholder="${esc(ph)}"` : ""} aria-label="${esc(label)}"${dis}></div>`;
   // 整題的：必填、再加一格（每一種會收答案的題都可以）、可以加好幾筆（下面一句講那是什麼）。
-  const qSet = input ? sw(t("req", en), 'name="required"', q.required, "fx-sw-req")
+  // 2026-12-11 稍晚（Paul：「if there's multiple boxes in a question, then that needs to be on the boxes」）：好幾格的題，必填在每一格自己的選單裡，整題那一張沒有。
+  const reqSw = input && !multi ? sw(t("req", en), 'name="required"', q.required, "fx-sw-req") : "";
+  const qSet = input ? reqSw
     + `<button type="button" class="fx-pi fx-pi-box" data-fx-local="box-add" data-op="add"${dis}${extras.length >= BOX_MAX - 1 ? " disabled" : ""}>${IC.box}<span>${esc(t("addBox", en))}</span></button>`
     + sw(t("repeatSw", en), 'name="repeat"', c.repeat) + `<p class="fx-pop-note">${esc(t("repeatNote", en))}</p>` : "";
   // 這一格（第一格）這一種才有的設定。
@@ -1307,8 +1350,9 @@ export function blockHTML(rawQ, rawItems, opts) {
           ${qItems}
           ${tail}`);
   const boxMenu1 = () => dots(" fx-idots fx-bdots", false, t("boxAria", en), `${popH(boxHead(1, q.type, c.to))}
-          ${bSet}
           ${turnRow}
+          ${sw(t("req", en), 'name="need"', c.need, "fx-sw-req")}
+          ${bSet}
           ${sep}
           ${op("down:0", IC.down, t("boxDown", en))}
           ${op("del:0", IC.del, t("delBox", en))}`);
@@ -1333,7 +1377,7 @@ export function blockHTML(rawQ, rawItems, opts) {
   const nameph = `placeholder="${esc(t("boxName", en))}" aria-label="${esc(t("boxName", en))}" maxlength="200"`;
   let field = "";
   // 寫回名單的哪一格（2026-12-11）：呼叫的人給了 o.links（個人連結的題目才給）才畫。一格一顆。
-  const linkSel = (name, cur) => (o.links && o.links.length) ? `<label class="fx-to"><span>${esc(t("toLab", en))}</span><select name="${name}"${dis}><option value="">${esc(t("toNone", en))}</option>${
+  const linkSel = (name, cur) => (o.links && o.links.length) ? `<label class="fx-to"><span>${esc(t("toLab", en))}</span><select name="${name}" data-fx-redraw="1"${dis}><option value="">${esc(t("toNone", en))}</option>${
     o.links.concat(ROW_LINKS).map(l => `<option value="${esc(l.v)}"${l.v === cur ? " selected" : ""}>${esc(en ? l.en : l.zh)}</option>`).join("")}</select></label>` : "";
   const glyphOf = to => `<span class="fx-aglyph" data-fx-glyph="1" aria-hidden="true">${esc(kindSay[boxKind(to)][0])}</span>`;
   const kindOf = to => `<span class="fx-akind" data-fx-kind="1"${kindSay[boxKind(to)][1] ? "" : " hidden"}>${esc(kindSay[boxKind(to)][1])}</span>`;
@@ -1350,12 +1394,22 @@ export function blockHTML(rawQ, rawItems, opts) {
         <label class="fx-f"><i>${esc(t("lmax", en))}</i><input name="${n[3]}" value="${esc(c2.max_label || "")}"${dis}></label>
       </div></div>`;
   // 第二格起的每一格：左邊自己的六個點（換種類、這一種的設定、往前往後移、拿掉），格子裡打提示字（選的、分數、檔案那幾種打的是這一格的名字），右邊寫回哪一格。
+  // 「學校：哪一種」那一格的四個選項（2026-12-11 稍晚，Paul：「I gotta be able to edit that dropdown」）：每一個一行，勾著就是填的人看得到，
+  // 格子裡是那一個的名字（空的就用預設的名字）。名單上只收這四種代號，所以不能多加一個，只能改名字與關掉。pre 分開第一格（""）與後面的格子（"x"）。
+  const lvEd = (b, pre) => `<div class="fx-lved" data-fx-lved="${pre}"><p class="fx-lvh">${esc(t("lvHead", en))}</p>${SCHOOL_LEVELS.map((v, i) => {
+      const def = say("lv" + v[0].toUpperCase() + v.slice(1), en);
+      return `<label class="fx-lvrow"><input type="checkbox" name="${pre}lvon" value="${v}"${((b && b.lvoff) || []).includes(v) ? "" : " checked"} aria-label="${esc(t("lvOn", en, { x: def }))}"${dis}><input name="${pre}lvl" class="fx-lvin" value="${esc(((b && b.lvl) || [])[i] || "")}" placeholder="${esc(def)}" maxlength="60" aria-label="${esc(t("lvName", en, { x: def }))}"${dis}></label>`; }).join("")}
+      <p class="fx-pop-note">${esc(t("lvNote", en))}</p></div>`;
   const xGlyph = { email: "@", phone: GLYPH.phone, number: "#", long: "AB" };
   const xbox = (b, i) => { const k = tied(b.to) ? "short" : BOX_KINDS.includes(b.kind) ? b.kind : "short", n = i + 2, lockK = o.locked ? " disabled" : dis;
     const texty = ["short", "long", "email", "phone", "number"].includes(k), ch = !!TYPE[k].choice;
+    // 換種類在最上面，必填緊接著，再來是這一種的設定（字數、數字範圍、「其他」、檔案），最後是移動與拿掉。跟第一格那一張同一個順序。
     const menu = can ? dots(" fx-idots fx-bdots", false, t("boxAria", en), `${popH(boxHead(n, k, b.to))}
-          ${k === "single" || k === "multi" ? sw(t("otherSw", en), 'name="xother"', b.other) : ""}${k === "file" ? fileSet(b, "xaccept", "xmaxmb") : ""}
           ${tied(b.to) ? tiedSel(b.to) : `<label class="fx-pi fx-turn">${IC.turn}<span>${esc(t("turn", en))}</span><select name="xkind" class="fx-type" aria-label="${esc(t("type", en))}" data-fx-redraw="1"${lockK}>${types.filter(v => BOX_KINDS.includes(v)).map(v => `<option value="${v}"${v === k ? " selected" : ""}>${esc(typeLabel(v, en))}</option>`).join("")}</select></label>`}
+          ${k === "consent" ? "" : sw(t("req", en), 'name="xneed"', b.need, "fx-sw-req")}
+          ${(k === "short" || k === "long") && !tied(b.to) ? swNum("xminlen", t("minLen", en), b.min_len) + swNum("xmaxlen", t("maxLen", en), b.max_len, DEFAULT_MAX[k]) : ""}
+          ${k === "number" ? swNum("xmin", t("minNum", en), b.min) + swNum("xmax", t("maxNum", en), b.max) : ""}
+          ${k === "single" || k === "multi" ? sw(t("otherSw", en), 'name="xother"', b.other) : ""}${k === "file" ? fileSet(b, "xaccept", "xmaxmb") : ""}
           ${sep}
           ${op("up:" + (i + 1), IC.up, t("boxUp", en))}
           ${op("down:" + (i + 1), IC.down, t("boxDown", en), i === extras.length - 1 ? " disabled" : "")}
@@ -1363,7 +1417,7 @@ export function blockHTML(rawQ, rawItems, opts) {
     const first = k === "long"
       ? `<div class="fx-afield fx-awide"><textarea name="xph" class="fx-abox fx-along" rows="2" ${ph}${dis}>${esc(b.placeholder || "")}</textarea><span class="fx-aglyph" aria-hidden="true">AB</span></div>`
       : `<div class="fx-afield"><input name="xph" class="fx-abox${texty ? "" : " fx-aname"}" value="${esc(b.placeholder || "")}" ${texty ? ph : nameph}${dis}>${k === "short" ? glyphOf(b.to || "") : `<span class="fx-aglyph" aria-hidden="true">${xGlyph[k] || esc(typeLabel(k, en))}</span>`}</div>`;
-    const sub = ch ? optsEd(b.options || [], k, "xopt", 'data-fx-xopts="1"') + `<div class="fx-ofoot">${can ? `<button type="button" class="fx-oadd" data-fx-local="opt-add">${esc(t("addOpt", en))}</button>` : ""}</div></div>`
+    const sub = boxKind(b.to || "") === "lv" ? lvEd(b, "x") : ch ? optsEd(b.options || [], k, "xopt", 'data-fx-xopts="1"') + `<div class="fx-ofoot">${can ? `<button type="button" class="fx-oadd" data-fx-local="opt-add">${esc(t("addOpt", en))}</button>` : ""}</div></div>`
       : k === "scale" ? scaleEd(b, ["xsmin", "xsmax", "xlmin", "xlmax"]) : k === "file" ? `<div class="fx-afile" aria-hidden="true">${esc(say("upload", en))}</div>` : "";
     return `<div class="fx-brow fx-axtra fx-xk-${k}${b.other ? " fx-xother" : ""}" data-fx-xbox="1">${menu}${first}${k === "file" ? "" : linkSel("xto", b.to || "")}${kindOf(b.to || "")}${
       can ? `<button type="button" class="fx-xdel" data-fx-local="box-op" data-op="del:${i + 1}" aria-label="${esc(t("delBox", en))}" title="${esc(t("delBox", en))}">×</button>` : ""}${sub}</div>`; };
@@ -1385,7 +1439,7 @@ export function blockHTML(rawQ, rawItems, opts) {
     ? `<div class="fx-afield fx-alab"><input name="placeholder" class="fx-abox fx-aname" value="${esc(c.placeholder || "")}" ${nameph}${dis}><span class="fx-aglyph" aria-hidden="true">${esc(typeLabel(q.type, en))}</span></div>` : "";
   // 會收答案的題：第一格與後面的每一格包在同一塊裡。六個點在每一格左邊；boxop 是「加一格、拿掉、往前往後移」交給 readBlock 的那一格（bindLocal 填、readBlock 讀完就清）。
   if (input) field = `<div class="fx-boxes${multi ? " fx-many" : ""}" data-fx-boxes="1"${kindData}>
-      <div class="fx-main">${can ? (multi ? boxMenu1() : fullMenu(" fx-idots")) : ""}${nameRow}${field}</div>
+      <div class="fx-main">${can ? (multi ? boxMenu1() : fullMenu(" fx-idots")) : ""}${nameRow}${field}${grid && boxKind(c.to || "") === "lv" ? lvEd(c, "") : ""}</div>
       ${extras.map(xbox).join("")}
       ${can ? `<input type="checkbox" name="boxop" class="fx-op" value="" hidden tabindex="-1" aria-hidden="true" data-fx-redraw="1">` : ""}
       <p class="fx-repnote" aria-hidden="true">＋ ${esc(say("addRow", en))}</p></div>`;
@@ -1438,6 +1492,14 @@ export function readBlock(box, old) {
   if (box.querySelector("[data-fx-opts]")) out.options = [...box.querySelectorAll('[name="opt"]')].map(e => String(e.value).trim()).filter(Boolean);
   for (const k of ["placeholder", "min_label", "max_label", "accept"]) { const x = v(k); if (x != null) { if (x === "") delete out.config[k]; else out.config[k] = x; } }
   for (const k of ["min_len", "max_len", "min", "max", "scale_min", "scale_max", "max_mb"]) { const x = v(k); if (x != null) { if (x === "" || num(x) == null) delete out.config[k]; else out.config[k] = num(x); } }
+  // 第一格的必填（2026-12-11 稍晚）：好幾格的題在第一格自己的選單（need）；只有一格的題就是題目的必填。放在 config.need，下面收進 config.box。
+  const hasBoxes = !!box.querySelector("[data-fx-boxes]"), nd = v("need");
+  if (nd != null) { if (nd) out.config.need = true; else delete out.config.need; }
+  else if (hasBoxes) { if (out.required) out.config.need = true; else delete out.config.need; }
+  // 「學校：哪一種」那四個選項（lvEd 畫的）：名字一格一格照順序，沒勾的就是不要的。
+  const readLv = (root, pre) => { const w = root && root.querySelector(`[data-fx-lved="${pre}"]`); if (!w) return null;
+    return { lvl: [...w.querySelectorAll(`[name="${pre}lvl"]`)].map(e => String(e.value).trim()), lvoff: [...w.querySelectorAll(`[name="${pre}lvon"]`)].filter(e => !e.checked).map(e => e.value) }; };
+  { const lv = readLv(box.querySelector(".fx-main"), ""); if (lv) { out.config.lvl = lv.lvl; out.config.lvoff = lv.lvoff; } }
   // 第二格起的每一格（[data-fx-boxes] 那一塊有畫才讀）：提示字、寫回哪一格、種類，與那一種自己的設定（選項、「其他」、分數兩端、檔案）。
   let ex = wasGrid ? (q0.config.extra || []) : [];
   if (box.querySelector("[data-fx-boxes]")) ex = [...box.querySelectorAll("[data-fx-xbox]")].map(el => {
@@ -1448,6 +1510,9 @@ export function readBlock(box, old) {
     if (el.querySelector("[data-fx-xopts]")) b.options = [...el.querySelectorAll('[name="xopt"]')].map(e => String(e.value).trim()).filter(Boolean);
     else if (TYPE[kind] && TYPE[kind].choice) b.options = seed();
     if (g("xother")) b.other = true;
+    if (g("xneed")) b.need = true;
+    for (const [n, k] of [["xminlen", "min_len"], ["xmaxlen", "max_len"], ["xmin", "min"], ["xmax", "max"]]) { const x = g(n); if (x != null && x !== "" && num(x) != null) b[k] = num(x); }
+    const lv = readLv(el, "x"); if (lv) { b.lvl = lv.lvl; b.lvoff = lv.lvoff; }
     for (const [n, k] of [["xsmin", "scale_min"], ["xsmax", "scale_max"], ["xmaxmb", "max_mb"]]) { const x = g(n); if (x != null && x !== "" && num(x) != null) b[k] = num(x); }
     for (const [n, k] of [["xlmin", "min_label"], ["xlmax", "max_label"], ["xaccept", "accept"]]) { const x = g(n); if (x) b[k] = x; }
     return b;
@@ -1463,7 +1528,8 @@ export function readBlock(box, old) {
     if (!TYPE[type].choice) out.options = [];
     // 藏起來不是題型的設定，換題型不會把它放出來（必填在下面補回去）。好幾格的題換的只是第一格的種類：這一格的名字、寫回哪一格、可以加好幾筆都留著。
     const keep = out.config.hidden ? { hidden: true } : {};
-    if (TYPE[type].input && (ex.length || out.config.repeat)) for (const k of ["placeholder", "to", "repeat"]) if (out.config[k]) keep[k] = out.config[k];
+    if (TYPE[type].input && (ex.length || out.config.repeat)) for (const k of ["placeholder", "to", "repeat", "need"]) if (out.config[k]) keep[k] = out.config[k];
+    else if (TYPE[type].input && out.config.need) keep.need = true;
     out.config = keep;
     if (TYPE[type].choice && !out.options.length) out.options = seed();
   }
@@ -1488,7 +1554,14 @@ export function readBlock(box, old) {
     for (const k of BOX_KEYS) if (out.config[k] != null) { b[k] = out.config[k]; delete out.config[k]; }
     out.config.box = b; if (ex.length) out.config.extra = ex; else delete out.config.extra;
     out.options = []; out.type = "short";
-  } else { delete out.config.box; delete out.config.extra; if (!TYPE[kind].input) delete out.config.repeat; out.type = kind; }
+    // 題目的必填就是「至少一格必填」。
+    out.required = [b].concat(ex).some(x => x && x.need);
+  } else {
+    delete out.config.box; delete out.config.extra; if (!TYPE[kind].input) delete out.config.repeat; out.type = kind;
+    // 只剩一格（或本來就一格）：那一格的必填就是題目的必填。lvl、lvoff 只有好幾格的題用得到。
+    if (hasBoxes) out.required = !!out.config.need && !!TYPE[kind].input;
+    delete out.config.need; delete out.config.lvl; delete out.config.lvoff;
+  }
   // 藏起來的題的必填記在 config.req（理由見 normalize；送給資料庫的 required 那一欄由 wireRequired 算）。放出來的時候 config.req 不留。
   if (out.config.hidden) { if (out.required) out.config.req = true; else delete out.config.req; }
   else delete out.config.req;
@@ -1564,9 +1637,11 @@ export function tplBlocks(tpl, types, withLinks) {
     const n = normalize(Object.assign({}, q, { id: "", key: "", logic: [] })), c = Object.assign({}, n.config);
     if (!withLinks) { delete c.to; if (c.extra) c.extra = c.extra.map(b => { const x = Object.assign({}, b); delete x.to; return x; }); }
     // 格子的種類也一樣：這一種表單不收的（名單與團隊表單沒有檔案上傳），那一格當短答加進來。
-    const plain = b => { if (b && b.kind && !ok.includes(b.kind)) { const x = { placeholder: b.placeholder || "" }; if (b.to) x.to = b.to; return x; } return b; };
+    // 必填（need）留著：那是這一題的意思，不是那一種格子的設定。
+    const plain = b => { if (b && b.kind && !ok.includes(b.kind)) { const x = { placeholder: b.placeholder || "" }; if (b.to) x.to = b.to; if (b.need) x.need = true; return x; } return b; };
     if (c.extra) c.extra = c.extra.map(plain);
-    if (c.box && !ok.includes(c.box.kind)) delete c.box;
+    // 第一格沒寫種類就是短答（每一種表單都收），不能因為「沒有種類」就整個丟掉（以前會連必填一起丟）。
+    if (c.box && c.box.kind && !ok.includes(c.box.kind)) { if (c.box.need) c.box = { need: true }; else delete c.box; }
     return { id: "", key: "", type: n.type, label: n.label, help: n.help, required: n.required, options: n.options, config: c, logic: [] };
   });
 }
@@ -1669,6 +1744,11 @@ export const EDITOR_CSS = `
 .fx-addpop{position:absolute;z-index:41;top:32px;left:8px;width:min(520px,calc(100vw - 40px));padding:6px;border:1px solid rgba(16,42,134,.16);border-radius:14px;background:var(--paper);box-shadow:0 16px 44px rgba(16,42,134,.2);text-align:left;font:400 14.5px var(--body);color:var(--ink)}
 .fx-addpop .fx-menu{margin:0;padding:6px 6px 8px;border:0;box-shadow:none;background:none;max-width:none}
 .fx-akind{font:500 13px/1.4 var(--body);color:rgba(16,42,134,.66)}
+.fx-lved{flex-basis:100%;margin:6px 0 2px;padding:10px 12px;border:1px dashed rgba(16,42,134,.25);border-radius:12px;max-width:520px}
+.fx-lvh{margin:0 0 6px;font:600 13px/1.4 var(--body);color:rgba(16,42,134,.75)}
+.fx-lvrow{display:flex;align-items:center;gap:10px;margin:4px 0}
+.fx-lvrow input[type=checkbox]{width:17px;height:17px;flex:none;accent-color:var(--bt-navy)}
+.fx-lvin{flex:1;min-width:0;padding:6px 10px;border:1px solid rgba(16,42,134,.2);border-radius:8px;background:var(--paper);font:inherit;font-size:14px}
 /* 範本：選單最下面自己一行，名字後面一顆小的「×」拿掉。 */
 .fx-menu-h{flex-basis:100%;margin:6px 2px 0;padding-top:8px;border-top:1px solid rgba(16,42,134,.12);font:600 12px var(--body);letter-spacing:.08em;text-transform:uppercase;color:rgba(16,42,134,.66)}
 .fx-tpl{display:inline-flex;align-items:center}

@@ -186,10 +186,14 @@ test("編輯器：選單與年份的格子看得出來；題目左邊的「＋�
   const h = F.blockHTML(sch, [sch], { canEdit: true, en: false, links: F.PERSON_LINKS, index: 0, count: 1 });
   assert.equal((h.match(/data-fx-glyph="1" aria-hidden="true">選單 ▾</g) || []).length, 1, "「哪一種學校」那一格寫選單");
   assert.equal((h.match(/data-fx-glyph="1" aria-hidden="true">年份</g) || []).length, 2, "兩個年份的格子");
-  assert.match(h, /<span class="fx-akind" data-fx-kind="1">填的人用選的：國中、高中、大學或研究所、其他<\/span>/, "選項列出來");
-  assert.match(h, /<span class="fx-akind" data-fx-kind="1" hidden><\/span>/, "一般的格子後面那一句藏著");
+  // 2026-12-11 稍晚（Paul：「I gotta be able to edit that dropdown」）：四個選項攤在那一格下面，一個一行，勾著才看得到、名字改得動。
+  assert.match(h, /data-fx-lved="x"><p class="fx-lvh">填的人可以選這幾個/, "「哪一種學校」是第二格：選項攤在它下面");
+  assert.equal((h.match(/name="xlvon" value="(middle|high|university|other)" checked/g) || []).length, 4, "預設四個都勾著");
+  assert.match(h, /name="xlvl" class="fx-lvin" value="" placeholder="大學或研究所"/, "空著就用預設的名字");
+  assert.doesNotMatch(h, /填的人用選的/, "不再只印一句");
+  assert.match(h, /<select name="xto" data-fx-redraw="1"/, "換了寫回名單會重畫（選項那一塊跟著出現或消失）");
   assert.match(h, /data-fx-boxes="1" data-k-lv="選單 ▾" data-k-yr="年份"/, "換了寫回名單，bindLocal 照這幾個字換");
-  assert.match(F.blockHTML(sch, [sch], { canEdit: true, en: true, links: F.PERSON_LINKS }), /People pick one: Middle school, High school, University, Other/);
+  assert.match(F.blockHTML(sch, [sch], { canEdit: true, en: true, links: F.PERSON_LINKS }), /People can pick these/);
   // 「＋」：第一題的「＋」開著（menuAt 1），選單在第一題的左邊那一欄裡，兩題中間那一條不再畫選單；最上面那一條與最底下那一排照舊。
   const items = [Q("a", "short"), Q("b", "short")];
   const c1 = F.canvasHTML(items, { canEdit: true, en: true, menuAt: 1 });
@@ -216,15 +220,16 @@ test("題目範本：存哪幾題、存成什麼樣、加進來的樣子、選�
   // 存進範本：只留題目本身。id、網址代號、規則、藏起來都不帶；換頁不存。
   const clean = F.tplClean(F.tplPick(items, "h1").concat([items[3]]));
   assert.deepEqual(clean.map(q => Object.keys(q).join()), Array(3).fill("type,label,help,required,options,config"));
-  assert.deepEqual(clean[1], { type: "short", label: "名字", help: "", required: true, options: [], config: { to: "name_zh", extra: [{ placeholder: "English", to: "name_en" }] } });
+  // 以前存的「整題必填」讀進來變成第一格必填（box.need）。
+  assert.deepEqual(clean[1], { type: "short", label: "名字", help: "", required: true, options: [], config: { to: "name_zh", extra: [{ placeholder: "English", to: "name_en" }], box: { need: true } } });
   // 加進表單：只留這一種表單收的題型；不是個人連結的題目，「寫回名單」拿掉。
   const tpl = { id: "t1", name: "基本資料", items: clean };
   const noFile = F.ALL_TYPES.filter(t => t !== "file");
   const plain = F.tplBlocks(tpl, noFile, false);
   assert.deepEqual(plain.map(q => q.type), ["heading", "short"], "這一種表單不收檔案上傳，那一題不加");
-  assert.deepEqual(plain[1].config, { extra: [{ placeholder: "English" }] }, "別種表單沒有寫回名單那一格");
+  assert.deepEqual(plain[1].config, { extra: [{ placeholder: "English" }], box: { need: true } }, "別種表單沒有寫回名單那一格");
   assert.deepEqual([plain[1].id, plain[1].key, plain[1].logic], ["", "", []]);
-  assert.deepEqual(F.tplBlocks(tpl, null, true)[1].config, { to: "name_zh", extra: [{ placeholder: "English", to: "name_en" }] }, "個人連結的題目留著");
+  assert.deepEqual(F.tplBlocks(tpl, null, true)[1].config, { to: "name_zh", extra: [{ placeholder: "English", to: "name_en" }], box: { need: true } }, "個人連結的題目留著");
   // 選單：範本在最下面自己一行，名字後面一顆「×」；這一種表單一題都用不上的範本不列；打 / 的字也篩範本。
   F.tplSet([tpl, { id: "t2", name: "只有檔案", items: [{ type: "file", label: "x" }] }]);
   const menu = F.insertMenuHTML(noFile, 3, true, "");

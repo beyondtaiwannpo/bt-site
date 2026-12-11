@@ -2790,6 +2790,28 @@ Paul 2026-12-04：「I was trying to log a meeting and I accidentally click onto
 
 驗證：測試 1468 條（新的 `test/meeting-draft.test.mjs` 六條，先寫、先看它不過）；`check.sh` 全過。本機瀏覽器用示範帳號：打標題與一段紀錄，草稿那一行出現、游標沒有跳；到首頁再回來、在同一頁按到會議清單再回來，標題、紀錄、勾的人都在；按「重新開始」先問一次，確定之後表單空白；再打一份按「記下來」，會建好、草稿清掉。
 
+## 表單編輯器：必填放在每一格上，「學校：哪一種」的選項改得動（2026-12-11 稍晚，`shared/forms.js`，沒有動資料庫）
+
+Paul 的原話：「answer boxes, I need to have them to be able to be required… maybe one answer is required and the other 3 isn't」「I gotta be able to edit that dropdown… if it's a dropdown, I am supposed to be able to see that」。三個後台（申請表、回饋表與個人連結的題目、team 表單）都共用這一支，所以一起變。
+
+**後台看到的**
+- 一題只有一格：跟以前一樣，題目左邊一張選單，必填在裡面。
+- 一題有兩格以上：題目左邊那一張管整題（藏起來、條件、可以加好幾筆、再加一格、複製、刪除、存成範本），**沒有必填**。每一格左邊自己一張，順序是：換種類、必填、這一種的設定（短答與長答的字數、數字的範圍、「其他」、檔案種類與大小）、往前往後移、拿掉。同意那一種格子沒有必填（它本來就要勾才算有答）。
+- 連到名單「學校：哪一種」的那一格，下面攤開四個選項，一個一行：勾著的填的人才看得到，旁邊那一格可以改名字（空著就用預設的名字）。**不能多加第五種**：名單只收國中、高中、大學、其他四個代號，要多一種（例如研究所）得改資料庫，那是另一件事。四個全部取消等於沒取消，免得填的人沒得選。
+
+**填的人看到的**
+- 必填的格子，提示字後面一個「*」，讀螢幕的人聽到「必填」。題目後面不再寫「*必填」（不然看起來每一格都要填）。只有一格的題照舊。
+- 錯誤訊息講是哪一格，例如「畢業年：這一格要填。」格子沒有名字就叫「第 2 格」。
+- 可以加好幾筆的題：第一筆的必填格一定要填；他自己多加的那一筆，有開始填就要把必填格填完；加了沒填的那一筆不算。
+- 「學校：哪一種」關掉的選項不列。他以前選過、後來被關掉的那一個，在他自己的答案裡照舊留著，不會不見。
+
+**存的樣子與以前的表單**
+- 每一格的必填存在那一格的設定裡（第一格在 `config.box.need`，後面的在 `config.extra[n].need`）。題目的 `required` 照舊存，意思變成「至少有一格必填」，所以資料庫那一端的必填檢查不用改。
+- 以前整題標必填、好幾格的題，打開時第一格算必填。填的人遇到的差一點點：以前只填第二格也過得了，現在第一格一定要填。要改就到那一題把必填換到別格。
+- 選項的名字存在 `lvl`（四個，照國中、高中、大學、其他的順序），關掉的存在 `lvoff`。
+
+程式：`shared/forms.js` 的 `boxSet`、`normalize`、`validate`、`gridHTML`、`blockHTML`（`lvEd`）、`readBlock`、`tplBlocks`，新的 `lvChoices`、`boxNeeds`；`profile/src/ui.js` 的 `refreshSet` 跟著不重複加「必填」。驗證：單元測試 1679 全過（`test/forms-boxes.test.mjs` 多六條）、`check.sh` 全過；本機瀏覽器在編輯器裡勾了第一格與第四格的必填、改了一個選項的名字、關掉一個，讀回來與填寫畫面都對。還沒在正式站點過。
+
 ## 表單編輯器：六個點在答案格旁邊，每一格有自己的種類（2026-12-11，`shared/forms.js`，沒有動資料庫）
 
 Paul 看著「學校經歷」那一題（四格答案）：「the 6 dot thing shouldn't be on the text box. Instead, it should be on the answer boxes… We can change answer boxes to different type. It can be a short answer, it can be a multiple choices, it can be a drop down, it can be a scale, anything… if I want to change one, I gotta change all 4 boxes」。問過要做到哪幾種（建議先做十一種），他回「全部十五種」。

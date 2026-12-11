@@ -27,7 +27,9 @@ test("兩格的題：畫兩格、各有自己的提示字；存成一行「提�
   assert.deepEqual(F.boxesOf(NAME).map(b => b.placeholder), ["中文", "English"]);
   const html = F.questionHTML(NAME, [["王小明", "Paul Wang"]], {});
   assert.equal((html.match(/data-fxbox=/g) || []).length, 2);
-  assert.match(html, /placeholder="中文"[^>]*aria-label="中文"/);
+  // NAME 是以前存的「整題必填」：讀進來第一格算必填（2026-12-11 稍晚起必填在每一格上），所以第一格多一個星號。
+  assert.match(html, /aria-required="true"[^>]*placeholder="中文 \*"[^>]*aria-label="中文（必填）"/);
+  assert.match(html, /placeholder="English"[^>]*aria-label="English"/, "第二格不是必填");
   assert.doesNotMatch(html, /data-fxaddrow/, "沒有勾「可以加好幾筆」就沒有那一顆");
   const text = F.toText(NAME, [["王小明", "Paul Wang"]]);
   assert.equal(text, "中文：王小明｜English：Paul Wang");
@@ -36,9 +38,13 @@ test("兩格的題：畫兩格、各有自己的提示字；存成一行「提�
   assert.deepEqual(F.fromText(NAME, "Amy"), [["Amy", ""]], "加第二格以前存的舊答案放在第一格");
 });
 
-test("必填的好幾格：一格都沒填才擋；整題超過 500 字請他精簡", () => {
-  assert.notEqual(F.validate(NAME, [["", " "]], false, true), "");
-  assert.equal(F.validate(NAME, [["", "Paul"]], false, true), "");
+test("必填的好幾格：以前整題必填的，第一格算必填；沒有任何一格必填而規則要它必填，至少填一格；整題超過 500 字請他精簡", () => {
+  assert.equal(F.validate(NAME, [["", " "]], false, true), "中文：這一格要填。");
+  assert.equal(F.validate(NAME, [["", "Paul"]], false, true), "中文：這一格要填。", "以前這樣過得了，現在第一格必填");
+  assert.equal(F.validate(NAME, [["王小明", ""]], false, true), "");
+  const loose = { id: "q-loose", type: "short", label: "x", required: false, config: { placeholder: "a", extra: [{ placeholder: "b" }] } };
+  assert.equal(F.validate(loose, [["", ""]], false, true), "這一題要填。", "規則把它變成必填：至少填一格");
+  assert.equal(F.validate(loose, [["", "y"]], false, true), "");
   assert.notEqual(F.validate(SCHOOLS, [["x".repeat(200), "y".repeat(200), "z".repeat(200)]], false, false), "");
 });
 
@@ -245,7 +251,7 @@ test("每一格自己的種類：檢查照那一格的種類（選項外的、�
   assert.match(F.validate(MIX, [["Amy", "", "no", "", ""]], true), /^Agree: /);
   const strict = JSON.parse(JSON.stringify(MIX)); delete strict.config.extra[0].other;
   assert.match(F.validate(strict, [["Amy", "中文；法文", "", "", ""]], false), /^Languages：/);
-  assert.equal(F.validate(Object.assign({}, MIX, { required: true }), [["", "", "", "", ""]], true), "This one is required.");
+  assert.equal(F.validate(Object.assign({}, MIX, { required: true }), [["", "", "", "", ""]], true), "Name: this box is required.", "以前整題必填，現在是第一格");
 });
 
 test("每一格自己的種類：填的人看到的——每一格畫成它那一種，名字是 fx-題目-r筆-b格", () => {
@@ -267,7 +273,11 @@ test("編輯器：好幾格的題，每一格左邊有自己的六個點（換�
   const gut = h.slice(h.indexOf('class="fx-gut"'), h.indexOf('class="fx-body"')), body = h.slice(h.indexOf('class="fx-body"'));
   assert.match(gut, /<details class="fx-dots">\s*<summary class="fx-grip" draggable="true" data-fx-drag="mx"/, "整題的六個點拖得動");
   assert.match(gut, /Whole question/);
-  for (const k of ['name="required"', 'data-fx-local="box-add"', 'name="repeat"', 'data-act="fx-del"', 'data-act="fx-dup"', 'name="hidden"', 'data-act="fx-add-rule"']) assert.ok(gut.includes(k), "整題那一張有 " + k);
+  // 2026-12-11 稍晚：好幾格的題，必填在每一格自己的選單裡（第一格 need、後面的 xneed），整題那一張沒有。
+  assert.doesNotMatch(gut, /name="required"/, "整題那一張沒有必填");
+  assert.match(body, /Box 1: Short answer[\s\S]*?name="need"/);
+  assert.equal((body.match(/name="xneed"/g) || []).length, 3, "同意那一格沒有必填（要勾才算有答，必填就是要他勾）");
+  for (const k of ['data-fx-local="box-add"', 'name="repeat"', 'data-act="fx-del"', 'data-act="fx-dup"', 'name="hidden"', 'data-act="fx-add-rule"']) assert.ok(gut.includes(k), "整題那一張有 " + k);
   assert.doesNotMatch(gut, /name="type"/, "換種類不在整題那一張");
   assert.equal((body.match(/class="fx-dots fx-idots fx-bdots"/g) || []).length, 5, "五格各一張");
   assert.match(body, /Box 1: Short answer[\s\S]*?<select name="type"[^>]*data-fx-redraw="1"/);
@@ -294,4 +304,82 @@ test("題目範本：好幾格的題存成範本，每一格的種類與選項�
   const noFile = F.tplBlocks({ items: [MIX] }, F.ALL_TYPES.filter(t => t !== "file"), false)[0];
   assert.deepEqual(noFile.config.extra.map(b => b.kind || "short"), ["multi", "consent", "short", "long"]);
   assert.equal(noFile.config.extra[2].placeholder, "CV");
+});
+
+// 2026-12-11 稍晚（Paul：「answer boxes, I need to have them to be able to be required… there could be a situation where we were asking one question
+// and there are 4 different answers, and maybe one answer is required and the other 3 isn't」「I gotta be able to edit that dropdown」）。
+const FOUR = { id: "q4", type: "short", label: "念過的學校", required: false, config: { repeat: true, placeholder: "校名", to: "school.name", box: { need: true },
+  extra: [{ placeholder: "哪一種學校", to: "school.level", lvl: ["", "高中職", "大學", ""], lvoff: ["other"] }, { placeholder: "入學年", to: "school.from" }, { placeholder: "畢業年", to: "school.to", need: true }] } };
+
+test("★ 必填在每一格上：題目的必填就是「至少一格必填」；以前整題必填的讀進來第一格必填", () => {
+  const q = F.normalize(FOUR);
+  assert.equal(q.required, true, "有格子必填，整題就算必填（資料庫那一端的必填檢查照舊）");
+  assert.deepEqual(F.boxNeeds(q), [true, false, false, true]);
+  const none = F.normalize({ id: "n", type: "short", label: "x", required: false, config: { placeholder: "a", extra: [{ placeholder: "b" }] } });
+  assert.equal(none.required, false); assert.deepEqual(F.boxNeeds(none), [false, false]);
+  const old = F.normalize({ id: "o", type: "short", label: "x", required: true, config: { placeholder: "a", extra: [{ placeholder: "b" }] } });
+  assert.deepEqual(F.boxNeeds(old), [true, false], "以前的整題必填：第一格");
+  const hid = F.normalize({ id: "h", type: "short", label: "x", required: false, config: { hidden: true, req: true, placeholder: "a", extra: [{ placeholder: "b" }] } });
+  assert.deepEqual(F.boxNeeds(hid), [true, false], "藏起來的題（必填記在 config.req）也一樣");
+  assert.deepEqual(F.boxNeeds({ id: "p", type: "short", label: "x", required: true, config: {} }), [], "一格的題沒有格子的必填，照舊是題目的必填");
+});
+
+test("★ 必填的格子：第一筆要填；他加了、開始填的那一筆也要填；加了沒填的那一筆不算；錯的那一句講是哪一格", () => {
+  assert.equal(F.validate(FOUR, [["花蓮高中", "high", "", "2018"]], false, true), "");
+  assert.equal(F.validate(FOUR, [["", "", "", ""]], false, true), "校名：這一格要填。");
+  assert.equal(F.validate(FOUR, [["花蓮高中", "", "", ""]], false, true), "畢業年：這一格要填。");
+  assert.equal(F.validate(FOUR, [["花蓮高中", "", "", "2018"], ["", "", "", ""]], false, true), "", "多加的那一筆是空的：不算");
+  assert.equal(F.validate(FOUR, [["花蓮高中", "", "", "2018"], ["UW", "", "", ""]], false, true), "畢業年：這一格要填。", "開始填的那一筆，必填格也要填");
+  assert.equal(F.validate(FOUR, [["", "", "", ""]], true, true), "校名: this box is required.");
+  const longName = { id: "l", type: "short", label: "x", config: { placeholder: "縣市+學校名稱，例如臺北市立第一女子高級中學或國立花蓮高級中學", box: { need: true }, extra: [{ placeholder: "b" }] } };
+  assert.match(F.validate(longName, [["", "x"]], false, true), /^縣市\+學校名稱，例如臺北市立第一女子高級中學或國…：這一格要填。$/, "名字太長的截短");
+  assert.equal(F.validate({ id: "u", type: "short", label: "x", config: { extra: [{ placeholder: "", need: true }] } }, [["", ""]], false, true), "第 2 格：這一格要填。", "沒有名字的格子叫第幾格");
+});
+
+test("★ 每一格自己的字數與數字範圍", () => {
+  const q = { id: "m", type: "short", label: "x", config: { placeholder: "代號", box: { max_len: 3 }, extra: [{ placeholder: "年紀", kind: "number", min: 15, max: 99 }] } };
+  assert.equal(F.normalize(q).config.box.max_len, 3);
+  assert.match(F.validate(q, [["abcd", ""]], false, false), /^代號：/);
+  assert.equal(F.validate(q, [["abc", "20"]], false, false), "");
+  assert.match(F.validate(q, [["abc", "12"]], false, false), /^年紀：/);
+});
+
+test("★ 填的人看到：必填的格子提示字後面一個星號、讀螢幕的人聽到必填；有格子自己標必填的題，題目後面不再寫「必填」", () => {
+  const h = F.questionHTML(FOUR, [["", "", "", ""]], {});
+  assert.match(h, /aria-required="true"[^>]*placeholder="校名 \*"[^>]*aria-label="校名（必填）"/);
+  assert.match(h, /placeholder="入學年"[^>]*aria-label="入學年"/, "不是必填的沒有星號");
+  assert.match(h, /placeholder="畢業年 \*"/);
+  assert.doesNotMatch(h, /class="fx-req"/, "題目後面沒有「必填」");
+  assert.match(F.questionHTML(NAME_ONE(), "", {}), /class="fx-req"/, "一格的題照舊在題目後面寫必填");
+  // 「學校：哪一種」的選單：改過的名字、關掉的不列；他存過的值就算關掉了也留著。
+  assert.match(h, /<select[^>]*class="fx-lv"[^>]*><option value="">哪一種學校<\/option><option value="middle">國中<\/option><option value="high">高中職<\/option><option value="university">大學<\/option><\/select>/);
+  assert.match(F.questionHTML(FOUR, [["x", "other", "", "2018"]], {}), /<option value="other" selected>其他<\/option>/);
+  assert.deepEqual(F.lvChoices({}, true, "").map(x => x.label), ["Middle school", "High school", "University", "Other"]);
+  assert.equal(F.validate(FOUR, [["x", "other", "", "2018"]], false, true), "", "關掉的那一個，以前存的照樣收（名單上存的就是那個代號）");
+});
+function NAME_ONE() { return { id: "one", type: "short", label: "名字", required: true, config: {} }; }
+
+test("★ 「學校：哪一種」的名字與關掉的：整理成固定的樣子；四個都關掉等於沒關", () => {
+  const c = F.normalize(FOUR).config.extra[0];
+  assert.deepEqual([c.lvl, c.lvoff], [["", "高中職", "大學", ""], ["other"]]);
+  const all = F.normalize({ id: "z", type: "short", label: "x", config: { placeholder: "a", extra: [{ placeholder: "k", to: "school.level", lvl: ["", "", "", ""], lvoff: ["middle", "high", "university", "other", "bogus"] }] } }).config.extra[0];
+  assert.equal(all.lvl, undefined, "名字都空著就不存"); assert.equal(all.lvoff, undefined, "全部關掉不行（填的人會沒得選）");
+});
+
+test("★ 編輯器：每一格的選單是「換種類、必填、這一種的設定、移動與拿掉」；整題那一張沒有必填；一格的題照舊一張", () => {
+  const h = F.blockHTML(FOUR, [FOUR], { canEdit: true, en: true, links: F.PERSON_LINKS, index: 0, count: 1 });
+  const gut = h.slice(h.indexOf('class="fx-gut"'), h.indexOf('class="fx-body"')), body = h.slice(h.indexOf('class="fx-body"'));
+  assert.doesNotMatch(gut, /name="required"/);
+  assert.match(body, /Box 1: Short answer[\s\S]*?<input type="checkbox" name="need" checked/, "第一格必填勾著");
+  assert.match(body, /Box 4: Year[\s\S]*?<input type="checkbox" name="xneed" checked/, "第四格必填勾著");
+  assert.match(body, /Box 2: Dropdown[\s\S]*?<input type="checkbox" name="xneed"(?! checked)/);
+  assert.match(body, /data-fx-lved="x">[\s\S]*?name="xlvon" value="other"(?! checked)[\s\S]*?name="xlvl" class="fx-lvin" value=""/, "關掉的那一個沒勾");
+  assert.match(body, /name="xlvl" class="fx-lvin" value="高中職" placeholder="High school"/);
+  const plain = { id: "x", type: "short", label: "x", config: { placeholder: "a", extra: [{ placeholder: "b" }, { placeholder: "c", kind: "number" }] } };
+  const pb = F.blockHTML(plain, [plain], { canEdit: true, en: true });
+  assert.match(pb, /Box 2: Short answer[\s\S]*?name="xminlen"[\s\S]*?name="xmaxlen"/, "短答的格子有字數");
+  assert.match(pb, /Box 3: Number[\s\S]*?name="xmin"[\s\S]*?name="xmax"/, "數字的格子有範圍");
+  const one = F.blockHTML(NAME_ONE(), [NAME_ONE()], { canEdit: true, en: true });
+  assert.match(one, /name="required" checked/, "一格的題：必填照舊在那一張裡");
+  assert.doesNotMatch(one, /name="need"|name="xneed"/);
 });

@@ -540,7 +540,8 @@ export function refreshSet(root, state, en) {
       const node = root.querySelector(`[data-fx="${String(it.id).replace(/"/g, "")}"]`); if (!node) continue;
       node.hidden = e.hidden.has(it.id);
       const tag = node.querySelector(".fx-req"), req = e.required.has(it.id);
-      if (req && !tag && F.isInput(it) && it.type !== "consent") { const l = node.querySelector(".fx-label"); if (l) l.insertAdjacentHTML("beforeend", ` <span class="fx-req">*${en ? "required" : "必填"}</span>`); }
+      // 好幾格、格子自己標必填的題：星號在格子上，題目後面不加「必填」（跟 shared/forms.js 的 questionHTML 同一條）。
+      if (req && !tag && F.isInput(it) && it.type !== "consent" && !(F.boxNeeds(it).some(Boolean) && F.boxesOf(it).length > 1)) { const l = node.querySelector(".fx-label"); if (l) l.insertAdjacentHTML("beforeend", ` <span class="fx-req">*${en ? "required" : "必填"}</span>`); }
       if (!req && tag) tag.remove();
     }
   }
