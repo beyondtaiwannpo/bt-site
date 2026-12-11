@@ -11,6 +11,38 @@
   ],
   "updates": [
     {
+      "id": "2026-12-11-form-boxes",
+      "date": "2026-12-11",
+      "kind": "new",
+      "area": {
+        "zh": "表單",
+        "en": "Forms"
+      },
+      "title": {
+        "zh": "表單一題可以好幾格，也可以讓人加好幾筆",
+        "en": "One question can have several boxes, and people can add more entries"
+      },
+      "body": {
+        "zh": "表單編輯器的短答題多了「再加一格」（例如中文一格、英文一格）與「填的人可以加好幾筆」。個人連結的題目每一格還可以選「寫回名單」，填的人改了，名單上那一格跟著改。",
+        "en": "Short-answer questions in the form editor now have \"Add another box\" (say one box for Chinese, one for English) and \"Let people add more entries\". In personal-link question sets each box can also \"Save to record\", so what people type updates that field on their record."
+      },
+      "steps": {
+        "zh": [
+          "到任何一張表單的編輯頁，加一題短答，在格子裡打提示字（例如「中文」）。",
+          "按格子下面的「再加一格」，打第二格的提示字。",
+          "要讓人填好幾筆（例如念過的每一所學校），按題目左邊六個點，打開「填的人可以加好幾筆」。",
+          "個人連結的題目：在每一格右邊的「寫回名單」選名單上的哪一格。"
+        ],
+        "en": [
+          "Open any form's editor, add a Short answer question and type a hint in the box, for example \"Chinese\".",
+          "Click \"Add another box\" under it and type the hint for the second box.",
+          "To let people add several entries, open the six-dot menu and switch on \"Let people add more entries\".",
+          "In personal-link sets, pick a record field in \"Save to record\" next to each box."
+        ]
+      },
+      "link": "admin/records/#forms"
+    },
+    {
       "id": "2026-12-09-project-blocks",
       "date": "2026-12-09",
       "kind": "new",

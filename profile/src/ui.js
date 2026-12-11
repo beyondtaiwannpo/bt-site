@@ -380,8 +380,31 @@ export function fromServer(d) {
     id: str(x.id), title: str(x.title), intro: str(x.intro), lang: x.lang === "en" ? "en" : "zh", questions: x.questions,
     for_labels: Array.isArray(x.for_labels) ? x.for_labels.map(str) : [] }));
   for (const q of setInputs(s)) s.answers[q.id] = F.fromText(F.normalize(q), str(st[storyKey(q)]));
-  return s;
+  return pullLinked(s);
 }
+// ── 題目的格子寫回名單（2026-12-11）────────────────────────────────────
+// Paul：「Can they like just automatically link to our records?… the Chinese name and the English name, they just automatically update it in the people records」。
+// 表單編輯器裡每一格可以選「寫回名單的哪一格」（題目的 config.to、config.extra[i].to，清單在 shared/forms.js 的 PERSON_LINKS）。
+// 這一頁的做法：那一格就是名單上那一格的另一個入口。打開時顯示名單上現在的值（pullLinked），他改了就寫進這一頁的狀態（pushLinked），
+// 存的時候跟「關於我」的格子走同一條路（toPayload 的 name_zh、contacts…），所以資料庫不用知道哪一題連到哪。
+// 同一格名單被兩格連到的話只認排前面的那一格。連到名單的格子不另外存進「他的故事」（真的那一份在名單上，存兩份會對不起來）。
+const LINK_OK = new Set(F.PERSON_LINKS.map(l => l.v));
+export function linkedBoxes(state) {
+  const seen = new Set(), out = [];
+  for (const q of setInputs(state)) F.boxesOf(q).forEach((b, box) => { if (b.to && LINK_OK.has(b.to) && !seen.has(b.to)) { seen.add(b.to); out.push({ q, box, path: b.to }); } });
+  return out;
+}
+export const isLinked = (state, path) => linkedBoxes(state).some(l => l.path === path);
+const pathGet = (s, path) => str(path.split(".").reduce((a, k) => (a == null ? "" : a[k]), s));
+const boxGet = (s, q, i) => F.isGrid(q) ? str(F.gridRows(q, s.answers[q.id])[0][i]) : F.toText(F.normalize(q), s.answers[q.id]);
+function boxSet(s, q, i, val) {
+  if (F.isGrid(q)) { const rows = F.gridRows(q, s.answers[q.id]); rows[0][i] = val; s.answers[q.id] = rows; }
+  else s.answers[q.id] = F.fromText(F.normalize(q), val);
+}
+// 名單 → 題目的格子（改的是傳進來的那一份，回同一份）。
+function pullLinked(s) { for (const l of linkedBoxes(s)) boxSet(s, l.q, l.box, pathGet(s, l.path)); return s; }
+// 題目的格子 → 名單那一格（setField 只認得它認得的路徑，回新的一份）。
+function pushLinked(state) { let s = state; for (const l of linkedBoxes(state)) s = setField(s, l.path, boxGet(s, l.q, l.box).trim()); return s; }
 // ── 一套故事題（2027-01-26）────────────────────────────────────────────
 // 存在 story 裡的鍵：題目代號，沒有代號用題目 id（跟 rc_public_profile_save 同一條規矩）。
 export const storyKey = q => str(q && q.key) || str(q && q.id);
@@ -399,9 +422,9 @@ export function readSet(root, state) {
   for (const q of all) if (root.querySelector(`[data-fx="${String(q.id).replace(/"/g, "")}"]`)) {
     const v = F.readValue(root, q);
     s.answers[q.id] = v;
-    for (const o of all) if (o.id !== q.id && o.type === q.type && storyKey(o) === storyKey(q)) s.answers[o.id] = Array.isArray(v) ? v.slice() : v;
+    for (const o of all) if (o.id !== q.id && o.type === q.type && storyKey(o) === storyKey(q)) s.answers[o.id] = Array.isArray(v) ? clone(v) : v;
   }
-  return s;
+  return pushLinked(s);
 }
 // 打字或勾選之後：條件邏輯讓哪幾題藏起來、哪幾題變必填，只動那幾塊的 hidden 與必填記號（不整頁重畫，打到一半的那一格不會失去游標）。
 export function refreshSet(root, state, en) {
@@ -489,10 +512,19 @@ function schoolRows(s, list) {
 // 故事題送出去的那一份：每一套的每一題都在（藏起來的送空字串，就是拿掉），多選用換行接起來。
 // 兩套用同一個代號的題目只送一次，照排前面的那一套（資料庫也是這樣收）。
 function setStory(s) {
-  const out = {};
+  const out = {}, skip = new Set(), lk = linkedBoxes(s);
   for (const set of s.sets) {
     const e = setEval(s, set);
-    for (const q of inputsOf(set)) { const k = storyKey(q); if (!(k in out)) out[k] = e.hidden.has(q.id) ? "" : F.toText(F.normalize(q), (s.answers || {})[q.id]); }
+    for (const q of inputsOf(set)) {
+      const k = storyKey(q); if (k in out || skip.has(k)) continue;
+      // 連到名單的格子不存進故事：整題的格子都連出去了就連這個鍵都不送（資料庫看到沒送的鍵不動，以前寫過的答案留著）；
+      // 只有幾格連出去的，送的是剩下那幾格。
+      const mine = lk.filter(l => l.q.id === q.id).map(l => l.box);
+      if (mine.length >= F.boxesOf(q).length) { skip.add(k); continue; }
+      let v = (s.answers || {})[q.id];
+      if (mine.length) v = F.gridRows(q, v).map(r => r.map((x, i) => mine.includes(i) ? "" : x));
+      out[k] = e.hidden.has(q.id) ? "" : F.toText(F.normalize(q), v);
+    }
   }
   return out;
 }
@@ -535,6 +567,14 @@ export function validate(state, step, en) {
     });
   }
   if (s.needAdult !== false && s.adult !== true) errors.adult = "adult_only";
+  // 名單那一格搬進題目之後（「關於我」不再畫那一格），它的錯要掛在那一題上，不然他看不到是哪裡不對。
+  // 名字至少要一個：中英兩格只要有一格連出去，就掛在那一題。
+  const lk = linkedBoxes(s), nameQ = lk.find(l => l.path === "name_en") || lk.find(l => l.path === "name_zh");
+  for (const l of lk.concat(nameQ && errors.name_en === "need_name" ? [Object.assign({}, nameQ, { path: "name_en" })] : [])) {
+    if (!errors[l.path]) continue;
+    if (!errors["ans." + l.q.id]) errors["ans." + l.q.id] = "fx:" + errorText(errors[l.path], !!en);
+    delete errors[l.path];
+  }
   const kept = step == null ? errors : Object.fromEntries(Object.entries(errors).filter(([p]) => !p.startsWith("ans.") || stepOf(p, s) === Number(step)));
   const steps = Object.keys(kept).map(p => stepOf(p, s)).filter(Boolean).sort((a, b) => a - b);
   return { ok: Object.keys(kept).length === 0, errors: kept, step: steps.length ? steps[0] : 0 };
@@ -641,7 +681,8 @@ function field(path, value, errors, en, o) {
     ? `<p class="pf-h" id="${id}-h">${hint ? mail(hint) : ""}${o.counter ? `${hint ? " " : ""}<span class="pf-n" id="${id}-c">${esc(countText(value, o.max))}</span>` : ""}</p>` : "";
   return `<div class="pf-f${code ? " pf-bad" : ""}${o.wide ? " pf-wide" : ""}" data-f="${esc(path)}"><label class="pf-l" for="${id}">${esc(o.label)}</label>${help}${control}${errLine(path, code, en)}</div>`;
 }
-const text = (path, state, errors, en, o) => field(path, path.split(".").reduce((a, k) => (a == null ? "" : a[k]), state), errors, en, Object.assign({ label: lab(path, en), max: LIMITS[path] }, o || {}));
+// 這一格已經搬進某一套題目（linkedBoxes）就不在這裡再畫一次：同一格資料只留一個地方填。
+const text = (path, state, errors, en, o) => isLinked(state, path) ? "" : field(path, path.split(".").reduce((a, k) => (a == null ? "" : a[k]), state), errors, en, Object.assign({ label: lab(path, en), max: LIMITS[path] }, o || {}));
 
 // 一個勾。o：{ title, help }
 function tick(path, on, errors, en, o) {
@@ -667,12 +708,12 @@ function aboutHTML(s, v) {
       ${saved ? `<p class="pf-again">${esc(t("again", en, { date: saved }))}</p>` : ""}
     </div>
     ${showsHTML("showsAbout", en)}
-    <h3 class="pf-sub">${esc(t("nameH", en))}</h3>
+    ${isLinked(s, "name_en") && isLinked(s, "name_zh") ? "" : `<h3 class="pf-sub">${esc(t("nameH", en))}</h3>
     <p class="pf-h">${esc(t("nameLead", en))}</p>
     <div class="pf-grid">
-      ${text("name_en", s, v.errors, en, { auto: "name", lang: "en", required: true })}
+      ${text("name_en", s, v.errors, en, { auto: "name", lang: "en", required: !isLinked(s, "name_zh") })}
       ${text("name_zh", s, v.errors, en, { lang: "zh-Hant" })}
-    </div>
+    </div>`}
     ${photo}
     <h3 class="pf-sub">${esc(t("nowH", en))}</h3>
     <div class="pf-grid">

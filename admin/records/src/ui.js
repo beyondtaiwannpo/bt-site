@@ -1113,6 +1113,8 @@ export function questionsHTML(r, S) {
       : (qs.length ? "" : `<p class="mini">${esc(T("ed.noQHint"))}</p>`)
         + F.canvasHTML(qs, { en, canEdit: edit, menuAt: ed.menuAt, filter: ed.filter, logicOpen: ed.logicOpen, prefill: false,
             types: old ? OLD_TYPES : f.kind === "profile" ? TYPES.filter(t => t !== "page") : f.anonymous ? TYPES.filter(t => t !== "email" && t !== "phone") : TYPES, lockedIds: new Set(qs.filter(q => q.answered).map(q => q.id)),
+            // 個人連結的題目：每一格可以選「寫回名單的哪一格」（2026-12-11）。回饋表不知道填的人是名單上的誰，所以沒有這個選單。
+            links: f.kind === "profile" && !old ? F.PERSON_LINKS : null,
             menu: q => keyBox(q), hint: () => edit ? autosaveHint("q-save") : "" }));
 }
 // 設定那一塊讀回來（題目各自存，不在這裡）。
