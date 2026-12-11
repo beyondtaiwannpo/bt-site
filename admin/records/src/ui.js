@@ -956,7 +956,7 @@ export function eventHTML(d, S) {
   const comments = d.comments || [];
   const byKey = {}; for (const c of comments) (byKey[c.key || c.label] = byKey[c.key || c.label] || { label: c.label, key: c.key, items: [] }).items.push(c.value);
   const commentsHTML = comments.length ? sectionHTML(T("ev.comments", { n: comments.length }), Object.values(byKey).map(g => `<div class="card tf-sum"><h3 class="tf-sq">${esc(g.label)}${g.key ? ` <span class="mini">${esc(g.key)}</span>` : ""}</h3>
-    <ul class="tf-texts">${(S.more && S.more[g.key || g.label] ? g.items : g.items.slice(0, 8)).map(v => `<li><div>${esc(v).replace(/\n/g, "<br>")}</div></li>`).join("")}</ul>
+    <ul class="tf-texts">${(S.more && S.more[g.key || g.label] ? g.items : g.items.slice(0, 8)).map(v => `<li><div>${esc(v).replace(/\n|↵/g, "<br>")}</div></li>`).join("")}</ul>
     ${g.items.length > 8 && !(S.more && S.more[g.key || g.label]) ? `<button type="button" class="lnk" data-act="res-more" data-id="${esc(g.key || g.label)}">${esc(T("res.showAll", { n: g.items.length }))}</button>` : ""}</div>`).join("")) : "";
   const pairs = d.pairs || [];
   const pairsHTML = isTerm ? sectionHTML(T("ev.pairs", { n: pairs.length }), `${pairs.length ? `<div class="tf-scroll"><table class="table rc-table"><thead><tr><th>Mentor</th><th>Mentee</th><th>${esc(T("pair.matched"))}</th><th>${esc(T("pair.ended"))}</th><th></th></tr></thead><tbody>
@@ -1169,7 +1169,7 @@ export function resultsHTML(r, msg, showAll) {
     if (s.counts) { const of = Math.max(1, ...s.counts.map(c => c.n), ...s.other.map(c => c.n)); return `<div class="card tf-sum">${head}${s.counts.map(c => bar(c.option, c.n, of)).join("")}${s.other.map(c => bar(c.option + " " + T("res.other"), c.n, of)).join("")}</div>`; }
     if (s.dist) { const of = Math.max(1, ...s.dist.map(d => d.n)); return `<div class="card tf-sum">${head}<div class="tf-avg">${esc(T("res.avg", { avg: s.avg == null ? "–" : s.avg, n: s.n, min: s.q.scale_min, max: s.q.scale_max }))}</div>${s.dist.map(d => bar(String(d.v), d.n, of)).join("")}</div>`; }
     const list = showAll && showAll[s.q.id] ? s.texts : s.texts.slice(0, 6);
-    return `<div class="card tf-sum">${head}<div class="mini">${esc(T("res.nAnswers", { n: s.n }))}</div><ul class="tf-texts">${list.map(t => `<li><div>${esc(t.v).replace(/\n/g, "<br>")}</div>${anon || !t.name ? "" : `<span class="mini">${esc(t.name)}</span>`}</li>`).join("")}</ul>
+    return `<div class="card tf-sum">${head}<div class="mini">${esc(T("res.nAnswers", { n: s.n }))}</div><ul class="tf-texts">${list.map(t => `<li><div>${esc(t.v).replace(/\n|↵/g, "<br>")}</div>${anon || !t.name ? "" : `<span class="mini">${esc(t.name)}</span>`}</li>`).join("")}</ul>
       ${s.texts.length > list.length ? `<button type="button" class="lnk" data-act="res-more" data-id="${esc(s.q.id)}">${esc(T("res.showAll", { n: s.texts.length }))}</button>` : ""}</div>`;
   }).join("");
   const each = `<table class="table tf-each"><thead><tr>${anon ? "" : `<th>${esc(T("res.who"))}</th>`}<th>${esc(T("res.when"))}</th><th>${esc(T("res.age"))}</th><th>${esc(T("res.contact"))}</th></tr></thead><tbody>${rs.map(x => `<tr>${anon ? "" : `<td class="t-main">${x.person_id ? `<a href="#people/${esc(x.person_id)}" data-act="open-person" data-id="${esc(x.person_id)}"><b>${esc(x.name || T("common.noName"))}</b></a>` : `<b>${esc(x.name || "")}</b>`}</td>`}<td>${esc(fmtWhen(x.submitted_at))}</td><td>${esc(T("age." + (x.age_band || "unknown")))}</td><td>${x.contact_ok ? "✓" : ""}</td></tr>`).join("")}</tbody></table>`;

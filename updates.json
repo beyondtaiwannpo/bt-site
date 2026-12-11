@@ -11,6 +11,36 @@
   ],
   "updates": [
     {
+      "id": "2026-12-11-box-kinds",
+      "date": "2026-12-11",
+      "kind": "new",
+      "area": {
+        "zh": "表單",
+        "en": "Forms"
+      },
+      "title": {
+        "zh": "每一格答案可以是不同的種類",
+        "en": "Each answer box can now be its own type"
+      },
+      "body": {
+        "zh": "表單編輯器的六個點搬到答案格的左邊。一題有好幾格的時候，每一格各有一張選單，可以把那一格換成短答、下拉選單、多選、分數這些，不用整題一起換。整題的設定在題目左邊那一張。",
+        "en": "In the form editor the six dots now sit beside the answer box. When a question has several boxes, each box has its own menu, so one box can be a dropdown, another checkboxes or a scale, without changing the whole question. Whole-question settings are in the menu beside the title."
+      },
+      "steps": {
+        "zh": [
+          "打開一份表單的編輯器，滑到一題上面。",
+          "點答案格左邊的六個點，選「再加一格答案」。",
+          "點新那一格左邊的六個點，在「換成」選一種。"
+        ],
+        "en": [
+          "Open a form in the editor and hover a question.",
+          "Click the six dots beside the answer box and choose Add another answer box.",
+          "Click the six dots beside the new box and pick a type under Turn into."
+        ]
+      },
+      "link": "admin/team-forms/"
+    },
+    {
       "id": "2026-12-11-high-school-auto",
       "date": "2026-12-11",
       "kind": "better",

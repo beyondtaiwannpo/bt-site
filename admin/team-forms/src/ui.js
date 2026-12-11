@@ -1048,7 +1048,7 @@ export function resultsHTML(r, msg, showAll) {
     }
     const list = showAll && showAll[s.q.id] ? s.texts : s.texts.slice(0, 6);
     return `<div class="card tf-sum">${head}<div class="mini">${esc(T("res.nAnswers", { n: s.n }))}</div>
-      <ul class="tf-texts">${list.map(t => `<li><div>${esc(t.v).replace(/\n/g, "<br>")}</div>${anon ? "" : `<span class="mini">${esc(t.name)}${t.team ? "・" + esc(t.team) : ""}</span>`}</li>`).join("")}</ul>
+      <ul class="tf-texts">${list.map(t => `<li><div>${esc(t.v).replace(/\n|↵/g, "<br>")}</div>${anon ? "" : `<span class="mini">${esc(t.name)}${t.team ? "・" + esc(t.team) : ""}</span>`}</li>`).join("")}</ul>
       ${s.texts.length > list.length ? `<button type="button" class="lnk" data-act="res-more" data-id="${esc(s.q.id)}">${esc(T("res.showAll", { n: s.texts.length }))}</button>` : ""}</div>`;
   }).join("");
   const each = `<table class="table tf-each"><thead><tr>${anon ? "" : `<th>${esc(T("res.who"))}</th><th>${esc(T("res.team"))}</th>`}<th>${esc(T("res.when"))}</th></tr></thead><tbody>${rs.map(x => `<tr>

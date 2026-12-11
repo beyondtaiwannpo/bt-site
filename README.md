@@ -2772,6 +2772,23 @@ Paul 2026-12-04：「I was trying to log a meeting and I accidentally click onto
 
 驗證：測試 1468 條（新的 `test/meeting-draft.test.mjs` 六條，先寫、先看它不過）；`check.sh` 全過。本機瀏覽器用示範帳號：打標題與一段紀錄，草稿那一行出現、游標沒有跳；到首頁再回來、在同一頁按到會議清單再回來，標題、紀錄、勾的人都在；按「重新開始」先問一次，確定之後表單空白；再打一份按「記下來」，會建好、草稿清掉。
 
+## 表單編輯器：六個點在答案格旁邊，每一格有自己的種類（2026-12-11，`shared/forms.js`，沒有動資料庫）
+
+Paul 看著「學校經歷」那一題（四格答案）：「the 6 dot thing shouldn't be on the text box. Instead, it should be on the answer boxes… We can change answer boxes to different type. It can be a short answer, it can be a multiple choices, it can be a drop down, it can be a scale, anything… if I want to change one, I gotta change all 4 boxes」。問過要做到哪幾種（建議先做十一種），他回「全部十五種」。
+
+- **六個點的位置**：會收答案的題，六個點現在在答案那一格的左邊，不在題目文字的左邊。只有一格的題，點開還是原本那一張選單（必填、字數、刪掉、複製、藏起來、條件邏輯、換成哪一種）。小標題、一段說明、換頁沒有答案格，六個點照舊在題目左邊。
+- **好幾格的題有兩種選單**：題目左邊那一張寫「整題」，管整題的事（必填、再加一格、可以加好幾筆、刪掉、複製、存成範本、藏起來、條件邏輯、上移下移）。每一格左邊各有自己的一張，第一行寫「第 2 格：下拉選單」這樣，裡面是這一格的事：換成哪一種、這一種自己的設定（選擇題的「其他」、檔案的大小與類型）、往前移一格、往後移一格、拿掉這一格。拖曳搬的是整題，格子用選單裡那兩顆移。
+- **哪幾種可以當一格**：會收答案的十二種都可以（短答、長答、Email、電話、數字、日期、單選、多選、下拉選單、分數、同意、檔案上傳）。「十五種」裡剩下的三種是小標題、一段說明、換頁，它們不收答案，所以不是格子。每一種會收答案的題現在都有「再加一格答案」與「可以加好幾筆」，以前只有短答有。
+- **兩個限制**：(1) 連到名單「學校：哪一種」或年份的格子，種類跟著名單走（選單、年份），選單裡那一顆是灰的，下面一句講為什麼；要換先把「寫回名單」改成別的。(2) 檔案上傳的格子只有申請表單有。回饋表、個人連結的題目、內部表單本來就沒有檔案上傳，格子的選單裡也沒有；範本裡的檔案格加進這幾種表單會變成短答。
+- **選擇、分數、同意、檔案那幾種格子**，格子裡打的字是「這一格的名字」，填的人看到它印在那一格上面。打字的那幾種照舊是格子裡的提示字。
+- **填的人看到的**：只有短的格子（短答、Email、電話、數字、日期、下拉選單、年份）還是排成一行。有長答、單選、多選、分數、同意、檔案的題，一格一行往下排，可以加好幾筆的話每一筆是一張卡片。
+- **存成什麼**：資料庫沒有動。一題的答案還是一段字，一筆一行，格子用「｜」隔開，跟以前一樣。多選的好幾個用「；」接（`MSEP`），同意存 `yes`，檔案存路徑，長答格子裡的換行寫成「↵」（`NLS`）存。題目那一邊，第一格的種類與設定在 `config.box`，第二格起在 `config.extra[i]`（`kind`、`options`、`other`、分數兩端、檔案設定）。有長答、多選、檔案格的題存成長答（字數上限一萬，短答只有五百），這是 `normalize` 自己決定的。
+- **申請結果頁**（`admin/src/ui.js` 的 `answerHTML`）：有這幾種格子的題，一筆一段、一格一行地印，檔案那一格是「打開檔案」。**格子裡的檔案路徑，資料庫只當一段字，沒有驗過是誰的**（單獨一題的檔案上傳送出時資料庫會驗）。所以結果頁只在路徑的第二段等於那位申請人的帳號時才給按鈕，不是的話只寫「有上傳檔案」。打不打得開最後還是 Storage 的權限決定（只有改得動那份表單的人讀得到那個資料夾），這一條是多擋一層，不讓人把別人的路徑貼進答案裡借審核的人的手打開。回饋表與內部表單的結果頁把「↵」印成換行。
+- **順手修的兩件**：(1) 選擇題的「加一個選項」按了，新的選項跑進最下面那一行裡（那顆按鈕搬進那一行之後忘了跟著改），現在加在選項的最後。(2) 把一題「換成」單選、多選、下拉選單的時候會先放兩個選項（選項一、選項二），以前是空的，申請表單那一邊會因為「至少要兩個選項」存不進去。
+- 三個後台（活動報名表、回饋表與個人連結的題目、內部表單）用同一支 `shared/forms.js`，三邊一起變。各自的 `main.js` 沒有動。
+- 程式在哪：`shared/forms.js` 的 `BOX_KINDS`、`boxesOf`、`cellKind`、`gridHTML`、`readCell`、`gridCells`（填寫與結果那一半），`blockHTML` 裡的 `viewOf`、`xbox`、`boxMenu1`、`wholeMenu`，`readBlock`（編輯器那一半）。加一格、拿掉、移動都寫在那一題一個看不到的 `boxop` 格子裡，後台照平常存一次、重畫一次，`readBlock` 照著動。要改選單上的字改 `E` 那一段的 `whole`、`boxHead`、`boxName`、`boxUp`、`boxDown`、`kindLocked`。
+- 驗證：測試 1650 條（`test/forms-boxes.test.mjs` 最後八條、`test/autosave.test.mjs` 最後一條）；`check.sh` 全過。本機瀏覽器把畫布與填寫畫面畫出來走過：加一格、換種類、往前移、拿掉第一格、開關「可以加好幾筆」、填兩筆再送出、把送出的字讀回來。**還沒在正式站登入後台點過。**
+
 ## 題目範本：存起來、之後每一份表單都能再加的題目（2026-12-11，遷移檔 `2027-03-05-question-templates.sql`）
 
 Paul：「I will have multiple events that's going to need a event registration… there's several questions that's gonna be the same for every event. I mean, obviously we can make a form template, but also for these questions, can we make a question template as well?」這要一張新的資料表，問過他，他回「Yes, build it」。

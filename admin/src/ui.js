@@ -258,13 +258,26 @@ export function fmtWhen(v) {
 // 一格答案怎麼畫。小標題、說明、換頁不收答案，上面就濾掉了。
 // 上傳的檔案：答案是私人 bucket 裡的路徑，按鈕去要一個 60 秒的簽名網址才打得開（2026-12-22-form-uploads.sql）。
 // **只有改得動這份表單的人讀得到那個檔**，看得到申請但改不動的人只看到「有檔案」。
-export function answerHTML(q, v, canOpen) {
+// 2026-12-11 稍晚：好幾格的題每一格有自己的種類（shared/forms.js 的 gridCells 拆得回來）。裡面有上傳檔案、長答、多選、同意那種格子的，
+// 一筆一段、一格一行地印：檔案那一格一樣是一顆按鈕，長答的換行印得出來。**檔案的路徑要在這位申請人自己的資料夾底下才給按鈕**
+// （ownerId 是申請人的帳號；單獨一題的上傳資料庫送出時就驗過了，格子裡的資料庫只看得到一段文字，所以在這裡擋）。
+export function answerHTML(q, v, canOpen, ownerId) {
   if (!v) return `<span class="mini">${T("apps.blank")}</span>`;
+  const rows = F.gridCells(q, v);
+  if (rows && rows.some(r => r.some(c => ["file", "long", "multi", "consent"].includes(c.kind)))) {
+    const cell = c => c.kind === "file"
+      ? (canOpen && ownerId && c.v.split("/")[1] === String(ownerId) && !c.v.includes("..")
+        ? `<button type="button" class="btn ghost sm" data-act="file-open" data-path="${esc(c.v)}">${T("apps.fileOpen")}</button>` : `<span class="mini">${T("apps.fileLocked")}</span>`)
+      : c.kind === "consent" && c.v === "yes" ? T("apps.consented")
+      : c.kind === "multi" ? esc(c.v.split(F.MSEP).join("、"))
+      : esc(c.v).replace(/\n/g, "<br>");
+    return rows.map(r => `<div class="ans-row">${r.map(c => `<div>${c.label ? `<span class="mini">${esc(c.label)}</span> ` : ""}${cell(c)}</div>`).join("")}</div>`).join("");
+  }
   if (q.type === "file") return canOpen
     ? `<button type="button" class="btn ghost sm" data-act="file-open" data-path="${esc(v)}">${T("apps.fileOpen")}</button>`
     : `<span class="mini">${T("apps.fileLocked")}</span>`;
   if (q.type === "consent") return v === "yes" ? T("apps.consented") : esc(v);
-  return esc(v).replace(/\n/g, "<br>");
+  return esc(v).replace(/\n|↵/g, "<br>");
 }
 
 // ── 幹部招募：錄取了就寄邀請（2026-11-26，資料庫 2027-01-15-recruitment-invites.sql）──
@@ -346,7 +359,7 @@ export function appsHTML(form, apps, questions, canDecide, sel, filter, pending,
             ${a.meta && typeof a.meta === "object" && Object.keys(a.meta).length ? "<br>" + T("apps.meta") + Object.entries(a.meta).map(([k, v]) => esc(k) + " = " + esc(v)).join("、") : ""}</div>
           <details class="ans">
             <summary>${T("apps.answers")}</summary>
-            <dl>${questions.filter(q => F.isInput(q)).map(q => `<dt>${esc(q.label)}</dt><dd>${answerHTML(q, a.answers.get ? a.answers.get(q.id) : "", canDecide)}</dd>`).join("")}</dl>
+            <dl>${questions.filter(q => F.isInput(q)).map(q => `<dt>${esc(q.label)}</dt><dd>${answerHTML(q, a.answers.get ? a.answers.get(q.id) : "", canDecide, a.user_id)}</dd>`).join("")}</dl>
           </details>
         </div>
       </div>

@@ -88,11 +88,14 @@ test("編輯器：「再加一格答案」在六個點的選單裡，不在題�
   const pop = h.slice(h.indexOf('class="fx-pop"'), h.indexOf("</details>")), boxes = h.slice(h.indexOf('data-fx-boxes="1"'));
   assert.match(pop, /data-fx-local="box-add"[^>]*>[\s\S]*?Add another answer box/);
   assert.doesNotMatch(boxes, /data-fx-local="box-add"/, "題目底下那一顆拿掉了");
-  assert.match(boxes, /<template data-fx-boxtpl="1">/, "新的一格還是從這一份樣板抄");
+  assert.match(boxes, /name="boxop"[^>]*data-fx-redraw="1"/, "加一格、拿掉、往前往後移都寫在這一格，交給後台存一次、重畫一次（2026-12-11 稍晚，不再從樣板抄）");
+  assert.doesNotMatch(boxes, /data-fx-boxtpl/);
   assert.match(pop, /name="repeat"[\s\S]*?gets a “\+ Add another” button/);
   const full = Object.assign({}, NAME, { config: { extra: [{}, {}, {}, {}] } });
-  assert.match(F.blockHTML(full, [full], { canEdit: true }), /data-fx-local="box-add" disabled/, "五格滿了那一顆按不下去");
-  assert.doesNotMatch(F.blockHTML({ id: "e", type: "email", label: "Email" }, [], { canEdit: true }), /data-fx-local="box-add"/, "只有短答有");
+  assert.match(F.blockHTML(full, [full], { canEdit: true }), /data-fx-local="box-add"[^>]* disabled/, "五格滿了那一顆按不下去");
+  // 2026-12-11 稍晚：每一種會收答案的題都可以再加一格（每一格有自己的種類）；不收答案的區塊沒有。
+  assert.match(F.blockHTML({ id: "e", type: "email", label: "Email" }, [], { canEdit: true }), /data-fx-local="box-add"/);
+  assert.doesNotMatch(F.blockHTML({ id: "h", type: "heading", label: "x" }, [], { canEdit: true }), /data-fx-local="box-add"/, "小標題沒有答案格");
 });
 
 test("編輯器：Email、電話、數字、日期的格子跟「寫回名單」排同一行，說明在下面一行", () => {
@@ -156,7 +159,8 @@ test("存的時候：格子的字寫進名單那一格，連出去的格子不�
   const root = { querySelector: sel => {
     const hit = id => sel.includes(id);
     if (sel.startsWith("[data-fx=")) return (hit("q-name") || hit("q-mail")) ? {} : null;
-    if (sel.startsWith("[data-fxgrid=")) return { querySelectorAll: () => [{ querySelectorAll: () => [{ value: "王大明" }, { value: " Paul Wang " }] }] };
+    // 一筆裡的格子是一格一格讀的（[data-fxbox="0"]、[data-fxbox="1"]…，2026-12-11 稍晚每一格有自己的種類之後）。
+    if (sel.startsWith("[data-fxgrid=")) return { querySelectorAll: () => [{ querySelectorAll: bsel => { const all = [{ value: "王大明" }, { value: " Paul Wang " }], m = /data-fxbox="(\d+)"/.exec(bsel); return m ? [all[+m[1]]] : all; } }] };
     if (hit("q-mail")) return { value: "new@b.co" };
     return null;
   } };
@@ -182,4 +186,112 @@ test("名字一格都沒填：錯誤掛在那一題上（「關於我」已經�
   assert.equal(v.ok, false);
   assert.equal("name_en" in v.errors, false);
   assert.match(v.errors["ans.q-name"], /^fx:/);
+});
+
+// ── 每一格有自己的種類（2026-12-11 稍晚）──
+// Paul：「the 6 dot thing shouldn't be on the text box. Instead, it should be on the answer boxes… We can change answer boxes to different type.
+//        It can be a short answer, it can be a multiple choices, it can be a drop down, it can be a scale, anything… if I want to change one, I gotta change all 4 boxes」
+// 問過要做到哪幾種，他回「全部十五種」：會收答案的十二種都可以當一格（小標題、說明、換頁不收答案，不是格子）。
+const MIX = { id: "mx", type: "short", label: "About you", config: { placeholder: "Name", repeat: true, extra: [
+  { placeholder: "Languages", kind: "multi", options: ["中文", "English"], other: true },
+  { placeholder: "Agree", kind: "consent" },
+  { placeholder: "CV", kind: "file", accept: "pdf" },
+  { placeholder: "Bio", kind: "long" }] } };
+// 一題最多五格（BOX_MAX），下拉另外一題測。
+const DD = { id: "dd", type: "short", label: "Shirt", config: { placeholder: "Name", repeat: true, extra: [{ placeholder: "Size", kind: "dropdown", options: ["S", "M"] }] } };
+
+test("每一格自己的種類：十二種收答案的都可以；有長答、多選、檔案那種格子的題存成長答（資料庫的字數上限才夠）", () => {
+  assert.deepEqual(F.BOX_KINDS, ["short", "long", "email", "phone", "number", "date", "single", "multi", "dropdown", "scale", "consent", "file"]);
+  const n = F.normalize(MIX);
+  assert.equal(n.type, "long");
+  assert.deepEqual(F.boxesOf(n).map(b => b.kind), ["short", "multi", "consent", "file", "long"]);
+  assert.deepEqual(F.boxesOf(n)[1].options, ["中文", "English"]);
+  assert.equal(F.normalize({ id: "a", type: "short", config: { extra: [{ placeholder: "x", kind: "dropdown", options: ["a"] }] } }).type, "short", "只有短的格子就還是短答");
+  assert.equal(F.normalize({ id: "a", type: "short", config: { extra: [{ placeholder: "x", kind: "heading" }] } }).config.extra[0].kind, undefined, "不收答案的種類不是格子，當短答");
+  // 第一格的種類在 config.box
+  const first = F.normalize({ id: "b", type: "short", config: { box: { kind: "scale", scale_min: 1, scale_max: 7 }, extra: [{ placeholder: "why" }] } });
+  assert.equal(F.boxesOf(first)[0].kind, "scale"); assert.equal(F.boxesOf(first)[0].scale_max, 7);
+  // 只有一格、也不能加好幾筆：box 與 extra 都整理掉
+  assert.equal(F.normalize({ id: "c", type: "email", config: { box: { kind: "scale" } } }).config.box, undefined);
+});
+
+test("每一格自己的種類：連到「學校：哪一種」與年份的格子，種類照舊跟著名單走", () => {
+  const q = { id: "s", type: "short", config: { placeholder: "校名", to: "school.name", repeat: true, extra: [{ placeholder: "哪一種", to: "school.level", kind: "long" }, { placeholder: "入學", to: "school.from", kind: "multi" }] } };
+  const bs = F.boxesOf(F.normalize(q));
+  assert.deepEqual(bs.map(F.cellKind), ["short", "lv", "yr"]);
+  const h = F.blockHTML(q, [q], { canEdit: true, en: true, links: F.PERSON_LINKS });
+  assert.equal((h.match(/name="xkind"/g) || []).length, 0, "這兩格沒有換種類的選單");
+  assert.match(h, /school kind or\s+a year/);
+});
+
+test("每一格自己的種類：存成一段字、讀回來一樣；長答的換行、多選的好幾個、同意、檔案的路徑都在", () => {
+  const rows = [["Amy", "中文；English", "yes", "f1/u1/mx-1.pdf", "第一行\n第二行"], ["Ben", "", "", "", "再一行"]];
+  const text = F.toText(MIX, rows);
+  assert.equal(text, "Name：Amy｜Languages：中文；English｜Agree：yes｜CV：f1/u1/mx-1.pdf｜Bio：第一行↵第二行\nName：Ben｜Bio：再一行");
+  assert.deepEqual(F.fromText(MIX, text), rows);
+  const cells = F.gridCells(MIX, text);
+  assert.equal(cells.length, 2);
+  assert.deepEqual(cells[0].map(c => c.kind), ["short", "multi", "consent", "file", "long"]);
+  assert.equal(cells[0][4].v, "第一行\n第二行");
+  assert.deepEqual(cells[1].map(c => c.label), ["Name", "Bio"], "空的格子不列");
+  assert.equal(F.gridCells({ id: "p", type: "short" }, "x"), null, "只有一格的題不拆");
+});
+
+test("每一格自己的種類：檢查照那一格的種類（選項外的、沒勾的同意），錯誤訊息講是哪一格", () => {
+  const ok = [["Amy", "中文；自己打的", "yes", "", ""]];
+  assert.equal(F.validate(MIX, ok, true), "", "多選開了「其他」，自己打的也收");
+  assert.match(F.validate(DD, [["Amy", "XL"]], true), /^Size: /);
+  assert.equal(F.validate(DD, [["Amy", "M"]], true), "");
+  assert.match(F.validate(MIX, [["Amy", "", "no", "", ""]], true), /^Agree: /);
+  const strict = JSON.parse(JSON.stringify(MIX)); delete strict.config.extra[0].other;
+  assert.match(F.validate(strict, [["Amy", "中文；法文", "", "", ""]], false), /^Languages：/);
+  assert.equal(F.validate(Object.assign({}, MIX, { required: true }), [["", "", "", "", ""]], true), "This one is required.");
+});
+
+test("每一格自己的種類：填的人看到的——每一格畫成它那一種，名字是 fx-題目-r筆-b格", () => {
+  const h = F.questionHTML(MIX, [["", "", "", "", ""]], { en: true });
+  assert.match(h, /type="checkbox"[^>]*name="fx-mx-r0-b1"[^>]*data-fxbox="1"/, "多選");
+  assert.match(h, /data-fxother="mx"[^>]*data-fxbother="1"/, "「其他」那一格");
+  assert.match(h, /type="checkbox"[^>]*data-fxbox="2"/, "同意");
+  assert.match(h, /type="file"[^>]*data-fxupbox="3"/, "檔案");
+  assert.match(h, /<textarea[^>]*data-fxbox="4"/, "長答");
+  assert.match(F.questionHTML(DD, [["", ""]], { en: true }), /<select[^>]*data-fxbox="1"[^>]*class="fx-gsel"/, "下拉");
+  assert.match(h, /class="fx-clab"[^>]*>Languages</, "那一格的名字印在上面");
+  assert.match(h, /class="fx-grow fx-gblk"/);
+  // 只有短的格子：排法跟以前一樣（一行）
+  assert.doesNotMatch(F.questionHTML(NAME, [["", ""]], {}), /fx-gblk/);
+});
+
+test("編輯器：好幾格的題，每一格左邊有自己的六個點（換種類、移動、拿掉），整題的設定在題目左邊那一張", () => {
+  const h = F.blockHTML(MIX, [MIX], { canEdit: true, en: true, index: 0, count: 1 });
+  const gut = h.slice(h.indexOf('class="fx-gut"'), h.indexOf('class="fx-body"')), body = h.slice(h.indexOf('class="fx-body"'));
+  assert.match(gut, /<details class="fx-dots">\s*<summary class="fx-grip" draggable="true" data-fx-drag="mx"/, "整題的六個點拖得動");
+  assert.match(gut, /Whole question/);
+  for (const k of ['name="required"', 'data-fx-local="box-add"', 'name="repeat"', 'data-act="fx-del"', 'data-act="fx-dup"', 'name="hidden"', 'data-act="fx-add-rule"']) assert.ok(gut.includes(k), "整題那一張有 " + k);
+  assert.doesNotMatch(gut, /name="type"/, "換種類不在整題那一張");
+  assert.equal((body.match(/class="fx-dots fx-idots fx-bdots"/g) || []).length, 5, "五格各一張");
+  assert.match(body, /Box 1: Short answer[\s\S]*?<select name="type"[^>]*data-fx-redraw="1"/);
+  assert.equal((body.match(/<select name="xkind"[^>]*data-fx-redraw="1"/g) || []).length, 4);
+  assert.match(body, /Box 2: Checkboxes[\s\S]*?name="xother" checked/);
+  assert.match(body, /Box 4: File upload[\s\S]*?name="xaccept"[\s\S]*?name="xmaxmb"/);
+  assert.match(body, /data-op="up:1"[\s\S]*?data-op="down:1"[\s\S]*?data-op="del:1"/);
+  assert.match(body, /data-fx-xopts="1" data-name="xopt"[\s\S]*?name="xopt" value="中文"/, "那一格自己的選項");
+  assert.doesNotMatch(body, /draggable="true"/, "格子的六個點不拖（拖是整題的事）");
+  // 能當格子的種類：呼叫的人給的題型裡收答案的那幾種。名單與團隊表單沒有檔案上傳，選單裡就沒有。
+  const noFile = F.blockHTML(MIX, [MIX], { canEdit: true, en: true, types: F.ALL_TYPES.filter(t => t !== "file") });
+  const sel = noFile.slice(noFile.indexOf('name="xkind"')); const one = sel.slice(0, sel.indexOf("</select>"));
+  assert.doesNotMatch(one, /value="file"|value="heading"|value="text"|value="page"/);
+  assert.match(F.blockHTML(MIX, [MIX], { canEdit: true, en: true }).split('name="xkind"')[1].split("</select>")[0], /value="file"/);
+  assert.doesNotMatch(F.blockHTML(MIX, [MIX], { canEdit: true, en: true }).split('name="xkind"')[1].split("</select>")[0], /value="heading"/);
+});
+
+test("題目範本：好幾格的題存成範本，每一格的種類與選項留著，只拿掉「寫回名單」", () => {
+  const q = { id: "t", type: "short", label: "x", config: { placeholder: "a", to: "name_zh", extra: [{ placeholder: "b", to: "name_en", kind: "single", options: ["1", "2"] }] } };
+  const out = F.tplBlocks({ items: [q] }, F.ALL_TYPES, false)[0];
+  assert.equal(out.config.to, undefined);
+  assert.deepEqual(out.config.extra, [{ placeholder: "b", kind: "single", options: ["1", "2"] }]);
+  // 這一種表單不收檔案上傳（名單、團隊表單）：範本裡的檔案格加進來變成短答，別的格子不動
+  const noFile = F.tplBlocks({ items: [MIX] }, F.ALL_TYPES.filter(t => t !== "file"), false)[0];
+  assert.deepEqual(noFile.config.extra.map(b => b.kind || "short"), ["multi", "consent", "short", "long"]);
+  assert.equal(noFile.config.extra[2].placeholder, "CV");
 });

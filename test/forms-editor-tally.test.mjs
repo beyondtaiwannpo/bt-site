@@ -57,7 +57,10 @@ test("★ 一題畫出來：題目直接打、答案那一格就是提示字、�
 test("★ 左邊六個點：一張選單，Tally 那幾項都在，動作的代號照舊", () => {
   const items = [Q("a", "short"), Q("b", "short"), Q("c", "single", { options: ["x", "y"] })];
   const h = F.blockHTML(items[1], items, { canEdit: true, en: true, index: 1, count: 3 });
-  assert.match(h, /<details class="fx-dots">\s*<summary class="fx-grip" draggable="true" data-fx-drag="b"/, "六個點可以拖，也可以點開");
+  // 2026-12-11 稍晚：六個點搬到答案那一格的左邊（Paul：「the 6 dot thing shouldn't be on the text box. Instead, it should be on the answer boxes」）。只有一格的題還是同一張選單。
+  assert.match(h, /<div class="fx-main"><details class="fx-dots fx-idots">\s*<summary class="fx-grip" draggable="true" data-fx-drag="b"/, "六個點在答案格旁邊，可以拖，也可以點開");
+  assert.match(h.slice(h.indexOf('class="fx-gut"'), h.indexOf('class="fx-body"')), /class="fx-gsp"/, "左邊那一欄只剩「＋」，六個點的位置留空");
+  assert.doesNotMatch(h.slice(h.indexOf('class="fx-gut"'), h.indexOf('class="fx-body"')), /fx-dots/);
   const pop = h.slice(h.indexOf('class="fx-pop"'), h.indexOf("</details>"));
   const order = ["name=\"required\"", "data-fx-sw=\"min_len\"", "data-fx-sw=\"max_len\"", "data-act=\"fx-del\"", "data-act=\"fx-dup\"", "name=\"hidden\"", "data-act=\"fx-add-rule\"", "data-act=\"fx-up\"", "data-act=\"fx-down\"", "name=\"type\""];
   let at = -1; for (const k of order) { const i = pop.indexOf(k); assert.ok(i > at, "選單裡要有 " + k + "，而且照這個順序"); at = i; }

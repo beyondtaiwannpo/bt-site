@@ -133,3 +133,20 @@ test("九份 bindAutosave 一樣，且離開前會先存、選下拉不吃掉打
   assert.match(bodies[0], /visibilitychange/);
   assert.match(bodies[0], /if \(w && w !== field\)/);
 });
+
+// 2026-12-11 稍晚：好幾格的題每一格有自己的種類。申請結果頁一筆一段、一格一行地印；
+// **檔案那一格的路徑要在這位申請人自己的資料夾底下才給「打開檔案」**（格子裡的路徑資料庫只當一段字，沒驗過是誰的）。
+test("申請結果頁：好幾格的題裡的檔案格，只有路徑在申請人自己資料夾底下才有按鈕；長答的換行印得出來", () => {
+  const q = { id: "g", type: "short", label: "x", config: { placeholder: "Name", extra: [{ placeholder: "CV", kind: "file" }, { placeholder: "Bio", kind: "long" }, { placeholder: "OK", kind: "consent" }] } };
+  const mine = UI.answerHTML(q, "Name：Amy｜CV：form1/user-a/g-1.pdf｜Bio：一↵二｜OK：yes", true, "user-a");
+  assert.match(mine, /data-act="file-open" data-path="form1\/user-a\/g-1\.pdf"/);
+  assert.match(mine, /一<br>二/);
+  assert.match(mine, /class="ans-row"/);
+  const other = UI.answerHTML(q, "Name：Amy｜CV：form1/user-b/g-1.pdf", true, "user-a");
+  assert.doesNotMatch(other, /file-open/, "別人資料夾的路徑不給按鈕");
+  assert.doesNotMatch(UI.answerHTML(q, "Name：Amy｜CV：form1/user-a/../user-b/x.pdf", true, "user-a"), /file-open/);
+  assert.doesNotMatch(UI.answerHTML(q, "Name：Amy｜CV：form1/user-a/g-1.pdf", false, "user-a"), /file-open/, "改不動這份表單的人沒有按鈕");
+  // 只有短的格子的題照舊印成一段字
+  const plain = { id: "p", type: "short", label: "x", config: { placeholder: "中文", extra: [{ placeholder: "English" }] } };
+  assert.doesNotMatch(UI.answerHTML(plain, "中文：王｜English：Wang", true, "u"), /ans-row/);
+});
