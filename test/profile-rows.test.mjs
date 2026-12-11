@@ -64,12 +64,13 @@ test("編輯器：個人連結的題目「加一題」選單裡多兩顆現成�
   assert.match(main, /kind === "profile" \? b\.dataset\.preset : ""/, "回饋表單就算有人自己塞 data-preset 也不會加進去");
 });
 
-test("★ 「學經歷」那一頁拿掉了：分頁只剩關於我、每一套題目、故事；題目從第 2 頁開始", () => {
+// 同一天稍晚「關於我」與內建的六題也拿掉了（Paul：「delete 關於我… retire them completely」），所以現在一套題目一個分頁，從第 1 頁開始。
+test("★ 「學經歷」那一頁拿掉了：分頁只剩每一套題目；題目從第 1 頁開始", () => {
   const s = P.fromServer(SERVER, ROWS);
-  assert.deepEqual(P.tabsOf(s).map(t => t.k), ["about", "set"]);
-  assert.deepEqual(P.STEPS, ["about"]);
-  assert.equal(P.stepOf("ans.q-sch", s), 2);
+  assert.deepEqual(P.tabsOf(s).map(t => t.k), ["set"]);
+  assert.equal(P.stepOf("ans.q-sch", s), 1);
   const html = [1, 2].map(step => P.formHTML(s, { step, en: false, meta: { events: [], now: "2026-12-20T00:00:00Z" } })).join("\n");
+  assert.match(html, /data-fx="q-sch"/, "學校那一題畫在那一套的分頁裡");
   assert.doesNotMatch(html, /學經歷|大學與研究所|以前的工作/);
   assert.doesNotMatch(html, /name="education\.|name="career\.|name="middle\.|name="high\./);
 });
@@ -80,7 +81,7 @@ test("★ 打開的時候：名單上的學校與工作一筆一排排進那兩�
   assert.deepEqual(s.answers["q-sch"], [["示範國中", "middle", "2005", "2008"], ["示範高中", "high", "", "2011"], ["Example University", "university", "2011", "2015"]]);
   assert.deepEqual(s.answers["q-work"], [["Example Corp", "Engineer", "2016", "2019"], ["Sample Labs", "", "2019", ""]]);
   assert.equal(s.answers["q-nick"], "阿測", "別的題目照舊從故事讀");
-  const html = P.formHTML(s, { step: 2, en: false, meta: { events: [], now: "2026-12-20T00:00:00Z" } });
+  const html = P.formHTML(s, { step: 1, en: false, meta: { events: [], now: "2026-12-20T00:00:00Z" } });
   assert.match(html, /value="Example University"/); assert.match(html, /value="Sample Labs"/);
   assert.match(html, /<option value="university" selected/);
 });
@@ -98,7 +99,7 @@ test("★ 存的時候：那兩題排成 schools、work 兩串交給 rc_public_p
   for (const k of ["school", "education", "career", "more"]) assert.equal(k in p, false, k + " 不送，資料庫那一段就不會動");
   assert.equal("schools" in p.story || "work" in p.story, false, "這兩題不存進故事");
   assert.equal(p.story.nickname, "阿測");
-  assert.equal(P.validate(s, 2, false).ok, true);
+  assert.equal(P.validate(s, 1, false).ok, true);
 });
 
 test("表單裡沒有這兩題：什麼都不送，名單上的學校與工作一列都不會動", () => {
@@ -114,7 +115,7 @@ test("表單裡沒有這兩題：什麼都不送，名單上的學校與工作�
 
 test("檢查：有寫東西卻沒有校名、年份不是 1950 到 2100 的四位數、結束年比開始年早，都擋在那一題上", () => {
   const base = () => Object.assign(P.fromServer(SERVER, ROWS), { adult: true });
-  const errOf = (qid, rows) => { const s = base(); s.answers[qid] = rows; return P.validate(s, 2, false).errors["ans." + qid] || ""; };
+  const errOf = (qid, rows) => { const s = base(); s.answers[qid] = rows; return P.validate(s, 1, false).errors["ans." + qid] || ""; };
   assert.match(errOf("q-sch", [["", "high", "2008", "2011"]]), /少了學校的名字/);
   assert.match(errOf("q-sch", [["示範高中", "high", "08", ""]]), /4 位數/);
   assert.match(errOf("q-sch", [["示範高中", "high", "1949", ""]]), /1950/);
@@ -122,7 +123,7 @@ test("檢查：有寫東西卻沒有校名、年份不是 1950 到 2100 的四�
   assert.match(errOf("q-work", [["", "", "2020", ""]]), /少了公司或單位的名字/);
   assert.equal(errOf("q-work", [["", "顧問", "2020", ""]]), "", "只有職稱也可以（自己接案的人）");
   assert.equal(errOf("q-sch", [["示範大學", "university", "1988", "1992"]]), "", "2000 年以前的年份收得下");
-  assert.equal(P.stepOf("ans.q-work", base()), 2);
+  assert.equal(P.stepOf("ans.q-work", base()), 1);
 });
 
 test("資料庫還沒跑 2027-03-01 那一支：照原本那幾段的資料畫，存的時候也排回原本那幾段，主修與學位不會被洗掉", () => {

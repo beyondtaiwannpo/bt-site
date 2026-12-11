@@ -12,18 +12,23 @@ import * as F from "../admin/src/ui.js";
 
 const read = p => readFileSync(new URL("../" + p, import.meta.url), "utf8");
 const SERVER = { person: { name_zh: "", name_en: "Demo Alumni", school: "" }, profile: { story: {} }, contacts: {}, education: [], career: [], events: [], sets: [] };
+// 2026-12-11 稍晚：「關於我」與內建的六題拿掉了，要有別的分頁就要有一套題目。
+const ONE_SET = { id: "set-1", title: "更多關於你", intro: "", lang: "zh", for_labels: ["everyone"], questions: [{ id: "q1", key: "nickname", type: "short", label: "怎麼稱呼你？", options: [], config: {}, logic: [] }] };
 const MINE = { city: "Taipei", country: "Taiwan", job_title: "Student", job_org: "Example University", field: "Robotics", bio: "A short bio.", offer_speak: true, offer_mentor: false };
 const acct = (x = {}) => ({ id: "u1", role: "alumni", email: "a@b.c", name_en: "Demo Alumni", ...x });
 
 test("★ 校友的檔案多一個分頁「校友頁」：排最後，別人沒有", () => {
   const s = P.fromServer(SERVER);
-  // 2026-12-11：「學經歷」那個分頁拿掉了，校友頁從第 4 頁變成第 3 頁。
-  assert.deepEqual(P.tabsOf(s).map(x => x.k), ["about", "story"], "不是校友的人沒有這一頁");
+  // 2026-12-11：「學經歷」「關於我」與內建的六題都拿掉了。沒有題目的校友只有這一頁；有題目的，校友頁排在每一套題目後面。
+  assert.deepEqual(P.tabsOf(s).map(x => x.k), ["empty"], "不是校友的人沒有這一頁");
   s.alumni = { state: "none" };
-  const tabs = P.tabsOf(s);
-  assert.deepEqual(tabs.map(x => x.k), ["about", "story", "alumni"]);
-  assert.equal(P.tabLabel(tabs[2], false), "校友頁");
-  assert.equal(P.tabLabel(tabs[2], true), "Alumni page");
+  assert.deepEqual(P.tabsOf(s).map(x => x.k), ["alumni"], "有校友頁就不用那一頁「現在沒有要填的」");
+  const withSet = Object.assign(P.fromServer(Object.assign({}, SERVER, { sets: [ONE_SET] })), { alumni: { state: "none" } });
+  const tabs = P.tabsOf(withSet);
+  assert.deepEqual(tabs.map(x => x.k), ["set", "alumni"]);
+  assert.equal(P.tabLabel(tabs[1], false), "校友頁");
+  assert.equal(P.tabLabel(tabs[1], true), "Alumni page");
+  assert.deepEqual(P.tabsOf(P.fromServer(Object.assign({}, SERVER, { sets: [ONE_SET] }))).map(x => x.k), ["set"], "有題目但不是校友的人照舊沒有");
 });
 
 test("校友故事現在的狀態：沒寫、還沒填完、等核可、已經在校友頁上", () => {
@@ -35,9 +40,10 @@ test("校友故事現在的狀態：沒寫、還沒填完、等核可、已經�
 });
 
 test("★ 「校友頁」那一頁：寫明會出現在哪裡、現在的狀態、一顆鈕到寫故事的地方；沒有儲存、沒有滿 18 歲那個勾", () => {
-  const s = Object.assign(P.fromServer(SERVER), { alumni: { state: "pending" } });
+  const s = Object.assign(P.fromServer(Object.assign({}, SERVER, { sets: [ONE_SET] })), { alumni: { state: "pending" } });
   for (const en of [false, true]) {
-    const h = P.formHTML(s, { step: 3, en, meta: { self: true } });
+    const h = P.formHTML(s, { step: 2, en, meta: { self: true } });
+    assert.match(h, /data-go="2" data-tab="alumni" aria-current="page"/);
     assert.match(h, /data-shows="showsAlumni"/);
     assert.match(h, /data-alumni="pending"/);
     assert.match(h, /href="\.\.\/settings\/#story"/);
@@ -45,13 +51,14 @@ test("★ 「校友頁」那一頁：寫明會出現在哪裡、現在的狀態�
     assert.doesNotMatch(h, /name="adult"/);
     assert.doesNotMatch(h, /pf-keep/, "「按儲存才算數」那一句在這一頁沒有意義");
   }
-  assert.match(P.formHTML(s, { step: 3, en: true, meta: { self: true } }), /Co-President/);
-  // 別的分頁照舊有儲存
+  assert.match(P.formHTML(s, { step: 2, en: true, meta: { self: true } }), /Co-President/);
+  // 別的分頁（題目那一頁）照舊有儲存；拿連結的人在題目那一頁的那顆鈕不會寫「接著填校友頁」（那一頁沒有東西可以存）
   assert.match(P.formHTML(s, { step: 1, en: true, meta: { self: true } }), /data-nav="save"/);
+  assert.match(P.formHTML(s, { step: 1, en: true, meta: {} }), /data-nav="save">Save</);
   // 四種狀態各有一句
   const seen = new Set();
   for (const st of ["none", "draft", "pending", "live"]) {
-    const h = P.formHTML(Object.assign(P.fromServer(SERVER), { alumni: { state: st } }), { step: 3, en: true, meta: { self: true } });
+    const h = P.formHTML(Object.assign(P.fromServer(SERVER), { alumni: { state: st } }), { step: 1, en: true, meta: { self: true } });
     const m = h.match(/data-alumni="[a-z]+">([^<]+)</);
     assert.ok(m && m[1].length > 10, st); seen.add(m[1]);
   }

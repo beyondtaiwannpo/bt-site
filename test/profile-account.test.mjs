@@ -39,7 +39,7 @@ test("另外五種情況各有一句，有帳號與撞到帳號的叫他登入�
   for (const en of [false, true]) {
     for (const st of ["has_account", "login"]) assert.match(P.accountHTML({ state: st, email: "a@b.co" }, en), /href="\.\.\/app\/"/, st);
     assert.match(P.accountHTML({ state: "pending" }, en), /mailto:main@beyondtaiwannpo\.com/);
-    assert.match(P.accountHTML({ state: "no_email" }, en), en ? /add an email/ : /留一個 email/);
+    assert.match(P.accountHTML({ state: "no_email" }, en), en ? /with your email/ : /告訴我們你的 email/);
     assert.match(P.accountHTML({ state: "error", code: "too_many" }, en), en ? /Your profile is saved/ : /檔案已經存好了/);
     for (const st of ["has_account", "login", "pending", "no_email", "error"]) assert.doesNotMatch(P.accountHTML({ state: st, code: CODE }, en), /invite=/, st);
   }
@@ -57,13 +57,19 @@ test("存好那一頁：帳號那一塊在最上面；登入的人看到的是�
   assert.doesNotMatch(self, /pf-acc/);
 });
 
-test("登入的人：表單最上面一行說他登入了、兩條路回設定與活動；第五步那一句也換成登入", () => {
-  const s = P.blank();
+test("登入的人：表單最上面一行說他登入了、兩條路回設定與活動；儲存上面那一句也換成登入", () => {
+  // 2026-12-11 稍晚：「關於我」拿掉了，儲存那一段只有題目的分頁才有，所以這裡給他一套題目。
+  const SET = { id: "set-1", title: "更多關於你", intro: "", lang: "zh", for_labels: ["everyone"], questions: [{ id: "q1", key: "nickname", type: "short", label: "怎麼稱呼你？", options: [], config: {}, logic: [] }] };
+  const s = P.fromServer({ person: { name_en: "Demo Friend" }, profile: {}, contacts: {}, education: [], career: [], events: [], sets: [SET] });
   const f = P.formHTML(s, { step: 1, en: false, meta: { self: true } });
   assert.match(f, /class="pf-h pf-self"/); assert.match(f, /href="\.\.\/settings\/"/); assert.match(f, /href="\.\.\/events\/"/);
   assert.doesNotMatch(P.formHTML(s, { step: 1, en: false, meta: {} }), /pf-self/, "拿連結的人沒有這一行");
-  const last = P.formHTML(s, { step: P.STEPS.length, en: true, meta: { self: true } });
+  const last = P.formHTML(s, { step: P.tabsOf(s).length, en: true, meta: { self: true } });
   assert.match(last, /sign in and come back to this page/); assert.doesNotMatch(last, /open this same link again/);
+  assert.match(P.formHTML(s, { step: 1, en: true, meta: {} }), /open this same link again/, "拿連結的人照舊是「再打開同一條連結」");
+  // 一套題目都沒有的人（只有一頁說現在沒有要填的）：登入的那一行照樣在最上面，但沒有儲存、也就沒有那一句
+  const none = P.formHTML(P.blank(), { step: 1, en: true, meta: { self: true } });
+  assert.match(none, /class="pf-h pf-self"/); assert.doesNotMatch(none, /data-nav="save"|sign in and come back to this page/);
 });
 
 test("連結打不開：多一句可以登入；登入了卻拿不到自己的那一份：幹部指去設定，其他人寫信給 BT。都沒有表單", () => {

@@ -44,22 +44,28 @@ test("★ 送出去的 story 只有這一套的鍵：多選用換行接，藏起
   assert.deepEqual(P.toPayload(s).story, { talk_topic: "假的講題", share_how: "再來講一次", [Q3]: "" });
 });
 
-test("沒有一套題目的連結照舊是內建的六題", () => {
+// 2026-12-11 稍晚（Paul：「delete 關於我… retire them completely」）：內建的六題整個退掉了。
+test("沒有一套題目的連結：內建的六題退掉了，story 送空的、題數是 0，只剩一頁說現在沒有要填的", () => {
   const s = P.fromServer(Object.assign({}, SERVER, { set: null }));
   assert.deepEqual(s.sets, []);
-  assert.ok("turning" in P.toPayload(s).story);
-  assert.deepEqual(P.storyCount(s).of, 6);
+  assert.equal(P.showsStory(s), false);
+  // 資料庫裡以前那一套的答案（turning）載得進狀態，但不再送回去：沒送的鍵資料庫不動。
+  assert.deepEqual(P.toPayload(s).story, {});
+  assert.deepEqual(P.storyCount(s), { of: 0, n: 0 });
+  assert.deepEqual(P.tabsOf(s), [{ k: "empty" }]);
+  // 有一套題目的人也一樣：story 裡只有那一套的鍵，內建六題的鍵一個都沒有
+  for (const k of P.STORY_KEYS) assert.equal(k in P.toPayload(P.fromServer(SERVER)).story, false, k);
 });
 
-// 2026-12-11：「學經歷」那個分頁拿掉了，第一套題目從第 3 頁變成第 2 頁。
-test("必填的那一題沒寫：錯在那一套的分頁（第 2 頁），路徑是 ans.題目 id", () => {
+// 2026-12-11：「學經歷」那個分頁拿掉了，稍晚「關於我」也拿掉了，第一套題目現在就是第 1 頁。
+test("必填的那一題沒寫：錯在那一套的分頁（第 1 頁），路徑是 ans.題目 id", () => {
   const s = Object.assign(P.fromServer(SERVER), { adult: true });
   s.answers[Q1] = "";
-  const v = P.validate(s, 2, false);
-  assert.equal(v.ok, false); assert.equal(v.step, 2);
+  const v = P.validate(s, 1, false);
+  assert.equal(v.ok, false); assert.equal(v.step, 1);
   assert.match(v.errors["ans." + Q1], /^fx:/);
-  assert.equal(P.stepOf("ans." + Q1, s), 2);
-  assert.equal(P.validate(Object.assign(s, { answers: Object.assign({}, s.answers, { [Q1]: "有寫" }) }), 2, false).ok, true);
+  assert.equal(P.stepOf("ans." + Q1, s), 1);
+  assert.equal(P.validate(Object.assign(s, { answers: Object.assign({}, s.answers, { [Q1]: "有寫" }) }), 1, false).ok, true);
 });
 
 test("寫了幾題：藏起來的不算", () => {
@@ -69,9 +75,10 @@ test("寫了幾題：藏起來的不算", () => {
   assert.deepEqual(P.storyCount(s), { of: 2, n: 0 });
 });
 
-test("第 2 頁畫的是這一套：開頭那一段話、引擎的格子、這一套的語言", () => {
+test("第 1 頁畫的是這一套：開頭那一段話、引擎的格子、這一套的語言", () => {
   const s = P.fromServer(SERVER);
-  const html = P.formHTML(s, { step: 2, en: true, meta: {} });
+  assert.deepEqual(P.tabsOf(s).map(x => x.k), ["set"]);
+  const html = P.formHTML(s, { step: 1, en: true, meta: {} });
   assert.ok(html.includes("謝謝你來分享（假的開頭）。"));
   assert.ok(html.includes(`data-fx="${Q1}"`) && html.includes(`data-fx="${Q2}"`));
   assert.ok(html.includes('lang="zh-Hant"'));
@@ -91,16 +98,55 @@ test("草稿：存答案不存題目（題目每次從資料庫拿），載回�
   }
 });
 
-test("★ 後台他的故事：內建的題目照舊，套裡的答案對回當時那一句與那一套的名稱", () => {
-  const rows = R.storyRows({
-    story: { turning: "內建題的答案", talk_topic: "假的講題", where_now: "假的現況" },
-    story_q: { talk_topic: { label: "當時問的：你講了什麼？", type: "short", ord: 1, set: "講者" }, where_now: { label: "你現在在哪？", type: "short", ord: 1, set: "以前的 mentee" } },
-  });
-  const turning = rows.find(r => r.key === "turning");
-  assert.equal(turning.answer, "內建題的答案");
-  assert.deepEqual(rows.filter(r => r.set).map(r => [r.key, r.label, r.set]).sort(), [["talk_topic", "當時問的：你講了什麼？", "講者"], ["where_now", "你現在在哪？", "以前的 mentee"]]);
-  // 只用過一套、內建題一題都沒寫：不畫內建那六題的空格
-  assert.deepEqual(R.storyRows({ story: { talk_topic: "x" }, story_q: { talk_topic: { label: "L", set: "S" } } }).map(r => r.key), ["talk_topic"]);
+// 2026-12-11 稍晚（Paul：「their story should be replaced with the answer of the form… a tab up there with different forms…
+// Even if the form changes later on, their answer doesn't change」）：storyRows 換成 answerSets，一套題目一組。
+const FORM_A = "cccccccc-0000-4000-8000-00000000000a", FORM_B = "cccccccc-0000-4000-8000-00000000000b";
+const ANSWERED = {
+  story: { turning: "內建題的答案", talk_topic: "假的講題", talk_len: "四十分鐘", where_now: "假的現況", share_story: "yes", leftover: "對不到題目的" },
+  story_q: {
+    talk_len:   { label: "講多久？", type: "short", ord: 2, set: "講者", form_id: FORM_A },
+    talk_topic: { label: "當時問的：你講了什麼？", type: "short", ord: 1, set: "講者", form_id: FORM_A },
+    where_now:  { label: "你現在在哪？", type: "short", ord: 1, set: "以前的 mentee", form_id: FORM_B },
+    share_story: { label: "BT 可以引用我寫的答案", type: "consent", ord: 5, set: "同意與意願", form_id: "b7a1c0de-0000-4000-8000-000000000007" },
+    never_answered: { label: "沒寫的那一題", type: "long", ord: 3, set: "講者", form_id: FORM_A },
+  },
+};
+test("★ 後台他填的答案：一份表單一組，題目是當時存下來的那一句；同意勾選與內建六題不列", () => {
+  const sets = R.answerSets(ANSWERED);
+  // 兩份表單兩組（照名稱排），對不到題目的鍵收在最後一組（id 與 title 都是空的）
+  assert.deepEqual(sets.map(s => [s.id, s.title]), [[FORM_B, "以前的 mentee"], [FORM_A, "講者"], ["", ""]]);
+  const a = sets.find(s => s.id === FORM_A);
+  assert.deepEqual(a.rows.map(r => [r.key, r.label, r.answer, r.ord]), [["talk_topic", "當時問的：你講了什麼？", "假的講題", 1], ["talk_len", "講多久？", "四十分鐘", 2]], "照 ord 排，沒寫的那一題不列");
+  // 題目是 story_q 裡存的那一句：現在的題目改成別的字（SET 的 talk_topic 是「你講了什麼？」），這裡不會跟著變
+  assert.notEqual(a.rows[0].label, SET.questions.find(q => q.key === "talk_topic").label);
+  const keys = sets.flatMap(s => s.rows.map(r => r.key));
+  assert.ok(!keys.includes("share_story"), "同意勾選那一種題不列（真的那一份在「同意與意願」）");
+  for (const k of P.STORY_KEYS) assert.ok(!keys.includes(k), "內建的 " + k + " 不再列");
+  assert.deepEqual(sets[2].rows.map(r => [r.key, r.label, r.answer]), [["leftover", "leftover", "對不到題目的"]]);
+  // 沒有 form_id 的舊資料照套的名稱分組
+  assert.deepEqual(R.answerSets({ story: { talk_topic: "x" }, story_q: { talk_topic: { label: "L", set: "S" } } }), [{ id: "S", title: "S", rows: [{ key: "talk_topic", label: "L", answer: "x", ord: 0 }] }]);
+  // 只寫過內建六題的人：一組都沒有
+  assert.deepEqual(R.answerSets({ story: { turning: "內建題的答案" } }), []);
+  assert.deepEqual(R.answerSets(null), []);
+  assert.equal("storyRows" in R, false, "storyRows 拿掉了");
+});
+
+test("★ 後台他填的答案那一段：一套一個分頁，分頁的名字是那一套的名稱；只有一套就不畫那一排分頁；沒有就一句話", () => {
+  const h = R.personStoryHTML({ profile: Object.assign({ share_story: true }, ANSWERED) });
+  assert.match(h, /id="rc-story"/); assert.match(h, /Their answers/);
+  assert.match(h, /They agreed these answers may be quoted\./);
+  for (const label of ["講者", "以前的 mentee", "Other"]) assert.ok(h.includes(label), label + " 是一個分頁");
+  assert.ok(h.includes("當時問的：你講了什麼？") && h.includes("假的講題") && h.includes("對不到題目的"));
+  assert.ok(!h.includes("內建題的答案") && !h.includes("BT 可以引用我寫的答案"), "內建六題與同意勾選不印");
+  assert.match(h, /These are their own words and cannot be edited here\./);
+  assert.match(R.personStoryHTML({ profile: Object.assign({ share_story: false }, ANSWERED) }), /They have not agreed to quoting\./);
+  // 只有一套：內容照畫，那一排分頁不畫
+  const one = R.personStoryHTML({ profile: { story: { talk_topic: "假的講題" }, story_q: { talk_topic: { label: "你講了什麼？", set: "講者", form_id: FORM_A } } } });
+  assert.ok(one.includes("你講了什麼？") && one.includes("假的講題"));
+  assert.equal((h.match(/data-ptab="rc-answers"/g) || []).length, 3, "三組三個分頁"); assert.equal((one.match(/data-ptab="rc-answers"/g) || []).length, 0);
+  // 一套都沒有：一句話，沒有分頁、沒有「可以引用」那一行
+  const none = R.personStoryHTML({ profile: { story: { turning: "內建題的答案" }, share_story: true } });
+  assert.match(none, /They have not filled anything in yet\./); assert.doesNotMatch(none, /may be quoted|內建題的答案|data-ptab=/);
 });
 
 test("後台：故事題只有管紀錄的人選得到這一種；不收換頁；設定分頁只有名稱、開頭、語言、給哪些人", () => {

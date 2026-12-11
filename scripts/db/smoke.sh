@@ -7826,5 +7826,27 @@ if echo "${ol2}" | grep -q "OVERALL.*PASS" && ! echo "${ol2}" | grep -q "|FAIL";
 chk "★ 重跑之後連結與自己加進來的人都還在" "2|3" "select (select count(*) from public.rc_open_links where title like 'zq-open%') || '|' || (select count(*) from public.rc_joins)"
 psql -d "${DB}" -X -A -t -q -c "delete from public.rc_forms where id = '${OLSET}';" >/dev/null 2>&1 || true
 echo
+echo "── 個人連結：「同意與意願」那一套（2027-03-07-consent-set.sql，只加資料）──"
+# Paul 2026-12-11：「I need another form that has the consent, which is gonna also be set up to everyone」，五個勾。
+# 守的是：這一支沒有改任何函式與政策；那一套每一條連結都有；勾了送進原本那一支存的函式，五格照送的值寫；沒滿 18 歲那道門照舊。
+CSM=supabase/migrations/2027-03-07-consent-set.sql
+CSPOL=$(psql -d "${DB}" -X -A -t -q -c "select count(*) from pg_policies where schemaname = 'public'" | tr -d ' \n')
+CSFN=$(psql -d "${DB}" -X -A -t -q -c "select md5(string_agg(prosrc, '|' order by oid)) from pg_proc where pronamespace = 'public'::regnamespace" | tr -d ' \n')
+cs1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${CSM}" 2>&1 || true)
+if echo "${cs1}" | grep -q "OVERALL.*PASS" && ! echo "${cs1}" | grep -q "|FAIL"; then echo "  ok   同意那一套驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 同意那一套：${cs1}" | head -12; fail=$((fail+1)); fi
+chk "★ 沒有任何一條 RLS 政策多出來或少掉" "${CSPOL}" "select count(*) from pg_policies where schemaname = 'public'"
+chk "★ 沒有任何一支函式被改（這一支只加資料）" "${CSFN}" "select md5(string_agg(prosrc, '|' order by oid)) from pg_proc where pronamespace = 'public'::regnamespace"
+chk "五題都是同意勾選，代號是那五格" "5" "select count(*) from public.rc_questions where form_id = 'b7a1c0de-0000-4000-8000-000000000007' and type = 'consent' and key in ('offer_speak', 'offer_mentor', 'contact_ok', 'share_profile', 'share_story')"
+CSP=$(psql -d "${DB}" -X -A -t -q -c "insert into public.people (name_zh, kind) values ('zq同意', 'guest') returning id" | head -1 | tr -d ' \n')
+chkas "${PAUL}" "開一條連結（一套都不勾）" "true" "select (public.rc_profile_link_picks('${CSP}', 'create', '{}'::uuid[]) ? 'token')::text"
+CST=$(psql -d "${DB}" -X -A -t -q -c "select token from public.rc_profile_links where person_id = '${CSP}' and revoked_at is null" | head -1 | tr -d ' \n')
+chkrole anon "" "★ 一套都沒勾的連結也有「同意與意願」（每個人都有）" "true" "select (public.rc_public_profile('${CST}')::text like '%b7a1c0de-0000-4000-8000-000000000007%')::text"
+chkrole anon "" "★ 勾了兩格存進去：那兩格是 true，沒勾的三格是 false" "true|false|true|false|false" "select public.rc_public_profile_save('${CST}', jsonb_build_object('adult', true, 'name_zh', 'zq同意', 'story', jsonb_build_object('share_profile', 'yes', 'offer_speak', 'yes', 'share_story', ''), 'share_profile', true, 'offer_speak', true, 'share_story', false, 'contact_ok', false, 'offer_mentor', false)); reset role; select share_profile::text || '|' || share_story::text || '|' || offer_speak::text || '|' || offer_mentor::text || '|' || contact_ok::text from public.rc_profiles where person_id = '${CSP}'"
+chkrole anon "" "★ 再存一次、這次不勾：那一格回到 false（沒勾就是沒有）" "false|true" "select public.rc_public_profile_save('${CST}', jsonb_build_object('adult', true, 'name_zh', 'zq同意', 'story', jsonb_build_object('share_profile', ''), 'share_profile', false, 'offer_speak', true)); reset role; select share_profile::text || '|' || offer_speak::text from public.rc_profiles where person_id = '${CSP}'"
+cs2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${CSM}" 2>&1 || true)
+if echo "${cs2}" | grep -q "OVERALL.*PASS" && ! echo "${cs2}" | grep -q "|FAIL"; then echo "  ok   重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後：${cs2}" | head -12; fail=$((fail+1)); fi
+chk "重跑不會多出題目" "5" "select count(*) from public.rc_questions where form_id = 'b7a1c0de-0000-4000-8000-000000000007'"
+psql -d "${DB}" -X -A -t -q -c "delete from public.rc_profile_links where person_id = '${CSP}';" >/dev/null 2>&1 || true
+echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi
 exit "$fail"

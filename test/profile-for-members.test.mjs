@@ -9,7 +9,9 @@ import * as P from "../profile/src/ui.js";
 import * as ST from "../settings/src/ui.js";
 
 const read = p => readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const server = x => ({ person: { name_en: "Demo Person", name_zh: "" }, profile: {}, contacts: {}, education: [], career: [], sets: [], ...x });
+// 2026-12-11 稍晚：「關於我」拿掉了。滿 18 歲那個勾與儲存只有題目的分頁才有，所以這一檔的人預設帶一套題目。
+const SET = { id: "set-1", title: "更多關於你", intro: "", lang: "zh", for_labels: ["everyone"], questions: [{ id: "q1", key: "nickname", type: "short", label: "怎麼稱呼你？", options: [], config: {}, logic: [] }] };
+const server = x => ({ person: { name_en: "Demo Person", name_zh: "" }, profile: {}, contacts: {}, education: [], career: [], sets: [SET], ...x });
 
 test("★ 「我已滿 18 歲」：資料庫說不用（need_adult 是 false）就不畫、不擋；沒講（舊的資料庫）照舊要勾", () => {
   const free = P.fromServer(server({ need_adult: false })), must = P.fromServer(server({ need_adult: true })), old = P.fromServer(server());
@@ -24,6 +26,8 @@ test("★ 「我已滿 18 歲」：資料庫說不用（need_adult 是 false）�
   assert.doesNotMatch(html(free), /name="adult"/);
   assert.match(html(must), /name="adult"/);
   assert.match(html(free), /data-nav="save"/, "儲存那一顆還在");
+  // 一套題目都沒有的人：那一頁沒有東西可以存，要勾的人也不畫那個勾（存的時候資料庫照樣擋）
+  assert.doesNotMatch(html(P.fromServer(server({ need_adult: true, sets: [] }))), /name="adult"|data-nav="save"/);
 });
 
 test("★ 草稿不記要不要勾：每次照資料庫那一份（不然一份舊草稿就能把那個勾拿掉）", () => {
@@ -45,6 +49,8 @@ test("★ 登入的幹部多一個分頁「幹部」：團隊頁現在的狀態�
   assert.equal(P.memberState({ public_profile: true, public_approved: true }), "live");
   const s = { ...P.fromServer(server({ need_adult: false })), member: { team: "pending" } };
   const tabs = P.tabsOf(s);
+  assert.deepEqual(tabs.map(t => t.k), ["set", "member"]);
+  assert.deepEqual(P.tabsOf({ ...P.fromServer(server({ sets: [] })), member: { team: "off" } }).map(t => t.k), ["member"], "沒有題目的幹部只有這一頁");
   assert.equal(tabs[tabs.length - 1].k, "member");
   assert.equal(P.tabLabel(tabs[tabs.length - 1], true), "Team member");
   assert.equal(P.tabLabel(tabs[tabs.length - 1], false), "幹部");
@@ -57,7 +63,8 @@ test("★ 登入的幹部多一個分頁「幹部」：團隊頁現在的狀態�
   // 沒有 member 的人（拿連結的人、BT 的朋友、校友）沒有這一頁
   assert.equal(P.tabsOf(P.fromServer(server())).some(t => t.k === "member"), false);
   // 上一個分頁的儲存鈕不會寫「接著是幹部」（那一頁不是要填的）
-  assert.doesNotMatch(P.formHTML(s, { step: tabs.length - 1, en: true, meta: { self: false } }), /data-nav="save"[^>]*>[^<]*Team member/);
+  const prev = P.formHTML(s, { step: tabs.length - 1, en: true, meta: { self: false } });
+  assert.match(prev, /data-nav="save">Save</); assert.doesNotMatch(prev, /data-nav="save"[^>]*>[^<]*Team member/);
   const m = read("profile/src/main.js");
   assert.match(m, /public_profile, public_approved/, "只讀自己那一列的兩格");
   assert.match(m, /role === "cadre"/);

@@ -2089,28 +2089,33 @@ export function personMoreHTML(d) {
   }).join("");
   return rows ? sectionHTML(T("pm.title"), `<p class="mini">${esc(T("pm.lead"))}</p><div class="rc-pm">${rows}</div>`, { id: "rc-more" }) : "";
 }
-// 他的故事一列一列：{ label（當時問的那一句）, answer, set（哪一套，內建六題是空的）}。
-// 2027-01-26 起一個人可能答過好幾套（BT 換給他另一套，之前寫的還在）：story_q 記著每一個鍵當時的題目。
-// 內建的六題：他寫過其中一題、或他從來沒答過任何一套的時候才列（沒寫的那幾題照舊印「這一題沒寫」）；
-// 一套題目的：只列寫了的（沒寫的那幾題資料庫沒記），照套、照題號排。兩邊都對不到的鍵（不該有）就印鍵本身。
-export function storyRows(pf) {
+// 他填的答案（2026-12-11 稍晚，原本叫「他的故事」）。Paul：「their story… should be replaced with the answer of the form… there gotta be a tab
+// up there with different forms that they fill out. Even if the form changes later on, their answer doesn't change」。
+// 一套題目一個分頁。答案旁邊的題目是他**當時**看到的那一句（存的時候抄在 story_q 裡），題目之後改了、刪了，這裡都不會變。
+// 內建的六題整個退掉了（Paul：「retire them completely, there's only a testing account that has that」），以前寫過的不再列。
+// 「同意勾選」那一種題不列：那五個勾真的那一份在下面「同意與意願」（BT 替他取消過的話，這裡還寫著勾過會對不起來）。
+// 回 [{ id, title, rows: [{ key, label, answer }] }]，照套的名稱排；對不到題目的鍵（不該有）收在最後一組，title 是空的。
+export function answerSets(pf) {
   const st = (pf && pf.story) || {}, q = (pf && pf.story_q) || {}, has = k => String(st[k] == null ? "" : st[k]).trim() !== "";
-  const own = STORY_KEYS.filter(k => !q[k]);
-  const showBuiltin = own.some(has) || !Object.keys(q).length;
-  const out = showBuiltin ? own.map(k => ({ key: k, label: T("story.q." + k), answer: has(k) ? String(st[k]) : "", set: "" })) : [];
-  const fromSets = Object.keys(q).filter(has).sort((a, b) => String(q[a].set || "").localeCompare(String(q[b].set || "")) || (Number(q[a].ord) || 0) - (Number(q[b].ord) || 0))
-    .map(k => ({ key: k, label: String(q[k].label || k), answer: String(st[k]), set: String(q[k].set || "") }));
-  const stray = Object.keys(st).filter(k => has(k) && !q[k] && !STORY_KEYS.includes(k)).map(k => ({ key: k, label: k, answer: String(st[k]), set: "" }));
-  return out.concat(fromSets, stray);
+  const by = new Map();
+  for (const k of Object.keys(q).filter(has)) {
+    if (q[k].type === "consent") continue;
+    const id = String(q[k].form_id || q[k].set || "");
+    if (!by.has(id)) by.set(id, { id, title: String(q[k].set || ""), rows: [] });
+    by.get(id).rows.push({ key: k, label: String(q[k].label || k), answer: String(st[k]), ord: Number(q[k].ord) || 0 });
+  }
+  const sets = [...by.values()].sort((a, b) => a.title.localeCompare(b.title));
+  for (const s of sets) s.rows.sort((a, b) => a.ord - b.ord);
+  const stray = Object.keys(st).filter(k => has(k) && !q[k] && !STORY_KEYS.includes(k)).map(k => ({ key: k, label: k, answer: String(st[k]), ord: 0 }));
+  return stray.length ? sets.concat([{ id: "", title: "", rows: stray }]) : sets;
 }
-// 他的故事：題目在上、他寫的在下。只讀：那是他自己的話，資料庫也沒有給管的人改的路。
+// 只讀：那是他自己的話，資料庫也沒有給管的人改的路。
 export function personStoryHTML(d) {
-  const pf = d.profile || {};
-  const rows = storyRows(pf);
-  const any = rows.some(r => r.answer);
-  const body = !any ? `<div class="mini">${esc(T("story.empty"))}</div>`
+  const pf = d.profile || {}, sets = answerSets(pf);
+  const one = s => s.rows.map(r => `<div class="rc-story"><div class="rc-q">${esc(r.label)}</div><p class="rc-a">${brText(r.answer)}</p></div>`).join("");
+  const body = !sets.length ? `<div class="mini">${esc(T("story.empty"))}</div>`
     : `<div class="note">${esc(T(pf.share_story ? "story.shareYes" : "story.shareNo"))}</div>
-      ${rows.map(r => `<div class="rc-story"><div class="rc-q">${esc(r.label)}${r.set ? ` <span class="mini">${esc(r.set)}</span>` : ""}</div>${r.answer ? `<p class="rc-a">${brText(r.answer)}</p>` : `<p class="rc-a mini">${esc(T("story.blank"))}</p>`}</div>`).join("")}
+      ${RAIL.pageTabsHTML("rc-answers", sets.map((s, i) => ({ key: "a" + i, label: esc(s.title || T("story.other")), body: one(s), n: s.rows.length })), { aria: T("story.title") })}
       <div class="mini">${esc(T("story.own"))}</div>`;
   return sectionHTML(T("story.title"), body, { id: "rc-story" });
 }

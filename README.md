@@ -2833,6 +2833,24 @@ Paul：「in editor, how do I know which answers box is multiple choices… in p
 - 三個後台（活動報名表、回饋表與個人連結的題目、內部表單）用同一支 `shared/forms.js`，三邊一起變。各自的 `main.js` 沒有動。
 - 要改那幾個字：`shared/forms.js` 的 `E` 那一段，`gLv`、`gYr`、`kindLv`、`kindYr`、`addHere`。測試在 `test/forms-editor-tally.test.mjs` 最後一條。
 
+## 個人連結：「關於我」拿掉、同意改成五個勾、後台改看「他填的答案」（2026-12-11，遷移檔 `2027-03-07-consent-set.sql`）
+
+Paul 的原話：「their story is no longer there… should be replaced with the answer of the form… there gotta be a tab up there with different forms that they fill out. Even if the form changes later on, their answer doesn't change… delete 關於我學經歷… I need another form that has the consent, which is gonna also be set up to everyone」。問了他三件事，他選的是：「關於我」那幾格直接刪掉、同意用五個勾、內建的六題整個退掉（只有測試帳號寫過）。
+
+- **個人連結（`/profile/`）現在只有題目**：一套題目一個分頁，沒有固定的「關於我」了。名字、照片、職稱、城市、介紹、聯絡方式那幾格都不在連結上。要問其中哪一格，在表單編輯器的題目裡加一格、選「寫回名單」。照片只能由幹部在後台放。
+  - 原本在「關於我」最上面的那段招呼（BT 是誰、為什麼問、要花多久、你會在哪一場分享、上次什麼時候存的）搬到分頁上面，每一頁都看得到。
+  - 一套題目都沒有的人，打開只有一句「現在沒有要請你填的東西」。
+  - 內建的六題（高中的你、轉捩點那幾題）不再出現，以前寫過的後台也不再列。
+- **同意與意願是一套題目，五個勾**：願意分享、願意當 mentor、可以再聯絡、名字照片職稱可以公開、答案可以引用。沒勾就是沒有。以前是「填了就是願意」，第一次存就自動算同意，那個規矩拿掉了。
+  - 做法：題目裡「同意勾選」那一種題，**代號**是 `offer_speak`、`offer_mentor`、`contact_ok`、`share_profile`、`share_story` 其中一個，那一題就是那個勾。打開時照資料庫現在的值勾，存的時候照畫面送。程式在 `profile/src/ui.js` 的 `flagQs`、`flagsOut`。
+  - 題目的字可以在後台「表單 → 個人連結」改。**代號不要動**，動了那一題就只是一般的勾，不會寫到那五格。
+  - 連結上沒有那一題的勾（那一套被關掉、或那一題被刪了），那一格停在資料庫現在的值，不會因為他存一次就變。
+  - BT 在後台替他取消之後，要他自己再勾一次才會開回來（以前是再存也不會開回來）。
+  - 還在念高中的學員照舊開不了連結，存的時候滿 18 歲那一道門也照舊，那兩件事都在資料庫裡，沒有動。
+- **後台一個人的頁面**：「他的故事」改叫「他填的答案」，一套題目一個分頁。答案旁邊的題目是他當時看到的那一句（存的時候抄一份），題目之後改了、刪了，這裡不會變。「同意勾選」的題不列在這裡，五個勾看下面「同意與意願」那一塊。
+- **資料庫那一半**：`2027-03-07-consent-set.sql` 只加資料（一套題目加五題），沒有改任何函式、表、RLS 政策。存的那一支 `rc_public_profile_save` 本來就收那五個值。還沒跑的時候連結上沒有地方勾，每個人的五格停在現在的值。
+- **要知道的一件事**：對外活動頁上講者的職稱看 `share_profile`、講者題目的答案看 `share_story`（`2027-02-08-speaker-account-avatar.sql`）。這兩格以前第一次存就自動是 true，現在要講者自己勾了才有。
+
 ## 公開連結：名單上還沒有的人自己加進名單（2026-12-11，遷移檔 `2027-03-07-open-links.sql`）
 
 個人連結一定要 BT 先在名單上有這個人才開得出來。Paul 要一種完全陌生的人也能用的連結，原話：「I'm building the link for entire stranger that can build a new person in the databases. So yeah, build that.」

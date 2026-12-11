@@ -22,26 +22,46 @@ const SERVER = {
 };
 const NOW = "2026-12-20T00:00:00Z";
 const metaOf = d => ({ events: d.events, photo_url: d.profile.photo_url, expires_at: d.expires_at, done_at: d.profile.done_at, now: NOW });
-// 2026-12-11：「學經歷」那一頁拿掉了，SERVER 這個沒有題目的人只剩兩個分頁（關於我、你的故事）。
-const allSteps = (state, en, extra) => [1, 2].map(step => P.formHTML(state, Object.assign({ step, en, meta: metaOf(SERVER) }, extra || {}))).join("\n");
+// 2026-12-11 稍晚（Paul：「delete 關於我… retire them completely… a tab up there with different forms… I need another form that has the consent」）：
+// 「關於我」與內建的六題都拿掉了，分頁只剩題目。SERVER 這個沒有題目的人只有一頁「現在沒有要填的」；要看題目的分頁用 WITH_SETS。
+// 三套假的題目：給每一個人的（名字、email、介紹三格寫回名單，加一題一般的長答）、給講者的、同意與意願（五個勾裡的兩個）。
+const QN = "aaaaaaaa-0000-4000-8000-0000000000c1", QE = "aaaaaaaa-0000-4000-8000-0000000000c2", QB = "aaaaaaaa-0000-4000-8000-0000000000c3", QW = "aaaaaaaa-0000-4000-8000-0000000000c4";
+const QT = "aaaaaaaa-0000-4000-8000-0000000000c5", C1 = "aaaaaaaa-0000-4000-8000-0000000000c6", C2 = "aaaaaaaa-0000-4000-8000-0000000000c7";
+const qq = (id, ord, key, type, label, config) => ({ id, ord, key, type, label, required: false, options: [], config: config || {}, logic: [] });
+const ABOUT = { id: "bbbbbbbb-0000-4000-8000-0000000000c1", title: "更多關於你（每個人都有）", intro: "", lang: "zh", for_labels: ["everyone"], questions: [
+  qq(QN, 1, "your_name", "short", "你的名字", { placeholder: "中文", to: "name_zh", extra: [{ placeholder: "English", to: "name_en" }] }),
+  qq(QE, 2, "your_email", "email", "Email", { to: "contacts.email" }),
+  qq(QB, 3, "about", "long", "簡短介紹自己", { to: "bio" }),
+  qq(QW, 4, "why_bt", "long", "為什麼想幫 BT？")] };
+const TALK = { id: "bbbbbbbb-0000-4000-8000-0000000000c2", title: "講者（假）", intro: "", lang: "zh", for_labels: ["speaker"], questions: [qq(QT, 1, "talk_topic", "short", "你講了什麼？")] };
+const CONSENT_SET = { id: "bbbbbbbb-0000-4000-8000-0000000000c3", title: "同意與意願（每個人都有）", intro: "", lang: "zh", for_labels: ["everyone"], questions: [
+  qq(C1, 1, "offer_speak", "consent", "我願意在 BT 的活動分享"), qq(C2, 2, "share_profile", "consent", "BT 可以公開我的名字、照片跟職稱")] };
+const WITH_SETS = Object.assign({}, SERVER, { profile: Object.assign({}, SERVER.profile, { story: { turning: "A fake turning point.", why_bt: "A fake reason.", talk_topic: "A fake talk." } }), sets: [ABOUT, TALK] });
+// 這個人的每一個分頁接在一起
+const allSteps = (state, en, extra) => P.tabsOf(state).map((x, i) => P.formHTML(state, Object.assign({ step: i + 1, en, meta: metaOf(SERVER) }, extra || {}))).join("\n");
 
 test("★ 送出去的那一份：名字、現在、故事、聯絡方式、五個旗標每一次都在；學校、學歷、經歷那幾段不送", () => {
-  // 2027-02-07：公開、引用、再聯絡那三個不看畫面，照資料庫現在那一份算（P.shareOut）：存過的人照舊。SERVER 是存過的。
+  // 2026-12-11 稍晚：五個旗標照「同意與意願」那幾題（P.flagsOut）。SERVER 沒有那幾題，五個都照資料庫現在的值送回去。
   const p = P.toPayload(Object.assign(P.fromServer(SERVER), { adult: true }), SERVER.profile);
   assert.deepEqual(Object.keys(p).sort(), ["adult", "contact_ok", "contacts", "name_en", "name_zh", "offer_mentor", "offer_speak", "profile", "share_profile", "share_story", "story"]);
   // 2026-12-11：「學經歷」那一頁拿掉了。這幾段沒送，資料庫就不會動它們（有送的那一段才整段換掉）。
   for (const k of ["school", "education", "career", "more"]) assert.equal(k in p, false, k + " 不送");
   assert.deepEqual(p.profile, { city: "Madison", country: "USA", job_title: "Engineer", job_org: "Example Corp", field: "Robotics", bio: "A short bio." });
-  assert.deepEqual(Object.keys(p.story), P.STORY_KEYS, "故事那一段六個鍵都送，資料庫才是整段換掉");
-  assert.equal(p.story.turning, "A fake turning point.");
+  // 內建的六題退掉了：沒有題目的人 story 是空的一包（沒送的鍵資料庫不動，以前寫過的 turning 還在資料庫裡）；有題目的人只送題目的鍵。
+  assert.deepEqual(p.story, {});
+  const withSets = P.toPayload(Object.assign(P.fromServer(WITH_SETS), { adult: true }), WITH_SETS.profile);
+  assert.deepEqual(withSets.story, { why_bt: "A fake reason.", talk_topic: "A fake talk." }, "寫回名單的那三題不存進故事，內建六題的鍵不送");
+  assert.deepEqual(Object.keys(withSets).sort(), Object.keys(p).sort(), "有沒有題目，送的都是同一組鍵");
   for (const k of P.FLAGS) assert.equal(typeof p[k], "boolean", k + " 每一次都要送");
   assert.deepEqual(P.FLAGS.map(k => p[k]), [false, true, false, true, false]);
   assert.equal(p.adult, true); assert.equal(p.name_zh, "測試講者");
   // 完全空白的狀態也一樣：那幾段不送。
   const empty = P.toPayload(P.blank());
   for (const k of ["school", "education", "career", "more"]) assert.equal(k in empty, false, k + " 不送");
-  // 2027-02-07：沒有資料庫那一份（第一次填）：公開、引用、再聯絡三個都是 true，兩個意願照畫面（沒勾）。
-  assert.deepEqual(P.FLAGS.map(k => empty[k]), [true, true, true, false, false]);
+  // 2026-12-11 稍晚：沒有資料庫那一份（第一次填）也不會自己變成 true。五個都是 false，他自己勾了才算。
+  assert.deepEqual(P.FLAGS.map(k => empty[k]), [false, false, false, false, false]);
+  assert.deepEqual(P.FLAGS.map(k => P.toPayload(P.blank(), {})[k]), [false, false, false, false, false]);
+  assert.deepEqual(empty.story, {});
 });
 
 test("★ 改別的格子不會動到載進來的學歷與經歷；以前那四串的格子不再認得，寫不進狀態", () => {
@@ -69,52 +89,86 @@ test("★ 聯絡方式六種都送；清空的那一格送空字串（資料庫�
   assert.equal(P.toPayload(P.setField(s, "contacts.email", "")).contacts.email, "", "email 清空也照送空字串（資料庫不會因此刪掉它）");
 });
 
-// 2027-02-07（Paul 2026-12-02：「Take away the consent thing… Once they fill out their avatar, their information, they're willing to be public with it.」）
-test("★ 沒有同意的勾了：畫面上只剩兩個意願加滿 18 歲；第一次存三個都送 true，存過的照資料庫現在的值", () => {
-  const fresh = P.fromServer({ person: { name_en: "Test Guest" }, profile: {}, contacts: {}, education: [], career: [], events: [] });
-  const html = P.formHTML(fresh, { step: 1, en: true });
-  assert.equal((html.match(/type="checkbox"/g) || []).length, 3, "兩個意願加一個滿 18 歲");
-  assert.doesNotMatch(html, / checked/, "沒有任何一個預先勾好");
-  assert.doesNotMatch(html, /name="(share_profile|share_story|contact_ok)"/, "那三格不在畫面上");
-  for (const k of P.SHARE) assert.doesNotMatch(html, new RegExp(P.esc(P.CONSENT[k][1][0])), k + " 的那一句不印");
-  // 換成一段話：會放在哪裡、會被引用、可能再聯絡、不想公開就不要填、怎麼收回。兩種語言都有。
-  assert.match(html, /data-share-note>What you fill in on this page \(name, photo, title, story\) may be shown by BT on event pages and speaker lists/);
-  assert.match(html, /Leave out anything you would rather keep private\. To take something back later, write to <a href="mailto:main@beyondtaiwannpo\.com">/);
-  const zh = P.formHTML(fresh, { step: 1, en: false });
-  assert.match(zh, /data-share-note>你在這一頁填的名字、照片、職稱跟故事，BT 可以放在活動頁與講者名單上/);
-  assert.match(zh, /不想公開的就不要填。之後想收回，寫信到/);
-  assert.doesNotMatch(zh + html, /沒勾就是不同意|取消勾選再按儲存|Leaving a box unticked/);
-  // 第一次存（資料庫那一份沒有 done_at）：三個都是 true，不管畫面的狀態裡寫什麼
-  assert.deepEqual(P.shareOut({}), { share_profile: true, share_story: true, contact_ok: true });
-  assert.deepEqual(P.shareOut(null), { share_profile: true, share_story: true, contact_ok: true });
-  const first = P.toPayload(Object.assign(fresh, { adult: true }), {});
-  assert.deepEqual(P.SHARE.map(k => first[k]), [true, true, true]);
-  // 存過的：照資料庫現在的值。以前沒勾的不會因為再存一次變成 true；BT 替他關掉的也不會自己開回來。
-  assert.deepEqual(P.shareOut(SERVER.profile), { share_profile: false, share_story: true, contact_ok: false });
-  assert.deepEqual(P.shareOut({ done_at: "2026-12-01T00:00:00Z", share_profile: "true", share_story: 1, contact_ok: null }), { share_profile: false, share_story: false, contact_ok: false }, "不是 true 就不算");
-  const tampered = P.toPayload(Object.assign(P.fromServer(SERVER), { share_profile: true, contact_ok: true }), SERVER.profile);
-  assert.deepEqual(P.SHARE.map(k => tampered[k]), [false, true, false], "畫面的狀態改不動那三個");
-  // 兩個意願照舊：之前勾過的還勾著，取消就送 false
-  const again = P.fromServer(SERVER), h2 = P.formHTML(again, { step: 1, en: false, meta: metaOf(SERVER) });
-  assert.match(h2, /name="offer_speak" checked/); assert.doesNotMatch(h2, /name="offer_mentor" checked/);
-  const off = P.toPayload(P.readForm([{ name: "offer_speak", type: "checkbox", checked: false }], again), SERVER.profile);
-  assert.equal(off.offer_speak, false); assert.equal(off.share_story, true);
-  for (const en of [false, true]) {
-    const h = P.formHTML(again, { step: 1, en });
-    for (const k of P.OFFERS) { const [title, help] = P.CONSENT[k][en ? 1 : 0]; assert.ok(h.includes(P.esc(title)) && h.includes(P.esc(help)), k); }
-    assert.match(h, /mailto:main@beyondtaiwannpo\.com/); assert.match(h, /href="\.\.\/privacy\/"/);
+// 2027-02-07 到 2026-12-11 這一段時間畫面上不問同意（填了就算，第一次存三個都送 true）。
+// 2026-12-11 稍晚 Paul：「I need another form that has the consent, which is gonna also be set up to everyone」，他選「五個勾」。
+// 現在：題目裡「同意勾選」那一種題、代號是五個旗標其中一個，那一題就是那個勾。起手的那一套在 2027-03-07-consent-set.sql。
+test("★ 同意改回用勾的：同意勾選題的代號是旗標，那一題就是那個勾；沒有那一題的旗標照資料庫現在的值；第一次存不會自己變成 true", () => {
+  for (const k of ["shareOut", "SHARE", "OFFERS"]) assert.equal(k in P, false, k + " 拿掉了");
+  assert.deepEqual(P.FLAGS, ["share_profile", "share_story", "contact_ok", "offer_speak", "offer_mentor"]);
+  const pf = { offer_speak: true, share_profile: false, contact_ok: true, done_at: "2027-01-01T00:00:00Z" };
+  const d = { person: { name_en: "Test Guest" }, profile: pf, contacts: {}, education: [], career: [], events: [], sets: [CONSENT_SET] };
+  const s = P.fromServer(d);
+  // 打開時照資料庫現在的值勾
+  assert.equal(s.answers[C1], "yes"); assert.equal(s.answers[C2], "");
+  assert.deepEqual(P.flagsOut(s), { share_profile: false, share_story: false, contact_ok: true, offer_speak: true, offer_mentor: false });
+  const p = P.toPayload(s, pf);
+  assert.equal(p.offer_speak, true); assert.equal(p.share_profile, false);
+  assert.equal(p.contact_ok, true, "沒有那一題的旗標：資料庫現在的值原樣送回去");
+  assert.equal(p.share_story, false); assert.equal(p.offer_mentor, false);
+  // 他勾了「可以公開」、取消了「願意分享」：照畫面上的送
+  const ticked = Object.assign({}, s, { answers: Object.assign({}, s.answers, { [C2]: "yes", [C1]: "" }) });
+  assert.equal(P.toPayload(ticked, pf).share_profile, true); assert.equal(P.toPayload(ticked, pf).offer_speak, false);
+  assert.equal(P.toPayload(ticked, pf).contact_ok, true, "別的旗標不跟著動");
+  // 有那一題的旗標只看那一題的答案：狀態裡的值（草稿、被亂改過的）改不動它；只有 "yes" 才算
+  assert.equal(P.toPayload(Object.assign({}, s, { share_profile: true }), pf).share_profile, false);
+  for (const v of ["on", "true", true, 1, null]) assert.equal(P.flagsOut(Object.assign({}, s, { answers: Object.assign({}, s.answers, { [C2]: v }) })).share_profile, false, String(v));
+  // BT 替他取消過（資料庫是 false）：再打開不會自己勾回來，就算故事裡還留著他以前勾過的 "yes"
+  const withdrawn = P.fromServer(Object.assign({}, d, { profile: Object.assign({}, pf, { offer_speak: false, story: { offer_speak: "yes" } }) }));
+  assert.equal(withdrawn.answers[C1], ""); assert.equal(P.toPayload(withdrawn, pf).offer_speak, false);
+  // ★ 第一次存（資料庫那一份沒有 done_at）：分享那三個不會自己打開。有那幾題沒勾是 false，沒有那幾題也是 false。
+  const first = { person: { name_en: "Test Guest" }, profile: {}, contacts: {}, education: [], career: [], events: [] };
+  for (const sets of [[CONSENT_SET], [ABOUT], []]) {
+    const out = P.toPayload(Object.assign(P.fromServer(Object.assign({}, first, { sets })), { adult: true }), {});
+    assert.deepEqual(P.FLAGS.map(k => out[k]), [false, false, false, false, false], sets.length + " 套");
   }
-  // main.js 把資料庫那一份交給 toPayload
+  // 被條件邏輯藏起來的那一題：不算勾了
+  const hiddenSet = Object.assign({}, CONSENT_SET, { questions: [
+    Object.assign({}, CONSENT_SET.questions[0], { logic: [{ match: "all", when: [{ q: C1, op: "is", v: "yes" }], do: "show", target: C2 }] }), CONSENT_SET.questions[1]] });
+  const hid = P.fromServer(Object.assign({}, d, { sets: [hiddenSet], profile: Object.assign({}, pf, { offer_speak: false, share_profile: true }) }));
+  assert.equal(hid.answers[C2], "yes"); assert.equal(P.flagsOut(hid).share_profile, false, "那一題沒顯示，就不算同意");
+  assert.equal(P.flagsOut(Object.assign({}, hid, { answers: Object.assign({}, hid.answers, { [C1]: "yes" }) })).share_profile, true);
+  // 代號不是五個旗標的同意勾選題只是一般的題目，不會寫到那五格
+  const plain = P.fromServer(Object.assign({}, d, { sets: [Object.assign({}, CONSENT_SET, { questions: [qq(C1, 1, "photo_ok", "consent", "可以拍照")] })] }));
+  assert.deepEqual(P.flagsOut(Object.assign({}, plain, { answers: { [C1]: "yes" } })), { share_profile: false, share_story: false, contact_ok: true, offer_speak: true, offer_mentor: false });
+  // 畫面：那一套自己一個分頁，名字是那一套的名稱（括號裡給後台看的那一段不印）；兩個勾照資料庫現在的值，沒有任何一個是這一頁自己預先勾的
+  assert.equal(P.tabLabel(P.tabsOf(s)[0], false), "同意與意願");
+  const html = P.formHTML(s, { step: 1, en: false });
+  assert.match(html, new RegExp(`data-fxq="${C1}"[^>]* value="yes" checked>`)); assert.match(html, new RegExp(`data-fxq="${C2}"[^>]* value="yes">`));
+  assert.equal((html.match(/type="checkbox"/g) || []).length, 3, "兩個勾加一個滿 18 歲");
+  assert.equal((html.match(/ checked/g) || []).length, 1);
+  // 以前「關於我」最下面那兩個寫死的勾與「填了就是願意公開」那一段話都不在了，哪一種人的哪一頁都沒有
+  const pages = allSteps(s, false) + allSteps(s, true) + allSteps(P.fromServer(WITH_SETS), false) + allSteps(P.fromServer(WITH_SETS), true) + allSteps(P.fromServer(SERVER), false);
+  assert.doesNotMatch(pages, /name="(share_profile|share_story|contact_ok|offer_speak|offer_mentor)"|data-share-note|What you fill in on this page|你在這一頁填的名字、照片、職稱跟故事/);
+  // 沒有同意那幾題的人：畫面上只有滿 18 歲那一個勾
+  assert.equal((P.formHTML(P.fromServer(WITH_SETS), { step: 1, en: true }).match(/type="checkbox"/g) || []).length, 1);
+  // main.js 照舊把資料庫那一份交給 toPayload
   assert.match(readFileSync("profile/src/main.js", "utf8"), /p: UI\.toPayload\(S\.form, S\.data && S\.data\.profile\) \}\)/);
 });
 
+// 起手的那一套「同意與意願」：只加資料。函式、表、RLS 政策一個都沒有動（存的那一支本來就收這五個值）。
+test("★ 遷移檔 2027-03-07-consent-set.sql：只加一套題目與五題同意勾選，代號就是五個旗標；沒有函式、政策、改表", () => {
+  const sql = readFileSync(new URL("../supabase/migrations/2027-03-07-consent-set.sql", import.meta.url), "utf8"), live = sql.replace(/--[^\n]*/g, "");
+  assert.doesNotMatch(sql, /create or replace function|create function|create policy|alter policy|drop policy|alter table|create table|drop table|drop function/i);
+  assert.equal((live.match(/^begin;$/gm) || []).length, 1); assert.equal((live.match(/^commit;$/gm) || []).length, 1);
+  assert.match(live, /'b7a1c0de-0000-4000-8000-000000000007'/); assert.match(live, /'profile', 'zh', 'open', false, '\{everyone\}'/);
+  assert.match(live, /on conflict \(id\) do nothing returning id/, "已經在了就不動，Paul 改過的題目不會被蓋回去");
+  for (const k of P.FLAGS) assert.match(live, new RegExp(`'b7a1c0de-0000-4000-8000-000000000007', \\d, '${k}', `), k);
+  assert.equal((live.slice(0, live.indexOf("\ncommit;")).match(/'b7a1c0de-0000-4000-8000-000000000007', \d, '/g) || []).length, 5, "剛好五題");
+  assert.match(live, /select q\.form_id::uuid, q\.ord, q\.key, q\.label, q\.help, 'consent'/, "五題都是同意勾選那一種");
+  assert.doesNotMatch(live.slice(0, live.indexOf("\ncommit;")), /\bupdate\s+public\.|delete from/i, "不改、不刪任何一列");
+});
+
 test("★「我已滿 18 歲」永遠不預先勾，沒勾就存不了", () => {
-  const s = P.fromServer(Object.assign({}, SERVER, { adult: true, profile: Object.assign({}, SERVER.profile, { adult: true }) }));
-  assert.equal(s.adult, false);
+  // 2026-12-11 稍晚：那個勾在每一個題目的分頁最下面（「關於我」拿掉了），所以這裡用有兩套題目的人。
+  const s = P.fromServer(Object.assign({}, WITH_SETS, { adult: true, profile: Object.assign({}, WITH_SETS.profile, { adult: true }) }));
+  assert.equal(s.adult, false); assert.equal(P.tabsOf(s).length, 2);
   assert.doesNotMatch(P.formHTML(s, { step: 1, en: false }), /name="adult" checked/);
   const v = P.validate(s);
   assert.equal(v.ok, false); assert.equal(v.errors.adult, "adult_only"); assert.equal(v.step, 0, "每一頁最下面都有那個勾，不用跳到別頁");
-  for (let step = 1; step <= 3; step++) assert.match(P.formHTML(s, { step, en: false }), /name="adult"/, "每一頁都有");
+  for (let step = 1; step <= 2; step++) assert.match(P.formHTML(s, { step, en: false }), /name="adult"/, "每一頁都有");
+  // 沒有題目的人只有一頁「現在沒有要填的」：沒有儲存，也就沒有那個勾；真的要存的話 validate 照樣擋
+  assert.doesNotMatch(P.formHTML(P.fromServer(SERVER), { step: 1, en: false }), /name="adult"|data-nav="save"/);
+  assert.equal(P.validate(P.fromServer(SERVER)).errors.adult, "adult_only");
   assert.match(P.formHTML(s, { step: 1, en: false, errors: v.errors }), /id="pf-adult-e" role="alert">要先勾「我已滿 18 歲」才能儲存。/);
   assert.match(P.formHTML(s, { step: 1, en: true, errors: v.errors }), /name="adult"[^>]*aria-invalid="true"/);
   // 只有真的 true 才算（"on"、1 都不算）
@@ -122,7 +176,7 @@ test("★「我已滿 18 歲」永遠不預先勾，沒勾就存不了", () => {
   const ok = P.setField(s, "adult", true);
   assert.equal(P.validate(ok).ok, true); assert.equal(P.toPayload(ok).adult, true);
   // 2027-02-09：每一頁都有儲存，所以在哪一頁存都要求它
-  for (let step = 1; step <= 3; step++) assert.equal(P.validate(s, step).errors.adult, "adult_only");
+  for (let step = 1; step <= 2; step++) assert.equal(P.validate(s, step).errors.adult, "adult_only");
   // 草稿不帶它
   const mem = new Map(), store = { getItem: k => (mem.has(k) ? mem.get(k) : null), setItem: (k, v2) => mem.set(k, v2), removeItem: k => mem.delete(k) };
   P.draftSave(TOKEN, ok, 5, "b", store);
@@ -135,32 +189,51 @@ test("★「我已滿 18 歲」永遠不預先勾，沒勾就存不了", () => {
   assert.equal((save.match(/rc_public_profile_save/g) || []).length, 1);
 });
 
-test("送出前的檢查：名字至少一個、email 的格式、寫太長；以前那四串（國中、高中、學歷、經歷）不再檢查", () => {
+test("送出前的檢查：名字只在有題目連到名字的時候查；email 的格式、寫太長掛在連過去的那一題上；內建六題與以前那四串不再檢查", () => {
+  // 沒有題目連到名字的人：兩格名字都空的也存得了（「關於我」拿掉之後他沒有地方填，擋了也沒用）
   let s = Object.assign(P.blank(), { adult: true });
-  assert.equal(P.validate(s).errors.name_en, "need_name"); assert.equal(P.validate(s, 1).step, 1);
+  assert.deepEqual(P.validate(s), { ok: true, errors: {}, step: 0 });
+  const noName = Object.assign(P.fromServer(Object.assign({}, WITH_SETS, { person: { name_zh: "", name_en: "" }, sets: [TALK] })), { adult: true });
+  assert.equal(P.validate(noName).ok, true, "有題目、但沒有一格連到名字：不查");
+  // 有題目連到名字：兩格都空的就擋，錯掛在那一題上（不是掛在已經不存在的 name_en 那一格）
+  const linked = Object.assign(P.fromServer(Object.assign({}, WITH_SETS, { person: { name_zh: "", name_en: "" } })), { adult: true });
+  assert.equal(P.isLinked(linked, "name_zh") && P.isLinked(linked, "name_en"), true);
+  const v = P.validate(linked, null, false);
+  assert.equal(v.ok, false); assert.equal(v.step, 1); assert.equal("name_en" in v.errors, false);
+  assert.equal(v.errors["ans." + QN], "fx:中文名字或英文名字至少填一個。");
+  assert.equal(P.validate(linked, null, true).errors["ans." + QN], "fx:Please fill in at least one name, English or Chinese.");
+  assert.equal(P.validate(P.setField(linked, "name_zh", "測試講者")).ok, true, "中英有一個就過");
+  assert.equal(P.validate(P.setField(linked, "name_en", "Test Speaker")).ok, true);
+  // 只有一格名字連出去也查
+  const zhOnly = Object.assign({}, ABOUT, { questions: [qq(QN, 1, "your_name", "short", "你的名字", { to: "name_zh" })] });
+  assert.match(P.validate(Object.assign(P.fromServer(Object.assign({}, SERVER, { person: {}, sets: [zhOnly] })), { adult: true })).errors["ans." + QN], /^fx:中文名字或英文名字至少填一個。/);
+  // email 的格式、寫太長：有題目連過去就掛在那一題；沒有的話照舊記在那一格的路徑上
+  const ok = Object.assign(P.fromServer(WITH_SETS), { adult: true });
+  assert.equal(P.validate(ok).ok, true);
+  assert.equal(P.validate(P.setField(ok, "contacts.email", "nope")).errors["ans." + QE], "fx:email 的格式不對，再看一下。");
+  assert.equal(P.validate(P.setField(ok, "contacts.email", " a@example.com ")).ok, true);
+  assert.equal(P.validate(P.setField(ok, "bio", "字".repeat(601))).errors["ans." + QB], "fx:「簡短的自我介紹」寫太長了，最多 600 個字。");
+  assert.equal(P.validate(P.setField(ok, "bio", "字".repeat(600))).ok, true);
   s = P.setField(s, "name_zh", "測試講者");
-  assert.equal(P.validate(s).ok, true, "只有名字就存得了，其他都選填");
   assert.equal(P.validate(P.setField(s, "contacts.email", "nope")).errors["contacts.email"], "bad_email");
-  assert.equal(P.validate(P.setField(s, "contacts.email", " a@example.com ")).ok, true);
+  assert.equal(P.validate(P.setField(s, "bio", "字".repeat(601))).errors.bio, "too_long:bio");
   // 2026-12-11：那四串畫面上沒有了，裡面有不對的也不擋（查出來他也看不到、改不了）。學校與工作那兩題的檢查在 test/profile-rows.test.mjs。
   const odd = Object.assign(P.fromServer(SERVER), { adult: true });
   odd.career[0].institution = ""; odd.career[0].year = "19"; odd.education[0].institution = ""; odd.middle = [{ name: "", year: "2012" }]; odd.high = [{ name: "x".repeat(121), year: "15" }];
   assert.deepEqual(P.validate(odd), { ok: true, errors: {}, step: 0 });
+  // 內建的六題退掉了：story.* 的長度不再查（畫面上沒有那幾格，也不送出去）
+  assert.deepEqual(P.validate(P.setField(s, "story.wish17", "x".repeat(3001))), { ok: true, errors: {}, step: 0 });
   // 上限跟資料庫同一組數字
   assert.deepEqual([P.LIMITS.name_zh, P.LIMITS.name_en, P.LIMITS.school, P.LIMITS.city, P.LIMITS.country, P.LIMITS.job_title, P.LIMITS.job_org, P.LIMITS.field, P.LIMITS.bio, P.LIMITS.story, P.LIMITS.institution, P.LIMITS.major, P.LIMITS.title, P.LIMITS.rows],
                    [40, 80, 120, 80, 80, 120, 120, 120, 600, 3000, 160, 120, 120, 10]);
-  assert.equal(P.validate(P.setField(s, "bio", "字".repeat(601))).errors.bio, "too_long:bio");
-  assert.equal(P.validate(P.setField(s, "bio", "字".repeat(600))).ok, true);
-  assert.equal(P.validate(P.setField(s, "story.wish17", "x".repeat(3001))).step, 2);
-  // 分頁：1 關於我（名字、現在、所在地、介紹、聯絡方式、意願）、2 之後是題目，沒有題目的人第 2 頁是內建的六題。滿 18 歲每一頁都有，不屬於哪一頁。
-  assert.deepEqual([P.stepOf("name_en"), P.stepOf("contacts.ig"), P.stepOf("job_title"), P.stepOf("bio"), P.stepOf("offer_speak"), P.stepOf("story.turning"), P.stepOf("adult")],
-                   [1, 1, 1, 1, 1, 2, 0]);
-  // 以前在第 2 頁（學經歷）的那幾種路徑，現在不對到任何一個題目的分頁
-  for (const path of ["school", "education.0.year", "career.2.title", "middle.0.name", "high.3.year"]) assert.equal(P.stepOf(path), 1, path);
-  // 每一次存都看整份的格子，有錯就跳回那一頁
-  const bad = P.validate(P.setField(s, "contacts.email", "nope"), 2);
-  assert.equal(bad.errors["contacts.email"], "bad_email"); assert.equal(bad.step, 1);
-  assert.equal(P.validate(P.setField(s, "bio", "字".repeat(601)), 2).step, 1);
+  // 分頁：一套題目一頁，從 1 算。題目的路徑（ans.題目 id）對到它那一套；滿 18 歲每一頁都有，不屬於哪一頁；其他的路徑一律是第 1 頁。
+  assert.deepEqual([P.stepOf("ans." + QN, ok), P.stepOf("ans." + QW, ok), P.stepOf("ans." + QT, ok), P.stepOf("adult", ok)], [1, 1, 2, 0]);
+  assert.equal(P.stepOf("ans.nope", ok), 1, "對不到的題目放第 1 頁");
+  for (const path of ["name_en", "contacts.ig", "job_title", "bio", "offer_speak", "story.turning", "school", "education.0.year", "career.2.title", "middle.0.name", "high.3.year"]) assert.equal(P.stepOf(path, ok), 1, path);
+  // 每一次存都看整份名單上的格子：在第 2 頁存，第 1 頁那一題連到的 email 不對，別頁的題目先不擋（拿連結的人是一頁一頁往下存的）
+  assert.equal(P.validate(P.setField(ok, "contacts.email", "nope"), 2).ok, true);
+  const bad = P.validate(P.setField(ok, "contacts.email", "nope"), 1);
+  assert.equal(bad.ok, false); assert.equal(bad.step, 1);
 });
 
 test("每一種錯誤代碼兩種語言各有一句人話，放得到格子的放在那一格", () => {
@@ -187,9 +260,15 @@ test("每一種錯誤代碼兩種語言各有一句人話，放得到格子的�
                    ["adult", "name_en", "contacts.email", "city", "name_en", "school", "story.wish17", "contacts.phone", "bio"]);
   for (const c of ["bad_link", "too_many", "too_many_rows", "bad_list", "too_long:row", "something else"]) assert.equal(P.errorField({ message: c }), "", c + " 對不到格子，放最上面");
   // 那一格底下真的印得出那一句
-  const s = P.fromServer(SERVER);
-  assert.match(P.formHTML(s, { step: 1, en: false, errors: { "contacts.email": "bad_email" } }), /id="pf-contacts-email"[^>]*aria-invalid="true"[^>]*aria-describedby="pf-contacts-email-h pf-contacts-email-e"[\s\S]*id="pf-contacts-email-e" role="alert">email 的格式不對/);
-  assert.match(P.formHTML(s, { step: 1, en: true, errors: { city: "too_long:city" } }), /id="pf-city-e" role="alert">“Current city” is too long/);
+  // 2026-12-11 稍晚：「關於我」的格子拿掉了，名單上的格子只剩連過去的那一題一個入口，錯就印在那一題底下
+  const s = Object.assign(P.fromServer(WITH_SETS), { adult: true }), badMail = P.setField(s, "contacts.email", "nope");
+  for (const en of [false, true]) {
+    const h = P.formHTML(badMail, { step: 1, en, errors: P.validate(badMail, 1, en).errors });
+    assert.match(h, new RegExp(`<div class="fx-q fx-bad" data-fx="${QE}">[\\s\\S]*?data-fxq="${QE}"[^>]*aria-invalid="true"[\\s\\S]*?id="fx-${QE}-err" role="alert">${en ? "That email does not look right" : "email 的格式不對"}`));
+    assert.equal((h.match(/class="fx-q fx-bad"/g) || []).length, 1, "只標那一題");
+  }
+  assert.doesNotMatch(P.formHTML(s, { step: 1, en: true, errors: { city: "too_long:city", "contacts.email": "bad_email" } }), /id="pf-city|id="pf-contacts-email|fx-bad/, "以前那幾格的 id 不在畫面上了");
+  assert.match(P.formHTML(s, { step: 1, en: false, errors: { adult: "adult_only" } }), /id="pf-adult-e" role="alert">要先勾「我已滿 18 歲」才能儲存。/);
   // 網路斷掉與不認得的錯誤：也各有一句，而且說他打的字還在
   for (const m of ["TypeError: Failed to fetch", "NetworkError when attempting to fetch resource.", "Load failed"]) {
     assert.match(P.errorText({ message: m }, false), /連不上.*都還在/); assert.match(P.errorText({ message: m }, true), /could not reach.*still here/);
@@ -216,7 +295,7 @@ test("連結不對：一句話加 BT 的信箱，沒有表單、沒有任何格�
   assert.match(main, /if \(!d\) \{ S\.view = "wrong"; render\(\); return; \}/);
 });
 
-test("★ 六題故事的字跟定稿一字不差，兩種語言都是；每一題一個自己的 textarea", () => {
+test("★ 內建的六題退掉了：哪一頁都沒有那六格，也不送出去；六題的字還留著（「寫太長了」那一句用得到），一字不差", () => {
   const WANT = {
     highschool: ["高中的你是什麼樣子？那時候想成為什麼樣的人？", "What were you like in high school, and what did you want to become then?"],
     turning: ["是哪一個轉捩點，讓你走上現在這條路？", "What was the turning point that set you on your current path?"],
@@ -227,25 +306,32 @@ test("★ 六題故事的字跟定稿一字不差，兩種語言都是；每一�
   };
   assert.deepEqual(P.STORY_KEYS, Object.keys(WANT));
   assert.deepEqual(P.STORY, WANT);
-  for (const en of [false, true]) {
-    const h = P.formHTML(P.fromServer(SERVER), { step: 3, en });
-    for (const k of P.STORY_KEYS) {
-      const q = P.esc(WANT[k][en ? 1 : 0]);
-      assert.ok(h.includes(`<label class="pf-l" for="pf-story-${k}">${q}</label>`), `${k} ${en ? "en" : "zh"}`);
-      assert.ok(h.includes(`<textarea id="pf-story-${k}" name="story.${k}" maxlength="3000"`), k);
-      assert.ok(!h.includes(WANT[k][en ? 0 : 1]) || WANT[k][0] === WANT[k][1], "一次只印一種語言");
+  assert.deepEqual(Object.keys(P.blank().story), P.STORY_KEYS, "狀態裡還留著那六格（資料庫裡以前寫過的載得進來）");
+  // Paul 2026-12-11：「retire them completely」。不管有沒有題目，誰都不問。
+  for (const k of ["storyHTML", "aboutHTML", "contactsHTML", "bioHTML"]) assert.equal(k in P, false, k + " 拿掉了");
+  for (const d of [SERVER, WITH_SETS, Object.assign({}, SERVER, { sets: [ABOUT] })]) {
+    const s = P.fromServer(d);
+    assert.equal(P.showsStory(s), false);
+    assert.equal(s.story.turning, "A fake turning point.", "以前寫過的照舊載進狀態");
+    assert.ok(!P.tabsOf(s).some(x => x.k === "story" || x.k === "about"));
+    for (const en of [false, true]) {
+      const h = allSteps(s, en);
+      assert.doesNotMatch(h, /name="story\.|id="pf-story-|data-tab="story"|data-shows="showsStory"|A fake turning point\./);
+      for (const k of P.STORY_KEYS) assert.ok(!h.includes(P.esc(WANT[k][en ? 1 : 0])), k + " 的題目不印");
     }
-    assert.equal((h.match(/<textarea/g) || []).length, 6, "六題各一格（自我介紹 2027-02-09 搬到「關於我」）");
-    assert.match(h, en ? /Short, honest answers are better than polished ones/ : /短短幾句老實話就很好/);
-    // 最上面一行寫這幾題的答案會出現在哪裡
-    assert.match(h, en ? /data-shows="showsStory"><b>Where this shows:<\/b> If you speak at a BT event, these answers appear on that event&#39;s page/ : /data-shows="showsStory"><b>會出現在哪裡：<\/b> 你在 BT 的活動分享的話，這幾題的答案會出現在那一場的活動頁上/);
+    // 送出去的 story 裡沒有那六個鍵（沒送的鍵資料庫不動）；在狀態裡改了也送不出去
+    const out = P.toPayload(P.setField(s, "story.hardest", "A fake hard moment."), d.profile).story;
+    for (const k of P.STORY_KEYS) assert.equal(k in out, false, k);
   }
-  assert.match(P.formHTML(P.fromServer(SERVER), { step: 3, en: false }), /name="story\.turning"[^>]*>A fake turning point\.<\/textarea>/, "之前寫過的答案帶回來");
+  assert.deepEqual(P.storyCount(P.fromServer(SERVER)), { of: 0, n: 0 }, "題數不再把那六題算進去");
+  assert.deepEqual(P.storyCount(P.fromServer(WITH_SETS)), { of: 5, n: 5 });
 });
 
 test("★ token 不出現在畫面、草稿與送出去的那一份裡，只在換語言的網址上", () => {
   const s = P.fromServer(SERVER);
-  const out = [allSteps(s, false), allSteps(s, true), allSteps(s, true, { errors: P.validate(P.blank()).errors, msg: "x", busy: true }),
+  const w = P.fromServer(WITH_SETS);   // 有題目的人的每一頁也一起看
+  const out = [allSteps(s, false), allSteps(s, true), allSteps(w, false), allSteps(w, true), allSteps(w, true, { errors: P.validate(P.blank()).errors, msg: "x", busy: true }),
+               P.doneHTML(w, metaOf(SERVER), false), JSON.stringify(P.toPayload(w)),
                P.doneHTML(s, metaOf(SERVER), false), P.doneHTML(s, metaOf(SERVER), true), P.wrongLinkHTML(false), P.wrongLinkHTML(true), P.loadFailHTML(false, true),
                JSON.stringify(P.toPayload(s)), P.stepsHTML(2, true), P.draftKey(TOKEN), P.hashToken(TOKEN)].join("\n");
   assert.ok(!out.includes(TOKEN)); assert.ok(!out.includes(TOKEN.slice(0, 16)), "連一半都沒有");
@@ -305,16 +391,27 @@ test("草稿只放這個分頁（sessionStorage 的位置），存成功就清�
   assert.match(main, /UI\.draftClear\(token\(\)\)/); assert.ok(main.indexOf("UI.draftClear(token())") > main.indexOf("rc_public_profile_save"), "存成功之後才清");
 });
 
-test("第一步：用名字打招呼、說 BT 是誰、為什麼問、大概多久、只有名字必填；有活動就說哪一場哪一天（台灣時間，帶星期）", () => {
-  const s = P.fromServer(SERVER);
+test("每一頁上面那一段招呼：用名字打招呼、說 BT 是誰、為什麼問、大概多久；有活動就說哪一場哪一天（台灣時間，帶星期）；「關於我」的格子都拿掉了", () => {
+  const s = P.fromServer(WITH_SETS);
   const zh = P.formHTML(s, { step: 1, en: false, meta: metaOf(SERVER) }), en = P.formHTML(s, { step: 1, en: true, meta: metaOf(SERVER) });
-  assert.match(zh, /測試講者，你好。/); assert.match(en, /Hello Test Speaker,/);
+  assert.match(zh, /<div class="pf-hello">\s*<p class="pf-hi">測試講者，你好。<\/p>/); assert.match(en, /<p class="pf-hi">Hello Test Speaker,<\/p>/);
   assert.match(zh, /學生自己在經營的非營利組織/); assert.match(en, /student-run non-profit/);
-  assert.match(zh, /大概花 10 分鐘。只有名字一定要填/); assert.match(en, /about ten minutes\. Only your name is required/);
+  // 2026-12-11 稍晚：名字不再是這一頁寫死的必填（沒有那一格了），那一句改成講「沒有標必填的都可以跳過」
+  assert.match(zh, /<p>大概花 10 分鐘。沒有標「必填」的都可以跳過。<\/p>/); assert.match(en, /<p>It takes about ten minutes\. Anything not marked required can be skipped\.<\/p>/);
+  assert.doesNotMatch(zh + en, /只有名字一定要填|Only your name is required/);
   assert.match(zh, /看得到你存過的內容，隨時可以回來改/); assert.match(en, /see what you saved and change it/);
   // 2027-01-03T01:00Z 是台灣的 1 月 3 日星期日
-  assert.match(zh, /你會在「寒假探索營（假）」分享，日期是台灣時間 2027 年 1 月 3 日（日）。/);
+  assert.match(zh, /<p class="pf-ev">你會在「寒假探索營（假）」分享，日期是台灣時間 2027 年 1 月 3 日（日）。<\/p>/);
   assert.match(en, /You are speaking at Winter Camp \(fake\) on Sunday, 3 January 2027 \(Taiwan time\)\./);
+  assert.match(zh, /<p class="pf-again">你上次是 2027 年 1 月 1 日（五）存的，下面是當時的內容，可以直接改。<\/p>/); assert.match(en, /You last saved on Friday, 1 January 2027\./);
+  // ★ 那一段在分頁那一排上面，每一個分頁都有（題目的每一頁、校友頁、沒有題目的那一頁），一頁只有一段
+  const alum = Object.assign(P.fromServer(WITH_SETS), { alumni: { state: "none" } });
+  for (const [state, n] of [[s, 2], [alum, 3], [P.fromServer(SERVER), 1]]) for (let step = 1; step <= n; step++) {
+    const h = P.formHTML(state, { step, en: false, meta: metaOf(SERVER) });
+    assert.equal((h.match(/class="pf-hello"/g) || []).length, 1, `第 ${step} 頁`);
+    assert.ok(h.indexOf('class="pf-hello"') < h.indexOf('class="pf-tabs"') && h.indexOf('class="pf-tabs"') < h.indexOf('id="pf-form"'), "招呼、分頁、表單");
+    assert.match(h, /測試講者，你好。/); assert.match(h, /你會在「寒假探索營（假）」分享/);
+  }
   // 台灣已經是隔天、UTC 還在前一天的時間，印的是台灣那一天
   assert.equal(P.dateText("2027-01-02T16:30:00Z", false), "2027 年 1 月 3 日（日）"); assert.equal(P.dateText("2027-01-02T16:30:00Z", true), "Sunday, 3 January 2027");
   assert.equal(P.dateText(null, true), ""); assert.equal(P.dateText("nope", false), "");
@@ -322,82 +419,85 @@ test("第一步：用名字打招呼、說 BT 是誰、為什麼問、大概多�
   assert.deepEqual(P.eventLines(SERVER.events, true, "2027-02-01T00:00:00Z"), ["You spoke at Winter Camp (fake) on Sunday, 3 January 2027."]);
   assert.deepEqual(P.eventLines([{ title_zh: "", title_en: "Info Session (fake)", starts_at: null }], false, NOW), ["你會在「Info Session (fake)」分享。"]);
   assert.deepEqual(P.eventLines([], true, NOW), []); assert.deepEqual(P.eventLines(undefined, true, NOW), []);
-  assert.doesNotMatch(P.formHTML(s, { step: 1, en: true, meta: { events: [] } }), /You are speaking at/);
+  const bare = P.formHTML(s, { step: 1, en: true, meta: { events: [] } });
+  assert.doesNotMatch(bare, /You are speaking at|You last saved on|pf-ev|pf-again/);
   // 沒有名字就不硬叫
   assert.match(P.formHTML(P.blank(), { step: 1, en: false }), /<p class="pf-hi">你好。<\/p>/);
-  // 2027-02-09：「關於我」一頁收齊他這個人：名字、現在在做什麼與在哪裡、自我介紹、聯絡方式、願意的事。
-  // 每一格都有 label、帶著原本的值；input 沒有 type=file
-  const last = P.formHTML(s, { step: 1, en: false, meta: {} });
-  const has = (h, name, val) => {
-    const id = P.fieldId(name);
-    assert.ok(h.includes(`<label class="pf-l" for="${id}">`), name + " 有 label");
-    assert.match(h, new RegExp(`id="${id}" name="${name.replace(".", "\\.")}"[^>]* value="${val.replace(/[+]/g, "\\+")}"`), name);
-  };
-  for (const [name, val] of [["name_en", "Test Speaker"], ["name_zh", "測試講者"], ["city", "Madison"], ["country", "USA"]]) has(zh, name, val);
-  for (const [name, val] of [["contacts.email", "speaker@example.com"], ["contacts.phone", "+1 608 555 0100"], ["contacts.linkedin", ""], ["contacts.ig", ""], ["contacts.line", ""], ["contacts.website", ""]]) has(last, name, val);
-  for (const [name, val] of [["job_title", "Engineer"], ["job_org", "Example Corp"], ["field", "Robotics"]]) has(zh, name, val);
-  const at = n => last.indexOf(n);
-  assert.ok(at('name="name_en"') < at('name="job_title"') && at('name="job_title"') < at('name="bio"') && at('name="bio"') < at('name="contacts.email"')
-    && at('name="contacts.email"') < at('name="offer_speak"') && at('name="offer_speak"') < at("data-share-note") && at("data-share-note") < at('name="adult"'),
-    "順序：名字、現在、自我介紹、聯絡方式、願意的事、那一段話、滿 18 歲");
-  assert.match(last, /<h2 id="pf-h" tabindex="-1">關於我<\/h2>/); assert.match(P.formHTML(s, { step: 1, en: true, meta: {} }), /<h2 id="pf-h" tabindex="-1">About me<\/h2>/);
-  assert.match(last, /data-shows="showsAbout"><b>會出現在哪裡：<\/b> 你在 BT 的活動分享的話，名字、照片與職稱會出現在那一場的活動頁上。/);
-  // 登入的人不用再看一次 BT 是誰
-  assert.doesNotMatch(P.formHTML(s, { step: 1, en: false, meta: { self: true } }), /學生自己在經營的非營利組織/);
-  assert.doesNotMatch(allSteps(s, false) + allSteps(s, true), /type="file"/, "這一頁不收檔案");
-  // 照片：有就小小一張加一句，沒有就一句
-  assert.match(zh, /這一頁沒辦法上傳照片。需要照片的時候，BT 會另外跟你要。/); assert.doesNotMatch(zh, /<img/);
-  const withPhoto = P.formHTML(s, { step: 1, en: true, meta: { photo_url: "https://example.com/p.jpg" } });
-  assert.match(withPhoto, /<img src="https:\/\/example\.com\/p\.jpg" alt="Photo added by BT" width="72" height="72"/); assert.match(withPhoto, /BT added this photo/);
-  assert.doesNotMatch(P.formHTML(s, { step: 1, en: true, meta: { photo_url: "javascript:alert(1)" } }), /<img/, "不是 https 的不畫");
-  // 資料庫裡的字先逃脫再印
-  const evil = P.fromServer({ person: { name_en: '<img src=x onerror="1">' }, profile: { bio: "</textarea><script>", job_org: '"><i>evil' }, contacts: {}, education: [{ id: ID1, kind: "graduated", institution: '"><i>evil', major: "", title: "", year: null }], career: [] });
+  // 登入的人不用再看一次 BT 是誰，招呼與活動那幾句照舊
+  const self = P.formHTML(s, { step: 1, en: false, meta: Object.assign(metaOf(SERVER), { self: true }) });
+  assert.doesNotMatch(self, /學生自己在經營的非營利組織|大概花 10 分鐘/); assert.match(self, /測試講者，你好。/); assert.match(self, /你會在「寒假探索營（假）」分享/);
+  // ★「關於我」那一頁整個拿掉了（Paul：「delete 關於我」）：名字、現在、所在地、介紹、聯絡方式那幾格與兩個意願的勾，哪一頁都不畫。
+  // 要問就在題目裡加一格、選「寫回名單」：名字、email、介紹在 ABOUT 那一套裡，帶著名單上現在的值。
+  const pages = allSteps(s, false) + allSteps(s, true) + allSteps(alum, false) + allSteps(P.fromServer(SERVER), false) + allSteps(P.fromServer(SERVER), true);
+  assert.doesNotMatch(pages, /name="(name_en|name_zh|city|country|job_title|job_org|field|bio|offer_speak|offer_mentor)"|name="contacts\.|class="pf-l"|id="pf-bio|data-tab="about"|data-shows="showsAbout"|關於我|About me/);
+  assert.doesNotMatch(pages, /Madison|Engineer|Example Corp|Robotics|\+1 608 555 0100/, "沒有題目連過去的那幾格（城市、職稱、電話）不印，值留在狀態裡照原樣送回去");
+  assert.match(zh, new RegExp(`data-fxq="${QN}" data-fxbox="0"[^>]* value="測試講者"`)); assert.match(zh, new RegExp(`data-fxq="${QN}" data-fxbox="1"[^>]* value="Test Speaker"`));
+  assert.match(zh, new RegExp(`data-fxq="${QE}"[^>]* value="speaker@example\\.com"`)); assert.match(zh, new RegExp(`data-fxq="${QB}"[^>]*>A short bio\\.</textarea>`));
+  const kept = P.toPayload(s, WITH_SETS.profile);
+  assert.deepEqual(kept.profile, { city: "Madison", country: "USA", job_title: "Engineer", job_org: "Example Corp", field: "Robotics", bio: "A short bio." });
+  assert.equal(kept.contacts.phone, "+1 608 555 0100");
+  assert.doesNotMatch(pages, /type="file"/, "這一頁不收檔案");
+  // 照片那一塊也跟著「關於我」拿掉了：有沒有照片都不畫、不講
+  assert.doesNotMatch(pages + P.formHTML(s, { step: 1, en: true, meta: { photo_url: "https://example.com/p.jpg" } }), /<img|BT added this photo|沒辦法上傳照片|cannot take photo uploads/);
+  // 資料庫裡的字先逃脫再印（名字在招呼裡、介紹在連過去的那一題裡）
+  const evil = P.fromServer(Object.assign({}, WITH_SETS, { person: { name_en: '<img src=x onerror="1">' }, profile: { bio: "</textarea><script>", job_org: '"><i>evil', story: { why_bt: '"><i>evil' } }, contacts: {} }));
   const eh = allSteps(evil, true);
-  assert.doesNotMatch(eh, /<img src=x|<script>|"><i>evil/); assert.match(eh, /&lt;img src=x/); assert.match(eh, /&quot;&gt;&lt;i&gt;evil/); assert.match(eh, /&lt;\/textarea&gt;&lt;script&gt;/);
+  assert.doesNotMatch(eh, /<img src=x|<script>|"><i>evil/); assert.match(eh, /Hello &lt;img src=x/); assert.match(eh, /&quot;&gt;&lt;i&gt;evil/); assert.match(eh, /&lt;\/textarea&gt;&lt;script&gt;/);
 });
 
-test("分頁：關於我、故事，每一頁都有儲存，沒有上一步下一步；「學經歷」那一頁拿掉了；自我介紹有字數", () => {
-  const s = P.fromServer(SERVER);
-  assert.deepEqual(P.tabsOf(s).map(x => x.k), ["about", "story"], "沒有題目的人：最後一頁是內建的六題");
+test("分頁：一套題目一頁，每一頁都有儲存，沒有上一步下一步；沒有題目的人只有一頁、沒有儲存；「學經歷」「關於我」都拿掉了", () => {
+  const s = P.fromServer(WITH_SETS);
+  assert.deepEqual(P.tabsOf(s).map(x => x.k), ["set", "set"]);
   for (const en of [false, true]) {
     for (let step = 1; step <= 2; step++) {
       const h = P.formHTML(s, { step, en, meta: metaOf(SERVER) });
-      assert.equal((h.match(/aria-current="page"/g) || []).length, 1); assert.match(h, new RegExp(`data-go="${step}" data-tab="[a-z]+" aria-current="page"`));
+      assert.equal((h.match(/aria-current="page"/g) || []).length, 1); assert.match(h, new RegExp(`data-go="${step}" data-tab="set" aria-current="page"`));
       assert.equal((h.match(/data-go="/g) || []).length, 2, "兩個分頁都點得到");
       assert.equal((h.match(/<h2 /g) || []).length, 1, "一次只有一頁");
       assert.doesNotMatch(h, /data-nav="back"|data-nav="next"|Step \d of|第 \d 步/); assert.equal((h.match(/data-nav="save"/g) || []).length, 1, "每一頁都有儲存");
       assert.equal((h.match(/data-shows="/g) || []).length, 1, "每一頁最上面一行寫會出現在哪裡");
       // 拿連結的人一頁一頁往下存：不是最後一頁的那顆鈕寫著接著是哪一頁
       assert.equal(/Save and continue to |儲存，接著填「/.test(h), step < 2);
-      // 每一個 input 與 textarea 都有對得上的 label
+      // 每一個有 id 的 input 與 textarea 都有對得上的 label（一題好幾格的，後面幾格沒有 id，用 aria-label）
       for (const m of h.matchAll(/<(?:input|textarea)[^>]* id="([^"]+)"|<(?:input|textarea) id="([^"]+)"/g)) { const id = m[1] || m[2]; assert.ok(h.includes(`for="${id}"`), `${id} 沒有 label`); }
       assert.doesNotMatch(h, /[—–]/, "不用破折號"); assert.doesNotMatch(h, /undefined|\{\w+\}|NaN/);
-      if (en) assert.doesNotMatch(h.replace(/測試講者|寒假探索營（假）/g, ""), /[一-鿿]/, `英文版第 ${step} 頁沒有漏翻的中文`);
+      // 題目是那一套的語言（這幾套是中文的），所以英文版只看題目以外的地方
+      if (en) assert.doesNotMatch(h.replace(/<div class="fx-form[\s\S]*?<div class="pf-adult">/, "").replace(/測試講者|寒假探索營（假）/g, ""), /[一-鿿]/, `英文版第 ${step} 頁沒有漏翻的中文`);
     }
   }
-  assert.match(P.formHTML(s, { step: 1, en: true }), /data-nav="save">Save and continue to Your story</);
-  assert.match(P.formHTML(s, { step: 1, en: false }), /data-nav="save">儲存，接著填「你的故事」</);
+  assert.match(P.formHTML(s, { step: 1, en: true }), /data-nav="save">Save and continue to Speaker questions</);
+  assert.match(P.formHTML(s, { step: 1, en: false }), /data-nav="save">儲存，接著填「講者的題目」</);
+  assert.match(P.formHTML(s, { step: 2, en: true }), /data-nav="save">Save</);
   // 登入的人改哪一頁存哪一頁：每一頁都是單純的「儲存」，存完留在原地、講一句
   for (let step = 1; step <= 2; step++) assert.match(P.formHTML(s, { step, en: true, meta: { self: true } }), /data-nav="save">Save</);
   assert.match(P.formHTML(s, { step: 1, en: true, ok: "Saved." }), /<div class="pf-ok" role="status">Saved\.<\/div>/);
   assert.match(P.formHTML(s, { step: 2, en: true, busy: true }), /data-nav="save" disabled>Saving…/);
+  // ★ 一套題目都沒有的人（也不是校友或幹部）：只有一頁，講一句「現在沒有要填的」加 BT 的信箱。沒有儲存、沒有任何格子、沒有「按了儲存才算數」那一句。
+  const none = P.fromServer(SERVER);
+  assert.deepEqual(P.tabsOf(none), [{ k: "empty" }]); assert.deepEqual(P.tabsOf(P.blank()), [{ k: "empty" }]); assert.deepEqual(P.tabsOf(null), [{ k: "empty" }]);
+  for (const en of [false, true]) {
+    const h = P.formHTML(none, { step: 1, en, meta: metaOf(SERVER) });
+    assert.match(h, /data-go="1" data-tab="empty" aria-current="page"/); assert.equal((h.match(/data-go="/g) || []).length, 1);
+    assert.match(h, en ? /<h2 id="pf-h" tabindex="-1">Your details with BT<\/h2>/ : /<h2 id="pf-h" tabindex="-1">你在 BT 的資料<\/h2>/);
+    assert.ok(h.includes(`<p class="pf-lead">${P.esc(P.t("emptyNote", en)).replace(P.MAIL, `<a href="mailto:${P.MAIL}">${P.MAIL}</a>`)}</p>`), "emptyNote 那一句，信箱點得下去");
+    assert.match(h, en ? /There is nothing for you to fill in right now\./ : /現在沒有要請你填的東西。/);
+    assert.doesNotMatch(h, /data-nav="save"|<input|<textarea|<select|name="adult"|pf-keep|data-shows=/);
+    if (en) assert.doesNotMatch(h.replace(/測試講者|寒假探索營（假）/g, ""), /[一-鿿]/);
+  }
   // 2026-12-11：「學經歷」那一頁拿掉了（Paul 選「整頁拿掉」）。SERVER 帶著一所高中、兩筆學歷、一筆經歷，哪一頁都不畫它們：
   // 沒有那個分頁、沒有那四串的格子、沒有「加一筆」「拿掉這一筆」、沒有高中的建議清單，載進來的學校與公司的名字也不印。
-  const pages = allSteps(s, false) + allSteps(s, true);
-  assert.doesNotMatch(pages, /data-tab="background"|學經歷|Background|showsBackground/);
+  const pages = allSteps(s, false) + allSteps(s, true) + allSteps(none, false) + allSteps(none, true);
+  assert.doesNotMatch(pages, /data-tab="(background|about|story)"|學經歷|Background|showsBackground/);
   assert.doesNotMatch(pages, /name="(school|education|career|middle|high)[".]|data-add=|data-del=|pf-row|pf-del|list="pf-schools"|<fieldset/);
   assert.doesNotMatch(pages, /Example Senior High School|Example University|Example Institute|Old Example Ltd/);
   assert.doesNotMatch(pages, new RegExp(ID1 + "|" + ID2 + "|" + ID3), "列的 id 不印在畫面上，留在狀態裡");
   for (const k of ["s_background", "showsBackground"]) assert.equal(k in P.TX, false, k);
-  assert.deepEqual(P.STEPS, ["about"]);
-  // 職稱、單位、專長、自我介紹（600 字、有字數）在「關於我」，不在故事那一頁
-  const about = P.formHTML(s, { step: 1, en: true }), story = P.formHTML(s, { step: 2, en: true });
-  assert.doesNotMatch(story, /name="bio"|name="job_title"/);
-  assert.match(about, /<textarea id="pf-bio" name="bio" maxlength="600"[^>]*aria-describedby="pf-bio-h"/); assert.match(about, /id="pf-bio-c">12 \/ 600</);
-  assert.match(about, /BT uses it to match you with students&#39; questions/);
+  // 自我介紹那一格（600 字、有字數）跟著「關於我」拿掉了；字數那一支小函式還在
+  assert.doesNotMatch(pages, /id="pf-bio|pf-bio-c|BT uses it to match you with students/);
   assert.equal(P.countText("字字字", 600), "3 / 600");
   // 頁數亂給也不會壞
-  assert.match(P.formHTML(s, { step: 99, en: false }), /data-go="2" data-tab="story" aria-current="page"/); assert.match(P.formHTML(s, {}), /data-go="1" data-tab="about" aria-current="page"/);
+  assert.match(P.formHTML(s, { step: 99, en: false }), /data-go="2" data-tab="set" aria-current="page"/); assert.match(P.formHTML(s, {}), /data-go="1" data-tab="set" aria-current="page"/);
+  assert.match(P.formHTML(s, { step: -3, en: false }), /data-go="1" data-tab="set" aria-current="page"/); assert.match(P.formHTML(none, { step: 99 }), /data-go="1" data-tab="empty" aria-current="page"/);
   // main.js：沒有上一步下一步了；換分頁不檢查也不存。那四串的按鈕與高中名冊也不在了
   const main = readFileSync(new URL("../profile/src/main.js", import.meta.url), "utf8");
   assert.doesNotMatch(main, /function next\(|dataset\.nav === "(back|next)"/);
@@ -410,11 +510,21 @@ test("存好之後：說存了什麼、連結到哪一天、一顆回去改的�
   const s = P.fromServer(SERVER);
   const zh = P.doneHTML(s, metaOf(SERVER), false), en = P.doneHTML(s, metaOf(SERVER), true);
   assert.match(zh, /存好了，謝謝你。/); assert.match(en, /Saved\. Thank you\./);
-  assert.match(zh, /名字：測試講者 \/ Test Speaker/); assert.match(zh, /故事：6 題裡寫了 1 題/);
-  assert.match(en, /Story questions answered: 1 of 6/);
+  // 2026-12-11 稍晚：內建的六題不算了。沒有題目的人是 0 題裡寫了 0 題；有題目的照題目算（WITH_SETS 兩套共五題，都有值）。
+  assert.match(zh, /名字：測試講者 \/ Test Speaker/); assert.match(zh, /故事：0 題裡寫了 0 題/);
+  assert.match(en, /Story questions answered: 0 of 0/);
+  const ws = P.fromServer(WITH_SETS); ws.answers[QW] = "";
+  assert.match(P.doneHTML(ws, metaOf(SERVER), false), /故事：5 題裡寫了 4 題/); assert.match(P.doneHTML(ws, metaOf(SERVER), true), /Story questions answered: 4 of 5/);
   // 2026-12-11：學校幾所、工作幾筆那兩行，表單裡有那兩題才印（test/profile-rows.test.mjs）。SERVER 沒有題目，載進來的兩筆學歷、一筆經歷不算進去。
   assert.doesNotMatch(zh + en, /學歷：|以前的工作：|學校：|工作：|Education entries|Past roles|Schools:|Jobs:/);
-  assert.match(zh, /我願意在 BT 的活動分享/); assert.doesNotMatch(zh, /BT 可以公開我的名字|BT 可以引用我寫的故事|BT 之後可以再聯絡我/);
+  // 五個旗標裡是 true 的每一個都列出來（P.flagsOut）：SERVER 是「願意分享」與「可以引用」，另外三個沒有就不列
+  assert.match(zh, /<p>你勾了這幾項：<\/p><ul class="pf-sum"><li>BT 可以引用我寫的故事<\/li><li>我願意在 BT 的活動分享<\/li><\/ul>/);
+  assert.match(en, /<p>You ticked:<\/p><ul class="pf-sum"><li>BT may quote my story answers<\/li><li>I am open to speaking at a BT event<\/li><\/ul>/);
+  assert.doesNotMatch(zh, /BT 可以公開我的名字|BT 之後可以再聯絡我|我願意當學生的 mentor/);
+  // 有同意那幾題的人照畫面上勾的列：取消「願意分享」、勾「可以公開」
+  const cs = P.fromServer(Object.assign({}, SERVER, { sets: [CONSENT_SET] })); cs.answers[C1] = ""; cs.answers[C2] = "yes";
+  const cd = P.doneHTML(cs, metaOf(SERVER), false);
+  assert.match(cd, /<li>BT 可以公開我的名字、照片跟職稱<\/li><li>BT 可以引用我寫的故事<\/li><\/ul>/); assert.doesNotMatch(cd, /我願意在 BT 的活動分享/);
   assert.match(zh, /這條連結到台灣時間 2027 年 4 月 3 日（六）之前都打得開/); assert.match(en, /keeps working until Saturday, 3 April 2027 \(Taiwan time\)/);
   assert.match(zh, /data-nav="edit">回去修改/); assert.match(en, /data-nav="edit">Go back and edit/);
   assert.doesNotMatch(zh + en, /<input|<textarea|[—–]|undefined/);

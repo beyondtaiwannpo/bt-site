@@ -25,7 +25,7 @@ test("★ 寫回名單的清單：後台聯絡方式的九種都有，多一格�
   assert.equal(new Set(vs).size, vs.length, "沒有重複的");
   for (const l of F.PERSON_LINKS) assert.ok(l.zh && l.en, l.v + " 中英都有名字");
   assert.deepEqual(P.EXTRA_CONTACTS, ["facebook", "wechat", "whatsapp"]);
-  assert.deepEqual(P.CONTACT_KEYS, ["email", "phone", "linkedin", "ig", "line", "website"], "原本那六種照舊（「關於我」只畫這六格）");
+  assert.deepEqual(P.CONTACT_KEYS, ["email", "phone", "linkedin", "ig", "line", "website"], "原本那六種照舊（rc_public_profile_save 那一包只收這六種）");
 });
 
 test("★ 資料庫有新的那一支：Facebook 那一格讀寫名單上那一格，另外一包送；原本那一包照舊只有六種", () => {
@@ -60,12 +60,24 @@ test("★ 新的那一支還沒跑：那一格當成一般的題目，答案照�
   assert.match(m, /const cp = UI\.contactsPayload\(S\.form\);\s*if \(cp\) \{ const r3 = await supabase\.rpc\("rc_public_profile_contacts_save", \{ p_token: token\(\), p: cp \}\); if \(r3\.error\) throw r3\.error; \}/);
 });
 
-test("★ 短介紹連到題目：名單上的介紹帶進那一題，「關於我」不再畫那一格", () => {
+// 2026-12-11 稍晚：「關於我」整頁拿掉了（Paul：「delete 關於我」）。短介紹現在只有一個入口：連到它的那一題。
+test("★ 短介紹連到題目：名單上的介紹帶進那一題，改了寫回名單；沒有題目連過去就沒有地方填，名單上的值照原樣送回去", () => {
   const s = P.fromServer(SERVER, null, null);
   assert.equal(s.answers["q-bio"], "原本的介紹");
   assert.equal(P.isLinked(s, "bio"), true, "短介紹不用新的遷移檔，原本那兩支就會讀會存");
-  assert.doesNotMatch(P.formHTML(s, { step: 1, en: false, meta: { events: [], now: Date.now() } }), /name="bio"/);
-  assert.match(P.formHTML(P.fromServer({ ...SERVER, sets: [] }, null, null), { step: 1, en: false, meta: { events: [], now: Date.now() } }), /name="bio"/, "沒有題目連過去的時候照舊畫");
+  const page = P.formHTML(s, { step: 1, en: false, meta: { events: [], now: Date.now() } });
+  assert.doesNotMatch(page, /name="bio"/); assert.match(page, /data-fx="q-bio"/); assert.match(page, />原本的介紹<\/textarea>/);
+  // 他在那一題改了字：寫進狀態的 bio，存的時候在 profile 那一包裡，不存進故事
+  const els = { "q-fb": { value: "" }, "q-bio": { value: " 新的介紹 " } };
+  const root = { querySelector: sel => { const m = sel.match(/data-fxq?="([^"]+)"/); return m && els[m[1]] ? els[m[1]] : null; }, querySelectorAll: () => [] };
+  const out = P.toPayload(P.readSet(root, s), SERVER.profile);
+  assert.equal(out.profile.bio, "新的介紹"); assert.equal("about" in out.story, false);
+  // 沒有題目連過去：哪一頁都沒有那一格（以前「關於我」會畫），名單上的介紹照原樣送回去，不會被洗掉
+  const none = P.fromServer({ ...SERVER, sets: [{ ...SET, questions: [FB] }] }, null, null);
+  assert.equal(P.isLinked(none, "bio"), false);
+  assert.doesNotMatch(P.formHTML(none, { step: 1, en: false, meta: { events: [], now: Date.now() } }), /name="bio"|原本的介紹/);
+  assert.equal(P.toPayload(none, SERVER.profile).profile.bio, "原本的介紹");
+  assert.doesNotMatch(P.formHTML(P.fromServer({ ...SERVER, sets: [] }, null, null), { step: 1, en: false, meta: { events: [], now: Date.now() } }), /name="bio"|<textarea|<input/, "一套題目都沒有：一格都不畫");
 });
 
 test("★ 編輯器：長答與選擇題的「寫回名單」跟格子、跟「加一個選項」同一行，不再自己佔一行", () => {

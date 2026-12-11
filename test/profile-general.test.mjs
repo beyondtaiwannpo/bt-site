@@ -64,35 +64,38 @@ test("以前那兩串裡不對的格子不再擋儲存：畫面上沒有了，�
   assert.equal(P.setField(s, "high.0.name", "改不到").high[0].name, "x".repeat(121), "那幾格的路徑寫不進狀態");
 });
 
-test("★ 給每一個人的那一套：自己一個分頁，排在別的題目前面；沒有別的題目的人照舊有內建六題", () => {
+// 2026-12-11 稍晚（Paul：「delete 關於我… retire them completely」）：「關於我」與內建的六題都退掉了，分頁只剩題目。
+test("★ 給每一個人的那一套：自己一個分頁，排在別的題目前面；內建的六題誰都沒有了", () => {
   const only = P.fromServer(server({ sets: [GENERAL] }));
-  assert.deepEqual(P.tabsOf(only).map(x => x.k), ["about", "set", "story"]);
-  assert.equal(P.showsStory(only), true);
-  assert.equal(P.tabLabel(P.tabsOf(only)[1], true), "More about you");
-  assert.equal(P.tabLabel(P.tabsOf(only)[1], false), "更多關於你");
-  assert.equal(P.stepOf("story.turning", only), 3, "內建六題排在所有題目後面");
+  assert.deepEqual(P.tabsOf(only).map(x => x.k), ["set"]);
+  assert.equal(P.tabLabel(P.tabsOf(only)[0], true), "More about you");
+  assert.equal(P.tabLabel(P.tabsOf(only)[0], false), "更多關於你");
   const both = P.fromServer(server({ sets: [GENERAL, MENTOR] }));
-  assert.deepEqual(P.tabsOf(both).map(x => x.k), ["about", "set", "set"]);
-  assert.equal(P.showsStory(both), false, "有自己那一套的人不再問內建六題");
-  assert.equal(P.showsStory(P.fromServer(server())), true);
-  const tab = html(only, 2);
+  assert.deepEqual(P.tabsOf(both).map(x => x.k), ["set", "set"]);
+  assert.deepEqual(P.tabsOf(both).map(x => P.tabLabel(x, true)), ["More about you", "Mentor questions"], "照資料庫給的順序");
+  // 內建六題：只有給每一個人那一套的人、兩套都有的人、一套都沒有的人，三種都不問
+  for (const s of [only, both, P.fromServer(server())]) assert.equal(P.showsStory(s), false);
+  assert.equal(P.stepOf("story.turning", only), 1, "故事的路徑不再有自己的一頁");
+  assert.deepEqual(P.tabsOf(P.fromServer(server())), [{ k: "empty" }]);
+  const tab = html(only, 1);
   assert.match(tab, /What should we call you\?/);
   assert.match(tab, /Technology and software/);
-  assert.doesNotMatch(html(only, 1) + html(only, 3), /What should we call you\?|more\.nickname|more\.topics/, "那幾格不在關於我與內建六題那兩頁");
+  assert.doesNotMatch(everyPage(only) + everyPage(both), /name="story\.|data-tab="(about|story)"|more\.nickname|more\.topics/, "哪一頁都沒有內建六題的格子");
+  assert.doesNotMatch(html(both, 2), /What should we call you\?/, "Mentor 那一頁不畫給每一個人的那一套");
 });
 
-test("★ 送出去：內建六題與一套題目的答案在同一包 story 裡，誰也不蓋誰", () => {
+test("★ 送出去：story 裡只有題目的答案；內建六題的鍵不送，資料庫裡以前寫過的就不會動", () => {
   let s = P.fromServer(server({ sets: [GENERAL], profile: { more_v: 2, more: {}, story: { nickname: "Bee", turning: "那一年" } } }));
+  assert.equal(s.story.turning, "那一年", "以前寫過的照舊載進狀態");
   s = P.setField(s, "story.hardest", " 最難的 ");
   const st = P.toPayload(s, {}).story;
-  assert.equal(st.nickname, "Bee");
-  assert.equal(st.turning, "那一年");
-  assert.equal(st.hardest, "最難的");
+  assert.deepEqual(st, { nickname: "Bee", industry: "" }, "只有這一套的兩題");
+  for (const k of P.STORY_KEYS) assert.equal(k in st, false, k + " 不送");
   const withSet = P.fromServer(server({ sets: [GENERAL, MENTOR], profile: { more_v: 2, more: {}, story: { nickname: "Bee", turning: "那一年" } } }));
-  const st2 = P.toPayload(withSet, {}).story;
-  assert.equal(st2.nickname, "Bee");
-  assert.equal("turning" in st2, false, "不問內建六題的時候不送它們，資料庫就不動那幾題");
-  assert.deepEqual(P.storyCount(only()).of, 2 + P.STORY_KEYS.length);
+  assert.deepEqual(Object.keys(P.toPayload(withSet, {}).story).sort(), ["industry", "nickname", "why"]);
+  // 一套都沒有的人：story 是空的一包
+  assert.deepEqual(P.toPayload(P.fromServer(server({ profile: { more_v: 2, more: {}, story: { turning: "那一年" } } })), {}).story, {});
+  assert.deepEqual(P.storyCount(only()), { of: 2, n: 0 }, "題數只算那一套的題目");
   function only() { return P.fromServer(server({ sets: [GENERAL] })); }
 });
 

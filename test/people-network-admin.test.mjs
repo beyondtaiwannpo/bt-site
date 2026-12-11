@@ -187,7 +187,7 @@ test("★ 一個人的頁面：四個分頁（基本資料、參與紀錄、故�
   assert.doesNotMatch(gone, /id="rc-(labels|profile|rel|story|consent|link-sec)"|data-autosave="pf-save"|data-act="link-create"/);
 });
 
-test("★ 個人檔案與關係：管的人每一格改了就存（一格一格送），看的人只讀；故事誰都只讀", () => {
+test("★ 個人檔案與關係：管的人每一格改了就存（一格一格送），看的人只讀；他填的答案誰都只讀", () => {
   const m = UI.personHTML(PERSON, MGR), v = UI.personHTML(PERSON, VIEWER);
   const sec = (h, id, next) => h.slice(at(h, `id="${id}"`), at(h, `id="${next}"`));
   const mp = sec(m, "rc-profile", "rc-story"), vp = sec(v, "rc-profile", "rc-story");
@@ -227,24 +227,36 @@ test("★ 個人檔案與關係：管的人每一格改了就存（一格一格�
   assert.match(sec(UI.personHTML({ ...PERSON, profile: { ...PROFILE, photo_url: null } }, MGR), "rc-profile", "rc-story"), /<span class="rc-photo" aria-hidden="true">N<\/span>[\s\S]*放一張照片/, "沒有照片：圓裡是名字的第一個字，沒有「拿掉照片」");
   assert.doesNotMatch(sec(UI.personHTML({ ...PERSON, profile: { ...PROFILE, photo_url: null } }, MGR), "rc-profile", "rc-story"), /pf-photo-clear/);
   assert.match(sec(UI.personHTML({ ...PERSON, profile: { story: {}, rel_open: "unknown" } }, VIEWER), "rc-profile", "rc-story"), /還沒有資料。/);
-  // 故事：六題照順序，題目在上；沒寫的那幾題標出來；管的人也沒有任何一格
-  for (const h of [m, v]) {
-    const st = sec(h, "rc-story", "rc-consent");
-    assert.doesNotMatch(st, /<input|<textarea|<select|data-autosave|data-act=/, "故事是他自己的話，誰都改不了");
-    const qs = ["高中的你是什麼樣子？那時候想成為什麼樣的人？", "是哪一個轉捩點，讓你走上現在這條路？", "最難的一刻是什麼？你怎麼走過來的？", "有哪一個決定你會再做一次？哪一個你會改？", "你希望 17 歲的時候有人告訴你什麼？", "如果一個台灣學生想走你這條路，他第一步該做什麼？"];
-    for (let i = 1; i < qs.length; i++) assert.ok(at(st, qs[i - 1]) < at(st, qs[i]));
-    assert.match(st, /<div class="rc-q">高中的你是什麼樣子？那時候想成為什麼樣的人？<\/div><p class="rc-a">很安靜的人<\/p>/);
+  // 他填的答案（2026-12-11 稍晚，原本是「他的故事」。Paul：「their story should be replaced with the answer of the form… a tab up there with different forms」）：
+  // 一套題目一個分頁，題目是他當時看到的那一句（story_q）；內建的六題退掉了，以前寫過的不再列；管的人也沒有任何一格。
+  const SQ = { talk_topic: { label: "你講了什麼？", type: "short", ord: 1, set: "講者的題目", form_id: "f1" }, advice: { label: "想對學生說的一句話", type: "long", ord: 2, set: "講者的題目", form_id: "f1" },
+    where_now: { label: "你現在在哪裡？", type: "short", ord: 1, set: "更多關於你", form_id: "f2" }, share_story: { label: "BT 可以引用我寫的答案", type: "consent", ord: 5, set: "同意與意願", form_id: "f3" } };
+  const ANSWERED = { ...PERSON, profile: { ...PROFILE, story: { ...PROFILE.story, advice: "<b>不要怕</b>", talk_topic: "怎麼申請", where_now: "台北", share_story: "yes" }, story_q: SQ } };
+  for (const S of [MGR, VIEWER]) {
+    const st = sec(UI.personHTML(ANSWERED, S), "rc-story", "rc-consent");
+    assert.match(st, /<h2>他填的答案<\/h2>/);
+    assert.doesNotMatch(st, /<input|<textarea|<select|data-autosave|data-act=/, "答案是他自己的話，誰都改不了");
+    assert.equal(count(st, /data-ptab="rc-answers"/g), 2, "兩套題目兩個分頁，同意勾選那一套不算");
+    assert.ok(at(st, ">更多關於你<") < at(st, ">講者的題目<"), "分頁照套的名稱排");
+    assert.ok(at(st, "你講了什麼？") < at(st, "想對學生說的一句話"), "一套裡面照題目的順序");
+    assert.match(st, /<div class="rc-q">你講了什麼？<\/div><p class="rc-a">怎麼申請<\/p>/);
     assert.match(st, /<p class="rc-a">&lt;b&gt;不要怕&lt;\/b&gt;<\/p>/, "他寫的字要逃脫");
-    assert.equal(count(st, /<p class="rc-a mini">這一題沒寫<\/p>/g), 4);
-    assert.match(st, /他沒有同意引用。這些只給 BT 內部看，不要放到對外的地方。/);
+    assert.doesNotMatch(st, /很安靜的人|高中的你是什麼樣子|這一題沒寫|BT 可以引用我寫的答案/, "內建的六題與同意勾選不列，也沒有「這一題沒寫」的空格");
+    assert.match(st, /他沒有同意引用。這些只給 BT 內部看，不要放到對外的地方。/); assert.match(st, /這些是他自己寫的，這裡改不了。/);
   }
-  assert.match(UI.personStoryHTML({ profile: { ...PROFILE, share_story: true } }), /他同意故事可以引用。/);
-  assert.match(UI.personStoryHTML({ profile: { ...PROFILE, story: {} } }), /他還沒寫。故事是他自己的話，只有本人能在個人連結上寫，這裡改不了。/);
+  assert.match(UI.personStoryHTML({ profile: { ...ANSWERED.profile, share_story: true } }), /他同意這些答案可以引用。/);
+  // 只寫過內建六題的人（PERSON）、什麼都沒寫的人：一句話，沒有分頁
+  for (const story of [PROFILE.story, {}]) {
+    const none = UI.personStoryHTML({ profile: { ...PROFILE, story } });
+    assert.match(none, /id="rc-story"><h2>他填的答案<\/h2>/); assert.match(none, /他還沒填。答案是他自己的話，只有本人能在個人連結上寫，這裡改不了。/);
+    assert.doesNotMatch(none, /很安靜的人|data-ptab=|同意引用|可以引用/);
+  }
   en();
   try {
-    const st = UI.personStoryHTML({ profile: { ...PROFILE, story: { turning: "x" } } });
-    for (const q of ["What were you like in high school, and what did you want to become then?", "What was the turning point that set you on your current path?", "What was the hardest moment, and how did you get through it?",
-      "What&#39;s one decision you&#39;d make again, and one you&#39;d change?", "What do you wish someone had told you at 17?", "If a Taiwanese student wanted your path, what should they do first?"]) assert.ok(st.includes(q), q);
+    const st = UI.personStoryHTML({ profile: { ...PROFILE, story: { turning: "x", leftover: "y" } } });
+    assert.match(st, /<h2>Their answers<\/h2>/); assert.match(st, /<div class="rc-q">leftover<\/div><p class="rc-a">y<\/p>/, "對不到題目的鍵照樣印得出來（只有這一組，不畫分頁）");
+    assert.doesNotMatch(st, /What was the turning point|data-ptab=/);
+    assert.match(UI.personStoryHTML({ profile: { story: {} } }), /They have not filled anything in yet\./);
   } finally { zh(); }
   // 當講者的活動：連到那一場的編輯頁
   // 2026-12-02：當講者的那一場排在「出席」那一張，後面是主題、活動頁的同意、到活動頁的連結。
@@ -343,11 +355,12 @@ test("★ 同意只能取消：五格都只讀，勾著的兩個同意才有「�
   assert.doesNotMatch(h, /<input|<select|<textarea|data-autosave/, "沒有任何一格可以勾");
   assert.match(h, /<li><span class="tag ok">有<\/span> 願意演講<\/li><li><span class="tag draft">沒有<\/span> 願意當 mentor<\/li><li><span class="tag ok">有<\/span> 可以聯絡他<\/li>/);
   assert.match(h, /<li><span class="tag ok">有<\/span> 名字、照片與職稱可以放在對外頁 <button class="btn quiet sm" data-act="pf-withdraw" data-k="share_profile">替他取消<\/button><\/li>/);
-  assert.match(h, /<li><span class="tag draft">沒有<\/span> 故事可以引用<\/li>/, "沒勾的那一個沒有按鈕：這裡不能替他勾");
+  assert.match(h, /<li><span class="tag draft">沒有<\/span> 答案可以引用<\/li>/, "沒勾的那一個沒有按鈕：這裡不能替他勾");
   assert.equal(count(h, /data-act="pf-withdraw"/g), 1);
   assert.match(h, /同意那兩格最後一次是 2026-12-01 改的。/);
-  // 2027-02-07：個人連結與設定頁沒有同意的勾了（填了就算），這一句跟著改；BT 這邊照舊只能關、不能開。
-  assert.match(h, /他自己填了個人連結或設定頁，就算願意，沒有另外的勾。這裡不能替他開。BT 只能替他關掉，關掉之後他再存一次也不會開回來。/);
+  // 2026-12-11 稍晚：同意改回用勾的（個人連結上「同意與意願」那一套題目的五個勾），這一句跟著改；BT 這邊照舊只能取消、不能替他勾。
+  assert.match(h, /這五格是他自己在個人連結的「同意與意願」那一套題目上勾的，這裡不能替他勾。BT 只能替他取消；取消之後要他自己再勾一次才會開回來。/);
+  assert.doesNotMatch(h, /就算願意|沒有另外的勾/, "「填了就算願意」那一句不在了");
   assert.equal(count(UI.personConsentHTML({ ...PERSON, profile: { ...PROFILE, share_story: true } }, MGR, true), /data-act="pf-withdraw"/g), 2);
   assert.doesNotMatch(UI.personConsentHTML({ ...PERSON, profile: { ...PROFILE, share_story: true } }, VIEWER, false), /data-act=/, "看的人沒有取消鈕");
   // 整頁：沒有任何一格叫 share_*、offer_*、contact_ok
