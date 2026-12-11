@@ -86,11 +86,11 @@ test("★ 編輯器：長答與選擇題的「寫回名單」跟格子、跟「�
   assert.match(long, /<div class="fx-brow fx-brow1 fx-browl"><div class="fx-afield fx-awide"><textarea name="placeholder"[\s\S]*?<\/div><label class="fx-to">/);
   for (const type of ["single", "multi", "dropdown"]) {
     const h = F.blockHTML({ id: "q", type, label: "x", options: ["甲", "乙"] }, [], o);
-    assert.match(h, /<div class="fx-ofoot"><button type="button" class="fx-oadd" data-fx-local="opt-add">[^<]*<\/button><label class="fx-to">/, type);
+    // 2026-12-11 稍晚：選項收進一張小卡（fx-fold），「寫回名單」排在那張卡的右邊，同一排（收著的時候整題只有一行）。
+    assert.match(h, /<div class="fx-brow fx-orow"><details class="fx-fold fx-ofold"[\s\S]*<\/details><label class="fx-to">/, type);
     assert.equal((h.match(/class="fx-to"/g) || []).length, 1, type + "：只畫一次");
-    assert.doesNotMatch(h, /<\/div><\/div><label class="fx-to">/, type + "：不再接在選項區外面");
   }
-  for (const type of ["short", "long", "email", "phone", "number", "date", "single", "multi", "dropdown"])
+  for (const type of ["short", "long", "email", "phone", "number", "date"])
     assert.match(F.blockHTML({ id: "q", type, label: "x", options: ["甲"] }, [], o), /<div class="(fx-brow[^"]*|fx-ofoot)">(?:(?!<div class="fx-brow|<\/div><\/div>)[\s\S])*?<label class="fx-to">/, type + "：那一格在一排裡面");
   const src = read("shared/forms.js");
   assert.match(src, /box\.querySelector\("\.fx-oother, \.fx-ofoot, \.fx-oadd"\)/, "加一個選項：新的那一列插在「其他」或那一行按鈕前面");

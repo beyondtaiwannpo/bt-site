@@ -2803,6 +2803,18 @@ Paul 2026-12-04：「I was trying to log a meeting and I accidentally click onto
 
 驗證：測試 1468 條（新的 `test/meeting-draft.test.mjs` 六條，先寫、先看它不過）；`check.sh` 全過。本機瀏覽器用示範帳號：打標題與一段紀錄，草稿那一行出現、游標沒有跳；到首頁再回來、在同一頁按到會議清單再回來，標題、紀錄、勾的人都在；按「重新開始」先問一次，確定之後表單空白；再打一份按「記下來」，會建好、草稿清掉。
 
+## 表單編輯器：選項、條件邏輯、「學校：哪一種」收成同一張小卡（2026-12-11 稍晚，`shared/forms.js`，沒有動資料庫）
+
+Paul 的原話：「the drop down right now, can we fold them like it's one big chunk… can you make conditional logic… look better… everything that requires folding, I want them to be the same style, same layout… not look clumsy and taking up so much spaces」。
+
+- 選擇題、多選、下拉（整題的與好幾格題裡的那一格）的選項，收在一張小卡裡。收著只有一行：圖示、「選項」或「下拉選單的選項」、幾個加前面四個的名字、右邊一個箭頭。點開才是那一排可以改的選項與「加一個選項」。還沒有選項的題（剛加的）預設開著。
+- 條件邏輯同一張卡：收著一行讀成一句話（好幾條就寫「2 條規則」加第一條），點開是兩欄：左邊「當／就」，右邊條件與要做的事；每一個條件旁邊一顆小的「×」。
+- 「學校：哪一種」那四個選項也是同一張卡，收著列出填的人看得到的那幾個。
+- 選項的「寫回名單」排在那張卡的右邊，同一排。
+- 他自己開過或收過的，重畫之後照舊（記在 `FOLD_OPEN`）。改選項的名字時，收著那一句跟著換。
+
+程式：`shared/forms.js` 的 `foldHTML`、`optSay`、`optFold`、`foldResay`，樣式 `.fx-fold`、`.fx-fsum`、`.fx-fbody`；舊的 `.fx-lhint`、`.fx-odrop` 拿掉。三個後台共用，一起變。驗證：單元測試 1680 全過、`check.sh` 全過；本機瀏覽器看過收著與打開的樣子。
+
 ## 表單編輯器：必填放在每一格上，「學校：哪一種」的選項改得動（2026-12-11 稍晚，`shared/forms.js`，沒有動資料庫）
 
 Paul 的原話：「answer boxes, I need to have them to be able to be required… maybe one answer is required and the other 3 isn't」「I gotta be able to edit that dropdown… if it's a dropdown, I am supposed to be able to see that」。三個後台（申請表、回饋表與個人連結的題目、team 表單）都共用這一支，所以一起變。

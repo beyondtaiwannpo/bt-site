@@ -125,13 +125,13 @@ test("★ 條件邏輯是題目底下自己的一塊：有規則才畫，一條�
   const withRule = Object.assign({}, items[0], { logic: [{ match: "all", when: [{ q: "a", op: "is", v: "x" }], do: "show", target: "b" }] });
   const h = F.blockHTML(withRule, [withRule, items[1]], { canEdit: true, en: true });
   // 2026-12-11：那一塊可以收起來（<details>），預設收著，收著的時候看得到一句話講這條規則做什麼。
-  assert.match(h, /<details class="fx-logic" data-fx-lg="a">/, "預設收著");
-  assert.match(h, /<summary class="fx-lsum">[\s\S]*Conditional logic[\s\S]*When “[^”]*” is x, then show “[^”]*”/);
-  assert.match(F.blockHTML(withRule, [withRule, items[1]], { canEdit: true, en: true, logicOpen: true }), /<details class="fx-logic" data-fx-lg="a" open>/, "剛加規則的那一題是開的");
+  assert.match(h, /<details class="fx-fold fx-logic" data-fx-fold="lg:a" data-fx-lg="a">/, "預設收著");
+  assert.match(h, /<summary class="fx-fsum">[\s\S]*Conditional logic[\s\S]*When “[^”]*” is x, then show “[^”]*”/);
+  assert.match(F.blockHTML(withRule, [withRule, items[1]], { canEdit: true, en: true, logicOpen: true }), /<details class="fx-fold fx-logic" data-fx-fold="lg:a" data-fx-lg="a" open>/, "剛加規則的那一題是開的");
   const bad = Object.assign({}, items[0], { logic: [{ match: "all", when: [{ q: "a", op: "is", v: "x" }], do: "show", target: "gone" }] });
-  assert.match(F.blockHTML(bad, [bad, items[1]], { canEdit: true, en: true }), /<details class="fx-logic" data-fx-lg="a" open>/, "有一條規則壞掉就一定開著");
+  assert.match(F.blockHTML(bad, [bad, items[1]], { canEdit: true, en: true }), /<details class="fx-fold fx-logic" data-fx-fold="lg:a" data-fx-lg="a" open>/, "有一條規則壞掉就一定開著");
   assert.equal((h.match(/class="fx-rule" data-rule=/g) || []).length, 1);
-  assert.match(h, /<b>When<\/b>/); assert.match(h, /<b>Then<\/b>/);
+  assert.match(h, /<b class="fx-rlab">When<\/b>/); assert.match(h, /<b class="fx-rlab">Then<\/b>/);
   assert.match(h, /name="lg-0-match"/, "「全部成立／任一個成立」那一格照舊讀得到");
   assert.match(h, /data-act="fx-add-rule"[^>]*>\+ Add a rule/, "已經有規則的時候，下面可以再加一條");
 });
@@ -274,4 +274,26 @@ test("題目範本：存哪幾題、存成什麼樣、加進來的樣子、選�
   assert.match(sql, /for insert to authenticated with check \(public\.is_cadre\(\) and created_by = auth\.uid\(\)\)/);
   assert.doesNotMatch(sql, /for update/, "沒有改的政策");
   assert.match(read("scripts/db/smoke.sh"), /QTM=supabase\/migrations\/2027-03-05-question-templates\.sql/, "smoke 有跑這一支");
+});
+
+// 2026-12-11 稍晚（Paul：「the drop down right now, can we fold them like it's one big chunk… make conditional logic… look better… everything that requires folding,
+// I want them to be the same style, same layout… not look clumsy and taking up so much spaces」）。
+test("★ 收得起來的那幾塊是同一張小卡：選項、條件邏輯、「學校：哪一種」", () => {
+  const dd = Q("d", "dropdown", { label: "城市", options: ["台北", "新北", "桃園", "台中", "台南", "高雄"] });
+  const h = F.blockHTML(dd, [dd], { canEdit: true, en: true });
+  assert.match(h, /<details class="fx-fold fx-ofold" data-fx-fold="d:o1" data-fx-say="opts" data-fx-en="1"><summary class="fx-fsum"><svg[^>]*>[\s\S]*?<\/svg><b>Dropdown options<\/b><span class="fx-fsay">6 · 台北, 新北, 桃園, 台中, …<\/span><svg class="fx-fchev"/, "下拉預設收著，一行摘要");
+  assert.match(h, /<div class="fx-fbody"><div class="fx-oeds" data-fx-opts="1"/, "點開才是可以改的選項");
+  assert.doesNotMatch(h, /fx-odrop/, "不再另外畫一個假的下拉");
+  const single = F.blockHTML(Q("s", "single", { options: ["甲", "乙"] }), [], { canEdit: true, en: false });
+  assert.match(single, /<b>選項<\/b><span class="fx-fsay">2 個：甲、乙<\/span>/);
+  assert.match(F.blockHTML(Q("n", "multi", { options: [] }), [], { canEdit: true }), /data-fx-fold="n:o1"[^>]* open>/, "還沒有選項（剛加的題）就開著，看得到要打字的地方");
+  // 好幾格的題，下拉那一格的選項也是同一張
+  const mix = Q("m", "short", { config: { placeholder: "名字", extra: [{ placeholder: "尺寸", kind: "dropdown", options: ["S", "M"] }] } });
+  assert.match(F.blockHTML(mix, [mix], { canEdit: true, en: true }), /data-fx-fold="m:o2"[^>]*><summary class="fx-fsum">[\s\S]*?<b>Dropdown options<\/b><span class="fx-fsay">2 · S, M<\/span>/);
+  // 「學校：哪一種」
+  const sch = Object.assign(F.presetBlock("schools", false), { id: "s1" });
+  assert.match(F.blockHTML(sch, [sch], { canEdit: true, en: true, links: F.PERSON_LINKS }), /<details class="fx-fold fx-lvfold" data-fx-fold="s1:lv2"[^>]*><summary class="fx-fsum">[\s\S]*?<b>Choices<\/b><span class="fx-fsay">Middle school, High school, University, Other<\/span>/);
+  // 三種用同一套樣式
+  assert.match(F.EDITOR_CSS, /\.fx-fold\{/); assert.match(F.EDITOR_CSS, /\.fx-fold\[open\]>\.fx-fsum \.fx-fchev\{transform:rotate\(180deg\)\}/);
+  assert.doesNotMatch(F.EDITOR_CSS, /\.fx-lhint|\.fx-odrop/);
 });
