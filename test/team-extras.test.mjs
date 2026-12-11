@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { POSTS, teamPosts, postCardHTML, postsHTML, igEmbedSrc, igScale } from "../team/src/extras.js";
+import { POSTS, teamPosts, postCardHTML, postsHTML, igEmbedSrc, igScale, SERIES, seriesHTML, seriesPanelHTML } from "../team/src/extras.js";
 
 const page = readFileSync("team/index.html", "utf8");
 const part = l => page.slice(page.indexOf(`<div class="${l}" lang=`), l === "zh" ? page.indexOf('<div class="en" lang=') : page.indexOf("</main>"));
@@ -87,4 +87,19 @@ test("★ Instagram 那一格：HTML 裡是空的而且整塊先藏著，iframe 
   assert.deepEqual([igScale(335), igScale(540), igScale(810), igScale(1152), igScale(0)], [1, 1, 1.5, 2.133, 1]);
   assert.match(page, /\.tm-ig-clip\{height:180px;height:calc\(100cqw \/ 3\);overflow:hidden;\s*-webkit-mask:url\([^)]+\) 0 0\/calc\(\(100% - 2 \* var\(--ig-gap\)\) \/ 3\) 100% space no-repeat;\s*mask:/);
   assert.match(src, /IntersectionObserver/); assert.match(src, /referrerPolicy = "no-referrer"/);
+});
+
+test("★ Marketing「我們的系列」（2026-12-10）：只有版面、灰色佔位、四個圓圈、不寫假的篇數", () => {
+  assert.deepEqual(SERIES.map(x => x.en), ["College intro", "App Timeline", "Tips", "Event Recaps"]);
+  assert.deepEqual(SERIES.map(x => x.zh), ["大學介紹", "申請時程", "小撇步", "活動回顧"]);
+  const en = seriesHTML("en");
+  assert.match(en, /^<h4>Our series<\/h4><p class="tm-sr-hint">Tap a circle to see that series\.<\/p>/);
+  assert.equal(en.match(/class="tm-sr-dot"/g).length, 4); assert.match(en, /data-k="college" aria-pressed="true"/);
+  assert.match(en, /<h5>College intro series<\/h5><p>One university each\.<\/p>/);
+  assert.match(en, /href="https:\/\/www\.instagram\.com\/beyondtaiwan\/" target="_blank" rel="noopener">See all on Instagram</);
+  const tips = seriesPanelHTML(SERIES[2], "zh");
+  assert.match(tips, /<h5>小撇步系列<\/h5><\/div>/, "沒有說明就不印那一行");
+  assert.equal(tips.match(/<li/g).length, 9); assert.match(tips, /<li class="big"><span class="tm-sr-ph">.*<span class="tm-sr-new">最新<\/span>/);
+  assert.doesNotMatch(en + tips, /\d+ posts|\d+ 篇|<img/, "不寫假的篇數、沒有圖");
+  for (const l of ["zh", "en"]) assert.match(panel(l, "marketing"), /<div class="tm-series" hidden><\/div>/);
 });

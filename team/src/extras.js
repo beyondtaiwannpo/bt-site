@@ -55,6 +55,38 @@ export function postsHTML(key, list, covers, l) {
 export const igScale = w => Math.max(1, Math.round((Number(w) || 0) / 540 * 1000) / 1000);
 export const igEmbedSrc = handle => "https://www.instagram.com/" + encodeURIComponent(String(handle || "").trim()) + "/embed/";
 
+// ── 我們的系列／Our series（2026-12-10，使用者給的設計圖；**現在只有版面，格子都是灰色的佔位**）──
+// 上面一排圓圈，點一個，下面換成那個系列：系列名、「到 Instagram 看全部」、最新一篇放大加八格。
+// 使用者說「design only for now with placeholders」，選了「everyone」：對外看得到，還沒有接任何貼文。
+// 不寫「幾篇」：沒有真的數字就不寫。之後要接真的貼文，再決定資料從哪裡來。
+// 系列的名字與順序在這裡改。note 是系列名下面那一句，可以空著。
+export const SERIES = [
+  { key: "college",  zh: "大學介紹", en: "College intro", noteZh: "一所學校一篇。", noteEn: "One university each." },
+  { key: "timeline", zh: "申請時程", en: "App Timeline",  noteZh: "", noteEn: "" },
+  { key: "tips",     zh: "小撇步",   en: "Tips",          noteZh: "", noteEn: "" },
+  { key: "recaps",   zh: "活動回顧", en: "Event Recaps",  noteZh: "", noteEn: "" },
+];
+export const IG_HANDLE = "beyondtaiwan";
+const SR = {
+  zh: { head: "我們的系列", hint: "點一個圓圈，看那個系列的貼文。", series: n => `${n}系列`, all: "到 Instagram 看全部", newest: "最新" },
+  en: { head: "Our series", hint: "Tap a circle to see that series.", series: n => `${n} series`, all: "See all on Instagram", newest: "Newest" },
+};
+const PH = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M4 17l5-5 4 4 2.5-2.5L20 17"/></svg>`;
+export function seriesPanelHTML(x, l, handle = IG_HANDLE) {
+  const s = SR[l], name = l === "en" ? x.en : x.zh, note = l === "en" ? x.noteEn : x.noteZh;
+  const tiles = Array.from({ length: 9 }, (_, i) => `<li${i === 0 ? ' class="big"' : ""}><span class="tm-sr-ph">${PH}${i === 0 ? `<span class="tm-sr-new">${s.newest}</span>` : ""}</span></li>`).join("");
+  return `<div class="tm-sr-top"><div><h5>${esc(s.series(name))}</h5>${note ? `<p>${esc(note)}</p>` : ""}</div>`
+    + `<a class="tm-sr-all" href="https://www.instagram.com/${encodeURIComponent(handle)}/" target="_blank" rel="noopener">${s.all}</a></div>`
+    + `<ul class="tm-sr-grid" aria-hidden="true">${tiles}</ul>`;
+}
+export function seriesHTML(l, list = SERIES, handle = IG_HANDLE) {
+  const s = SR[l];
+  const dots = list.map((x, i) => `<li><button type="button" class="tm-sr-dot" data-k="${esc(x.key)}" aria-pressed="${i === 0}">`
+    + `<span class="tm-sr-ring"><span class="tm-sr-ph">${PH}</span></span><span>${esc(l === "en" ? x.en : x.zh)}</span></button></li>`).join("");
+  return `<h4>${s.head}</h4><p class="tm-sr-hint">${s.hint}</p><ul class="tm-sr-dots">${dots}</ul>`
+    + `<div class="tm-sr-panel" aria-live="polite">${seriesPanelHTML(list[0], l, handle)}</div>`;
+}
+
 if (typeof document !== "undefined") {
   const html = document.documentElement;
   if (!html.hasAttribute("data-past")) {   // 前幾屆那一頁（?term=）沒有這幾格，見 past.js
@@ -78,6 +110,18 @@ if (typeof document !== "undefined") {
     if ("IntersectionObserver" in window) {
       const io = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { io.unobserve(e.target); load(e.target); } }, { rootMargin: "300px" });
       boxes.forEach(b => io.observe(b));
+    }
+
+    // ── 我們的系列：畫出來，點圓圈換下面那一塊 ──
+    for (const box of document.querySelectorAll(".tm-series")) {
+      const l = box.closest(".en") ? "en" : "zh";
+      box.innerHTML = seriesHTML(l); box.hidden = false;
+      box.addEventListener("click", e => {
+        const b = e.target.closest && e.target.closest(".tm-sr-dot"); if (!b) return;
+        const x = SERIES.find(v => v.key === b.dataset.k); if (!x) return;
+        box.querySelectorAll(".tm-sr-dot").forEach(d => d.setAttribute("aria-pressed", String(d === b)));
+        box.querySelector(".tm-sr-panel").innerHTML = seriesPanelHTML(x, l);
+      });
     }
 
     // ── 故事與專案 ──

@@ -592,13 +592,43 @@ html[data-tm] .tm-about{grid-column:1}
 html[data-tm] .tm-live{grid-column:2;margin-top:0}
 html[data-tm] .tm-people{grid-column:1/-1}
 html[data-tm] .tm-history{grid-column:1/-1}
+html[data-tm] .tm-series{grid-column:1/-1}
 /* 每個 team 名單下面、頁尾上面的那一塊（2026-12-09 Paul：「每一個 team 在 team people 下面 footer 上面 都要有不同區域功能」）。
    Curriculum 是上面的 .tm-history（過往活動）。Mentorship 與 Internship 是 .tm-posts（後台資源裡的文章，src/extras.js，卡片跟過往活動同一套 .tm-h-list）。
    Marketing 是 .tm-ig（Instagram 最新三則，打開 Marketing 才載入）。CR 是 .tm-serv（現有服務，字寫在這個檔）。Sponsorship 是 .tm-partners（合作過誰，logo 是 /partner/logos/ 那四張）。
    五塊的框線、間距、標題跟 .tm-history 一樣，所以換 team 的時候那一塊的位置不會跳。 */
 .tm-posts,.tm-ig,.tm-serv,.tm-partners{margin-top:clamp(28px,4.5vh,54px);border-top:1px solid rgba(16,42,134,.15);padding-top:clamp(18px,3vh,30px)}
 .tm-posts h4,.tm-ig h4,.tm-serv h4,.tm-partners h4{font-family:var(--han);font-weight:900;font-size:clamp(22px,2.8vw,40px);line-height:1.1;letter-spacing:-.01em;margin:0}
-.en .tm-posts h4,.en .tm-ig h4,.en .tm-serv h4,.en .tm-partners h4{font-family:var(--display);font-weight:700;letter-spacing:0}
+.en .tm-posts h4,.en .tm-series h4,.en .tm-series h5,.en .tm-ig h4,.en .tm-serv h4,.en .tm-partners h4{font-family:var(--display);font-weight:700;letter-spacing:0}
+/* 我們的系列／Our series（2026-12-10）：一排圓圈，點一個下面換成那個系列；最新一篇放大在左邊，右邊兩排各四格。
+   現在只有版面：圓圈與格子都是灰底加一個圖片圖示（.tm-sr-ph）。系列名在 src/extras.js 的 SERIES。 */
+.tm-series{margin-top:clamp(40px,6vw,80px)}
+.tm-series h4,.tm-series h5{font-family:var(--han);font-weight:900;line-height:1.1;margin:0}
+.tm-series h4{font-size:clamp(22px,2.8vw,40px)}
+.tm-series h5{font-size:clamp(20px,2.2vw,32px)}
+.tm-sr-hint,.tm-sr-top p{margin:6px 0 0;color:var(--ink);opacity:.8}
+.tm-sr-dots{list-style:none;margin:clamp(20px,3vw,32px) 0 0;padding:0 0 clamp(24px,3vw,36px);display:flex;flex-wrap:wrap;align-items:flex-start;gap:clamp(16px,2.4vw,32px);border-bottom:1px solid rgba(16,42,134,.14)}
+.tm-sr-dot{display:flex;flex-direction:column;align-items:center;gap:10px;padding:0;border:0;background:none;font:inherit;color:var(--ink);cursor:pointer}
+.tm-sr-ring{display:block;flex:none;box-sizing:border-box;width:clamp(72px,8vw,104px);height:clamp(72px,8vw,104px);border-radius:50%;padding:5px;border:2px solid rgba(16,42,134,.12);transition:border-color var(--dur-1) var(--ease)}
+.tm-sr-ring .tm-sr-ph{border-radius:50%}
+.tm-sr-ring svg{width:22%}
+.tm-sr-dot[aria-pressed="true"] .tm-sr-ring{border:4px solid var(--bt-orange);padding:3px}
+.tm-sr-dot[aria-pressed="true"]>span:last-child{font-weight:700}
+.tm-sr-dot:hover .tm-sr-ring{border-color:var(--bt-orange)}
+.tm-sr-dot:focus-visible{outline:var(--ring);outline-offset:6px;border-radius:8px}
+.tm-sr-panel{padding-top:clamp(24px,3vw,36px)}
+.tm-sr-top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.tm-sr-all{color:var(--ink);text-underline-offset:4px}
+.tm-sr-all:hover{text-decoration-color:var(--bt-orange)}
+.tm-sr-grid{list-style:none;margin:clamp(20px,3vw,32px) 0 0;padding:0;display:grid;grid-template-columns:2fr repeat(4,minmax(0,1fr));gap:clamp(10px,1.4vw,20px)}
+.tm-sr-grid li{aspect-ratio:4/5}
+.tm-sr-grid li.big{grid-row:span 2;aspect-ratio:auto}
+.tm-sr-ph{position:relative;display:grid;place-items:center;width:100%;height:100%;border-radius:14px;background:rgba(16,42,134,.10)}
+.tm-sr-ph svg{width:clamp(18px,1.8vw,26px);fill:none;stroke:var(--bt-navy);stroke-width:1.5;opacity:.6}
+.tm-sr-new{position:absolute;top:14px;left:14px;padding:5px 12px;border-radius:999px;background:var(--bt-orange);color:var(--bt-navy);font-size:13px;font-weight:700}
+@media (max-width:900px){.tm-sr-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.tm-sr-grid li.big{grid-column:1/-1;grid-row:auto;aspect-ratio:4/3}}
+@media (max-width:640px){.tm-sr-dots{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:18px}.tm-sr-dots::-webkit-scrollbar{display:none}.tm-sr-dot>span:last-child{white-space:nowrap;font-size:14px}}
+@media (prefers-reduced-motion:reduce){.tm-sr-ring{transition:none}}
 html[data-tm] .tm-posts,html[data-tm] .tm-ig,html[data-tm] .tm-serv,html[data-tm] .tm-partners{grid-column:1/-1}
 /* Instagram：最新三則，一則一格（2026-12-09 Paul：「不能是三則貼文分開嗎 現在這樣很醜」，下面那條連結與那句說明也是他說拿掉的）。
    東西還是 Instagram 自己的嵌入框（一個 iframe，裡面是「帳號的頭 + 最新六則」，不用有人去換貼文），這裡只是決定露出哪一塊：
@@ -813,6 +843,7 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
       <h4>Instagram 最新貼文</h4>
       <div class="tm-ig-box" data-ig="beyondtaiwan"></div>
     </div>
+    <div class="tm-series" hidden></div>
   </article>
   <article class="tm" data-team="internship">
     <h3>Internship</h3>
@@ -961,6 +992,7 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
       <h4>Latest on Instagram</h4>
       <div class="tm-ig-box" data-ig="beyondtaiwan"></div>
     </div>
+    <div class="tm-series" hidden></div>
   </article>
   <article class="tm" data-team="internship">
     <h3>Internship</h3>
