@@ -721,7 +721,7 @@ export function fromRow(row) { return Object.assign(F.normalize(row || {}), { or
 // id 一定帶著：新題是前端先配的 uuid，資料庫在「任何表單都沒有這個 id」的時候才用它（條件邏輯才指得到還沒存的題）。
 export function toRow(q) {
   const n = F.normalize(q || {}), c = n.config || {};
-  const row = { id: n.id || "", key: n.key || "", type: n.type, label: n.label, help: n.help || "", required: !!n.required,
+  const row = { id: n.id || "", key: n.key || "", type: n.type, label: n.label, help: n.help || "", required: F.wireRequired(n),   // 藏起來的題送 false，必填記在 config.req
     options: n.options || [], config: c, logic: n.logic || [] };
   if (n.type === "scale") Object.assign(row, { scale_min: c.scale_min, scale_max: c.scale_max, min_label: c.min_label || "", max_label: c.max_label || "" });
   return row;
@@ -1997,7 +1997,7 @@ export function personBioHTML(d, S, canEdit) {
         <div class="form-foot">${autosaveHint("pf-save")}${done}</div>
       </div>`, { id: "rc-bio" });
 }
-// 他自己列的國中與高中（2027-02-14，rc_profiles.more 的 middle 與 high 兩串）：他在個人連結的「學經歷」填的，這裡只讀。
+// 他自己列的國中與高中（2027-02-14，rc_profiles.more 的 middle 與 high 兩串）：他以前在個人連結的「學經歷」那一頁填的（那一頁 2026-12-11 拿掉了，改成表單裡的題目），這裡只讀。
 // 一所都沒列（或資料庫還沒跑那一支遷移檔）就不畫。其他每個人都問的題目（怎麼稱呼、產業…）是一套題目，答案在下面「他的故事」裡。
 export const PM_KEYS = ["middle", "high"];
 export function personMoreHTML(d) {

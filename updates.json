@@ -11,6 +11,70 @@
   ],
   "updates": [
     {
+      "id": "2026-12-11-editor-four",
+      "date": "2026-12-11",
+      "kind": "better",
+      "area": {
+        "zh": "表單",
+        "en": "Forms"
+      },
+      "title": {
+        "zh": "表單編輯器：藏起來的題可以必填，條件邏輯可以收起來",
+        "en": "Form editor: hidden questions can be required, logic folds away"
+      },
+      "body": {
+        "zh": "藏起來的題現在可以打開「必填」，意思是它出現了才必填，藏著的時候不擋送出。有條件邏輯的題，規則那一塊預設收成一句話，點一下展開。短答的「再加一格答案」搬進六個點的選單。Email、電話、數字題的格子跟「寫回名單」排同一行。",
+        "en": "A hidden question can now be Required: it only counts once a rule shows it, and never blocks sending while hidden. Conditional logic folds into one sentence under its question; click to edit. \"Add another answer box\" moved into the six-dot menu. Email, phone and number boxes share a line with \"Save to record\"."
+      },
+      "steps": {
+        "zh": [
+          "打開任何一份表單的題目編輯器。",
+          "要「選了才出現、出現就必填」：那一題按六個點，選「藏起來」，再打開「必填」。",
+          "在觸發的那一題按六個點，選「加條件邏輯」，設成顯示那一題。",
+          "規則那一塊右邊按「收起來」，之後只看到一句話。"
+        ],
+        "en": [
+          "Open the question editor of any form.",
+          "For \"appears on a choice, then required\": open the six-dot menu, pick Hide, then turn on Required.",
+          "On the question that triggers it, open the six-dot menu, add conditional logic and set it to show that question.",
+          "Press Fold beside the rules to shrink them to one sentence."
+        ]
+      },
+      "link": "admin/records/#forms"
+    },
+    {
+      "id": "2026-12-11-profile-rows",
+      "date": "2026-12-11",
+      "kind": "new",
+      "area": {
+        "zh": "紀錄",
+        "en": "Records"
+      },
+      "title": {
+        "zh": "個人連結多兩題：念過的學校、工作經歷",
+        "en": "Personal link: two new questions for schools and work history"
+      },
+      "body": {
+        "zh": "個人連結的題目「加一題」多兩顆現成的題。對方一所學校寫一筆、一份工作寫一筆，想加幾筆都可以，存了之後他在名單上的「學校」「工作」就各多一列。原本寫死的「學經歷」那一頁拿掉了，要問就把這兩題加進表單。",
+        "en": "The question editor for personal links has two ready-made questions. The person adds one row per school and one per job, as many as they like, and each row lands on their record under Schools and Work. The fixed Background page is gone, so add these two questions to any form that should ask."
+      },
+      "steps": {
+        "zh": [
+          "到「紀錄」的「表單」，打開一份個人連結的題目。",
+          "按「加一題」，選「念過的學校（寫進名單）」或「工作經歷（寫進名單）」。",
+          "題目的字可以改，每一格右邊「寫回名單」那個選單不要動。",
+          "對方填完存檔後，到「人」點他，「學校」「工作」就看得到那幾列。"
+        ],
+        "en": [
+          "Go to Records, Forms and open a personal-link question set.",
+          "Press \"Add a block\" and pick \"Schools attended\" or \"Work history\".",
+          "Reword the question freely, but leave each box's \"Save to record\" menu as it is.",
+          "After they save, open them under People to see the new rows under Schools and Work."
+        ]
+      },
+      "link": "admin/records/#forms"
+    },
+    {
       "id": "2026-12-11-person-page",
       "date": "2026-12-11",
       "kind": "better",

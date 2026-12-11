@@ -6,7 +6,8 @@
 //
 // 三件一定要守的事（測試都守著）：
 //   1. 存的時候**每一次都送整份**（toPayload）。資料庫的規矩是「有送的那一段整段換掉」：
-//      學歷與經歷帶 id 的是改那一列、沒帶的是加一列、這次沒送回來的就是他拿掉的。所以載進來的每一列都要送回去，除非他自己按了拿掉。
+//      學校、學歷、經歷那幾段 2026-12-11 起不再每一次都送（「學經歷」那一頁拿掉了）：沒送的那幾段資料庫不會動。
+//      只有資料庫還沒有新函式的時候才照 legacyOut 送，那時候帶 id 的是改那一列、沒帶的是加一列、沒送回來的就是他拿掉的（見 toPayload）。
 //      五個勾每一次都照這次送的算，沒勾就是收回。聯絡方式送空字串是拿掉那一種（email 例外，空的不動）。
 //   2. 「我已滿 18 歲」永遠不預先勾：fromServer 與草稿都不帶它，沒勾 validate 就不過、main.js 就不會叫資料庫。
 //   3. 連結上的 token 只出現在兩個地方：main.js 叫資料庫的那兩句，以及換語言那顆的網址（langHref）。
@@ -17,6 +18,7 @@
 // I want it to be as simple as possible… Even I don't know where to fill out what and what's going to show up where.」）：
 // 五步的精靈改成**一頁、幾個分頁**（tabsOf）：關於我、學經歷，後面是他的標籤對到的每一套題目各一個分頁（講者的題目、招生官的題目…），
 // 一套都沒有的人是內建的六題。每一個分頁最上面一行寫「會出現在哪裡」，最下面都有儲存（每一次存照舊送整份）。
+// 2026-12-11：「學經歷」那個分頁拿掉了（Paul 選「整頁拿掉」），學校與工作改成表單編輯器裡的題目。現在是「關於我」，後面一套題目一個分頁。
 
 import * as F from "../../shared/forms.js";
 
@@ -25,8 +27,8 @@ export const MAIL = "main@beyondtaiwannpo.com";
 // 句子裡的那個信箱變成點得下去的連結（先逃脫再換）。
 const mail = text => esc(text).replace(MAIL, `<a href="mailto:${MAIL}">${MAIL}</a>`);
 
-// 前兩個分頁是固定的；後面的看這個人有哪幾套題目（tabsOf）。
-export const STEPS = ["about", "background"];
+// 第一個分頁是固定的；後面的看這個人有哪幾套題目（tabsOf）。
+export const STEPS = ["about"];   // 2026-12-11：「學經歷」那一頁拿掉了（Paul 選的），學校與工作改成表單編輯器裡的題目
 // 一套題目只給一種標籤的時候，分頁的名字照標籤（Paul：「a tab that says, speaker questions」）；給好幾種標籤的用那一套自己的名稱。
 export const SET_TAB = {
   speaker: ["講者的題目", "Speaker questions"], mentor: ["Mentor 的題目", "Mentor questions"], professor: ["教授的題目", "Professor questions"],
@@ -55,12 +57,9 @@ const PROFILE_KEYS = ["city", "country", "job_title", "job_org", "field", "bio"]
 // 2027-02-14（Paul 2026-12-07：「for high school, middle school, university… they can add one, they can delete one」）：
 // 國中與高中也是可以加、可以拿掉的一串（middle、high），每一筆是學校的名字與畢業年，存在 rc_profiles.more。
 // 大學（education）與以前的工作（career）照舊存在去向那張表。
-const ROW_KEYS = { education: ["institution", "country", "title", "major", "year"], career: ["institution", "title", "year"], middle: ["name", "year"], high: ["name", "year"] };
+// 2026-12-11：畫這四串、加一筆拿一筆的程式（ROW_KEYS、nameKey、blankRow）拿掉了。Paul 選「整頁拿掉」，學校與工作改成表單編輯器裡的題目。
+// 狀態裡還留著 middle、high、education、career 這四串：資料庫還沒有新函式的時候，legacyRows 與 legacyOut 要讀它們。
 const SCHOOL_LISTS = ["middle", "high"];
-// 一筆的名字是哪一格：國中與高中是 name，大學與工作是 institution。
-const nameKey = list => (SCHOOL_LISTS.includes(list) ? "name" : "institution");
-const blankRow = list => (list === "education" ? { id: "", institution: "", country: "", title: "", major: "", year: "", enrolled: false }
-  : list === "career" ? { id: "", institution: "", title: "", year: "" } : { name: "", year: "" });
 // 上限跟資料庫同一組數字（rc_public_profile_save、rc_contact_norm、rc_profile_more_norm）。改資料庫就要回來改這裡。
 export const LIMITS = { name_zh: 40, name_en: 80, school: 120, city: 80, country: 80, job_title: 120, job_org: 120, field: 120, bio: 600,
                         story: 3000, contact: 200, institution: 160, major: 120, title: 120, name: 120, rows: 10 };
@@ -82,13 +81,9 @@ export const LABEL = {
   "contacts.email": ["Email", "Email"], "contacts.phone": ["電話", "Phone"], "contacts.linkedin": ["LinkedIn", "LinkedIn"],
   "contacts.ig": ["Instagram", "Instagram"], "contacts.line": ["LINE ID", "LINE ID"], "contacts.website": ["個人網站", "Website"],
   school: ["高中", "High school"],
-  "education.institution": ["學校", "University or school"], "education.title": ["學位（例如學士、碩士、博士）", "Degree (for example BSc, MA, PhD)"],
-  "education.major": ["主修", "Major"], "education.year": ["畢業年", "Graduation year"], "education.country": ["學校在哪個國家", "Country"],
-  "middle.name": ["學校", "School"], "middle.year": ["畢業年", "Graduation year"],
-  "high.name": ["學校", "School"], "high.year": ["畢業年", "Graduation year"],
   job_title: ["現在的職稱", "Current job title"], job_org: ["現在的公司或單位", "Current organisation"],
   field: ["專長領域", "Field or area of expertise"], bio: ["簡短的自我介紹", "Short bio"],
-  "career.institution": ["公司或單位", "Organisation"], "career.title": ["職稱", "Title"], "career.year": ["開始的年份", "Start year"],
+  // 2026-12-11：education.*、middle.*、high.*、career.* 那幾格的名字拿掉了（「學經歷」那一頁拿掉了，Paul 選「整頁拿掉」，學校與工作改成表單編輯器裡的題目）。
 };
 
 // 勾各自的一句話：[名字, 這代表什麼]。畫面上只畫 offer_speak 與 offer_mentor（2027-02-07 起）；前三句留給存好之後那一頁以外沒有人用，別的檔也沒有讀。
@@ -108,7 +103,7 @@ export const CONSENT = {
 // 畫面上其他的字：[中文, 英文]。{x} 是要代入的值。
 export const TX = {
   title: ["你在 Beyond Taiwan 的資料", "Your details with Beyond Taiwan"],
-  s_about: ["關於我", "About me"], s_background: ["學經歷", "Background"], s_story: ["你的故事", "Your story"], s_alumni: ["校友頁", "Alumni page"],
+  s_about: ["關於我", "About me"], s_story: ["你的故事", "Your story"], s_alumni: ["校友頁", "Alumni page"],
   // 2027-02-10：校友才有的最後一個分頁。故事本身照舊在 /settings/#story 寫（另一張表、要 Co-President 核可），這一頁講它會出現在哪裡、現在的狀態。
   showsAlumni: ["BT 官網的校友頁。你寫的故事要 Co-President 看過、核可之後才會放上去。",
                 "The alumni page on the BT website. Your story goes up only after a Co-President has read and approved it."],
@@ -126,14 +121,13 @@ export const TX = {
   mb_off: ["你現在不在團隊頁上（還沒放大頭照，或請 Co-President 拿下來了）。", "You are not on the Team page right now (no photo yet, or you asked a Co-President to take you off)."],
   mb_pending: ["你的大頭照放好了，在等 Co-President 核可。核可之後才會出現在團隊頁上。", "Your photo is in and waiting for a Co-President to approve. You show on the Team page after that."],
   mb_live: ["你現在在團隊頁上。", "You are on the Team page now."],
-  memberNote: ["名字、team、大頭照、時區都在設定頁改。前面幾個分頁寫的（關於我、學經歷）不會自動放上團隊頁。",
-               "Your name, team, photo and time zone are changed in Settings. What you write in the other tabs (About me, Background) does not go on the Team page by itself."],
+  memberNote: ["名字、team、大頭照、時區都在設定頁改。前面幾個分頁寫的（關於我跟後面的題目）不會自動放上團隊頁。",
+               "Your name, team, photo and time zone are changed in Settings. What you write in the other tabs (About me and the question tabs) does not go on the Team page by itself."],
   memberGo: ["到設定頁", "Open Settings"], memberStory: ["我的故事", "My story"],
   stepsNav: ["檔案的每一頁", "Profile sections"],
   showsH: ["會出現在哪裡：", "Where this shows:"],
   showsAbout: ["你在 BT 的活動分享的話，名字、照片與職稱會出現在那一場的活動頁上。這一頁其他的內容（所在地、自我介紹、聯絡方式）只有 BT 內部看得到。",
                "If you speak at a BT event, your name, photo and title appear on that event's page. Everything else on this page (where you live, your bio, contact details) stays inside BT."],
-  showsBackground: ["只有 BT 內部看得到。學生有問題的時候，BT 靠這些找到可以請教的人。", "BT's team only. We use it to find the right person when a student has a question."],
   showsSpeaker: ["你的答案會跟名字一起，出現在你分享的那一場活動頁上。不想公開的就不要寫。",
                  "Your answers appear with your name on the public page of the event you speak at. Leave out anything you would rather keep private."],
   showsInternal: ["只有 BT 內部看得到，不會自動放上任何對外的頁面。BT 可能引用在貼文與給學生看的材料裡，不想被引用的就不要寫。",
@@ -165,25 +159,13 @@ export const TX = {
   emailHint: ["這一格清空不會刪掉 BT 原本有的 email。想請 BT 刪掉，寫信到 main@beyondtaiwannpo.com。",
               "Clearing this box does not delete the email BT already has. To have it removed, write to main@beyondtaiwannpo.com."],
   phoneHint: ["記得加國碼，例如 +886。", "Include the country code, for example +1."],
-  eduLead: ["念過哪裡、做過什麼。先看高中對不對，再列大學、研究所跟以前的工作。都可以跳過。", "Where you studied and what you have done. Check your high school, then list universities and past roles. All of it is optional."],
-  eduH: ["大學與研究所", "Universities"], eduRow: ["第 {i} 所", "School {i}"], eduEmpty: ["還沒有列任何學校。", "No schools listed yet."],
-  eduYearHint: ["西元年，4 位數。還沒畢業就填預計畢業的那一年。", "Four digits. If you have not graduated yet, give the year you expect to."],
-  enrolled: ["我還在這裡念書", "I am still studying here"],
-  // 2027-02-14：國中與高中那兩串
-  eduLead2: ["念過哪裡、做過什麼。只念過一所就列一所，轉過學的可以多加幾所。都可以跳過。", "Where you studied and what you have done. List one school if you went to one, and add more if you moved. All of it is optional."],
-  middleH: ["國中", "Junior high school"], highH: ["高中", "High school"],
-  middleEmpty: ["還沒有列國中。", "No junior high listed yet."], highEmpty: ["還沒有列高中。", "No high school listed yet."],
-  majorHint: ["有雙主修或輔系就一起寫。", "Include a second major or minor if you have one."],
-  eduAdd: ["加一所學校", "Add a school"], eduDel: ["拿掉第 {i} 所學校", "Remove school {i}"],
+  // 2026-12-11：「學經歷」那一頁的字（國中、高中、大學、以前的工作那四串的標題、提示、加一筆與拿掉的按鈕）拿掉了。
+  // Paul 選「整頁拿掉」，學校與工作改成表單編輯器裡的題目，那兩題的字在 shared/forms.js。
   workLead: ["現在在做什麼，以前做過什麼。都可以跳過。", "What you do now and what you did before. All of it is optional."],
   nowH: ["現在", "Now"],
   fieldHint: ["寫一行就好，例如「半導體製程」或「公共衛生政策」。學生有這方面的問題時，BT 會靠這一格找到可以請教的人。",
               "One line is enough, for example “semiconductor process engineering” or “public health policy”. BT uses it to match you with students' questions."],
   bioHint: ["最多 600 個字。", "Up to 600 characters."],
-  careerH: ["以前的工作", "Past roles"], careerRow: ["第 {i} 份", "Role {i}"], careerEmpty: ["還沒有列任何工作。", "No past roles listed yet."],
-  careerYearHint: ["西元年，4 位數。", "Four digits."],
-  careerAdd: ["加一份工作", "Add a role"], careerDel: ["拿掉第 {i} 份工作", "Remove role {i}"],
-  del: ["拿掉這一筆", "Remove"], rowsMax: ["最多列 10 筆。", "You can list up to 10."],
   storyLead: ["這 6 題都可以不寫。不用寫得漂亮，短短幾句老實話就很好。",
               "All six questions are optional. Short, honest answers are better than polished ones."],
   // 2027-02-07：三個同意的勾拿掉之後，換成這一段話。填了就是願意公開；要收回寫信。
@@ -199,7 +181,7 @@ export const TX = {
          "What you type is kept in this browser tab only, so a refresh or switching sections does not lose it. Closing the browser tab clears it. Nothing counts until you press Save."],
   fix: ["有幾格要再看一下，已經標出來了。", "A few boxes need another look. They are marked below."],
   doneH: ["存好了，謝謝你。", "Saved. Thank you."], doneLead: ["BT 現在有的是這些：", "Here is what BT now has:"],
-  doneName: ["名字：{v}", "Name: {v}"], doneEdu: ["學歷：{n} 筆", "Education entries: {n}"], doneCareer: ["以前的工作：{n} 筆", "Past roles: {n}"],
+  doneName: ["名字：{v}", "Name: {v}"], doneEdu: ["學校：{n} 所", "Schools: {n}"], doneCareer: ["工作：{n} 筆", "Jobs: {n}"],
   doneStory: ["故事：{of} 題裡寫了 {n} 題", "Story questions answered: {n} of {of}"],
   storyLeadSet: ["每一題都可以不寫。不用寫得漂亮，短短幾句老實話就很好。",
                  "Every question is optional. Short, honest answers are better than polished ones."],
@@ -249,16 +231,17 @@ export const ERR = {
   need_name: ["中文名字或英文名字至少填一個。", "Please fill in at least one name, English or Chinese."],
   bad_email: ["email 的格式不對，再看一下。", "That email does not look right. Please check it."],
   too_long: ["「{label}」寫太長了，最多 {n} 個字。", "“{label}” is too long. The limit is {n} characters."],
-  too_long_row: ["學歷或工作經歷裡有一格寫太長了。學校跟公司的名稱最多 160 個字，學位、主修、職稱最多 120 個字。",
-                 "One of the education or work entries is too long. School and organisation names can be up to 160 characters; degree, major and title up to 120."],
+  too_long_row: ["學校或工作那一題有一格寫太長了。學校跟公司的名稱最多 160 個字，職稱最多 120 個字。",
+                 "One of the school or work entries is too long. School and organisation names can be up to 160 characters; job titles up to 120."],
   too_many: ["這條連結過去 1 個小時存了太多次。你打的內容都還在，過 1 個小時再按一次儲存。",
              "This link has been saved too many times in the past hour. Everything you typed is still here. Please press Save again in an hour."],
-  too_many_rows: ["學歷跟以前的工作各最多 10 筆，拿掉幾筆再存。", "You can list at most 10 schools and 10 past roles. Please remove a few and save again."],
-  bad_list: ["學歷或工作經歷那一段的格式怪怪的。重新整理再試一次，還是不行就寫信到 main@beyondtaiwannpo.com。",
-             "Something is wrong with the education or work list. Reload and try again. If it keeps happening, write to main@beyondtaiwannpo.com."],
+  too_many_rows: ["學校跟工作各最多 12 筆，拿掉幾筆再存。", "You can list at most 12 schools and 12 jobs. Please remove a few and save again."],
+  bad_list: ["學校或工作那一題的格式怪怪的。重新整理再試一次，還是不行就寫信到 main@beyondtaiwannpo.com。",
+             "Something is wrong with the school or work entries. Reload and try again. If it keeps happening, write to main@beyondtaiwannpo.com."],
   bad_year: ["年份要填 4 位數的西元年，1950 到 2100 之間。", "Use a four-digit year between 1950 and 2100."],
   row_need_school: ["這一筆少了學校的名字。補上去，或是把這一筆拿掉。", "This entry has no school name. Add one, or remove the entry."],
   row_need_org: ["這一筆少了公司或單位的名字。補上去，或是把這一筆拿掉。", "This entry has no organisation name. Add one, or remove the entry."],
+  years_backwards: ["結束的年份不能比開始的早。", "The end year cannot be before the start year."],
   network: ["連不上 BT 的資料庫，所以還沒存進去。你打的內容都還在，確認網路之後再按一次儲存。",
             "We could not reach BT's database, so nothing has been saved yet. Everything you typed is still here. Check your connection and press Save again."],
   unknown: ["沒有存進去。你打的內容都還在，再按一次儲存；還是不行就寫信到 main@beyondtaiwannpo.com。",
@@ -270,7 +253,7 @@ export function parseError(err) {
   const tl = m.match(/too_long:([a-z0-9_.]+)/);
   if (tl) return { code: "too_long", field: tl[1] };
   // too_many_rows 要排在 too_many 前面：後者是前者的開頭。
-  for (const c of ["bad_link", "adult_only", "need_name", "bad_email", "too_many_rows", "too_many", "bad_list", "bad_year", "row_need_school", "row_need_org"]) if (m.includes(c)) return { code: c, field: "" };
+  for (const c of ["bad_link", "adult_only", "need_name", "bad_email", "too_many_rows", "too_many", "bad_list", "bad_year", "years_backwards", "row_need_school", "row_need_org"]) if (m.includes(c)) return { code: c, field: "" };
   if (m.includes("too_long")) return { code: "too_long", field: "" };
   if (/failed to fetch|networkerror|load failed|network request failed|fetch failed|no_client/i.test(m)) return { code: "network", field: "" };
   return { code: "unknown", field: "" };
@@ -285,8 +268,7 @@ function longTarget(field) {
   if (f.startsWith("story.") && STORY_KEYS.includes(f.slice(6))) return { path: f, key: f, n: LIMITS.story };
   if (CONTACT_KEYS.includes(f)) return { path: "contacts." + f, key: "contacts." + f, n: LIMITS.contact };
   if (f.startsWith("contacts.") && CONTACT_KEYS.includes(f.slice(9))) return { path: f, key: f, n: LIMITS.contact };
-  const row = f.match(/^(education|career|middle|high)\.(\d+)\.(institution|major|title|country|name)$/);
-  if (row) return { path: f, key: row[1] + "." + row[3], n: LIMITS[row[3]] };
+  // 2026-12-11：education.2.major 這一種路徑不認了（那四串的格子跟著「學經歷」那一頁拿掉了）。學校與工作那兩題寫太長是 too_long:row，講一句整段的。
   return null;
 }
 // 這個錯誤該放在哪一格底下。回那一格的路徑，沒有對得到的格子回空字串（main.js 就放在最上面）。
@@ -327,10 +309,10 @@ export function blank() {
 // 只有那一套、沒有照標籤來的別套的人，照舊有內建的六題（「你的故事」那一頁）。
 const isEveryone = set => ((set && set.for_labels) || []).includes("everyone");
 export const showsStory = state => !((state && state.sets) || []).some(x => !isEveryone(x));
-// 這個人的檔案有哪幾個分頁：關於我、學經歷，再來一套題目一個；沒有照標籤來的題目就再加內建的六題。
+// 這個人的檔案有哪幾個分頁：關於我，再來一套題目一個；沒有照標籤來的題目就再加內建的六題。
 export function tabsOf(state) {
   const sets = (state && state.sets) || [];
-  return [{ k: "about" }, { k: "background" }].concat(sets.map(x => ({ k: "set", set: x }))).concat(showsStory(state) ? [{ k: "story" }] : [])
+  return [{ k: "about" }].concat(sets.map(x => ({ k: "set", set: x }))).concat(showsStory(state) ? [{ k: "story" }] : [])
     .concat(state && state.alumni ? [{ k: "alumni" }] : [])    // 2027-02-10：校友多一頁，排最後（main.js 在登入的校友身上才放 state.alumni）
     .concat(state && state.member ? [{ k: "member" }] : []);   // 2027-02-12：幹部多一頁（main.js 在登入的幹部身上才放 state.member）
 }
@@ -354,7 +336,7 @@ export function tabLabel(tab, en) {
   return fl.length === 1 && SET_TAB[fl[0]] ? SET_TAB[fl[0]][en ? 1 : 0] : str(tab.set && tab.set.title) || t("s_story", en);
 }
 // 資料庫回的那一份（rc_public_profile）→ 表單的狀態。五個勾只有資料庫裡真的是 true 才勾；adult 永遠是 false。
-export function fromServer(d) {
+export function fromServer(d, srvRows) {
   const s = blank(), pe = (d && d.person) || {}, pf = (d && d.profile) || {}, st = pf.story || {}, ct = (d && d.contacts) || {};
   s.name_en = str(pe.name_en); s.name_zh = str(pe.name_zh); s.school = str(pe.school);
   for (const k of PROFILE_KEYS) s[k] = str(pf[k]);
@@ -380,7 +362,92 @@ export function fromServer(d) {
     id: str(x.id), title: str(x.title), intro: str(x.intro), lang: x.lang === "en" ? "en" : "zh", questions: x.questions,
     for_labels: Array.isArray(x.for_labels) ? x.for_labels.map(str) : [] }));
   for (const q of setInputs(s)) s.answers[q.id] = F.fromText(F.normalize(q), str(st[storyKey(q)]));
+  // 2026-12-11：「念過的學校」「工作經歷」那兩題的每一筆是名單上的一列。資料庫有 rc_public_profile_rows（rows.v）就照它回的；
+  // 還沒跑那一支遷移檔，就從原本那四串（國中、高中、學歷、經歷）排出來，存的時候也走原本的路（見 toPayload）。
+  s.rowsV = !!(srvRows && srvRows.v);
+  const from = s.rowsV ? rowsIn(srvRows) : legacyRows(s), rq = rowQs(s);
+  for (const kind of ROW_KINDS) if (rq[kind]) s.answers[rq[kind].q.id] = rowsToGrid(rq[kind], from[kind]);
   return pullLinked(s);
+}
+// ── 一筆寫成名單上的一列：念過的學校、工作經歷（2026-12-11）──────────────────
+// Paul：「whenever they add a school, there's gonna be one row in their people databases… The same applies for work」。
+// 題目是表單編輯器裡現成的那兩題（shared/forms.js 的 ROW_PRESETS；哪一格是校名、種類、年份看格子的 config.to，rowLinkOf 讀得出來）。
+// 這一頁的做法：畫面上那一題的答案（一筆一排）就是真的那一份。打開時把名單上的列排進去，存的時候照答案排成 schools、work 兩串，
+// 交給 rc_public_profile_rows_save（main.js 在原本那一支存完之後叫）。這兩題不存進「他的故事」。
+// 同一種題目一份表單只認排前面的那一題。被條件邏輯藏起來的那一題不送（沒送的那一半資料庫一列都不碰）。
+const ROW_KINDS = ["schools", "work"];
+const sameText = (a, b) => str(a).trim().toLowerCase() === str(b).trim().toLowerCase();
+function rowQs(s) {
+  const out = {};
+  for (const set of (s && s.sets) || []) {
+    let hidden = null;
+    for (const q of inputsOf(set)) {
+      const l = F.rowLinkOf(q); if (!l || out[l.kind]) continue;
+      if (!hidden) hidden = setEval(s, set).hidden;
+      out[l.kind] = { q, cols: l.cols, hidden: hidden.has(q.id) };
+    }
+  }
+  return out;
+}
+const rowsToGrid = (rq, rows) => (rows || []).map(o => { const a = F.boxesOf(rq.q).map(() => ""); for (const k of Object.keys(rq.cols)) a[rq.cols[k]] = str(o[k]); return a; });
+const gridToRows = (rq, value) => F.gridRows(rq.q, value).map(r => { const o = {}; for (const k of Object.keys(rq.cols)) o[k] = str(r[rq.cols[k]]).trim(); return o; }).filter(o => Object.keys(o).some(k => o[k]));
+// 資料庫回的那一份整理成每一格都是字串。
+function rowsIn(rows) {
+  const yr = v => (v == null ? "" : str(v));
+  return { schools: (Array.isArray(rows.schools) ? rows.schools : []).map(r => ({ name: str(r && r.name), level: F.SCHOOL_LEVELS.includes(r && r.level) ? r.level : "", from: yr(r && r.from), to: yr(r && r.to) })),
+           work: (Array.isArray(rows.work) ? rows.work : []).map(r => ({ org: str(r && r.org), title: str(r && r.title), from: yr(r && r.from), to: yr(r && r.to) })) };
+}
+// 還沒有新函式的資料庫：從原本那四串排出來（國中、高中各一筆一所，學歷當大學，經歷的年份是開始年）。
+function legacyRows(s) {
+  const schools = [];
+  for (const r of s.middle || []) if (str(r.name).trim()) schools.push({ name: str(r.name).trim(), level: "middle", from: "", to: str(r.year) });
+  for (const r of s.high || []) if (str(r.name).trim()) schools.push({ name: str(r.name).trim(), level: "high", from: "", to: str(r.year) });
+  for (const r of s.education || []) if (str(r.institution).trim() && !schools.some(x => sameText(x.name, r.institution)))
+    schools.push({ name: str(r.institution).trim(), level: "university", from: r.enrolled ? str(r.year) : "", to: r.enrolled ? "" : str(r.year) });
+  return { schools, work: (s.career || []).filter(r => str(r.institution).trim() || str(r.title).trim()).map(r => ({ org: str(r.institution).trim(), title: str(r.title).trim(), from: str(r.year), to: "" })) };
+}
+// 要送給 rc_public_profile_rows_save 的那一份。表單裡沒有這兩種題目（或都被藏起來）就回 null，不用叫。
+export function rowsPayload(state) {
+  const rq = rowQs(state), out = {};
+  for (const kind of ROW_KINDS) if (rq[kind] && !rq[kind].hidden) out[kind] = gridToRows(rq[kind], (state.answers || {})[rq[kind].q.id]);
+  return Object.keys(out).length ? Object.assign({ adult: state.adult === true }, out) : null;
+}
+// 還沒有新函式的資料庫：同一份答案排回原本那幾段（more 的國中高中、education、career），跟著原本那一支一起存。
+// 舊的那幾段每一筆只有一個年份（學校收畢業年，沒有就收入學年；工作收開始年），種類只有國中、高中分得出來，其他都當大學。
+// 原本那一筆的主修、學位、國家照校名對回去帶著，不會因為換了畫面就被洗掉。
+function legacyOut(s, rp) {
+  const out = {}, y = v => (Number(v) >= 2000 ? yearOut(v) : null);   // 舊欄位的下限是 2000，更早的年份送了會整份存不進去
+  if (rp.schools) {
+    const split = s.hasMore, pre = rp.schools.filter(r => split && (r.level === "middle" || r.level === "high"));
+    if (split) out.more = { middle: pre.filter(r => r.level === "middle").map(r => ({ name: r.name, year: r.to || r.from })).filter(r => r.name),
+                            high: pre.filter(r => r.level === "high").map(r => ({ name: r.name, year: r.to || r.from })).filter(r => r.name) };
+    out.education = rp.schools.filter(r => r.name && !pre.includes(r)).map(r => {
+      const old = (s.education || []).find(e => sameText(e.institution, r.name)) || {};
+      return Object.assign(old.id ? { id: old.id } : {}, { kind: r.to ? "graduated" : r.from ? "enrolled" : old.enrolled ? "enrolled" : "graduated", institution: r.name,
+        major: str(old.major).trim(), title: str(old.title).trim(), year: y(r.to || r.from) }, s.hasMore ? { country: str(old.country).trim() } : {});
+    });
+  }
+  if (rp.work) out.career = rp.work.filter(r => r.org).map(r => {
+    const old = (s.career || []).find(c => sameText(c.institution, r.org) && sameText(c.title, r.title)) || {};
+    return Object.assign(old.id ? { id: old.id } : {}, { institution: r.org, title: r.title, year: y(r.from) });
+  });
+  return out;
+}
+// 這兩題的檢查：一筆有寫東西就要有名字（學校要校名，工作要公司或職稱）、年份要是 1950 到 2100 的四位數、結束年不能比開始年早。
+function rowErrors(s, en) {
+  const rq = rowQs(s), out = {};
+  for (const kind of ROW_KINDS) {
+    if (!rq[kind] || rq[kind].hidden) continue;
+    let code = "";
+    for (const r of gridToRows(rq[kind], (s.answers || {})[rq[kind].q.id])) {
+      if (kind === "schools" ? !r.name : !(r.org || r.title)) code = code || (kind === "schools" ? "row_need_school" : "row_need_org");
+      else if (len(r.name || r.org) > LIMITS.institution || len(r.title) > LIMITS.title) code = code || "too_long:row";
+      else if (!yearOk(r.from) || !yearOk(r.to)) code = code || "bad_year";
+      else if (r.from && r.to && Number(r.from) > Number(r.to)) code = code || "years_backwards";
+    }
+    if (code) out["ans." + rq[kind].q.id] = "fx:" + errorText(code, !!en);
+  }
+  return out;
 }
 // ── 題目的格子寫回名單（2026-12-11）────────────────────────────────────
 // Paul：「Can they like just automatically link to our records?… the Chinese name and the English name, they just automatically update it in the people records」。
@@ -441,8 +508,9 @@ export function refreshSet(root, state, en) {
   }
 }
 export const ensureFx = doc => F.ensureStyle(doc);
-// 改一格。path 是那一格的 name：name_en、contacts.email、story.turning、education.2.year、education.2.enrolled、share_story、adult。
+// 改一格。path 是那一格的 name：name_en、contacts.email、story.turning、share_story、adult。
 // 不認得的路徑不動（不讓畫面上多出來的格子寫進狀態）。回一份新的狀態，原本那份不改。
+// 2026-12-11：education.2.year 這一種（那四串裡的一格）不認了，畫面上沒有那些格子了（Paul 選「整頁拿掉」，學校與工作改成表單編輯器裡的題目）。
 export function setField(state, path, value) {
   const s = clone(state), p = String(path || "").split(".");
   if (p.length === 1) {
@@ -450,11 +518,6 @@ export function setField(state, path, value) {
     else if (TEXT_KEYS.includes(p[0])) s[p[0]] = str(value);
   } else if (p.length === 2 && p[0] === "story" && STORY_KEYS.includes(p[1])) s.story[p[1]] = str(value);
   else if (p.length === 2 && p[0] === "contacts" && CONTACT_KEYS.includes(p[1])) s.contacts[p[1]] = str(value);
-  else if (p.length === 3 && ROW_KEYS[p[0]] && /^\d+$/.test(p[1]) && s[p[0]][Number(p[1])]) {
-    const row = s[p[0]][Number(p[1])];
-    if (p[0] === "education" && p[2] === "enrolled") row.enrolled = value === true;
-    else if (ROW_KEYS[p[0]].includes(p[2])) row[p[2]] = str(value);
-  }
   return s;
 }
 // 把畫面上的格子讀回狀態。fields 是一串像 input 的東西（{ name, type, value, checked }），main.js 丟 form.elements 進來，測試丟普通物件。
@@ -467,46 +530,24 @@ export function readForm(fields, state) {
   }
   return s;
 }
-export function addRow(state, list) {
-  const s = clone(state);
-  if (!ROW_KEYS[list] || s[list].length >= LIMITS.rows) return s;
-  s[list].push(blankRow(list));
-  return s;
-}
-// 拿掉一列。帶 id 的那一列從此不在狀態裡，toPayload 就不會送它，資料庫就把它刪掉。
-export function removeRow(state, list, index) {
-  const s = clone(state);
-  if (ROW_KEYS[list] && s[list][Number(index)]) s[list].splice(Number(index), 1);
-  return s;
-}
+// 2026-12-11：addRow、removeRow（那四串加一筆、拿掉一筆）拿掉了。Paul 選「整頁拿掉」，學校與工作改成表單編輯器裡的題目，加一筆拿一筆是表單引擎自己的按鈕。
 
 // ── 送出去的那一份 ──────────────────────────────────────────────────────
 const yearOut = v => (/^\d{4}$/.test(str(v).trim()) ? Number(str(v).trim()) : null);
-const rowHasText = (r, list) => ROW_KEYS[list].some(k => str(r[k]).trim() !== "");
-// 載進來的列（有 id）一律留著送回去；新加的列整列空白才不送。
-const rowsOut = (state, list) => (state[list] || []).filter(r => r.id || rowHasText(r, list));
 // rc_public_profile_save 的 p。**每一次都是整份**：每一段都在、六種聯絡方式都在（空的送空字串）、五個旗標都在。
 // pf 是資料庫現在那一份 profile：公開、引用、再聯絡那三個不看畫面（畫面上沒有那三格了），照 shareOut(pf) 算。
 export function toPayload(state, pf) {
   const s = state || blank(), tr = v => str(v).trim();
   return Object.assign({
     adult: s.adult === true,
-    // 名單上那一格高中：有那一串的時候送第一所（名錄與篩選讀的是這一格），沒有就是原本那一格。
-    name_zh: tr(s.name_zh), name_en: tr(s.name_en), school: s.hasMore ? tr((schoolRows(s, "high")[0] || {}).name) : tr(s.school),
+    // 2026-12-11：school、education、career、more 不再每一次都送（「學經歷」那一頁拿掉了，沒送的那幾段資料庫不會動）。
+    // 只有一種情況還送：表單裡有「學校」「工作」題、而資料庫還沒有新函式（rowsV 是 false），就照 legacyOut 排回這幾段。
+    name_zh: tr(s.name_zh), name_en: tr(s.name_en),
     profile: obj(PROFILE_KEYS, k => tr(s[k])),
     // 內建的六題（有那一頁的人才送）加上每一套的答案；同一個代號照那一套算。
     story: Object.assign(showsStory(s) ? obj(STORY_KEYS, k => tr((s.story || {})[k])) : {}, hasSets(s) ? setStory(s) : {}),
     contacts: obj(CONTACT_KEYS, k => tr((s.contacts || {})[k])),
-    education: rowsOut(s, "education").map(r => Object.assign(r.id ? { id: r.id } : {}, {
-      kind: r.enrolled ? "enrolled" : "graduated", institution: tr(r.institution), major: tr(r.major), title: tr(r.title), year: yearOut(r.year) },
-      // 學校的國家：資料庫認得（hasMore）才送。那一列有送這個鍵，資料庫才會換它。
-      s.hasMore ? { country: tr(r.country) } : {})),
-    career: rowsOut(s, "career").map(r => Object.assign(r.id ? { id: r.id } : {}, { institution: tr(r.institution), title: tr(r.title), year: yearOut(r.year) })),
-  }, s.hasMore ? { more: { middle: schoolRows(s, "middle"), high: schoolRows(s, "high") } } : {}, obj(OFFERS, k => s[k] === true), shareOut(pf));
-}
-// 國中或高中送出去的那一串：沒有名字的那幾筆不送（就是拿掉）。每一次都是整串。
-function schoolRows(s, list) {
-  return ((s && s[list]) || []).map(r => ({ name: str(r.name).trim(), year: str(r.year).trim() })).filter(r => r.name);
+  }, !s.rowsV && rowsPayload(s) ? legacyOut(s, rowsPayload(s)) : {}, obj(OFFERS, k => s[k] === true), shareOut(pf));
 }
 
 // 故事題送出去的那一份：每一套的每一題都在（藏起來的送空字串，就是拿掉），多選用換行接起來。
@@ -517,6 +558,7 @@ function setStory(s) {
     const e = setEval(s, set);
     for (const q of inputsOf(set)) {
       const k = storyKey(q); if (k in out || skip.has(k)) continue;
+      if (F.rowLinkOf(q)) { skip.add(k); continue; }   // 一筆一列的題（學校、工作）：存在名單上，不存進故事
       // 連到名單的格子不存進故事：整題的格子都連出去了就連這個鍵都不送（資料庫看到沒送的鍵不動，以前寫過的答案留著）；
       // 只有幾格連出去的，送的是剩下那幾格。
       const mine = lk.filter(l => l.q.id === q.id).map(l => l.box);
@@ -532,17 +574,16 @@ function setStory(s) {
 // ── 檢查 ────────────────────────────────────────────────────────────────
 export const isEmail = v => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(str(v).trim());
 const yearOk = v => { const y = str(v).trim(); return y === "" || (/^\d{4}$/.test(y) && Number(y) >= 1950 && Number(y) <= 2100); };
-// 一格的路徑在第幾個分頁（從 1 算）。2027-02-09：1 關於我（名字、現在、所在地、介紹、聯絡方式、意願）、2 學經歷、3 之後是題目。
+// 一格的路徑在第幾個分頁（從 1 算）。2027-02-09：1 關於我（名字、現在、所在地、介紹、聯絡方式、意願）、2 之後是題目（2026-12-11 以前第 2 頁是「學經歷」，拿掉了）。
 // 「我已滿 18 歲」每一個分頁最下面都有，回 0（不屬於哪一頁）。題目的路徑是 ans.題目 id，要看它在哪一套，所以要傳狀態進來。
 export function stepOf(path, state) {
   const p = String(path || "").split(".");
   if (p[0] === "adult") return 0;
-  if (["education", "school", "career", "middle", "high"].includes(p[0])) return 2;
-  // 內建的六題那一頁排在每一套題目後面（沒有題目的人就是第 3 頁）。
-  if (p[0] === "story") return 3 + ((state && state.sets) || []).length;
+  // 內建的六題那一頁排在每一套題目後面（沒有題目的人就是第 2 頁）。
+  if (p[0] === "story") return 2 + ((state && state.sets) || []).length;
   if (p[0] === "ans") {
     const id = p.slice(1).join("."), i = ((state && state.sets) || []).findIndex(x => inputsOf(x).some(q => String(q.id) === id));
-    return 3 + Math.max(i, 0);
+    return 2 + Math.max(i, 0);
   }
   return 1;
 }
@@ -557,15 +598,8 @@ export function validate(state, step, en) {
   if (len(s.contacts.email) > 0 && !isEmail(s.contacts.email)) errors["contacts.email"] = "bad_email";
   if (hasSets(s)) for (const set of s.sets) { const fx = F.validateAll(setEval(s, set), s.answers || {}, !!en, null); for (const id of Object.keys(fx)) errors["ans." + id] = "fx:" + fx[id]; }
   if (showsStory(s)) for (const k of STORY_KEYS) if (len(s.story[k]) > LIMITS.story) errors["story." + k] = "too_long:story." + k;
-  for (const list of ["education", "career"].concat(s.hasMore ? SCHOOL_LISTS : [])) {
-    if (s[list].length > LIMITS.rows) errors[list] = "too_many_rows";
-    s[list].forEach((r, i) => {
-      const at = k => `${list}.${i}.${k}`;
-      if (rowHasText(r, list) && len(r[nameKey(list)]) === 0) errors[at(nameKey(list))] = list === "career" ? "row_need_org" : "row_need_school";
-      for (const k of ["institution", "title", "major", "country", "name"]) if (k in r && len(r[k]) > LIMITS[k]) errors[at(k)] = "too_long:" + at(k);
-      if (!yearOk(r.year)) errors[at("year")] = "bad_year";
-    });
-  }
+  // 2026-12-11：原本那四串（國中、高中、學歷、經歷）畫面上沒有了，不再檢查（查出來他也看不到、改不了）。換成「學校」「工作」那兩題。
+  { const re = rowErrors(s, en); for (const k of Object.keys(re)) if (!errors[k]) errors[k] = re[k]; }
   if (s.needAdult !== false && s.adult !== true) errors.adult = "adult_only";
   // 名單那一格搬進題目之後（「關於我」不再畫那一格），它的錯要掛在那一題上，不然他看不到是哪裡不對。
   // 名字至少要一個：中英兩格只要有一格連出去，就掛在那一題。
@@ -660,11 +694,7 @@ export function draftLoad(token, base, store) {
 export function draftClear(token, store) { try { if (ss(store)) ss(store).removeItem(draftKey(token)); } catch (e) { /* 同上 */ } }
 
 // ── 畫面 ────────────────────────────────────────────────────────────────
-// 高中那一格打字時跳出來的建議：全國高中的名冊（app/schools.json，註冊表單用的同一份，本來就是公開的）。
-// 只是建議，清單上沒有的學校照樣打得進去。main.js 走到「學歷」那一步才去拿，拿不到就沒有建議。
-export function schoolsDatalistHTML(list) {
-  return `<datalist id="pf-schools">${(Array.isArray(list) ? list : []).map(x => `<option value="${esc(x.label || x.name || "")}"${x.county ? ` label="${esc(x.county)}"` : ""}></option>`).join("")}</datalist>`;
-}
+// 2026-12-11：schoolsDatalistHTML（高中那一格打字時跳出來的全國高中名冊）拿掉了，那一格在「學經歷」那一頁，整頁拿掉了。
 export const fieldId = path => "pf-" + String(path).replace(/\./g, "-");
 export const countText = (value, max) => `${[...str(value)].length} / ${max}`;
 const errLine = (path, code, en) => `<p class="pf-err" id="${fieldId(path)}-e" role="alert"${code ? "" : " hidden"}>${code ? mail(errorText(code, en)) : ""}</p>`;
@@ -673,7 +703,7 @@ const describedBy = (path, hasHint, code) => { const ids = [hasHint ? fieldId(pa
 // 一格文字。o：{ label, hint, type, max, auto, mode, area, rows, counter, lang, required }
 function field(path, value, errors, en, o) {
   const id = fieldId(path), code = (errors || {})[path], hint = o.hint || "";
-  const common = `id="${id}" name="${esc(path)}" maxlength="${o.max}"${o.auto ? ` autocomplete="${o.auto}"` : ' autocomplete="off"'}${o.mode ? ` inputmode="${o.mode}"` : ""}${o.plain ? ' spellcheck="false" autocapitalize="off" autocorrect="off"' : ""}${o.lang ? ` lang="${o.lang}"` : ""}${o.list ? ` list="${o.list}"` : ""}${o.required ? ' aria-required="true"' : ""}${code ? ' aria-invalid="true"' : ""}${describedBy(path, !!hint || !!o.counter, code)}`;
+  const common = `id="${id}" name="${esc(path)}" maxlength="${o.max}"${o.auto ? ` autocomplete="${o.auto}"` : ' autocomplete="off"'}${o.mode ? ` inputmode="${o.mode}"` : ""}${o.plain ? ' spellcheck="false" autocapitalize="off" autocorrect="off"' : ""}${o.lang ? ` lang="${o.lang}"` : ""}${o.required ? ' aria-required="true"' : ""}${code ? ' aria-invalid="true"' : ""}${describedBy(path, !!hint || !!o.counter, code)}`;
   const control = o.area
     ? `<textarea ${common} rows="${o.rows || 4}">${esc(value)}</textarea>`
     : `<input type="${o.type || "text"}" ${common} value="${esc(value)}">`;
@@ -745,61 +775,8 @@ function contactsHTML(s, v) {
     </div>`;
 }
 
-// 學歷或經歷的那一串。每一列一個 fieldset，底下一顆「拿掉這一筆」；整串底下一顆「加一筆」，滿十筆就換成一句話。
-function rowsHTML(list, s, v) {
-  const en = v.en, edu = list === "education", rows = s[list] || [];
-  const body = rows.map((r, i) => {
-    const at = k => `${list}.${i}.${k}`, n = i + 1;
-    const f = (k, o) => field(at(k), r[k], v.errors, en, Object.assign({ label: lab(list + "." + k, en), max: LIMITS[k] || 4 }, o || {}));
-    return `<fieldset class="pf-row"><legend>${esc(t(edu ? "eduRow" : "careerRow", en, { i: n }))}</legend>
-      <div class="pf-grid">
-        ${f("institution", { auto: "organization", wide: !(edu && s.hasMore) })}
-        ${edu && s.hasMore ? f("country", { auto: "country-name" }) : ""}
-        ${edu ? f("title") + f("major", s.hasMore ? { hint: t("majorHint", en) } : {}) : f("title", { auto: "organization-title" })}
-        ${f("year", { max: 4, mode: "numeric", hint: t(edu ? "eduYearHint" : "careerYearHint", en) })}
-      </div>
-      ${edu ? tick(at("enrolled"), r.enrolled === true, v.errors, en, { title: t("enrolled", en) }) : ""}
-      <button type="button" class="pf-del" data-del="${list}.${i}" aria-label="${esc(t(edu ? "eduDel" : "careerDel", en, { i: n }))}">${esc(t("del", en))}</button>
-    </fieldset>`;
-  }).join("");
-  const over = (v.errors || {})[list];
-  return `<div class="pf-rows" id="pf-${list}">${body || `<p class="pf-h pf-empty">${esc(t(edu ? "eduEmpty" : "careerEmpty", en))}</p>`}</div>
-    ${over ? `<p class="pf-err" role="alert">${mail(errorText(over, en))}</p>` : ""}
-    ${rows.length >= LIMITS.rows ? `<p class="pf-h">${esc(t("rowsMax", en))}</p>` : `<button type="button" class="btn ghost pf-add" data-add="${list}">${esc(t(edu ? "eduAdd" : "careerAdd", en))}</button>`}`;
-}
-// 國中或高中的那一串（2027-02-14）：一筆是學校的名字與畢業年。跟大學那一串同一個樣子、同一顆「加一所學校」。
-// 高中的名字那一格接全國高中的名冊（打字會跳建議，清單上沒有的照樣打得進去）。
-function schoolListHTML(list, s, v) {
-  const en = v.en, rows = s[list] || [];
-  const body = rows.map((r, i) => {
-    const at = k => `${list}.${i}.${k}`, n = i + 1;
-    return `<fieldset class="pf-row"><legend>${esc(t("eduRow", en, { i: n }))}</legend>
-      <div class="pf-grid">
-        ${field(at("name"), r.name, v.errors, en, Object.assign({ label: lab(list + ".name", en), max: LIMITS.name }, list === "high" ? { list: "pf-schools" } : {}))}
-        ${field(at("year"), r.year, v.errors, en, { label: lab(list + ".year", en), max: 4, mode: "numeric", hint: t("careerYearHint", en) })}
-      </div>
-      <button type="button" class="pf-del" data-del="${list}.${i}" aria-label="${esc(t("eduDel", en, { i: n }))}">${esc(t("del", en))}</button>
-    </fieldset>`;
-  }).join("");
-  const over = (v.errors || {})[list];
-  return `<div class="pf-rows" id="pf-${list}">${body || `<p class="pf-h pf-empty">${esc(t(list + "Empty", en))}</p>`}</div>
-    ${over ? `<p class="pf-err" role="alert">${mail(errorText(over, en))}</p>` : ""}
-    ${rows.length >= LIMITS.rows ? `<p class="pf-h">${esc(t("rowsMax", en))}</p>` : `<button type="button" class="btn ghost pf-add" data-add="${list}">${esc(t("eduAdd", en))}</button>`}`;
-}
-// 學經歷：國中、高中、大學與研究所、以前的工作。只有 BT 內部看得到。
-function backgroundHTML(s, v) {
-  const en = v.en;
-  return `${showsHTML("showsBackground", en)}
-    <p class="pf-lead">${esc(t(s.hasMore ? "eduLead2" : "eduLead", en))}</p>
-    ${s.hasMore ? `<h3 class="pf-sub">${esc(t("middleH", en))}</h3>
-    ${schoolListHTML("middle", s, v)}
-    <h3 class="pf-sub">${esc(t("highH", en))}</h3>
-    ${schoolListHTML("high", s, v)}` : text("school", s, v.errors, en, { list: "pf-schools" })}
-    <h3 class="pf-sub">${esc(t("eduH", en))}</h3>
-    ${rowsHTML("education", s, v)}
-    <h3 class="pf-sub">${esc(t("careerH", en))}</h3>
-    ${rowsHTML("career", s, v)}`;
-}
+// 2026-12-11：「學經歷」那一頁的畫面（backgroundHTML，還有它用的 rowsHTML、schoolListHTML）拿掉了。
+// Paul 選「整頁拿掉」，學校與工作改成表單編輯器裡的題目（shared/forms.js 的 ROW_PRESETS），在那一套題目的分頁裡畫（setHTML）。
 // 簡短的自我介紹。2027-02-09 起在「關於我」（它講的是他這個人，跟哪一套題目無關）。
 const bioHTML = (s, v) => text("bio", s, v.errors, v.en, { area: true, rows: 5, hint: t("bioHint", v.en), counter: true, wide: true });
 // 一套題目的分頁（2027-01-26 的那一套引擎；2027-02-09 起一套一個分頁）。題目是那一套的語言（一套只有一種），所以包一層 lang，讀螢幕的人念得對。
@@ -837,7 +814,7 @@ function memberHTML(s, v) {
     <p class="pf-h">${esc(t("memberNote", en))}</p>
     <div class="pf-nav"><a class="btn" href="../settings/">${esc(t("memberGo", en))}</a> <a class="btn ghost" href="../settings/#story">${esc(t("memberStory", en))}</a></div>`;
 }
-const tabHTML = (tab, s, v) => (tab.k === "about" ? aboutHTML(s, v) : tab.k === "background" ? backgroundHTML(s, v) : tab.k === "set" ? setHTML(tab.set, s, v)
+const tabHTML = (tab, s, v) => (tab.k === "about" ? aboutHTML(s, v) : tab.k === "set" ? setHTML(tab.set, s, v)
   : tab.k === "alumni" ? alumniHTML(s, v) : tab.k === "member" ? memberHTML(s, v) : storyHTML(s, v));
 // 每一個分頁最下面：滿 18 歲那個勾、之後怎麼改、隱私政策、儲存。
 // 拿連結的人一頁一頁往下存（那顆鈕寫著接著是哪一頁，最後一頁才是單純的「儲存」）；登入的人改哪一頁存哪一頁，留在原地。
@@ -915,8 +892,7 @@ export function doneHTML(state, meta, en) {
       <p>${esc(t("doneLead", en))}</p>
       <ul class="pf-sum">
         <li>${esc(t("doneName", en, { v: name }))}</li>
-        <li>${esc(t("doneEdu", en, { n: rowsOut(s, "education").length }))}</li>
-        <li>${esc(t("doneCareer", en, { n: rowsOut(s, "career").length }))}</li>
+        ${(rp => (rp && rp.schools ? `<li>${esc(t("doneEdu", en, { n: rp.schools.length }))}</li>` : "") + (rp && rp.work ? `<li>${esc(t("doneCareer", en, { n: rp.work.length }))}</li>` : ""))(rowsPayload(s))}
         <li>${esc(t("doneStory", en, storyCount(s)))}</li>
       </ul>
       ${yes.length ? `<p>${esc(t("doneYes", en))}</p><ul class="pf-sum">${yes.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}

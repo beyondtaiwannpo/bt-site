@@ -24,32 +24,34 @@ const SERVER = {
   contacts: {}, education: [], career: [], events: [], set: SPEAKER, sets: [SPEAKER, PROF],
 };
 
-test("★ 一個標籤一個分頁：關於我、學經歷，後面一套題目一個；分頁的名字照標籤", () => {
+// 2026-12-11：「學經歷」那個分頁拿掉了（Paul 選「整頁拿掉」，學校與工作改成表單編輯器裡的題目），題目的分頁從第 2 頁開始。
+test("★ 一個標籤一個分頁：關於我，後面一套題目一個；分頁的名字照標籤", () => {
   const s = P.fromServer(SERVER);
   assert.deepEqual(s.sets.map(x => x.id), [SPEAKER.id, PROF.id], "照資料庫給的順序（連結的那一套排第一）");
-  assert.deepEqual(P.tabsOf(s).map(x => x.k), ["about", "background", "set", "set"]);
-  assert.deepEqual(P.tabsOf(s).map(x => P.tabLabel(x, true)), ["About me", "Background", "Speaker questions", "Professor questions"]);
-  assert.deepEqual(P.tabsOf(s).map(x => P.tabLabel(x, false)), ["關於我", "學經歷", "講者的題目", "教授的題目"]);
+  assert.deepEqual(P.tabsOf(s).map(x => x.k), ["about", "set", "set"]);
+  assert.deepEqual(P.tabsOf(s).map(x => P.tabLabel(x, true)), ["About me", "Speaker questions", "Professor questions"]);
+  assert.deepEqual(P.tabsOf(s).map(x => P.tabLabel(x, false)), ["關於我", "講者的題目", "教授的題目"]);
   // 給好幾種標籤的那一套（BT 自己做的）用它自己的名稱
   assert.equal(P.tabLabel({ k: "set", set: { title: "我們自己做的一套", for_labels: ["speaker", "mentor"] } }, true), "我們自己做的一套");
   for (const k of ["speaker", "mentor", "professor", "admission_officer", "mentee"]) { assert.equal(P.SET_TAB[k].length, 2, k); assert.match(P.SET_TAB[k][1], /questions$/); }
   const h = P.formHTML(s, { step: 1, en: true });
-  assert.equal((h.match(/data-go="/g) || []).length, 4);
-  assert.match(h, /data-go="3" data-tab="set">Speaker questions<\/button>/);
+  assert.equal((h.match(/data-go="/g) || []).length, 3);
+  assert.match(h, /data-go="2" data-tab="set">Speaker questions<\/button>/);
+  assert.doesNotMatch(h, /data-tab="background"|Background/);
   // 沒有任何一套的人：最後一頁是內建的六題
-  assert.deepEqual(P.tabsOf(P.blank()).map(x => x.k), ["about", "background", "story"]);
+  assert.deepEqual(P.tabsOf(P.blank()).map(x => x.k), ["about", "story"]);
 });
 
 test("★ 每一套題目的分頁最上面寫會出現在哪裡：講者的會上活動頁，其他的只在 BT 內部", () => {
   const s = P.fromServer(SERVER);
-  const sp = P.formHTML(s, { step: 3, en: true }), pr = P.formHTML(s, { step: 4, en: true });
+  const sp = P.formHTML(s, { step: 2, en: true }), pr = P.formHTML(s, { step: 3, en: true });
   assert.match(sp, /<h2 id="pf-h" tabindex="-1">Speaker questions<\/h2>/);
   assert.match(sp, /data-shows="showsSpeaker"><b>Where this shows:<\/b> Your answers appear with your name on the public page of the event you speak at\./);
   assert.match(pr, /data-shows="showsInternal"><b>Where this shows:<\/b> BT&#39;s team only\. Nothing here is put on a public page automatically\./);
   // 一頁只畫那一套的題目
   assert.ok(sp.includes(`data-fx="${A1}"`) && !sp.includes(`data-fx="${B1}"`));
   assert.ok(pr.includes(`data-fx="${B1}"`) && !pr.includes(`data-fx="${A1}"`));
-  assert.match(P.formHTML(s, { step: 3, en: false }), /你的答案會跟名字一起，出現在你分享的那一場活動頁上。不想公開的就不要寫。/);
+  assert.match(P.formHTML(s, { step: 2, en: false }), /你的答案會跟名字一起，出現在你分享的那一場活動頁上。不想公開的就不要寫。/);
   // 拿連結的人：往下一頁的那顆鈕寫著下一套的名字，最後一頁才是單純的儲存
   assert.match(sp, /data-nav="save">Save and continue to Professor questions</); assert.match(pr, /data-nav="save">Save</);
 });
@@ -77,17 +79,17 @@ test("★ 在一頁改了兩套都有的那一題，另一套那一題跟著改�
 test("★ 在前面的分頁存，後面那一套還沒看到的必填題不擋；到了那一頁才擋", () => {
   const s = Object.assign(P.fromServer(SERVER), { adult: true });
   s.answers[B1] = "";
-  assert.equal(P.stepOf("ans." + B1, s), 4); assert.equal(P.stepOf("ans." + A1, s), 3);
-  for (const step of [1, 2, 3]) assert.equal(P.validate(s, step, true).ok, true, "第 " + step + " 頁存得了");
-  const v = P.validate(s, 4, true);
-  assert.equal(v.ok, false); assert.equal(v.step, 4); assert.match(v.errors["ans." + B1], /^fx:/);
+  assert.equal(P.stepOf("ans." + B1, s), 3); assert.equal(P.stepOf("ans." + A1, s), 2);
+  for (const step of [1, 2]) assert.equal(P.validate(s, step, true).ok, true, "第 " + step + " 頁存得了");
+  const v = P.validate(s, 3, true);
+  assert.equal(v.ok, false); assert.equal(v.step, 3); assert.match(v.errors["ans." + B1], /^fx:/);
   assert.equal(P.validate(s, null, true).ok, false, "整份看的時候算");
 });
 
 test("草稿不存題目；資料庫還沒跑 2027-02-09 那一支（只回 set）就當成只有那一套", () => {
   const old = P.fromServer(Object.assign({}, SERVER, { sets: undefined }));
   assert.deepEqual(old.sets.map(x => x.id), [SPEAKER.id]);
-  assert.deepEqual(P.tabsOf(old).map(x => P.tabLabel(x, true)), ["About me", "Background", "Speaker questions"]);
+  assert.deepEqual(P.tabsOf(old).map(x => P.tabLabel(x, true)), ["About me", "Speaker questions"]);
   const mem = new Map(), store = { getItem: k => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, v), removeItem: k => mem.delete(k) };
   const tok = "f".repeat(64);
   P.draftSave(tok, P.fromServer(SERVER), 4, "b", store);

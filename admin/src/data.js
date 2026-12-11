@@ -106,9 +106,10 @@ export async function deleteForm(id) {
 
 // ── 題目（2026-11-13 起是畫布，shared/forms.js）────────────────────────
 // 一題存回去的欄位。2026-12-20-form-engine.sql 多了 config、logic、key；還沒跑的資料庫（PGRST204 = 沒有這一欄）退回四個舊欄位。
-const qRow = q => ({ label: q.label, help: q.help || null, type: q.type, required: !!q.required, options: q.options || [],
+// required 走 F.wireRequired：藏起來的題送 false，它的必填記在 config.req（2026-12-11，見 shared/forms.js 的 normalize）。
+const qRow = q => ({ label: q.label, help: q.help || null, type: q.type, required: F.wireRequired(q), options: q.options || [],
                      config: q.config || {}, logic: q.logic || [], key: q.key || null });
-const oldRow = q => ({ label: q.label, help: q.help || null, type: q.type, required: !!q.required, options: q.options || [] });
+const oldRow = q => ({ label: q.label, help: q.help || null, type: q.type, required: F.wireRequired(q), options: q.options || [] });
 const colMissing = e => e && (String(e.code) === "PGRST204" || String(e.code) === "42703");
 const typeRefused = e => e && String(e.code) === "23514" && /type/.test(String(e.message || ""));
 function qErr(e) {

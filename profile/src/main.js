@@ -3,7 +3,9 @@
 //   門在資料庫：連結不對、過期、被撤銷就回 null；一條連結一小時最多存 40 次；沒勾滿 18 歲不收。
 // ⚠ 網址上的 token 等於那個人資料的鑰匙。它只出現在下面叫資料庫的那兩句與換語言的網址（UI.langHref），
 //   **不要印到 console、不要放進 sessionStorage、不要接到任何別的網址後面**。草稿的鑰匙是它的雜湊（UI.draftKey）。
-// 這裡管：載入、一步一步換、加一列拿一列、存、存完重讀一次、語言、填到一半的內容（只留在這個分頁）。
+// 這裡管：載入、換分頁、存、存完重讀一次、語言、填到一半的內容（只留在這個分頁）。
+// 2026-12-11：「學經歷」那一頁拿掉了（Paul 選「整頁拿掉」，學校與工作改成表單編輯器裡的題目），這裡跟著拿掉兩塊：
+//   那四串「加一筆、拿掉這一筆」的按鈕，還有高中那一格要的全國高中名冊（app/schools.json）。那兩題加一筆拿一筆是表單引擎自己處理的。
 // 2027-01-25（Paul：「once they fill out the form, they should get their account… their account should be linked to that databases」）：
 //   1. 存完之後叫 rc_public_profile_account(token)：名單上這個人還沒有帳號，資料庫就用他的 email 開一組碼、寄一封信，
 //      存好的那一頁多一塊「你的帳號」，一顆馬上開帳號的鈕（連到 /app/?invite=碼）。
@@ -25,21 +27,8 @@ const urlToken = () => new URLSearchParams(location.search).get("t") || "";
 const token = () => urlToken() || S.tok;
 const meta = () => { const d = S.data || {}, pf = d.profile || {}; return { events: d.events, photo_url: pf.photo_url, expires_at: d.expires_at, done_at: pf.done_at, self: S.self, account: S.account }; };
 
-// 「學歷」那一步的高中那一格要的建議清單：第一次走到那一步才拿，放在 body 最後面（不在 #pf-root 裡，重畫不會洗掉）。
-// 拿不到不擋，那一格照舊可以自己打。這一趟不帶連結上的 token，也不帶任何他填的東西。
-let schoolsAsked = false;
-function wantSchools() {
-  if (schoolsAsked || S.view !== "form" || S.step !== 2) return;
-  schoolsAsked = true;
-  fetch("../app/schools.json").then(r => (r.ok ? r.json() : null)).then(d => {
-    if (!d || !Array.isArray(d.schools) || document.getElementById("pf-schools")) return;
-    const t = document.createElement("template"); t.innerHTML = UI.schoolsDatalistHTML(d.schools);
-    document.body.appendChild(t.content);
-  }).catch(() => {});
-}
 function render() {
   const el = root(); if (!el) return;
-  wantSchools();
   if (S.view === "wrong") el.innerHTML = UI.wrongLinkHTML(isEn());
   else if (S.view === "nomine") el.innerHTML = UI.noMineHTML(isEn(), S.mine);
   else if (S.view === "fail") el.innerHTML = UI.loadFailHTML(isEn(), S.offline);
@@ -73,8 +62,14 @@ function go(step) {
 }
 
 async function load() {
-  const { data, error } = await supabase.rpc("rc_public_profile", { p_token: token() });
+  // 2026-12-11：他的學校與工作（一筆一列）另外問一支。那一支還不在（2027-03-01-profile-rows.sql 沒跑）或這一趟失敗就是 null，
+  // 那兩題照原本那幾段的資料畫、照原本的路存（UI.fromServer 的第二個參數）。
+  const [{ data, error }, rows] = await Promise.all([
+    supabase.rpc("rc_public_profile", { p_token: token() }),
+    supabase.rpc("rc_public_profile_rows", { p_token: token() }).then(r => (r.error ? null : r.data), () => null),
+  ]);
   if (error) throw error;
+  S.rows = rows || null;
   return data && data.person ? data : null;
 }
 async function save() {
@@ -89,12 +84,15 @@ async function save() {
     if (!supabase) throw new Error("no_client");
     const { error } = await supabase.rpc("rc_public_profile_save", { p_token: token(), p: UI.toPayload(S.form, S.data && S.data.profile) });
     if (error) throw error;
+    // 學校與工作那兩題：一筆寫成名單上的一列，另外一支存（資料庫有那一支、表單裡有那兩題才叫）。
+    const rp = S.form.rowsV ? UI.rowsPayload(S.form) : null;
+    if (rp) { const r2 = await supabase.rpc("rc_public_profile_rows_save", { p_token: token(), p: rp }); if (r2.error) throw r2.error; }
     UI.draftClear(token());
     // 存完重讀一次：新加的學歷與經歷這時候才有 id，下一次存才是「改那一列」而不是再加一列。
     // 讀不回來不算失敗（已經存進去了），留著畫面上那一份，照樣說存好了。
     try {
       const d = await load();
-      if (d) { S.data = d; S.base = (d.profile && d.profile.updated_at) || ""; S.form = withAlumni(Object.assign(UI.fromServer(d), { adult: S.form.adult })); }
+      if (d) { S.data = d; S.base = (d.profile && d.profile.updated_at) || ""; S.form = withAlumni(Object.assign(UI.fromServer(d, S.rows), { adult: S.form.adult })); }
     } catch (e) { /* 留著原本那一份 */ }
     // 開帳號：登入的人本來就有帳號，不用問。這一步失敗不算沒存（檔案已經存進去了），那一塊講一句就好。
     // 2027-02-09：拿連結的人第一次存（不用等到最後一頁）就開；問過、有結果了就不再問（不然每存一頁寄一次）。
@@ -178,11 +176,11 @@ async function boot() {
     const d = await load();
     if (!d) { S.view = "wrong"; render(); return; }
     if (S.self) { await alumniFor(S.uid); await memberFor(S.uid); }
-    S.data = d; S.base = (d.profile && d.profile.updated_at) || ""; S.form = withAlumni(UI.fromServer(d));
+    S.data = d; S.base = (d.profile && d.profile.updated_at) || ""; S.form = withAlumni(UI.fromServer(d, S.rows));
     const draft = UI.draftLoad(token(), S.base);
     // 草稿裡沒有題目（每次照資料庫那一份）；答案疊在資料庫那一份上面，草稿比較舊的那幾題不會把存過的蓋成空的。
     // 要不要勾滿 18 歲也照資料庫那一份（草稿裡沒有，倒回來是「要勾」）。
-    if (draft) { S.form = withAlumni(Object.assign(draft.state, { needAdult: S.form.needAdult, hasMore: S.form.hasMore, middle: draft.state.middle || S.form.middle, high: draft.state.high || S.form.high, sets: S.form.sets, answers: Object.assign({}, S.form.answers, draft.state.answers) })); S.step = Math.min(draft.step, tabCount()); }
+    if (draft) { S.form = withAlumni(Object.assign(draft.state, { needAdult: S.form.needAdult, hasMore: S.form.hasMore, rowsV: S.form.rowsV, education: S.form.education, career: S.form.career, middle: draft.state.middle || S.form.middle, high: draft.state.high || S.form.high, sets: S.form.sets, answers: Object.assign({}, S.form.answers, draft.state.answers) })); S.step = Math.min(draft.step, tabCount()); }
     S.view = "form"; render();
   } catch (e) {
     console.error("/profile/ 載入失敗：", UI.parseError(e).code);
@@ -222,26 +220,12 @@ function onInput(e) {
 document.addEventListener("input", onInput);
 document.addEventListener("change", onInput);
 document.addEventListener("click", e => {
-  const b = e.target && e.target.closest && e.target.closest("#pf-root [data-nav],#pf-root [data-go],#pf-root [data-add],#pf-root [data-del]");
+  const b = e.target && e.target.closest && e.target.closest("#pf-root [data-nav],#pf-root [data-go]");
   if (!b || b.disabled) return;
   if (b.dataset.nav === "save") save();
   // 回去改：回到他剛才那一頁（最後一頁存完才會到「存好了」，所以是最後一頁）。
   else if (b.dataset.nav === "edit") { S.view = "form"; S.step = Math.min(S.step, tabCount()); S.errors = {}; S.msg = ""; S.ok = ""; render(); land(); }
   else if (b.dataset.go) go(Number(b.dataset.go));
-  else if (b.dataset.add) {
-    sync(); S.form = UI.addRow(S.form, b.dataset.add); keep(); render();
-    // 焦點放到新那一列的第一格。
-    const first = document.getElementById(UI.fieldId(`${b.dataset.add}.${S.form[b.dataset.add].length - 1}.${["middle", "high"].includes(b.dataset.add) ? "name" : "institution"}`));
-    if (first) first.focus();
-  } else if (b.dataset.del) {
-    const [list, i] = b.dataset.del.split(".");
-    sync(); S.form = UI.removeRow(S.form, list, i);
-    // 那一列底下的錯誤跟著列一起走；後面幾列的編號會往前移，乾脆把這一串的錯誤都收掉，按下一步時再看一次。
-    S.errors = Object.fromEntries(Object.entries(S.errors).filter(([p]) => !p.startsWith(list)));
-    keep(); render();
-    const add = document.querySelector(`#pf-root [data-add="${list}"]`);
-    if (add) add.focus();
-  }
 });
 // 表單裡按 Enter 不送出（這一頁沒有「送出表單」這件事，只有下一步與儲存兩顆按鈕）。
 document.addEventListener("submit", e => { e.preventDefault(); });

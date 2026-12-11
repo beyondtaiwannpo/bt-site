@@ -623,7 +623,9 @@ document.addEventListener("click", async e => {
   }
   if (act === "fx-insert" && canEditQs()) {
     const at = Math.max(0, Math.min(Number(b.dataset.at) || 0, S.questions.length));
-    const q = fresh(UI.F.blankBlock(b.dataset.type, (S.results.form || {}).lang === "en"));
+    // 現成的題目（data-preset：念過的學校、工作經歷）只有個人連結的題目收，別種表單就算送來也當成一般短答。
+    const preset = (S.results.form || {}).kind === "profile" ? b.dataset.preset : "";
+    const q = fresh(UI.F.blankBlock(b.dataset.type, (S.results.form || {}).lang === "en", preset));
     await restructure(qs => { qs.splice(at, 0, q); return qs; }, at); return;
   }
   if (act === "fx-dup" && canEditQs()) {

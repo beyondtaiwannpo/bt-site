@@ -24,7 +24,7 @@
 
 alter table public.rc_outcomes add column if not exists year_to smallint;
 alter table public.rc_outcomes drop constraint if exists rc_outcomes_year_to_check;
-alter table public.rc_outcomes add constraint rc_outcomes_year_to_check check (year_to is null or year_to between 2000 and 2100);
+alter table public.rc_outcomes add constraint rc_outcomes_year_to_check check (year_to is null or year_to between 1950 and 2100);   -- 下限 1950：講者、教授的工作很多在 2000 年以前（跟 2027-03-01-profile-rows.sql 同一個範圍）
 comment on column public.rc_outcomes.year_to is '結束年（2026-12-11）。year 是開始年。空的就是沒寫或還在。';
 
 alter table public.rc_schools add column if not exists level text;
@@ -128,7 +128,7 @@ select 項目, 應該是, 實際是, 結果 from (
     case when c_to = 1 and c_level = 1 and k_to = 1 and k_level = 1 and fns = 3 and anon_x = 0 and auth_x = 3 and gated = 2 and view_gate and rls_on and not table_open and odd_levels = 0
          then 'PASS' else 'FAIL' end as 結果 from c
   union all select 1, '去向多一欄結束年 year_to，學校多一欄種類 level', '1|1', c_to::text || '|' || c_level::text, case when c_to = 1 and c_level = 1 then 'PASS' else 'FAIL' end from c
-  union all select 2, '兩欄各有一條限制（年份 2000 到 2100、種類只有四種）', '1|1', k_to::text || '|' || k_level::text, case when k_to = 1 and k_level = 1 then 'PASS' else 'FAIL' end from c
+  union all select 2, '兩欄各有一條限制（年份 1950 到 2100、種類只有四種）', '1|1', k_to::text || '|' || k_level::text, case when k_to = 1 and k_level = 1 then 'PASS' else 'FAIL' end from c
   union all select 3, '三支新函式都在', '3', fns::text, case when fns = 3 then 'PASS' else 'FAIL' end from c
   union all select 4, '★ 沒登入的人三支都叫不到', '0', anon_x::text, case when anon_x = 0 then 'PASS' else 'FAIL' end from c
   union all select 5, '登入的人叫得到（進去之後再看是不是管紀錄的人）', '3', auth_x::text, case when auth_x = 3 then 'PASS' else 'FAIL' end from c

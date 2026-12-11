@@ -4,6 +4,7 @@
 //       「Can they like just automatically link to our records?」
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import * as F from "../shared/forms.js";
 import * as P from "../profile/src/ui.js";
 
@@ -79,6 +80,58 @@ test("編輯器：短答有「再加一格」與「填的人可以加好幾筆�
   assert.match(without, /name="xph"[^>]*value="English"/);
   assert.match(F.blockHTML({ id: "e", type: "email", label: "Email" }, [], { canEdit: true }), /只收 email/);
   assert.match(F.blockHTML({ id: "p", type: "phone", label: "電話" }, [], { canEdit: true }), /只收電話號碼/);
+});
+
+// 2026-12-11 稍晚，Paul 看著編輯器講的四件事。
+test("編輯器：「再加一格答案」在六個點的選單裡，不在題目底下；「可以加好幾筆」下面有一句講那是什麼", () => {
+  const h = F.blockHTML(NAME, [NAME], { canEdit: true, en: true });
+  const pop = h.slice(h.indexOf('class="fx-pop"'), h.indexOf("</details>")), boxes = h.slice(h.indexOf('data-fx-boxes="1"'));
+  assert.match(pop, /data-fx-local="box-add"[^>]*>[\s\S]*?Add another answer box/);
+  assert.doesNotMatch(boxes, /data-fx-local="box-add"/, "題目底下那一顆拿掉了");
+  assert.match(boxes, /<template data-fx-boxtpl="1">/, "新的一格還是從這一份樣板抄");
+  assert.match(pop, /name="repeat"[\s\S]*?gets a “\+ Add another” button/);
+  const full = Object.assign({}, NAME, { config: { extra: [{}, {}, {}, {}] } });
+  assert.match(F.blockHTML(full, [full], { canEdit: true }), /data-fx-local="box-add" disabled/, "五格滿了那一顆按不下去");
+  assert.doesNotMatch(F.blockHTML({ id: "e", type: "email", label: "Email" }, [], { canEdit: true }), /data-fx-local="box-add"/, "只有短答有");
+});
+
+test("編輯器：Email、電話、數字、日期的格子跟「寫回名單」排同一行，說明在下面一行", () => {
+  for (const type of ["email", "phone", "number", "date"]) {
+    const h = F.blockHTML({ id: "q", type, label: "x" }, [], { canEdit: true, links: F.PERSON_LINKS });
+    assert.match(h, /<div class="fx-brow fx-brow1"><div class="fx-afield">[\s\S]*?<\/div><label class="fx-to">/, type);
+    assert.equal((h.match(/class="fx-to"/g) || []).length, 1, type + "：寫回名單只畫一次");
+  }
+  assert.match(F.blockHTML({ id: "q", type: "email", label: "x" }, [], { canEdit: true, links: F.PERSON_LINKS }), /<\/label><\/div><p class="fx-anote">/);
+  assert.equal((F.blockHTML({ id: "q", type: "long", label: "x" }, [], { canEdit: true, links: F.PERSON_LINKS }).match(/class="fx-to"/g) || []).length, 1, "長答照舊在格子下面");
+});
+
+test("★ 藏起來的題可以必填：出現了才必填，藏著的時候不擋；送給資料庫的 required 是 false", () => {
+  const HID = { id: "fb", type: "short", label: "Facebook link", required: false, config: { hidden: true, req: true } };
+  const PICK = { id: "pick", type: "single", label: "怎麼聯絡你？", options: ["Facebook", "Email"], logic: [{ match: "all", when: [{ q: "pick", op: "is", v: "Facebook" }], do: "show", target: "fb" }] };
+  assert.equal(F.normalize(HID).required, true);
+  let e = F.evaluate([PICK, HID], { pick: "Email" });
+  assert.ok(e.hidden.has("fb") && !e.required.has("fb"), "沒選 Facebook：藏著、不必填");
+  assert.deepEqual(F.validateAll(e, { pick: "Email" }, false), {});
+  e = F.evaluate([PICK, HID], { pick: "Facebook" });
+  assert.ok(e.visible("fb") && e.required.has("fb"), "選了 Facebook：出現，而且必填");
+  assert.ok(F.validateAll(e, { pick: "Facebook" }, false).fb, "沒填就擋");
+  // 沒有任何規則顯示它：一直藏著，勾了必填也不會擋送出
+  e = F.evaluate([Object.assign({}, PICK, { logic: [] }), HID], {});
+  assert.deepEqual(F.validateAll(e, {}, false), {});
+  // 編輯器：藏起來的題「必填」那一顆是開的、沒有被鎖住；說明講的是新的規矩
+  const h = F.blockHTML(HID, [PICK, HID], { canEdit: true, en: true });
+  assert.match(h, /name="required" checked/);
+  assert.match(h, /it only counts once the question shows/);
+  assert.doesNotMatch(h, /cannot be Required by itself/);
+  const css = readFileSync(new URL("../shared/forms.js", import.meta.url), "utf8");
+  assert.doesNotMatch(css, /input\[name=hidden\]:checked\) \.fx-sw-req/, "不再把「必填」那一顆變灰");
+  // 三個編輯器存題目的地方都走 wireRequired：藏起來的題送 false，設定裡帶著 req
+  assert.equal(F.wireRequired(HID), false);
+  for (const [file, re] of [["../admin/src/data.js", /required: F\.wireRequired\(q\)/g], ["../admin/records/src/ui.js", /required: F\.wireRequired\(n\)/g], ["../admin/team-forms/src/data.js", /required: F\.wireRequired\(n\)/g]])
+    assert.ok((readFileSync(new URL(file, import.meta.url), "utf8").match(re) || []).length >= 1, file);
+  assert.doesNotMatch(readFileSync(new URL("../admin/src/data.js", import.meta.url), "utf8"), /required: !!q\.required/);
+  // 放出來（不藏了）：必填回到 required 那一欄，config.req 不留
+  assert.equal(F.normalize({ id: "x", type: "short", label: "x", config: { req: true } }).required, false, "沒藏起來的題不認 config.req");
 });
 
 // ── 個人連結頁：題目的格子就是名單上那一格 ─────────────────────────────

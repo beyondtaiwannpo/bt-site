@@ -22,64 +22,42 @@ const SERVER = {
 };
 const NOW = "2026-12-20T00:00:00Z";
 const metaOf = d => ({ events: d.events, photo_url: d.profile.photo_url, expires_at: d.expires_at, done_at: d.profile.done_at, now: NOW });
-const allSteps = (state, en, extra) => [1, 2, 3].map(step => P.formHTML(state, Object.assign({ step, en, meta: metaOf(SERVER) }, extra || {}))).join("\n");
+// 2026-12-11：「學經歷」那一頁拿掉了，SERVER 這個沒有題目的人只剩兩個分頁（關於我、你的故事）。
+const allSteps = (state, en, extra) => [1, 2].map(step => P.formHTML(state, Object.assign({ step, en, meta: metaOf(SERVER) }, extra || {}))).join("\n");
 
-test("★ 送出去的那一份：每一段都在，載進來的每一列都帶著 id 送回去，五個旗標都在", () => {
+test("★ 送出去的那一份：名字、現在、故事、聯絡方式、五個旗標每一次都在；學校、學歷、經歷那幾段不送", () => {
   // 2027-02-07：公開、引用、再聯絡那三個不看畫面，照資料庫現在那一份算（P.shareOut）：存過的人照舊。SERVER 是存過的。
   const p = P.toPayload(Object.assign(P.fromServer(SERVER), { adult: true }), SERVER.profile);
-  assert.deepEqual(Object.keys(p).sort(), ["adult", "career", "contact_ok", "contacts", "education", "name_en", "name_zh", "offer_mentor", "offer_speak", "profile", "school", "share_profile", "share_story", "story"]);
-  assert.deepEqual(p.education, [
-    { id: ID1, kind: "graduated", institution: "Example University", major: "Physics", title: "BSc", year: 2019 },
-    { id: ID2, kind: "enrolled", institution: "Example Institute", major: "Robotics", title: "PhD", year: 2028 }]);
-  assert.deepEqual(p.career, [{ id: ID3, institution: "Old Example Ltd", title: "Intern", year: 2018 }]);
+  assert.deepEqual(Object.keys(p).sort(), ["adult", "contact_ok", "contacts", "name_en", "name_zh", "offer_mentor", "offer_speak", "profile", "share_profile", "share_story", "story"]);
+  // 2026-12-11：「學經歷」那一頁拿掉了。這幾段沒送，資料庫就不會動它們（有送的那一段才整段換掉）。
+  for (const k of ["school", "education", "career", "more"]) assert.equal(k in p, false, k + " 不送");
   assert.deepEqual(p.profile, { city: "Madison", country: "USA", job_title: "Engineer", job_org: "Example Corp", field: "Robotics", bio: "A short bio." });
   assert.deepEqual(Object.keys(p.story), P.STORY_KEYS, "故事那一段六個鍵都送，資料庫才是整段換掉");
   assert.equal(p.story.turning, "A fake turning point.");
   for (const k of P.FLAGS) assert.equal(typeof p[k], "boolean", k + " 每一次都要送");
   assert.deepEqual(P.FLAGS.map(k => p[k]), [false, true, false, true, false]);
-  assert.equal(p.adult, true); assert.equal(p.name_zh, "測試講者"); assert.equal(p.school, "Example Senior High School");
-  // 完全空白的狀態也是整份：空的段落照送，資料庫才知道「這一段現在是空的」。
+  assert.equal(p.adult, true); assert.equal(p.name_zh, "測試講者");
+  // 完全空白的狀態也一樣：那幾段不送。
   const empty = P.toPayload(P.blank());
-  assert.deepEqual(empty.education, []); assert.deepEqual(empty.career, []);
+  for (const k of ["school", "education", "career", "more"]) assert.equal(k in empty, false, k + " 不送");
   // 2027-02-07：沒有資料庫那一份（第一次填）：公開、引用、再聯絡三個都是 true，兩個意願照畫面（沒勾）。
   assert.deepEqual(P.FLAGS.map(k => empty[k]), [true, true, true, false, false]);
 });
 
-test("★ 改別的格子、在別的步驟打字，都不會讓載進來的列少送", () => {
+test("★ 改別的格子不會動到載進來的學歷與經歷；以前那四串的格子不再認得，寫不進狀態", () => {
   let s = P.fromServer(SERVER);
-  // 畫面上只有第一步的格子：讀回來之後學歷與經歷還在
+  // 狀態裡還留著載進來的列（帶 id）：資料庫還沒有新函式的時候，學校與工作那兩題要靠它們對回原本那一列。
+  const before = JSON.stringify([s.education, s.career]);
   s = P.readForm([{ name: "name_en", type: "text", value: "Test Speaker II" }, { name: "contacts.line", type: "text", value: "fake-line" }, { name: "share_profile", type: "checkbox", checked: true, value: "on" }], s);
-  s = P.readForm([{ name: "education.0.major", type: "text", value: "Applied Physics" }, { name: "education.0.enrolled", type: "checkbox", checked: true }, { name: "", value: "x" }, { name: "nope.0.evil", value: "x" }, { name: "__proto__.x", value: "x" }], s);
+  // 2026-12-11：education.0.major 這一種路徑（「學經歷」那一頁的格子）現在跟別的不認得的路徑一樣，不寫進狀態
+  s = P.readForm([{ name: "education.0.major", type: "text", value: "Applied Physics" }, { name: "education.0.enrolled", type: "checkbox", checked: true }, { name: "career.0.title", type: "text", value: "x" }, { name: "", value: "x" }, { name: "nope.0.evil", value: "x" }, { name: "__proto__.x", value: "x" }], s);
+  assert.equal(JSON.stringify([s.education, s.career]), before, "載進來的列一格都沒有變");
+  assert.deepEqual(s.education.map(r => r.id), [ID1, ID2]); assert.deepEqual(s.career.map(r => r.id), [ID3]);
   const p = P.toPayload(s);
-  assert.deepEqual(p.education.map(r => r.id), [ID1, ID2]); assert.deepEqual(p.career.map(r => r.id), [ID3]);
-  assert.equal(p.education[0].major, "Applied Physics"); assert.equal(p.education[0].kind, "enrolled", "勾了還在念就是 enrolled");
   assert.equal(p.name_en, "Test Speaker II"); assert.equal(p.contacts.line, "fake-line"); assert.equal(p.share_profile, true);
   assert.equal(({}).x, undefined, "不認得的路徑不會寫進任何地方");
-  // 把一列的學校名字清空不等於拿掉：id 還是送回去（資料庫看到空的學校名字會自己刪那一列），而且 validate 會先問他
-  const cleared = P.setField(s, "education.1.institution", "");
-  assert.deepEqual(P.toPayload(cleared).education.map(r => r.id), [ID1, ID2]);
-  assert.equal(P.validate(cleared, 2).errors["education.1.institution"], "row_need_school");
-});
-
-test("★ 他按了拿掉的那一列不送；新加的列沒有 id；整列空白的新列不送", () => {
-  let s = P.removeRow(P.fromServer(SERVER), "education", 0);
-  assert.deepEqual(P.toPayload(s).education.map(r => r.id), [ID2], "拿掉的那一列不在送出去的清單裡，資料庫才會刪它");
-  assert.deepEqual(P.toPayload(s).career.map(r => r.id), [ID3], "別的清單不受影響");
-  s = P.removeRow(s, "career", 0);
-  assert.deepEqual(P.toPayload(s).career, [], "全部拿掉送空陣列，不是不送那個鍵");
-  assert.ok("career" in P.toPayload(s));
-  s = P.addRow(P.addRow(s, "education"), "education");
-  s = P.setField(s, "education.1.institution", " New Example College "); s = P.setField(s, "education.1.year", "2030");
-  const edu = P.toPayload(s).education;
-  assert.equal(edu.length, 2, "第三列整列空白，不送");
-  assert.deepEqual(edu[1], { kind: "graduated", institution: "New Example College", major: "", title: "", year: 2030 });
-  assert.ok(!("id" in edu[1]));
-  // 年份不是四位數就送 null（validate 會先擋，這裡只是保險）
-  assert.equal(P.toPayload(P.setField(s, "education.1.year", "20")).education[1].year, null);
-  // 最多十列
-  let many = P.blank(); for (let i = 0; i < 14; i++) many = P.addRow(many, "career");
-  assert.equal(many.career.length, 10);
-  assert.equal(P.removeRow(many, "nope", 0).career.length, 10);
+  // 加一筆、拿掉一筆那兩支跟著那一頁拿掉了（學校與工作那兩題的加一筆是表單引擎自己的按鈕）
+  for (const k of ["addRow", "removeRow", "schoolsDatalistHTML"]) assert.equal(k in P, false, k);
 });
 
 test("★ 聯絡方式六種都送；清空的那一格送空字串（資料庫才會拿掉），沒有的也是空字串", () => {
@@ -157,31 +135,32 @@ test("★「我已滿 18 歲」永遠不預先勾，沒勾就存不了", () => {
   assert.equal((save.match(/rc_public_profile_save/g) || []).length, 1);
 });
 
-test("送出前的檢查：名字至少一個、email 的格式、年份四位數、有內容卻沒有學校名字的列", () => {
+test("送出前的檢查：名字至少一個、email 的格式、寫太長；以前那四串（國中、高中、學歷、經歷）不再檢查", () => {
   let s = Object.assign(P.blank(), { adult: true });
   assert.equal(P.validate(s).errors.name_en, "need_name"); assert.equal(P.validate(s, 1).step, 1);
   s = P.setField(s, "name_zh", "測試講者");
   assert.equal(P.validate(s).ok, true, "只有名字就存得了，其他都選填");
   assert.equal(P.validate(P.setField(s, "contacts.email", "nope")).errors["contacts.email"], "bad_email");
   assert.equal(P.validate(P.setField(s, "contacts.email", " a@example.com ")).ok, true);
-  let r = P.setField(P.addRow(s, "career"), "career.0.title", "Engineer");
-  assert.equal(P.validate(r).errors["career.0.institution"], "row_need_org"); assert.equal(P.validate(r).step, 2);
-  r = P.setField(r, "career.0.institution", "Example Corp");
-  for (const y of ["19", "1949", "2101", "20x0", "二零二零"]) assert.equal(P.validate(P.setField(r, "career.0.year", y)).errors["career.0.year"], "bad_year", y);
-  for (const y of ["", "1950", "2100", " 2024 "]) assert.equal(P.validate(P.setField(r, "career.0.year", y)).ok, true, y);
+  // 2026-12-11：那四串畫面上沒有了，裡面有不對的也不擋（查出來他也看不到、改不了）。學校與工作那兩題的檢查在 test/profile-rows.test.mjs。
+  const odd = Object.assign(P.fromServer(SERVER), { adult: true });
+  odd.career[0].institution = ""; odd.career[0].year = "19"; odd.education[0].institution = ""; odd.middle = [{ name: "", year: "2012" }]; odd.high = [{ name: "x".repeat(121), year: "15" }];
+  assert.deepEqual(P.validate(odd), { ok: true, errors: {}, step: 0 });
   // 上限跟資料庫同一組數字
   assert.deepEqual([P.LIMITS.name_zh, P.LIMITS.name_en, P.LIMITS.school, P.LIMITS.city, P.LIMITS.country, P.LIMITS.job_title, P.LIMITS.job_org, P.LIMITS.field, P.LIMITS.bio, P.LIMITS.story, P.LIMITS.institution, P.LIMITS.major, P.LIMITS.title, P.LIMITS.rows],
                    [40, 80, 120, 80, 80, 120, 120, 120, 600, 3000, 160, 120, 120, 10]);
   assert.equal(P.validate(P.setField(s, "bio", "字".repeat(601))).errors.bio, "too_long:bio");
   assert.equal(P.validate(P.setField(s, "bio", "字".repeat(600))).ok, true);
-  assert.equal(P.validate(P.setField(s, "story.wish17", "x".repeat(3001))).step, 3);
-  // 2027-02-09 改成分頁：關於我（名字、現在、所在地、介紹、聯絡方式、意願）、學經歷、題目。滿 18 歲每一頁都有，不屬於哪一頁。
-  assert.deepEqual([P.stepOf("name_en"), P.stepOf("contacts.ig"), P.stepOf("job_title"), P.stepOf("bio"), P.stepOf("offer_speak"), P.stepOf("school"), P.stepOf("education.0.year"), P.stepOf("career.2.title"), P.stepOf("story.turning"), P.stepOf("adult")],
-                   [1, 1, 1, 1, 1, 2, 2, 2, 3, 0]);
-  // 每一次存都送整份，所以在哪一頁存都看整份的格子，有錯就跳回那一頁
+  assert.equal(P.validate(P.setField(s, "story.wish17", "x".repeat(3001))).step, 2);
+  // 分頁：1 關於我（名字、現在、所在地、介紹、聯絡方式、意願）、2 之後是題目，沒有題目的人第 2 頁是內建的六題。滿 18 歲每一頁都有，不屬於哪一頁。
+  assert.deepEqual([P.stepOf("name_en"), P.stepOf("contacts.ig"), P.stepOf("job_title"), P.stepOf("bio"), P.stepOf("offer_speak"), P.stepOf("story.turning"), P.stepOf("adult")],
+                   [1, 1, 1, 1, 1, 2, 0]);
+  // 以前在第 2 頁（學經歷）的那幾種路徑，現在不對到任何一個題目的分頁
+  for (const path of ["school", "education.0.year", "career.2.title", "middle.0.name", "high.3.year"]) assert.equal(P.stepOf(path), 1, path);
+  // 每一次存都看整份的格子，有錯就跳回那一頁
   const bad = P.validate(P.setField(s, "contacts.email", "nope"), 2);
   assert.equal(bad.errors["contacts.email"], "bad_email"); assert.equal(bad.step, 1);
-  assert.equal(P.validate(P.setField(s, "bio", "字".repeat(601)), 3).step, 1);
+  assert.equal(P.validate(P.setField(s, "bio", "字".repeat(601)), 2).step, 1);
 });
 
 test("每一種錯誤代碼兩種語言各有一句人話，放得到格子的放在那一格", () => {
@@ -198,7 +177,7 @@ test("每一種錯誤代碼兩種語言各有一句人話，放得到格子的�
   }
   assert.equal(seen.zh.size, CODES.length, "每一種各自一句，沒有兩種共用同一句"); assert.equal(seen.en.size, CODES.length);
   // too_many_rows 不會被當成 too_many
-  assert.match(P.errorText({ message: "too_many_rows" }, true), /at most 10/); assert.match(P.errorText({ message: "too_many" }, true), /hour/);
+  assert.match(P.errorText({ message: "too_many_rows" }, true), /at most 12/); assert.match(P.errorText({ message: "too_many" }, true), /hour/);
   // 寫太長了：講得出是哪一格、上限多少
   assert.equal(P.errorText({ message: "too_long:city" }, false), "「現在住的城市」寫太長了，最多 80 個字。");
   assert.equal(P.errorText({ message: "too_long:bio" }, true), "“Short bio” is too long. The limit is 600 characters.");
@@ -286,8 +265,10 @@ test("★ token 不出現在畫面、草稿與送出去的那一份裡，只在�
   const uses = main.match(/token\(\)/g).length;
   const okUses = (main.match(/p_token: token\(\)/g) || []).length + (main.match(/UI\.langHref\(token\(\)/g) || []).length + (main.match(/UI\.draft(Save|Load|Clear)\(token\(\)/g) || []).length + (main.match(/token\(\)\.length < 32/g) || []).length;
   assert.equal(uses, okUses, "main.js 裡每一個 token() 都是 rpc、langHref、草稿或長度檢查");
-  // 三支：讀、存、存完開帳號（2027-01-25）。
-  assert.equal((main.match(/p_token: token\(\)/g) || []).length, 3);
+  // 五支，逐支點名：讀、存、存完開帳號（2027-01-25），加上 2026-12-11 學校與工作那兩題的讀與存。多一支、少一支、換一支都要回來改這裡。
+  assert.deepEqual([...main.matchAll(/supabase\.rpc\("([a-z_]+)", \{ p_token: token\(\)/g)].map(m => m[1]),
+    ["rc_public_profile", "rc_public_profile_rows", "rc_public_profile_save", "rc_public_profile_rows_save", "rc_public_profile_account"]);
+  assert.equal((main.match(/p_token: token\(\)/g) || []).length, 5);
   // 換語言的網址只帶網址上本來就有的那一條：登入的人跟資料庫要來的那一條（S.tok）不進網址。
   assert.equal((main.match(/UI\.langHref\(token\(\)/g) || []).length, 0);
   assert.equal((main.match(/UI\.langHref\(urlToken\(\)/g) || []).length, 2);
@@ -299,11 +280,12 @@ test("★ token 不出現在畫面、草稿與送出去的那一份裡，只在�
 test("草稿只放這個分頁（sessionStorage 的位置），存成功就清；別處存過新的就不拿舊草稿；壞掉的儲存空間不會讓頁面掛掉", () => {
   const mem = new Map(), store = { getItem: k => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, v), removeItem: k => mem.delete(k) };
   let s = P.setField(P.fromServer(SERVER), "story.hardest", "A fake hard moment.");
-  s = P.setField(P.addRow(s, "career"), "career.1.institution", "Example Lab");
   P.draftSave(TOKEN, s, 4, "base-1", store);
   const d = P.draftLoad(TOKEN, "base-1", store);
-  assert.equal(d.step, 4); assert.deepEqual(d.state, Object.assign({}, s, { adult: false }));
-  assert.deepEqual(P.toPayload(d.state).education.map(r => r.id), [ID1, ID2], "草稿倒回來，載進來的列還帶著 id");
+  // rowsV（資料庫有沒有學校與工作那兩支新函式）不從草稿拿，main.js 載進來的時候照資料庫那一份補，跟 hasMore 一樣。
+  const want = Object.assign({}, s, { adult: false }); delete want.rowsV;
+  assert.equal(d.step, 4); assert.deepEqual(d.state, want);
+  assert.deepEqual([d.state.education.map(r => r.id), d.state.career.map(r => r.id)], [[ID1, ID2], [ID3]], "草稿倒回來，載進來的列還帶著 id");
   assert.equal(P.draftLoad(TOKEN, "base-2", store), null, "資料庫那一份比草稿新");
   assert.equal(P.draftLoad("another-token-another-token-another", "base-1", store), null, "別條連結讀不到");
   P.draftClear(TOKEN, store);
@@ -369,74 +351,69 @@ test("第一步：用名字打招呼、說 BT 是誰、為什麼問、大概多�
   assert.match(withPhoto, /<img src="https:\/\/example\.com\/p\.jpg" alt="Photo added by BT" width="72" height="72"/); assert.match(withPhoto, /BT added this photo/);
   assert.doesNotMatch(P.formHTML(s, { step: 1, en: true, meta: { photo_url: "javascript:alert(1)" } }), /<img/, "不是 https 的不畫");
   // 資料庫裡的字先逃脫再印
-  const evil = P.fromServer({ person: { name_en: '<img src=x onerror="1">' }, profile: { bio: "</textarea><script>" }, contacts: {}, education: [{ id: ID1, kind: "graduated", institution: '"><i>evil', major: "", title: "", year: null }], career: [] });
+  const evil = P.fromServer({ person: { name_en: '<img src=x onerror="1">' }, profile: { bio: "</textarea><script>", job_org: '"><i>evil' }, contacts: {}, education: [{ id: ID1, kind: "graduated", institution: '"><i>evil', major: "", title: "", year: null }], career: [] });
   const eh = allSteps(evil, true);
   assert.doesNotMatch(eh, /<img src=x|<script>|"><i>evil/); assert.match(eh, /&lt;img src=x/); assert.match(eh, /&quot;&gt;&lt;i&gt;evil/); assert.match(eh, /&lt;\/textarea&gt;&lt;script&gt;/);
 });
 
-test("分頁：關於我、學經歷、故事，每一頁都有儲存，沒有上一步下一步；學歷與經歷可以加可以拿掉；自我介紹有字數", () => {
+test("分頁：關於我、故事，每一頁都有儲存，沒有上一步下一步；「學經歷」那一頁拿掉了；自我介紹有字數", () => {
   const s = P.fromServer(SERVER);
-  assert.deepEqual(P.tabsOf(s).map(x => x.k), ["about", "background", "story"], "沒有題目的人：最後一頁是內建的六題");
+  assert.deepEqual(P.tabsOf(s).map(x => x.k), ["about", "story"], "沒有題目的人：最後一頁是內建的六題");
   for (const en of [false, true]) {
-    for (let step = 1; step <= 3; step++) {
+    for (let step = 1; step <= 2; step++) {
       const h = P.formHTML(s, { step, en, meta: metaOf(SERVER) });
       assert.equal((h.match(/aria-current="page"/g) || []).length, 1); assert.match(h, new RegExp(`data-go="${step}" data-tab="[a-z]+" aria-current="page"`));
-      assert.equal((h.match(/data-go="/g) || []).length, 3, "三個分頁都點得到");
+      assert.equal((h.match(/data-go="/g) || []).length, 2, "兩個分頁都點得到");
       assert.equal((h.match(/<h2 /g) || []).length, 1, "一次只有一頁");
       assert.doesNotMatch(h, /data-nav="back"|data-nav="next"|Step \d of|第 \d 步/); assert.equal((h.match(/data-nav="save"/g) || []).length, 1, "每一頁都有儲存");
       assert.equal((h.match(/data-shows="/g) || []).length, 1, "每一頁最上面一行寫會出現在哪裡");
       // 拿連結的人一頁一頁往下存：不是最後一頁的那顆鈕寫著接著是哪一頁
-      assert.equal(/Save and continue to |儲存，接著填「/.test(h), step < 3);
+      assert.equal(/Save and continue to |儲存，接著填「/.test(h), step < 2);
       // 每一個 input 與 textarea 都有對得上的 label
       for (const m of h.matchAll(/<(?:input|textarea)[^>]* id="([^"]+)"|<(?:input|textarea) id="([^"]+)"/g)) { const id = m[1] || m[2]; assert.ok(h.includes(`for="${id}"`), `${id} 沒有 label`); }
       assert.doesNotMatch(h, /[—–]/, "不用破折號"); assert.doesNotMatch(h, /undefined|\{\w+\}|NaN/);
       if (en) assert.doesNotMatch(h.replace(/測試講者|寒假探索營（假）/g, ""), /[一-鿿]/, `英文版第 ${step} 頁沒有漏翻的中文`);
     }
   }
-  assert.match(P.formHTML(s, { step: 1, en: true }), /data-nav="save">Save and continue to Background</);
-  assert.match(P.formHTML(s, { step: 2, en: false }), /data-nav="save">儲存，接著填「你的故事」</);
+  assert.match(P.formHTML(s, { step: 1, en: true }), /data-nav="save">Save and continue to Your story</);
+  assert.match(P.formHTML(s, { step: 1, en: false }), /data-nav="save">儲存，接著填「你的故事」</);
   // 登入的人改哪一頁存哪一頁：每一頁都是單純的「儲存」，存完留在原地、講一句
-  for (let step = 1; step <= 3; step++) assert.match(P.formHTML(s, { step, en: true, meta: { self: true } }), /data-nav="save">Save</);
+  for (let step = 1; step <= 2; step++) assert.match(P.formHTML(s, { step, en: true, meta: { self: true } }), /data-nav="save">Save</);
   assert.match(P.formHTML(s, { step: 1, en: true, ok: "Saved." }), /<div class="pf-ok" role="status">Saved\.<\/div>/);
-  assert.match(P.formHTML(s, { step: 3, en: true, busy: true }), /data-nav="save" disabled>Saving…/);
-  // 學經歷：高中、兩所學校各一個 fieldset、還在念的那一所勾著、以前的工作，可以加可以拿掉
-  const edu = P.formHTML(s, { step: 2, en: false });
-  assert.match(edu, /id="pf-school" name="school" maxlength="120"[^>]* value="Example Senior High School"/);
-  assert.equal((edu.match(/<fieldset class="pf-row">/g) || []).length, 3, "兩所學校加一份以前的工作");
-  assert.match(edu, /name="education\.1\.enrolled" checked/); assert.doesNotMatch(edu, /name="education\.0\.enrolled" checked/);
-  assert.match(edu, /id="pf-education-0-year" name="education\.0\.year" maxlength="4"[^>]*inputmode="numeric"[^>]* value="2019"/);
-  assert.match(edu, /data-del="education\.0" aria-label="拿掉第 1 所學校"/); assert.match(edu, /data-add="education">加一所學校/);
-  assert.doesNotMatch(edu, new RegExp(ID1), "列的 id 不印在畫面上，留在狀態裡");
-  assert.match(edu, /data-shows="showsBackground"><b>會出現在哪裡：<\/b> 只有 BT 內部看得到。/);
-  // 職稱、單位、專長、自我介紹（600 字、有字數）在「關於我」；以前的工作在「學經歷」
-  const about = P.formHTML(s, { step: 1, en: true }), bg = P.formHTML(s, { step: 2, en: true });
-  assert.doesNotMatch(bg, /name="bio"|name="job_title"/);
+  assert.match(P.formHTML(s, { step: 2, en: true, busy: true }), /data-nav="save" disabled>Saving…/);
+  // 2026-12-11：「學經歷」那一頁拿掉了（Paul 選「整頁拿掉」）。SERVER 帶著一所高中、兩筆學歷、一筆經歷，哪一頁都不畫它們：
+  // 沒有那個分頁、沒有那四串的格子、沒有「加一筆」「拿掉這一筆」、沒有高中的建議清單，載進來的學校與公司的名字也不印。
+  const pages = allSteps(s, false) + allSteps(s, true);
+  assert.doesNotMatch(pages, /data-tab="background"|學經歷|Background|showsBackground/);
+  assert.doesNotMatch(pages, /name="(school|education|career|middle|high)[".]|data-add=|data-del=|pf-row|pf-del|list="pf-schools"|<fieldset/);
+  assert.doesNotMatch(pages, /Example Senior High School|Example University|Example Institute|Old Example Ltd/);
+  assert.doesNotMatch(pages, new RegExp(ID1 + "|" + ID2 + "|" + ID3), "列的 id 不印在畫面上，留在狀態裡");
+  for (const k of ["s_background", "showsBackground"]) assert.equal(k in P.TX, false, k);
+  assert.deepEqual(P.STEPS, ["about"]);
+  // 職稱、單位、專長、自我介紹（600 字、有字數）在「關於我」，不在故事那一頁
+  const about = P.formHTML(s, { step: 1, en: true }), story = P.formHTML(s, { step: 2, en: true });
+  assert.doesNotMatch(story, /name="bio"|name="job_title"/);
   assert.match(about, /<textarea id="pf-bio" name="bio" maxlength="600"[^>]*aria-describedby="pf-bio-h"/); assert.match(about, /id="pf-bio-c">12 \/ 600</);
-  // 高中那一格打字有建議（全國高中的名冊），但還是一格可以自己打的字
-  assert.match(edu, /id="pf-school" name="school" maxlength="120"[^>]* list="pf-schools"/);
-  assert.equal(P.schoolsDatalistHTML([{ name: "市立北一女中", county: "臺北市", label: "市立北一女中" }, { label: 'X"<b>' }]), '<datalist id="pf-schools"><option value="市立北一女中" label="臺北市"></option><option value="X&quot;&lt;b&gt;"></option></datalist>');
-  assert.equal(P.schoolsDatalistHTML(null), '<datalist id="pf-schools"></datalist>');
   assert.match(about, /BT uses it to match you with students&#39; questions/);
-  assert.match(bg, /name="career\.0\.institution"[^>]* value="Old Example Ltd"/); assert.match(bg, /data-add="career">Add a role/);
   assert.equal(P.countText("字字字", 600), "3 / 600");
-  // 滿十列就沒有「加一筆」
-  let full = P.blank(); for (let i = 0; i < 10; i++) full = P.addRow(full, "education");
-  const fh = P.formHTML(full, { step: 2, en: false });
-  assert.doesNotMatch(fh, /data-add="education"/); assert.match(fh, /最多列 10 筆。/);
-  assert.match(P.formHTML(P.blank(), { step: 2, en: true }), /No schools listed yet\./);
   // 頁數亂給也不會壞
-  assert.match(P.formHTML(s, { step: 99, en: false }), /data-go="3" data-tab="story" aria-current="page"/); assert.match(P.formHTML(s, {}), /data-go="1" data-tab="about" aria-current="page"/);
-  // main.js：沒有上一步下一步了；換分頁不檢查也不存
+  assert.match(P.formHTML(s, { step: 99, en: false }), /data-go="2" data-tab="story" aria-current="page"/); assert.match(P.formHTML(s, {}), /data-go="1" data-tab="about" aria-current="page"/);
+  // main.js：沒有上一步下一步了；換分頁不檢查也不存。那四串的按鈕與高中名冊也不在了
   const main = readFileSync(new URL("../profile/src/main.js", import.meta.url), "utf8");
   assert.doesNotMatch(main, /function next\(|dataset\.nav === "(back|next)"/);
+  assert.doesNotMatch(main.replace(/^\s*\/\/.*$/gm, ""), /dataset\.add|dataset\.del|data-add|data-del|UI\.addRow|UI\.removeRow|schools\.json|pf-schools/);
+  // 樣式也跟著拿掉了（留著的那一句是註解）
+  assert.doesNotMatch(readFileSync(new URL("../profile/index.html", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, ""), /\.pf-rows?\b|\.pf-del\b|\.pf-empty\b/);
 });
 
 test("存好之後：說存了什麼、連結到哪一天、一顆回去改的按鈕", () => {
   const s = P.fromServer(SERVER);
   const zh = P.doneHTML(s, metaOf(SERVER), false), en = P.doneHTML(s, metaOf(SERVER), true);
   assert.match(zh, /存好了，謝謝你。/); assert.match(en, /Saved\. Thank you\./);
-  assert.match(zh, /名字：測試講者 \/ Test Speaker/); assert.match(zh, /學歷：2 筆/); assert.match(zh, /以前的工作：1 筆/); assert.match(zh, /故事：6 題裡寫了 1 題/);
-  assert.match(en, /Education entries: 2/); assert.match(en, /Story questions answered: 1 of 6/);
+  assert.match(zh, /名字：測試講者 \/ Test Speaker/); assert.match(zh, /故事：6 題裡寫了 1 題/);
+  assert.match(en, /Story questions answered: 1 of 6/);
+  // 2026-12-11：學校幾所、工作幾筆那兩行，表單裡有那兩題才印（test/profile-rows.test.mjs）。SERVER 沒有題目，載進來的兩筆學歷、一筆經歷不算進去。
+  assert.doesNotMatch(zh + en, /學歷：|以前的工作：|學校：|工作：|Education entries|Past roles|Schools:|Jobs:/);
   assert.match(zh, /我願意在 BT 的活動分享/); assert.doesNotMatch(zh, /BT 可以公開我的名字|BT 可以引用我寫的故事|BT 之後可以再聯絡我/);
   assert.match(zh, /這條連結到台灣時間 2027 年 4 月 3 日（六）之前都打得開/); assert.match(en, /keeps working until Saturday, 3 April 2027 \(Taiwan time\)/);
   assert.match(zh, /data-nav="edit">回去修改/); assert.match(en, /data-nav="edit">Go back and edit/);
@@ -458,7 +435,10 @@ test("每一句都有中英兩版，沒有破折號與 emoji；用「你」不�
   const src = readFileSync(new URL("../profile/src/ui.js", import.meta.url), "utf8"), main = readFileSync(new URL("../profile/src/main.js", import.meta.url), "utf8");
   for (const m of (src + main).matchAll(/\bt\("([a-zA-Z_]+)",/g)) assert.ok(P.TX[m[1]], "TX 裡沒有 " + m[1]);
   for (const k of P.STEPS) assert.ok(P.TX["s_" + k], k);
-  for (const k of ["eduRow", "careerRow", "eduDel", "careerDel", "eduAdd", "careerAdd", "eduEmpty", "careerEmpty", "eduYearHint", "careerYearHint", "saving", "save", "loadOffline", "loadFail", "evPast", "evNext"]) assert.ok(P.TX[k], k);
+  for (const k of ["saving", "save", "loadOffline", "loadFail", "evPast", "evNext"]) assert.ok(P.TX[k], k);
+  // 2026-12-11：「學經歷」那一頁的字跟著那一頁拿掉了，不留沒人用的句子
+  for (const k of ["eduLead", "eduLead2", "eduH", "middleH", "highH", "careerH", "eduRow", "careerRow", "eduDel", "careerDel", "eduAdd", "careerAdd", "eduEmpty", "middleEmpty", "highEmpty", "careerEmpty", "eduYearHint", "careerYearHint", "enrolled", "majorHint", "del", "rowsMax"]) assert.equal(k in P.TX, false, k);
+  assert.deepEqual(Object.keys(P.LABEL).filter(k => /^(education|career|middle|high)\./.test(k)), []);
 });
 
 test("HTML 外殼：noindex、no-referrer、預設中文、不載 nav.js、沒有上傳、有點擊回饋與 reduced-motion", () => {

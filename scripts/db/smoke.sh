@@ -7488,11 +7488,78 @@ chkraise "★ 只能看的人存不了工作（not_records_manager）" "not_reco
 chkas "${AMV}" "★ 只能看的人拿不到別人 private 那一筆的結束年，別的照樣拿得到" "true|true" "select ((public.rc_person_extra('${PPP}')->'outcome_to'->>(select id::text from public.rc_outcomes where person_id='${PPP}' and institution='Secret Co')) is null) || '|' || ((public.rc_person_extra('${PPP}')->'outcome_to'->>(select id::text from public.rc_outcomes where person_id='${PPP}' and institution='Google')) = '2024')"
 chkraise "★ 登入的人直接改那一欄照舊被擋" "permission denied" "perform set_config('test.uid','${PAUL}',true); set local role authenticated; update public.rc_schools set level = 'high';"
 chkraise "直接寫不認得的種類被那一欄的限制擋" "rc_schools_level_check" "update public.rc_schools set level = 'hack' where person_id='${PPP}';"
-chkraise "直接寫超出範圍的結束年被那一欄的限制擋" "rc_outcomes_year_to_check" "update public.rc_outcomes set year_to = 1990 where person_id='${PPP}';"
+chkraise "直接寫超出範圍的結束年被那一欄的限制擋" "rc_outcomes_year_to_check" "update public.rc_outcomes set year_to = 1940 where person_id='${PPP}';"
 chkas "${PAUL}" "個人頁原本那一支照舊讀得到這個人的學校與去向" "3|3" "select jsonb_array_length(public.rc_person('${PPP}')->'schools') || '|' || jsonb_array_length(public.rc_person('${PPP}')->'outcomes')"
 pp2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${PPM}" 2>&1 || true)
 if echo "${pp2}" | grep -q "OVERALL.*PASS" && ! echo "${pp2}" | grep -q "|FAIL"; then echo "  ok   重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後：${pp2}" | head -20; fail=$((fail+1)); fi
 chk "★ 重跑之後剛才存的都還在" "2024|high|2018" "select (select year_to from public.rc_outcomes where person_id='${PPP}' and institution='Google') || '|' || (select level from public.rc_schools where person_id='${PPP}' and school='測試高中') || '|' || (select grad_year from public.people where id='${PPP}')"
+echo "── 個人連結的「學校」「工作」題：他加一筆，名單上多一列（2027-03-01-profile-rows.sql）──"
+# Paul 2026-12-11：「whenever they add a school, there's gonna be one row in their people databases… The same applies for work…
+# I can add as many as I want, and then it just automatically goes into our databases as different rows」。
+# 這一段在守：只有拿著有效連結的人讀寫得了自己的那幾列；他拿掉的只刪他自己填的，BT 記的列不刪；
+# 讀的那一支不回備註、不回 private 的去向；學員沒勾滿 18 歲存不了；原本那兩支個人連結的函式一個字都沒動。
+PRM=supabase/migrations/2027-03-01-profile-rows.sql
+PRPOL=$(psql -d "${DB}" -X -A -t -q -c "select count(*) from pg_policies where schemaname = 'public'" | tr -d ' \n')
+PRCNT=$(psql -d "${DB}" -X -A -t -q -c "select (select count(*) from public.rc_outcomes) || '|' || (select count(*) from public.rc_schools)" | tr -d ' \n')
+PRSRC=$(psql -d "${DB}" -X -A -t -q -c "select md5(string_agg(prosrc, '|' order by proname)) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and proname in ('rc_public_profile', 'rc_public_profile_save', 'rc_person', 'rc_save_school', 'rc_link_person')" | tr -d ' \n')
+pr1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${PRM}" 2>&1 || true)
+if echo "${pr1}" | grep -q "OVERALL.*PASS" && ! echo "${pr1}" | grep -q "|FAIL"; then echo "  ok   學校與工作那一支驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 學校與工作那一支驗收表：${pr1}" | head -20; fail=$((fail+1)); fi
+chk "沒有任何一條 RLS 政策多出來或少掉" "${PRPOL}" "select count(*) from pg_policies where schemaname = 'public'"
+chk "★ 既有的去向與學校一筆都沒少" "${PRCNT}" "select (select count(*) from public.rc_outcomes) || '|' || (select count(*) from public.rc_schools)"
+chk "★ 個人連結原本那兩支、rc_person、rc_save_school 一個字都沒改" "${PRSRC}" "select md5(string_agg(prosrc, '|' order by proname)) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and proname in ('rc_public_profile', 'rc_public_profile_save', 'rc_person', 'rc_save_school', 'rc_link_person')"
+PRP=$(psql -d "${DB}" -X -A -t -q -c "insert into public.people (name_en, kind) values ('Row Stranger', 'guest') returning id" | head -1 | tr -d ' \n')
+PRO=$(psql -d "${DB}" -X -A -t -q -c "insert into public.people (name_en, kind) values ('Row Other', 'guest') returning id" | head -1 | tr -d ' \n')
+PRS=$(psql -d "${DB}" -X -A -t -q -c "insert into public.people (name_zh, kind, grad_year) values ('列測試學員', 'student', 2020) returning id" | head -1 | tr -d ' \n')
+PRX=$(psql -d "${DB}" -X -A -t -q -c "insert into public.people (name_en, kind) values ('Row Expired', 'guest') returning id" | head -1 | tr -d ' \n')
+PRT=pr0301$(printf '%058d' 1); PRTO=pr0301$(printf '%058d' 2); PRTS=pr0301$(printf '%058d' 3); PRTX=pr0301$(printf '%058d' 4)
+psql -d "${DB}" -X -A -t -q -c "insert into public.rc_profile_links (person_id, token, expires_at) values ('${PRP}', '${PRT}', now() + interval '30 days'), ('${PRO}', '${PRTO}', now() + interval '30 days'), ('${PRS}', '${PRTS}', now() + interval '30 days'), ('${PRX}', '${PRTX}', now() - interval '1 day');" >/dev/null
+# BT 先記的：一所學校（有備註）、一筆工作、一筆 private 的工作；他以前在個人連結填的：國中、一筆畢業的去向
+psql -d "${DB}" -X -A -t -q -c "insert into public.rc_schools (person_id, school, year_from, note, source) values ('${PRP}', 'BT High', 2008, 'internal secret note', 'admin');
+  insert into public.rc_outcomes (person_id, kind, institution, title, year, note, source, visibility) values ('${PRP}', 'working', 'BT Corp', 'Advisor', 2015, 'bt only note', 'mentorship', 'internal'), ('${PRP}', 'working', 'Hidden Co', 'Spy', 2016, '', 'mentorship', 'private');
+  insert into public.rc_outcomes (person_id, kind, institution, major, year, source, visibility) values ('${PRP}', 'graduated', 'Old Self University', 'Math', 2012, 'self', 'internal');
+  insert into public.rc_profiles (person_id, more) values ('${PRP}', '{\"middle\":[{\"name\":\"Old Middle\",\"year\":\"2005\"}],\"high\":[{\"name\":\"bt high\"}],\"nickname\":\"Ro\"}'::jsonb) on conflict (person_id) do update set more = excluded.more;" >/dev/null
+chkrole anon "" "★ 不登入、拿著連結讀得到自己的學校（三個來源併起來、同名不重複、國中高中大學的順序）" "OldMiddle:middle:2005|BTHigh:high:|OldSelfUniversity:university:2012" "select string_agg((x->>'name') || ':' || (x->>'level') || ':' || coalesce(x->>'to', ''), '|' order by o) from jsonb_array_elements(public.rc_public_profile_rows('${PRT}')->'schools') with ordinality t(x, o)"
+chkrole anon "" "★ 讀得到工作，private 那一筆不在" "BTCorp:Advisor:2015" "select string_agg((x->>'org') || ':' || (x->>'title') || ':' || (x->>'from'), '|') from jsonb_array_elements(public.rc_public_profile_rows('${PRT}')->'work') x"
+chkrole anon "" "★ 回的東西裡沒有 BT 的備註" "false" "select (public.rc_public_profile_rows('${PRT}')::text like '%secret%' or public.rc_public_profile_rows('${PRT}')::text like '%bt only%')::text"
+chkrole anon "" "★ 連結不對、太短、過期：讀到的是 null" "true|true|true" "select (public.rc_public_profile_rows('nope') is null)::text || '|' || (public.rc_public_profile_rows(repeat('x', 64)) is null)::text || '|' || (public.rc_public_profile_rows('${PRTX}') is null)::text"
+chkraise "★ 過期的連結存不了（bad_link）" "bad_link" "set local role anon; perform public.rc_public_profile_rows_save('${PRTX}', '{\"schools\":[{\"name\":\"X\"}]}'::jsonb);"
+chkraise "★ 亂猜的連結存不了（bad_link）" "bad_link" "set local role anon; perform public.rc_public_profile_rows_save(repeat('z', 64), '{\"schools\":[{\"name\":\"X\"}]}'::jsonb);"
+chkraise "年份不是四位數會擋（bad_year）" "bad_year" "set local role anon; perform public.rc_public_profile_rows_save('${PRT}', '{\"schools\":[{\"name\":\"X\",\"from\":\"98\"}]}'::jsonb);"
+chkraise "年份太早會擋（bad_year）" "bad_year" "set local role anon; perform public.rc_public_profile_rows_save('${PRT}', '{\"work\":[{\"org\":\"X\",\"from\":\"1949\"}]}'::jsonb);"
+chkraise "結束年比開始年早會擋（years_backwards）" "years_backwards" "set local role anon; perform public.rc_public_profile_rows_save('${PRT}', '{\"work\":[{\"org\":\"X\",\"from\":\"2020\",\"to\":\"2019\"}]}'::jsonb);"
+chkraise "校名太長會擋（too_long:row）" "too_long:row" "set local role anon; perform public.rc_public_profile_rows_save('${PRT}', jsonb_build_object('schools', jsonb_build_array(jsonb_build_object('name', repeat('x', 161)))));"
+chkraise "超過十二筆會擋（too_many_rows）" "too_many_rows" "set local role anon; perform public.rc_public_profile_rows_save('${PRT}', jsonb_build_object('work', (select jsonb_agg(jsonb_build_object('org', 'C' || g)) from generate_series(1, 13) g)));"
+chkraise "不是一串會擋（bad_list）" "bad_list" "set local role anon; perform public.rc_public_profile_rows_save('${PRT}', '{\"schools\":{\"name\":\"X\"}}'::jsonb);"
+chkraise "★ 學員沒勾滿 18 歲存不了（adult_only）" "adult_only" "set local role anon; perform public.rc_public_profile_rows_save('${PRTS}', '{\"schools\":[{\"name\":\"X 高中\",\"level\":\"high\"}]}'::jsonb);"
+chk "被擋下來的那幾次一列都沒有寫進去（原本就兩所：BT 記的、去向帶進來的）" "2|2" "select (select count(*) from public.rc_schools where person_id in ('${PRP}', '${PRS}')) || '|' || (select count(*) from public.rc_outcomes where person_id = '${PRP}' and kind = 'working')"
+# 他存：國中、高中（BT 記過的那一所，補上種類與結束年）、大學（1990 年代，舊限制擋的那一種）；以前自己填的那所大學拿掉了
+chkrole anon "" "★ 不登入、拿著連結存得了" "true" "select public.rc_public_profile_rows_save('${PRT}', '{\"schools\":[{\"name\":\"Old Middle\",\"level\":\"middle\",\"from\":\"2003\",\"to\":\"2005\"},{\"name\":\"bt high\",\"level\":\"high\",\"to\":\"2011\"},{\"name\":\"Vanderbilt University\",\"level\":\"university\",\"from\":\"1996\",\"to\":\"1999\"},{\"name\":\"  \",\"level\":\"other\"}],\"work\":[{\"org\":\"Google\",\"title\":\"Engineer\",\"from\":\"1999\",\"to\":\"2004\"},{\"org\":\"Microsoft\",\"title\":\"PM\",\"from\":\"2004\"},{\"org\":\"bt corp\",\"title\":\"advisor\",\"to\":\"2018\"}]}'::jsonb)->>'ok'"
+chk "★ 學校：一所一列，自己加的是 self，年份與種類都在（1996 這種 2000 年以前的也收）" "BTHigh:high:2008:2011:admin|OldMiddle:middle:2003:2005:self|VanderbiltUniversity:university:1996:1999:self" "select string_agg(school || ':' || coalesce(level, '') || ':' || coalesce(year_from::text, '') || ':' || coalesce(year_to::text, '') || ':' || source, '|' order by school) from public.rc_schools where person_id = '${PRP}'"
+chk "★ BT 記的那一列：備註沒被動、開始年沒被清掉" "internalsecretnote|2008" "select note || '|' || year_from from public.rc_schools where person_id = '${PRP}' and school = 'BT High'"
+chk "★ 他拿掉的那所大學：自己填的那筆去向刪了，從去向帶進來的那一列也跟著拿掉" "0|0" "select (select count(*) from public.rc_outcomes where person_id = '${PRP}' and institution = 'Old Self University') || '|' || (select count(*) from public.rc_schools where person_id = '${PRP}' and school = 'Old Self University')"
+chk "★ 以前填的國中高中：留著的還在，別的鍵沒被洗掉" "1|1|Ro" "select jsonb_array_length(more->'middle') || '|' || jsonb_array_length(more->'high') || '|' || (more->>'nickname') from public.rc_profiles where person_id = '${PRP}'"
+chk "★ 工作：一筆一列，開始年與結束年都在；BT 記的那一筆只補了結束年" "BTCorp:Advisor:2015:2018:mentorship|Google:Engineer:1999:2004:self|HiddenCo:Spy:2016::mentorship|Microsoft:PM:2004::self" "select string_agg(institution || ':' || title || ':' || coalesce(year::text, '') || ':' || coalesce(year_to::text, '') || ':' || source, '|' order by institution) from public.rc_outcomes where person_id = '${PRP}' and kind = 'working'"
+chk "★ BT 那一筆工作的備註沒被動；自己加的是 internal（不會對外）" "btonlynote|internal" "select (select note from public.rc_outcomes where person_id = '${PRP}' and institution = 'BT Corp') || '|' || (select string_agg(distinct visibility, ',') from public.rc_outcomes where person_id = '${PRP}' and source = 'self')"
+chk "★ 名單上那一格學校原本是空的：填最後念的那一所；畢業年填高中的結束年" "BTHigh|2011" "select school || '|' || grad_year from public.people where id = '${PRP}'"
+chk "有記一筆紀錄" "true" "select exists(select 1 from public.rc_log where what = 'profile_self_rows' and ref = '${PRP}')::text"
+# 再存一次：只送工作（拿掉 Microsoft、拿掉 BT Corp）→ 學校一列都不動；自己填的那筆刪掉，BT 的那筆留著
+chkrole anon "" "只送工作" "true" "select public.rc_public_profile_rows_save('${PRT}', '{\"work\":[{\"org\":\"Google\",\"title\":\"Engineer\",\"from\":\"1999\",\"to\":\"2005\"}]}'::jsonb)->>'ok'"
+chk "★ 沒送的那一半（學校）一列都沒動" "3" "select count(*) from public.rc_schools where person_id = '${PRP}'"
+chk "★ 他拿掉的工作：自己填的刪了，BT 記的與 private 的都還在；留著的那一筆年份改了" "BTCorp|Google:2005|HiddenCo" "select string_agg(institution || case when source = 'self' then ':' || year_to else '' end, '|' order by institution) from public.rc_outcomes where person_id = '${PRP}' and kind = 'working'"
+# 學校整串清空：自己填的都刪，BT 記的那一列留著；名單上那一格已經有值，不動
+chkrole anon "" "學校整串清空" "true" "select public.rc_public_profile_rows_save('${PRT}', '{\"schools\":[]}'::jsonb)->>'ok'"
+chk "★ 清空之後：BT 記的那一列還在，自己填的沒了，名單上那一格學校與畢業年沒被洗掉" "BTHigh|BTHigh|2011" "select (select string_agg(school, ',') from public.rc_schools where person_id = '${PRP}') || '|' || (select school || '|' || grad_year from public.people where id = '${PRP}')"
+chk "★ 別人的列一筆都沒被碰" "0|0" "select (select count(*) from public.rc_schools where person_id = '${PRO}') || '|' || (select count(*) from public.rc_outcomes where person_id = '${PRO}')"
+chkrole anon "" "學員勾了滿 18 歲就存得了；已經有畢業年的不改" "true" "select public.rc_public_profile_rows_save('${PRTS}', '{\"adult\":true,\"schools\":[{\"name\":\"列測試高中\",\"level\":\"high\",\"to\":\"2019\"}]}'::jsonb)->>'ok'"
+chk "★ 名單上原本有畢業年的不改，空的那一格學校才填" "列測試高中|2020" "select school || '|' || grad_year from public.people where id = '${PRS}'"
+chkraise "★ 一小時存太多次照舊擋（跟原本那一支共用計數）" "too_many" "update public.rc_profile_links set saves = 41, saves_from = now() where token = '${PRTO}'; set local role anon; perform public.rc_public_profile_rows_save('${PRTO}', '{\"work\":[{\"org\":\"X\"}]}'::jsonb);"
+chkraise "★ 沒登入的人照舊不能直接讀那張表" "permission denied" "set local role anon; perform 1 from public.rc_schools;"
+chkraise "★ 沒登入的人照舊不能直接寫那張表" "permission denied" "set local role anon; insert into public.rc_outcomes (person_id, kind) values ('${PRP}', 'working');"
+chkraise "算年份的小函式前端叫不到" "permission denied" "set local role anon; perform public.rc_row_year('2020');"
+chkas "${PAUL}" "★ 後台一個人的頁面讀得到他自己加的工作與結束年（要先跑過 2027-02-28）" "2005" "select public.rc_person_extra('${PRP}')->'outcome_to'->>(select id::text from public.rc_outcomes where person_id = '${PRP}' and institution = 'Google')"
+pr2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${PRM}" 2>&1 || true)
+if echo "${pr2}" | grep -q "OVERALL.*PASS" && ! echo "${pr2}" | grep -q "|FAIL"; then echo "  ok   重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後：${pr2}" | head -20; fail=$((fail+1)); fi
+chk "★ 重跑之後剛才存的都還在" "1999|2005" "select year || '|' || year_to from public.rc_outcomes where person_id = '${PRP}' and institution = 'Google'"
 echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi
 exit "$fail"

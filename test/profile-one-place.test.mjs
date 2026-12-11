@@ -17,12 +17,13 @@ const acct = (x = {}) => ({ id: "u1", role: "alumni", email: "a@b.c", name_en: "
 
 test("★ 校友的檔案多一個分頁「校友頁」：排最後，別人沒有", () => {
   const s = P.fromServer(SERVER);
-  assert.deepEqual(P.tabsOf(s).map(x => x.k), ["about", "background", "story"], "不是校友的人沒有這一頁");
+  // 2026-12-11：「學經歷」那個分頁拿掉了，校友頁從第 4 頁變成第 3 頁。
+  assert.deepEqual(P.tabsOf(s).map(x => x.k), ["about", "story"], "不是校友的人沒有這一頁");
   s.alumni = { state: "none" };
   const tabs = P.tabsOf(s);
-  assert.deepEqual(tabs.map(x => x.k), ["about", "background", "story", "alumni"]);
-  assert.equal(P.tabLabel(tabs[3], false), "校友頁");
-  assert.equal(P.tabLabel(tabs[3], true), "Alumni page");
+  assert.deepEqual(tabs.map(x => x.k), ["about", "story", "alumni"]);
+  assert.equal(P.tabLabel(tabs[2], false), "校友頁");
+  assert.equal(P.tabLabel(tabs[2], true), "Alumni page");
 });
 
 test("校友故事現在的狀態：沒寫、還沒填完、等核可、已經在校友頁上", () => {
@@ -36,7 +37,7 @@ test("校友故事現在的狀態：沒寫、還沒填完、等核可、已經�
 test("★ 「校友頁」那一頁：寫明會出現在哪裡、現在的狀態、一顆鈕到寫故事的地方；沒有儲存、沒有滿 18 歲那個勾", () => {
   const s = Object.assign(P.fromServer(SERVER), { alumni: { state: "pending" } });
   for (const en of [false, true]) {
-    const h = P.formHTML(s, { step: 4, en, meta: { self: true } });
+    const h = P.formHTML(s, { step: 3, en, meta: { self: true } });
     assert.match(h, /data-shows="showsAlumni"/);
     assert.match(h, /data-alumni="pending"/);
     assert.match(h, /href="\.\.\/settings\/#story"/);
@@ -44,13 +45,13 @@ test("★ 「校友頁」那一頁：寫明會出現在哪裡、現在的狀態�
     assert.doesNotMatch(h, /name="adult"/);
     assert.doesNotMatch(h, /pf-keep/, "「按儲存才算數」那一句在這一頁沒有意義");
   }
-  assert.match(P.formHTML(s, { step: 4, en: true, meta: { self: true } }), /Co-President/);
+  assert.match(P.formHTML(s, { step: 3, en: true, meta: { self: true } }), /Co-President/);
   // 別的分頁照舊有儲存
   assert.match(P.formHTML(s, { step: 1, en: true, meta: { self: true } }), /data-nav="save"/);
   // 四種狀態各有一句
   const seen = new Set();
   for (const st of ["none", "draft", "pending", "live"]) {
-    const h = P.formHTML(Object.assign(P.fromServer(SERVER), { alumni: { state: st } }), { step: 4, en: true, meta: { self: true } });
+    const h = P.formHTML(Object.assign(P.fromServer(SERVER), { alumni: { state: st } }), { step: 3, en: true, meta: { self: true } });
     const m = h.match(/data-alumni="[a-z]+">([^<]+)</);
     assert.ok(m && m[1].length > 10, st); seen.add(m[1]);
   }

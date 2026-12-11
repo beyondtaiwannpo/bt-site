@@ -51,14 +51,15 @@ test("沒有一套題目的連結照舊是內建的六題", () => {
   assert.deepEqual(P.storyCount(s).of, 6);
 });
 
-test("必填的那一題沒寫：錯在那一套的分頁（第 3 頁），路徑是 ans.題目 id", () => {
+// 2026-12-11：「學經歷」那個分頁拿掉了，第一套題目從第 3 頁變成第 2 頁。
+test("必填的那一題沒寫：錯在那一套的分頁（第 2 頁），路徑是 ans.題目 id", () => {
   const s = Object.assign(P.fromServer(SERVER), { adult: true });
   s.answers[Q1] = "";
-  const v = P.validate(s, 3, false);
-  assert.equal(v.ok, false); assert.equal(v.step, 3);
+  const v = P.validate(s, 2, false);
+  assert.equal(v.ok, false); assert.equal(v.step, 2);
   assert.match(v.errors["ans." + Q1], /^fx:/);
-  assert.equal(P.stepOf("ans." + Q1, s), 3);
-  assert.equal(P.validate(Object.assign(s, { answers: Object.assign({}, s.answers, { [Q1]: "有寫" }) }), 3, false).ok, true);
+  assert.equal(P.stepOf("ans." + Q1, s), 2);
+  assert.equal(P.validate(Object.assign(s, { answers: Object.assign({}, s.answers, { [Q1]: "有寫" }) }), 2, false).ok, true);
 });
 
 test("寫了幾題：藏起來的不算", () => {
@@ -68,9 +69,9 @@ test("寫了幾題：藏起來的不算", () => {
   assert.deepEqual(P.storyCount(s), { of: 2, n: 0 });
 });
 
-test("第 3 頁畫的是這一套：開頭那一段話、引擎的格子、這一套的語言", () => {
+test("第 2 頁畫的是這一套：開頭那一段話、引擎的格子、這一套的語言", () => {
   const s = P.fromServer(SERVER);
-  const html = P.formHTML(s, { step: 3, en: true, meta: {} });
+  const html = P.formHTML(s, { step: 2, en: true, meta: {} });
   assert.ok(html.includes("謝謝你來分享（假的開頭）。"));
   assert.ok(html.includes(`data-fx="${Q1}"`) && html.includes(`data-fx="${Q2}"`));
   assert.ok(html.includes('lang="zh-Hant"'));

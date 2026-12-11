@@ -95,12 +95,16 @@ test("★ 選項是一顆一顆的，直接改；讀回來照畫面上的順序�
   assert.deepEqual(F.readBlock(box({}, null), q).options, ["想預約", "想再想一想"]);
 });
 
-test("★ 讀回一題：藏起來寫進 config.hidden，藏起來的題不能直接必填；換題型不會把它放出來；題目裡的換行變空白", () => {
+test("★ 讀回一題：藏起來寫進 config.hidden，藏起來的題的必填存在 config.req；換題型不會把它放出來；題目裡的換行變空白", () => {
   const q = Q("a", "short", { required: true, config: { placeholder: "舊的" } });
   let b = F.readBlock(box({ label: { value: "第一行\n 第二行 " }, required: { type: "checkbox", checked: true }, hidden: { type: "checkbox", checked: true }, placeholder: { value: "" }, min_len: { value: "3" }, max_len: { value: "" } }, null), q);
   assert.equal(b.label, "第一行 第二行");
   assert.equal(b.config.hidden, true);
-  assert.equal(b.required, false, "伺服器會擋沒有規則的必填題，藏起來的題一直看不到，所以不讓它必填");
+  // 2026-12-11（Paul：「once it show up, it should be required. But if it's hide, then it's not required」）：藏起來的題可以必填。
+  // 伺服器會擋沒有規則的必填題，藏起來的題可能一直看不到，所以 required 那一欄送 false，必填記在 config.req；讀進來（normalize）併回 required。
+  assert.equal(b.config.req, true); assert.equal(b.required, true, "編輯器裡那一顆是開的，出現了就必填");
+  assert.equal(F.wireRequired(b), false, "送給資料庫的那一欄是 false");
+  assert.equal(F.wireRequired(Q("z", "short", { required: true })), true, "沒藏起來的題照舊");
   assert.equal(b.config.placeholder, undefined);
   assert.equal(b.config.min_len, 3);
   b = F.readBlock(box({ hidden: { type: "checkbox", checked: false }, required: { type: "checkbox", checked: true } }, null), Q("a", "short", { config: { hidden: true } }));
@@ -117,8 +121,12 @@ test("★ 條件邏輯是題目底下自己的一塊：有規則才畫，一條�
   assert.doesNotMatch(none, /class="fx-logic"/, "沒有規則就不畫那一塊（要加從六個點的選單）");
   const withRule = Object.assign({}, items[0], { logic: [{ match: "all", when: [{ q: "a", op: "is", v: "x" }], do: "show", target: "b" }] });
   const h = F.blockHTML(withRule, [withRule, items[1]], { canEdit: true, en: true });
-  assert.match(h, /<div class="fx-logic">/);
-  assert.doesNotMatch(h, /<details class="fx-logic"/);
+  // 2026-12-11：那一塊可以收起來（<details>），預設收著，收著的時候看得到一句話講這條規則做什麼。
+  assert.match(h, /<details class="fx-logic" data-fx-lg="a">/, "預設收著");
+  assert.match(h, /<summary class="fx-lsum">[\s\S]*Conditional logic[\s\S]*When “[^”]*” is x, then show “[^”]*”/);
+  assert.match(F.blockHTML(withRule, [withRule, items[1]], { canEdit: true, en: true, logicOpen: true }), /<details class="fx-logic" data-fx-lg="a" open>/, "剛加規則的那一題是開的");
+  const bad = Object.assign({}, items[0], { logic: [{ match: "all", when: [{ q: "a", op: "is", v: "x" }], do: "show", target: "gone" }] });
+  assert.match(F.blockHTML(bad, [bad, items[1]], { canEdit: true, en: true }), /<details class="fx-logic" data-fx-lg="a" open>/, "有一條規則壞掉就一定開著");
   assert.equal((h.match(/class="fx-rule" data-rule=/g) || []).length, 1);
   assert.match(h, /<b>When<\/b>/); assert.match(h, /<b>Then<\/b>/);
   assert.match(h, /name="lg-0-match"/, "「全部成立／任一個成立」那一格照舊讀得到");

@@ -46,7 +46,7 @@ export const engineReady = qs => !(qs || []).length || (qs || []).some(q => q &&
 // 存回去的一題。分數題的兩端同時放在最外層：還沒跑 2026-12-23 的資料庫只認最外層那四欄。
 export function qPayload(q) {
   const n = F.normalize(q), c = n.config || {};
-  const out = { id: n.id || null, type: n.type, label: n.label, help: n.help, required: n.required, options: n.options, config: c, logic: n.logic };
+  const out = { id: n.id || null, type: n.type, label: n.label, help: n.help, required: F.wireRequired(n), options: n.options, config: c, logic: n.logic };   // 藏起來的題的 required 送 false，必填記在 config.req
   if (n.type === "scale") Object.assign(out, { scale_min: c.scale_min, scale_max: c.scale_max, min_label: c.min_label || "", max_label: c.max_label || "" });
   return out;
 }
