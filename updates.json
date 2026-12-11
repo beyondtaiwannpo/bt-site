@@ -11,6 +11,34 @@
   ],
   "updates": [
     {
+      "id": "2026-12-11-privacy-rewrite",
+      "date": "2026-12-11",
+      "kind": "better",
+      "area": {
+        "zh": "隱私權保護政策",
+        "en": "Privacy policy"
+      },
+      "title": {
+        "zh": "隱私權保護政策照網站現況重寫了",
+        "en": "The privacy policy now matches how the site works"
+      },
+      "body": {
+        "zh": "全文改成 13 條，寫清楚每一類資料誰看得到、存多久、怎麼刪。也更正了四處跟網站對不上的說明，例如取消活動通知的方法、刪帳號會清掉哪些紀錄。有人問「你們存了我什麼」，就把這一頁給他。",
+        "en": "The policy is now 13 sections that say who can see each type of data, how long it is kept and how to delete it. Four statements that no longer matched the site were corrected, such as how to stop event updates and what deleting an account clears. When someone asks what BT keeps about them, send them this page."
+      },
+      "steps": {
+        "zh": [
+          "打開網站最下面的「隱私政策」",
+          "最上面「最近的更新」寫了這一次改了什麼"
+        ],
+        "en": [
+          "Open the privacy policy from the link at the bottom of the site",
+          "\"Recent changes\" at the top lists what changed this time"
+        ]
+      },
+      "link": "privacy/"
+    },
+    {
       "id": "2026-12-11-open-links",
       "date": "2026-12-11",
       "kind": "new",

@@ -19,7 +19,7 @@ test("提醒在期限內看得到，連到隱私政策的「最近的更新」",
 });
 
 test("過了 until 那一天提醒自己消失", () => {
-  assert.equal(policyNoticeHTML("2027-03-01"), "");
+  assert.equal(policyNoticeHTML(POLICY_NOTICE.until.replace(/\d\d$/, d => String(+d + 1).padStart(2, "0"))), "");  // until 的隔天
   assert.equal(policyNoticeHTML("2099-01-01"), "");
   assert.ok(POLICY_NOTICE.until > POLICY_NOTICE.date, "until 要在 date 之後");
 });
@@ -40,5 +40,5 @@ test("最近的更新裡每一條連結都跳得到那一節", () => {
   const block = page.split('id="changes"')[1].split("</div>")[0];
   const ids = [...block.matchAll(/href="#([a-z-]+)"/g)].map(m => m[1]);
   assert.ok(ids.length >= 4);
-  for (const id of ids) assert.ok(page.includes(`<h3 id="${id}">`), `找不到 #${id}`);
+  for (const id of ids) assert.match(page, new RegExp(`<h[2-4] id="${id}">`), `找不到 #${id}`);  // 2026-12-11 改寫成條文之後，錨點可能在 h2、h3 或 h4
 });

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>隱私政策 / Privacy Policy — Beyond Taiwan</title>
+<title>隱私權保護政策 / Privacy Policy — Beyond Taiwan</title>
 
 <!-- ⚠ **這一頁就是政策本身，沒有第二份。**
      BT-隱私政策.md 是 2026-08-31 的原稿，留著只為了記錄原始文字與後來補了什麼。
@@ -17,7 +17,7 @@
      版面：三個色碼與兩種字體全部來自 ../shared/brand.css，這裡不宣告任何顏色。
      行寬壓在 34em 以內、字級 17px 起跳，因為手機上會有人真的從頭讀到尾。 -->
 
-<meta name="description" content="Beyond Taiwan 的隱私政策：我們收集什麼資料、誰看得到、你可以怎麼管理。Privacy policy for Beyond Taiwan.">
+<meta name="description" content="Beyond Taiwan 的隱私權保護政策：我們蒐集哪些資訊、如何使用與分享、保存多久，以及您可以如何行使權利。Privacy Policy for Beyond Taiwan.">
 <meta name="theme-color" content="#102A86">
 <link rel="icon" type="image/png" sizes="32x32" href="../shared/favicon-32.png">
 <link rel="icon" type="image/png" sizes="48x48" href="../shared/favicon-48.png">
@@ -101,7 +101,9 @@ th{font-weight:600;white-space:nowrap;color:rgba(16,42,134,.82);
 .changes li{margin:0 0 12px}
 .changes a{color:var(--ink);font-weight:600;text-underline-offset:3px}
 .changes a:hover{text-decoration-color:var(--bt-orange)}
-h3[id]{scroll-margin-top:18px}
+h2[id],h3[id],h4[id]{scroll-margin-top:18px}
+/* 2026-12-11：條文 4.1.1 這一層用 h4。 */
+h4{font-weight:600;font-size:16.5px;margin:24px 0 6px}
 
 footer{margin-top:clamp(56px,9vh,100px);padding-top:22px;
   border-top:1px solid rgba(16,42,134,.16);font-size:14.5px;color:rgba(16,42,134,.78)}
@@ -161,8 +163,8 @@ summary{cursor:pointer}
 
 <header>
   <a class="home" href="../" aria-label="回 Beyond Taiwan 首頁"><img src="../shared/logo.png" alt="Beyond Taiwan" width="386" height="191"></a>
-  <h1>隱私政策<br>Privacy Policy</h1>
-  <p class="meta">最後更新 / Last updated: 2026-12-02</p>
+  <h1>隱私權保護政策<br>Privacy Policy</h1>
+  <p class="meta">最後更新 / Last updated: 2026-12-11</p>
   <nav>
     <a href="#zh">中文</a>
     <a href="#en">English</a>
@@ -173,9 +175,12 @@ summary{cursor:pointer}
 <!-- 最近的更新。**每次改政策就在最上面加一條**（日期、改了什麼、連到那一節），最舊的留著不刪。
      政策自己寫了「將更新本頁日期並於網站公告」，這一塊就是那個公告。
      登入頁與學員頁上那一行提醒在 app/src/ui.js 的 POLICY_NOTICE，兩邊的日期要一樣。 -->
+<!-- 2026-12-11 全文改寫成 13 條之後，下面幾條舊的更新提到的節名（「講者、教授與其他聯絡人」「公開的團隊頁」「回饋與紀錄」）已經不在了。
+     錨點 zh-contacts、zh-team、zh-records（與 en-）留在新的對應小節上（4.1.6、6.1.1、4.1.4），舊連結點下去還跳得到。 -->
 <div class="changes" id="changes">
 <h2>最近的更新 / Recent changes</h2>
 <ul>
+<li><strong>2026-12-11</strong><br>全文依網站現況重新整理為 13 條，並補上公開連結、活動照片、合作單位與學校的聯絡窗口、服務供應商（新增 Google 日曆、Instagram、Anthropic、Voyage AI）、各類資料的保存期間，以及<a href="#zh-rights">個人資料保護法所定的權利</a>。同時更正四處與網站現況不符的說明：講者與合作夥伴的<a href="#zh-contacts">個人連結</a>恢復五項同意選項；學員自行刪除帳號時，BT 名單上的紀錄會一併清除；<a href="#zh-minors">公開的幹部名單包含未滿 18 歲的幹部</a>；<a href="#zh-mail">活動通知</a>的取消方式為於設定頁取消勾選或回信告知。<br><span lang="en">The whole policy has been reorganised into 13 sections to match how the site works today. It now covers open links, event photos, contacts at partner organisations and schools, service providers (adding Google Calendar, Instagram, Anthropic and Voyage AI), retention periods for each type of data, and <a href="#en-rights">your rights under the Personal Data Protection Act</a>. Four statements that no longer matched the site have been corrected: the <a href="#en-contacts">personal link</a> for speakers and partners has five consent boxes again; when students delete their own account, their records on BT's list are deleted too; <a href="#en-minors">the public organiser list includes organisers under 18</a>; and you stop <a href="#en-mail">event updates</a> by unticking the box in Settings or replying to the email.</span></li>
 <li><strong>2026-12-02</strong><br>拿掉了四個地方的同意勾選，改成「自己填的就是願意公開的」：「<a href="#zh-contacts">講者、教授與其他聯絡人</a>」的個人連結、「<a href="#zh-team">公開的團隊頁</a>」的幹部與創辦人，還有校友頁上的個人故事。每一處會放在哪裡、怎麼收回，都寫在那一節。以前在個人連結上沒勾的人，照當時的選擇不變。<br><span lang="en">We removed the consent boxes in four places and replaced them with one rule: what you fill in yourself is what you are willing to make public. This covers the personal link under "<a href="#en-contacts">Speakers, professors and other contacts</a>", and organisers and founders under "<a href="#en-team">The public team page</a>", as well as the personal story on the alumni page. Each section says where it is shown and how to take it back. If you left a box unticked on your personal link before, that choice stands.</span></li>
 <li><strong>2026-11-24</strong><br>「<a href="#zh-contacts">講者、教授與其他聯絡人</a>」多了一段：你來 BT 的活動分享，並且跟負責的幹部說過可以之後，名字（不放姓）、照片、主題與學校會出現在那一場活動的頁面上。<br><span lang="en">"<a href="#en-contacts">Speakers, professors and other contacts</a>" has a new paragraph: when you speak at a BT event and have told the organiser it is fine, your first name, photo, topic and school appear on that event's page.</span></li>
 <li><strong>2026-11-24</strong><br>「<a href="#zh-team">公開的團隊頁</a>」多了一段：BT 的創辦人就算不在這一屆，本人同意之後也可以出現在那一頁。<br><span lang="en">"<a href="#en-team">The public team page</a>" has a new paragraph: a BT founder can appear on that page with their own consent, even after leaving the current team.</span></li>
@@ -185,166 +190,474 @@ summary{cursor:pointer}
 </div>
 
 <section id="zh" lang="zh-Hant">
-<h2>關於這份政策</h2>
-<p>當你在 <code>beyondtaiwannpo.com</code> 使用我們的服務時，我們會儲存部分與你有關的資料。這份政策說明我們收集什麼、誰能存取、以及你可以如何管理這些資料。</p>
-<h2>關於我們</h2>
-<p>Beyond Taiwan 是台灣的非營利組織，致力於讓公立高中的學生看見海外升學的選項。</p>
-<p>聯絡信箱：main@beyondtaiwannpo.com</p>
-<h2>我們收集的資料</h2>
-<h3>帳號資料</h3>
-<div class="tw"><table><thead><tr><th>資料</th><th>用途</th></tr></thead><tbody><tr><td>Email</td><td>登入識別與必要的聯絡</td></tr><tr><td>密碼</td><td>經加密後儲存，我們無法讀取原文</td></tr></tbody></table></div>
-<p>若你選擇以 Google 登入，我們會取得你的 email 與姓名。我們不會取得你的 Google 密碼，也不會存取你的信件、雲端硬碟或任何其他 Google 服務。</p>
-<h3>使用服務時產生的資料</h3>
-<div class="tw"><table><thead><tr><th>資料</th><th>內容</th></tr></thead><tbody><tr><td>個人資料</td><td>中英文姓名、所屬團隊、大頭照、時區</td></tr><tr><td>護照資料</td><td>個人標語、核發日期</td></tr><tr><td>蓋章紀錄</td><td>完成的活動項目與日期</td></tr><tr><td>心得</td><td>你在各項目中寫下的文字</td></tr><tr><td>照片</td><td>你為各項目上傳的影像</td></tr><tr><td>入境章</td><td>完成當月所獲得的城市</td></tr></tbody></table></div>
-<h3>學員與申請人的資料</h3>
-<p>若你以學員身分使用這個網站（申請活動、取得資源），我們會另外儲存下列資料。<strong>你不需要是 BT 幹部也可以有帳號。</strong></p>
-<div class="tw"><table><thead><tr><th>資料</th><th>用途</th></tr></thead><tbody><tr><td>姓名</td><td>申請與聯絡</td></tr><tr><td>就讀學校、年級</td><td>決定活動要辦在哪裡、辦給誰</td></tr><tr><td>申請內容</td><td>你在申請表上填寫的答案</td></tr><tr><td>家長或監護人 email</td><td>若你未滿 18 歲且填寫了，我們會寄一封告知信給對方</td></tr><tr><td>活動通知的訂閱狀態</td><td>你有沒有同意收 BT 的活動通知與資源更新，以及同意的時間</td></tr><tr><td>簽到紀錄</td><td>你有沒有到場</td></tr></tbody></table></div>
-<p>訂閱是選填的，預設不勾。不訂閱不影響你使用帳號、申請活動或取得資源。每一封通知信都有取消訂閱的方式。</p>
-<h3 id="zh-records">回饋與紀錄</h3>
-<p>辦完活動我們會請你填一份回饋表，不用登入就能填。我們會保存你的答案，但只有在你自己選擇留下 email 的時候才會保存 email，而且只有留了 email 這份答案才會對到你本人，沒留就是匿名的。表上會問你是不是 18 歲以下，我們只保存「是、不是、不想說」其中一個答案，不保存生日。答案只有負責那場活動的幹部與 Co-President 看得到，<strong>不會公開、不會用在募資頁上，也不會原文轉給答案裡提到的人</strong>。具名的答案保存三屆（大約三年），之後只留下匿名的部分。</p>
-<p>如果你參加 mentorship，我們會記下你跟誰配對、在哪一個學期，而期中與期末 check-in 的答案只有負責 mentorship 的幹部與 Co-President 看得到，<strong>你的 mentor 或 mentee 看不到你寫了什麼</strong>。如果有事情需要轉達，負責的幹部會用自己的話講，不會把你寫的原文交出去。</p>
-<p>幹部與校友可以在設定裡自己填寫去向，也就是離開 BT 之後念哪一間學校、在哪個國家、現在做什麼；你告訴過 BT 的去向，負責 mentorship 的幹部也可能替你記下來。去向預設只有 BT 內部負責管理紀錄的人看得到，對外的年度報告、募資頁與贊助提案<strong>只會用五個人以上的總數，不會出現名字</strong>，除非你自己在設定裡勾選「可以連名字公開」。未滿 18 歲的人的去向在任何情況下都不會連名字公開。</p>
-<p>2026 年 11 月，我們把 2020 年到 2026 年之間的報名表、出席名單、配對名單與回饋表從 Google Drive 整理進同一個資料庫，搬過去的只有姓名、email、學校、年級、出席與配對這幾項，電話、生日、緊急聯絡人、飲食需求、面試紀錄與申請時寫的 essay 都沒有搬。至於 2025 年以前、當時表單上沒有告知的回饋，答案一律沒有對到任何人，只能看整體的彙總。</p>
-<p>想知道我們記了你哪些資料，或是要更正、要刪除，寫信到 main@beyondtaiwannpo.com 就可以。刪除的時候，你的名字、email、出席、配對與去向都會清掉，答案會留著但不再對到你，人數統計裡則留一個沒有名字的位子。請注意，學員自己在帳號頁刪除帳號時，刪掉的是帳號、申請與申請裡的答案，<strong>不會一併清掉這一節講的紀錄</strong>，要一起清掉的話請另外來信。</p>
-<h3 id="zh-contacts">講者、教授與其他聯絡人</h3>
-<p>BT 會邀請講者、教授、招生官與校友來跟學生分享。為了記得跟誰合作過、之後怎麼找到你，我們會替你留一份個人檔案。</p>
-<p>我們先放進去的，只有你公開過或自己告訴過我們的資料：姓名、聯絡方式、學校與工作，還有你參與過的 BT 活動。接著我們會給你一條只屬於你的連結，不用註冊也不用密碼，打開就看得到我們記了什麼。你可以改、可以補，也可以什麼都不填。連結九十天後失效，之後要再改，寫信給我們就會重開一條。</p>
-<p>連結上有六題，問的是你這一路怎麼走過來的。每一題都可以不答。</p>
-<p>這份檔案只有 BT 內部負責管理紀錄的幹部與 Co-President 看得到。我們也會記下團隊裡是誰跟你聯絡、上次聯絡是哪一天，以及你方不方便再被打擾。這些只在內部用。</p>
-<p><strong>你在連結上填的，就是你願意讓 BT 公開的。</strong>連結上沒有另外的同意勾選，所以不想公開的請不要填。填了之後：</p>
-<ol><li>你的名字、照片與職稱可能放在活動頁或歷屆講者這類公開頁面上。</li><li>你寫的故事可能在介紹、貼文或給學員的材料裡被引用。</li><li>之後有活動想邀請你，或有學員的問題想請教你，我們可能再跟你聯絡。</li></ol>
-<p>想收回的話寫信給我們，我們會把它關掉，之後不會再用，你再填一次也不會自己開回來。但已經發出去的貼文，還有被搜尋引擎存過的頁面，我們收不回來。</p>
-<p>2026-12-02 以前，連結上這三件事各有一個勾選。那時候沒勾的人，我們照你當時的選擇，不會因為這次改動變成公開。</p>
-<p>幹部與校友也可以在設定裡填現在的職稱、單位、城市與一段自我介紹，存進去的跟上面這份檔案是同一份，規則也一樣：自己填的就是願意讓 BT 公開的。還在念高中的成員填了也不會公開。</p>
-<p>有一個例外：你來 BT 的活動分享，也跟負責那場活動的幹部說過可以放，我們就會把你的名字（不放姓）、照片、主題與學校放在那一場活動的頁面上。這是那位幹部替你放的，跟你在連結上填了什麼無關。不想出現的話跟我們說一聲，我們就會拿掉。</p>
-<p>這條連結只給滿 18 歲的人。還在念高中的學員不會收到。</p>
-<p>想知道我們記了什麼、要更正或刪除，寫信到 main@beyondtaiwannpo.com 就可以。刪除的時候，你的檔案、聯絡方式、故事與連結都會清掉。</p>
+<h2 id="zh-about">1. 關於 Beyond Taiwan</h2>
+<p>1.1 Beyond Taiwan（以下稱「BT」、「我們」或「我們的」）為經內政部核准立案之全國性社會團體「臺灣理想行教育協會」，是一個協助臺灣公立高中學生認識海外升學管道的非營利組織。</p>
+<p>1.2 本隱私權保護政策（以下稱「本政策」）適用於 <code>beyondtaiwannpo.com</code> 網站及其所有頁面、帳號與功能（以下合稱「本服務」），說明我們蒐集哪些資訊、蒐集的原因、使用與分享的方式，以及您可以如何管理自己的資訊。</p>
+<p>1.3 本政策不適用於本服務以外的網站或服務，例如 Instagram、Cal.com，或您從本服務的連結前往的其他網站。這些網站依其各自的隱私權政策處理您的資訊。</p>
 
-<h2>資料的可見範圍</h2>
-<div class="tw"><table><thead><tr><th>資料</th><th>可見對象</th></tr></thead><tbody><tr><td>姓名、團隊、大頭照</td><td>其他 BT 幹部（顯示於進度牆）</td></tr><tr><td><strong>申請內容與答案</strong></td><td><strong>只有負責該計畫的團隊</strong>，不是全體幹部</td></tr><tr><td>學校、年級</td><td>你送出的申請裡會包含，同上</td></tr><tr><td>姓名、團隊、大頭照（幹部放了大頭照，而且 Co-President 核可之後）</td><td><strong>任何人</strong>，包含搜尋引擎</td></tr><tr><td>蓋章紀錄與日期</td><td>其他 BT 幹部</td></tr><tr><td><strong>心得</strong></td><td><strong>僅限本人</strong></td></tr><tr><td><strong>照片</strong></td><td><strong>僅限本人</strong></td></tr><tr><td>回饋表的答案</td><td>負責那場活動的幹部與 Co-President</td></tr><tr><td>mentorship check-in 的答案</td><td>負責 mentorship 的幹部與 Co-President；<strong>你的 mentor 或 mentee 看不到</strong></td></tr><tr><td>去向</td><td>本人與 BT 內部管紀錄的人；對外只有五人以上的總數</td></tr><tr><td>講者與聯絡人的個人檔案、聯絡方式</td><td>負責管理紀錄的幹部與 Co-President</td></tr><tr><td>BT 內部的聯絡紀錄（誰跟你聯絡、上次聯絡的日期、備註）</td><td>同上。你的個人連結上看不到這一格，想知道內容可以寫信來問</td></tr><tr><td>名字、照片、職稱（你自己勾了同意）</td><td><strong>任何人</strong>，包含搜尋引擎</td></tr><tr><td>你寫的故事（你自己勾了同意）</td><td>我們引用的那幾句會出現在公開的貼文或給學員的材料裡</td></tr><tr><td>Email 與密碼</td><td>不對任何使用者開放</td></tr></tbody></table></div>
-<p>心得與照片的隔離是在資料庫層級實作的權限規則，而非僅在介面上隱藏。其他使用者即使直接對系統發出請求，也無法取得這些內容。申請內容也是同一套做法：不屬於該計畫團隊的幹部，即使直接對系統發出請求也讀不到。</p>
-<h3 id="zh-team">公開的團隊頁</h3>
-<p>幹部在設定裡放了大頭照，就代表願意讓姓名、團隊與大頭照出現在網站的公開團隊頁上，沒有另外的同意勾選。<strong>Co-President 核可之後才會真的出現。</strong>不想出現的人跟 Co-President 說一聲，就會從那一頁拿下來。</p>
-<p>請注意：<strong>公開的網頁會被搜尋引擎收錄與封存。</strong>姓名撤下之後不會再顯示，但已被第三方封存的副本我們無法移除。未滿 18 歲的成員不會被放上公開頁面。</p>
-<p>BT 的創辦人就算已經不在這一屆的幹部名單上，也可以出現在公開的團隊頁上。頁面上只會出現姓名、大頭照，以及「Founder」這個頭銜。Co-President 把這個人標成創辦人之後，他下一次自己在設定裡改資料或換大頭照，就會出現在那一頁，沒有另外的同意勾選。不想出現的人跟 Co-President 說一聲，Co-President 取消標記，他就會立刻從公開頁面上消失。</p>
-<h3>校友頁上的個人故事</h3>
-<p>幹部與校友可以在設定裡填一段自己的故事，沒有另外的同意勾選：填齊、而且經過 Co-President 核可之後，下面這些會出現在任何人都看得到的校友頁上，也會被搜尋引擎收錄：公開顯示的名字（可以自己遮字）、大頭照、高中、現在所在的城市與國家、現在就讀的學校或工作的地方、你自己寫的一句話與一段介紹。</p>
-<p>想拿下來，到設定把那一句話清空就好，清空之後會立刻從公開頁面上消失。但搜尋引擎存過的快取不會立刻跟著消失，那不是我們控制得了的。</p>
-<p>不填完全沒有關係，也不影響你在 BT 的任何事。</p>
-<h3>管理者的存取範圍</h3>
-<p>管理者透過資料庫後台，技術上能夠存取所有資料，包含心得與照片。任何需要維護資料庫的組織都無法在技術上排除這一點，因此我們以明確的內部規範限制它：</p>
-<ul><li>不會為了任何非必要的理由讀取使用者的心得或照片</li><li>收到與隱私有關的疑慮回報時，不會以「查證」為由讀取相關內容</li><li>僅在使用者本人請求協助時（例如要求匯出或刪除資料）存取其資料</li></ul>
-<p>我們選擇明確說明這項限制，而非以概括的措辭迴避它。</p>
-<h2>你的瀏覽器裡存了什麼</h2>
-<p>登入後，我們會在你的瀏覽器存一筆登入憑證，用途只是讓你不必每次重新整理都重新登入。登出即清除。</p>
-<p>我們不使用 cookie，也不追蹤你在其他網站的行為。</p>
-<h2>資料儲存位置與經手的第三方</h2>
-<div class="tw"><table><thead><tr><th>第三方</th><th>角色</th></tr></thead><tbody><tr><td>Supabase</td><td>資料庫，伺服器位於新加坡</td></tr><tr><td>GitHub Pages</td><td>網站託管；會產生我們無法存取的伺服器紀錄</td></tr><tr><td>Google Fonts</td><td>提供本站使用的字體</td></tr><tr><td>cdnjs（Cloudflare）</td><td>提供首頁動畫使用的 GSAP 程式庫</td></tr><tr><td>Google</td><td>僅在你選擇以 Google 登入時</td></tr><tr><td>Resend</td><td>代為寄送系統信件（確認信、重設密碼、申請結果通知、活動通知）</td></tr><tr><td>Cal.com</td><td>僅在你點擊我們寄給你的面試預約連結時；你在那裡填寫的姓名與 email 由該服務保存</td></tr><tr><td>YouTube</td><td>僅在你按下首頁宣傳影片的播放鍵時；在那之前本站不會與 YouTube 有任何往來</td></tr></tbody></table></div>
-<p>本網站使用 Google Fonts 載入字體，並從 cdnjs（Cloudflare）載入首頁動畫使用的 GSAP 程式庫，因此你的瀏覽器會向 Google 與 Cloudflare 發出請求，它們會取得你的 IP 位址與瀏覽器資訊。這不涉及任何追蹤或分析，但它是資料離開本站到第三方，所以在此說明。</p>
-<p>首頁若放了宣傳影片，畫面上先出現的是本站自己畫的封面，<strong>只有在你按下播放鍵之後</strong>才會載入 YouTube 的播放器，此時你的瀏覽器才會向 YouTube 發出請求。播放器使用 youtube-nocookie.com。</p>
-<p>我們未將任何使用者資料提供給廣告服務、資料仲介或其他第三方組織。</p>
-<p>本網站不使用任何追蹤或廣告工具，包含 Google Analytics、Facebook Pixel 及行為追蹤 cookie。</p>
-<h2>未成年使用者</h2>
-<p>BT 的成員包含未滿 18 歲者。我們採取以下措施：</p>
-<ul><li>不公開任何使用者的個人聯絡方式，email 不會出現在其他使用者可見的任何位置</li><li>不安排未經團隊記錄的一對一私下聯繫</li><li>大頭照將顯示於進度牆供其他幹部查看，此事會在上傳當下再次提示</li><li>使用者可隨時移除自己的大頭照</li></ul>
-<p>申請活動時，若你未滿 18 歲，申請表上會請你填寫家長或監護人的 email。送出之後，我們會寄一封信告知對方你申請了什麼活動、我們保存哪些資料。<strong>那是一封告知信，不需要回覆或簽名</strong>，也不會因為沒有填而擋下你的申請。</p>
-<p>未滿 18 歲使用者的家長或監護人如需了解我們所儲存的資料，可來信洽詢。</p>
-<h2>你的權利</h2>
-<p><strong>查看與更正</strong>：登入後可於護照中檢視全部資料，姓名、團隊與大頭照均可自行修改。</p>
-<p><strong>匯出</strong>：護照資料頁提供「匯出備份」，可下載包含你全部資料的檔案。</p>
-<p><strong>刪除部分資料</strong>：「清除這本護照」將永久刪除你的蓋章紀錄、心得與照片。此操作無法復原。</p>
-<p><strong>刪除帳號</strong>：學員可於帳號頁自行刪除，該操作會一併刪除你送出過的每一份申請與其中的答案。幹部請來信至 main@beyondtaiwannpo.com。</p>
-<p><strong>取消訂閱</strong>：於帳號頁取消勾選，或點擊任何一封通知信中的取消訂閱連結。</p>
-<p>所有刪除操作皆為永久刪除，而非隱藏或停用，且無法復原。建議於刪除前先行匯出備份。</p>
-<h2>我們不做的事</h2>
-<ul><li>不販售、出租或交換使用者資料</li><li>不將使用者資料用於廣告投放</li><li>未經同意不將使用者的姓名、照片或文字內容用於對外宣傳</li><li>不追蹤使用者在其他網站的行為</li></ul>
-<h2>資料保存期間</h2>
-<p><strong>我們目前沒有設定自動刪除的期限。</strong>你的資料，包含你送出過的申請與其中的答案，會保存到你自己刪除，或是你來信要求我們刪除為止。</p>
-<p>我們選擇把這件事寫清楚，而不是寫成「保存至必要期間」——那句話在實務上沒有意義。相對地，刪除的方式一定是你自己按得到的：學員可於帳號頁自行刪除帳號與全部資料。</p>
-<h2>政策變更</h2>
-<p>若我們變更資料的收集或使用方式，將更新本頁日期並於網站公告。涉及新增資料類型或改變可見範圍等重大變更，將另行以 email 通知使用者。</p>
-<h2>聯絡我們</h2>
-<p>main@beyondtaiwannpo.com</p>
+<h2 id="zh-promise">2. 我們的隱私權承諾</h2>
+<p>2.1 我們只蒐集辦理活動、審核申請與聯繫所需的資訊，並清楚說明每一類資訊由誰取得、保存多久。</p>
+<p>2.2 我們不出售、出租或交換您的個人資料，不利用您的資料投放廣告，也不追蹤您在其他網站上的活動。本服務未使用 Google Analytics、Facebook Pixel 或其他行為追蹤工具。</p>
+<p>2.3 我們服務的學員多為高中生，其中包含未滿 18 歲的使用者。涉及未成年人的資訊，我們採取較一般使用者更嚴格的處理方式，詳見第 7 條。</p>
+
+<h2 id="zh-who">3. 本政策適用之對象</h2>
+<p>本政策適用於以下各類使用者。各類使用者適用的條款，請參閱對應的章節：</p>
+<div class="tw"><table><thead><tr><th>使用者類別</th><th>主要適用章節</th></tr></thead><tbody>
+<tr><td>未登入的網站訪客</td><td>4.3、6.3</td></tr>
+<tr><td>學員與活動申請人</td><td>4.1.1 至 4.1.4、6.2、7</td></tr>
+<tr><td>活動回饋表填答者</td><td>4.1.4、6.2</td></tr>
+<tr><td>BT 幹部、實習生與校友</td><td>4.1.5、6.1、6.2</td></tr>
+<tr><td>講者、mentor、教授、招生官及其他合作夥伴</td><td>4.1.6、6.1</td></tr>
+<tr><td>透過公開連結留下資料者</td><td>4.1.7、7</td></tr>
+<tr><td>合作單位、學校與場地之聯絡窗口</td><td>4.1.8、4.2</td></tr>
+<tr><td>學員之家長或監護人</td><td>7</td></tr>
+</tbody></table></div>
+
+<h2 id="zh-collect">4. 資訊蒐集</h2>
+<h3>4.1 您提供給我們的資訊</h3>
+<h4>4.1.1 建立帳號時</h4>
+<p>我們會蒐集您的電子郵件地址、密碼（僅以加密形式儲存，我們無法讀取原文）、中英文姓名、時區與偏好語言。大頭照為選填。若您使用 Google 帳號登入，我們僅會取得您的電子郵件地址與姓名，無法取得您的 Google 密碼，亦不會存取您的 Gmail、雲端硬碟或其他 Google 服務。</p>
+<p>帳號分為學員、幹部、實習生、校友及合作夥伴五種身分。自行註冊者一律為學員身分；其餘身分須使用 BT 核發之邀請碼開通。邀請碼會記錄核發對象之電子郵件地址、核發人與使用時間，並於核發後 30 天失效。</p>
+<h4>4.1.2 註冊為學員時</h4>
+<p>我們會蒐集您的就讀學校與年級，用於規劃活動的舉辦地點與對象。註冊頁面設有「活動通知」選項，預設為不勾選。您勾選後，我們始會寄送活動與資源相關訊息，並記錄您同意的日期。是否勾選不影響您使用帳號、申請活動或取得資源。</p>
+<h4>4.1.3 申請活動時</h4>
+<p>我們會蒐集下列資訊：</p>
+<ul>
+<li>您於申請表填寫的答案；</li>
+<li>送出當時的姓名、學校、年級與電子郵件地址（日後您更改帳號資料，該份申請仍保留送出時的內容）；</li>
+<li>家長或監護人的電子郵件地址（僅向未滿 18 歲之申請人詢問，得不填寫；詳見第 7 條）；</li>
+<li>申請表要求上傳之檔案，例如成績單；</li>
+<li>申請連結所附帶之來源標記（例如來自 Instagram 的貼文），用於了解各宣傳管道的成效；</li>
+<li>審核結果（已收到、面試、錄取或未錄取）及決定時間；</li>
+<li>活動當天之簽到紀錄。</li>
+</ul>
+<p>若申請流程包含面試，我們會提供 Cal.com 的預約連結。您於 Cal.com 填寫的姓名與電子郵件地址，由 Cal.com 依其隱私權政策保存。</p>
+<h4 id="zh-records">4.1.4 填寫活動回饋表時</h4>
+<p>多數回饋表無須登入即可填寫。此類回饋表僅於您主動留下電子郵件地址時，答案始會與您本人連結；未留下者即為匿名填答。部分回饋表須登入或填寫姓名，此類回饋表的答案會與您本人連結，並會於表單上明確標示。</p>
+<p>回饋表會詢問您是否未滿 18 歲。我們僅記錄「是」、「否」或「不願透露」，不蒐集出生日期。</p>
+<p>導生配對計畫（Mentorship）的期中與期末回饋，適用相同原則。</p>
+<h4>4.1.5 幹部、實習生與校友使用內部功能時</h4>
+<p>我們會蒐集下列資訊：</p>
+<ul>
+<li><strong>護照</strong>：標語、核發日期、蓋章紀錄、心得、照片與入境章；</li>
+<li><strong>時間看板</strong>：您每週可參加會議的時段；</li>
+<li><strong>會議</strong>：會議邀請、出席回覆及回覆時填寫的備註；</li>
+<li><strong>內部表單、需求單及網站問題回報</strong>：您填寫的內容及您的姓名；</li>
+<li><strong>職位紀錄</strong>：您於各屆擔任的職務；</li>
+<li><strong>去向</strong>：您自行填寫，或您告知負責 Mentorship 之幹部後由其代為記錄的升學與就業資訊；</li>
+<li><strong>個人故事</strong>：您於設定頁自行填寫、預備公開於校友頁之內容。</li>
+</ul>
+<h4 id="zh-contacts">4.1.6 講者、mentor 及其他合作夥伴</h4>
+<p>為記錄合作歷程並於日後聯繫，我們會為您建立一份個人檔案。檔案內容限於您已公開或曾主動提供予 BT 的資訊，包括姓名、聯絡方式（可能包括電子郵件、電話、LINE、Instagram、LinkedIn、Facebook、WhatsApp、WeChat 或個人網站，依您當初提供者為準）、學歷與職務，以及您參與過的 BT 活動。</p>
+<p>我們會提供您一條專屬的個人連結（僅提供予年滿 18 歲者）。您無須註冊即可透過該連結檢視、更正或補充我們記錄的資訊，連結於開立後 90 天失效。連結上的各項題目均為選填。填寫完成後，我們會寄送一封邀請信，供您建立 BT 帳號以便日後自行維護資料，您亦得不予建立。</p>
+<p>個人連結上設有五項同意選項，均由您自行決定，未勾選即視為不同意：</p>
+<ol>
+<li>願意再次與學生分享；</li>
+<li>願意擔任 mentor；</li>
+<li>同意 BT 日後與您聯繫；</li>
+<li>同意將您的姓名、照片與職稱公開於本服務之頁面（例如活動頁、歷屆講者）；</li>
+<li>同意 BT 引用您填寫的故事（例如活動介紹、社群貼文、給學員的材料）。</li>
+</ol>
+<p>您得隨時回到個人連結取消勾選，或來信撤回同意。撤回後我們即不再使用，但已發布之貼文及已被搜尋引擎存檔之頁面，我們無法收回。</p>
+<h4 id="zh-open">4.1.7 透過公開連結留下資料時</h4>
+<p>BT 得於特定場合（例如講座結束後）提供公開連結，供尚未列於 BT 名單者自行留下資料。我們會蒐集您的姓名、電子郵件地址、是否年滿 18 歲，以及您對「同意 BT 保存上述資料以便聯繫」之勾選。</p>
+<ul>
+<li>年滿 18 歲者：我們會寄送一封信至您填寫的電子郵件地址。您以該電子郵件地址登入後，即可繼續填寫個人檔案，相關處理方式同 4.1.6。</li>
+<li>未滿 18 歲者：我們另僅蒐集您的就讀學校與預計高中畢業年度，並適用第 7 條之規定。</li>
+</ul>
+<p>若您填寫的電子郵件地址已列於 BT 名單，我們不會新增或修改任何資料，僅寄信至該電子郵件地址。無論該電子郵件地址是否已列於名單，本服務顯示的結果均相同，以避免他人藉此查探特定人士與 BT 的關係。若您收到此類信件但並未填寫，請忽略該信件，我們不會再做任何處理。</p>
+<h4>4.1.8 透過合作頁聯繫我們時</h4>
+<p>我們會蒐集您填寫的姓名、所屬單位、電子郵件地址與訊息內容。</p>
+
+<h3>4.2 BT 記錄的資訊</h3>
+<p>4.2.1 <strong>參與紀錄。</strong>您參加過的活動、出席情形，以及 Mentorship 的配對對象與期別，會記錄於 BT 的內部名單。</p>
+<p>4.2.2 <strong>內部聯繫紀錄。</strong>對於講者與合作夥伴，我們會記錄負責聯繫的幹部、最近一次聯繫日期、是否適合再次聯繫，以及內部備註。此類紀錄不會顯示於您的個人連結，您得來信查詢其內容。</p>
+<p>4.2.3 <strong>學校與場地窗口。</strong>對於曾合作的學校與場地，我們會記錄窗口的姓名、職稱、電子郵件地址與電話，部分場地窗口另含 LINE 帳號。</p>
+<p>4.2.4 <strong>收支紀錄。</strong>BT 的收支紀錄包含往來對象名稱與收據。本服務不提供任何付款功能，亦不儲存銀行帳號或信用卡資訊。</p>
+<p>4.2.5 <strong>歷年資料匯入。</strong>2026 年 11 月，我們將 2020 年至 2026 年存放於 Google 雲端硬碟的報名表、出席名單、配對名單與回饋表整理至本服務之資料庫。匯入範圍限於姓名、電子郵件地址、學校、年級、出席與配對紀錄。電話、出生日期、緊急聯絡人、飲食需求、面試紀錄及申請文書均未匯入。</p>
+
+<h3>4.3 使用本服務時自動產生的資訊</h3>
+<p>4.3.1 <strong>Cookie。</strong>本服務不設定任何 cookie。</p>
+<p>4.3.2 <strong>瀏覽器儲存空間。</strong>您登入後，下列資訊會儲存於您裝置上的瀏覽器儲存空間，不會傳送至他處：</p>
+<ul>
+<li>登入憑證，使您重新整理頁面時無須重新登入，登出時即清除；</li>
+<li>您選擇的顯示語言；</li>
+<li>尚未送出的表單草稿（申請表、回饋表、個人連結）；</li>
+<li>您的基本資料暫存，保存 10 分鐘，用於加快頁面載入。</li>
+</ul>
+<p>4.3.3 <strong>第三方服務。</strong>您的瀏覽器向 Google Fonts 與 cdnjs（Cloudflare）載入字型與程式庫時，該等服務會取得您的 IP 位址與瀏覽器資訊。您於團隊頁開啟 Marketing 區塊時，Instagram 會載入 BT 的貼文，並可能依其政策於其內嵌框架中設定 cookie。</p>
+
+<h2 id="zh-use">5. 資訊之使用</h2>
+<p>我們將所蒐集的資訊用於下列目的：</p>
+<ol>
+<li>提供帳號、登入及本服務各項功能；</li>
+<li>審核活動申請、通知審核結果，並安排面試；</li>
+<li>辦理活動、簽到及 Mentorship 配對；</li>
+<li>依回饋內容改善活動品質；</li>
+<li>聯繫講者與合作夥伴，邀請其參與日後活動；</li>
+<li>依您的同意寄送活動通知（詳見第 11 條）；</li>
+<li>製作年度報告、募資頁與贊助提案。此類對外資料僅使用五人以上之彙總數字，不揭露個人姓名，但您於設定頁選擇公開具名者除外；</li>
+<li>供 BT 幹部於後台搜尋過往的會議紀錄與內部文件（詳見 6.3）；</li>
+<li>偵測及防範濫用，例如限制單一連結於一定時間內之填寫次數。</li>
+</ol>
+
+<h2 id="zh-share">6. 資訊之公開與分享</h2>
+<h3>6.1 公開於本服務之資訊</h3>
+<p>下列資訊會公開於本服務，任何人皆可瀏覽，並可能被搜尋引擎收錄：</p>
+<h4 id="zh-team">6.1.1 團隊頁</h4>
+<p>幹部的姓名、所屬團隊、職稱與大頭照，經 Co-President 核可後公開。BT 創辦人即使已卸任，仍得列於團隊頁，僅顯示姓名、大頭照與「Founder」職稱。幹部不願公開者，得隨時通知 Co-President 移除。</p>
+<h4>6.1.2 校友頁</h4>
+<p>幹部與校友於設定頁填寫完整個人故事，並經 Co-President 核可後，下列資訊會公開於校友頁：您選擇的顯示名稱（得自行遮蔽部分字元）、就讀高中、現居城市與國家、現就讀學校或任職單位、一句話與介紹，以及您於 BT 擔任過的職務。您清空設定頁中的「一句話」欄位後，相關內容即自校友頁移除。</p>
+<h4>6.1.3 活動頁</h4>
+<p>講者於活動中分享，並向負責該活動之幹部表示同意後，我們會於該場活動頁面公開講者的名字（不含姓氏）、照片、講題與學校。講者依 4.1.6 第 4 項同意公開者，另會顯示職稱。</p>
+<h4>6.1.4 活動照片</h4>
+<p>BT 會於活動現場拍攝，照片可能公開於活動頁及 BT 的社群帳號。不願入鏡者，請於現場告知工作人員；照片公開後不願出現者，請來信要求移除。</p>
+<p>6.1.5 已公開之內容如經社群平台轉載或經搜尋引擎存檔，BT 移除本服務上的內容後，無法同時移除該等副本。</p>
+
+<h3>6.2 BT 內部之存取權限</h3>
+<p>本服務以資料庫層級之權限規則控管存取範圍，即使直接向系統發出請求，亦無法取得權限範圍以外的資訊：</p>
+<div class="tw"><table><thead><tr><th>資訊類別</th><th>得存取者</th></tr></thead><tbody>
+<tr><td>電子郵件地址與密碼</td><td>其他使用者均無法存取</td></tr>
+<tr><td><strong>護照心得與照片</strong></td><td><strong>僅限本人</strong></td></tr>
+<tr><td>護照蓋章紀錄與日期</td><td>BT 幹部（實習生護照為實習生及負責實習之團隊）</td></tr>
+<tr><td>每週可參加會議之時段</td><td>BT 幹部</td></tr>
+<tr><td><strong>申請內容、學校、年級及上傳檔案</strong></td><td><strong>負責該計畫或活動之團隊</strong>；上傳檔案僅限該表單之負責人</td></tr>
+<tr><td>回饋表答案</td><td>負責該活動之幹部及 Co-President</td></tr>
+<tr><td>Mentorship 回饋</td><td>負責 Mentorship 之幹部及 Co-President；<strong>您的 mentor 或 mentee 無法存取</strong></td></tr>
+<tr><td>出席、配對及去向</td><td>本人、負責紀錄管理之幹部及 Co-President</td></tr>
+<tr><td>講者與合作夥伴之個人檔案及內部聯繫紀錄</td><td>負責紀錄管理之幹部及 Co-President</td></tr>
+<tr><td>透過公開連結留下之資料</td><td>負責紀錄管理之幹部及 Co-President</td></tr>
+<tr><td>合作頁訊息</td><td>網站管理者；訊息另寄送至 BT 信箱</td></tr>
+<tr><td>學校與場地窗口</td><td>負責之幹部</td></tr>
+<tr><td>收支紀錄</td><td>Co-President、Senior Adviser 及負責贊助之 Director</td></tr>
+</tbody></table></div>
+<p>回饋表與 Mentorship 回饋的原文，不會轉交予回饋中提及之人。如有需要轉達之事項，由負責之幹部以其本人的說法轉達。</p>
+
+<h3>6.3 服務供應商</h3>
+<p>我們委託下列服務供應商協助營運本服務。各供應商僅於提供服務所需範圍內處理您的資訊：</p>
+<div class="tw"><table><thead><tr><th>服務供應商</th><th>處理事項</th></tr></thead><tbody>
+<tr><td>Supabase</td><td>資料庫與檔案儲存，伺服器位於新加坡</td></tr>
+<tr><td>GitHub Pages</td><td>網站託管，並產生 BT 無法存取之伺服器紀錄</td></tr>
+<tr><td>Google Fonts、cdnjs（Cloudflare）</td><td>提供字型與程式庫</td></tr>
+<tr><td>Google</td><td>使用 Google 帳號登入；BT 幹部之會議建立於 BT 的 Google 日曆，與會者之電子郵件地址會記載其中；BT 以 Google Workspace 信箱寄送活動通知</td></tr>
+<tr><td>Resend</td><td>寄送系統信件，包括註冊確認、重設密碼、審核結果、帳號邀請及會議邀請</td></tr>
+<tr><td>Cal.com</td><td>面試預約，僅於您點選預約連結時使用</td></tr>
+<tr><td>Instagram</td><td>於團隊頁顯示 BT 的貼文，僅於您開啟 Marketing 區塊時載入</td></tr>
+<tr><td>YouTube</td><td>播放首頁影片，僅於您按下播放後載入，並使用 youtube-nocookie.com</td></tr>
+<tr><td>Anthropic、Voyage AI</td><td>BT 幹部於後台搜尋時，搜尋字詞及會議紀錄、內部表單之片段會傳送至該二服務，用於比對相近內容與整理重點。學員填寫之回饋預設不會傳送。Anthropic 依其政策不以 API 傳送之內容訓練模型；Voyage AI 僅於 BT 關閉其訓練選項後啟用</td></tr>
+</tbody></table></div>
+
+<h3>6.4 其他情形</h3>
+<p>除前述情形，以及法令另有規定或司法、行政機關依法要求外，我們不會將您的個人資料提供予 BT 以外的任何組織或個人。</p>
+
+<h2 id="zh-minors">7. 未成年人隱私權之保護</h2>
+<p>7.1 BT 服務的學員為高中生，幹部亦包含未滿 18 歲者。我們對未成年人的資訊採取下列措施：</p>
+<ol>
+<li>學員的姓名、學校、聯絡方式與申請內容，不會公開於本服務任何頁面；</li>
+<li>任何使用者的電子郵件地址與電話，均不會顯示於其他使用者可見之處；</li>
+<li>個人連結僅提供予年滿 18 歲者，在學高中生不會收到；</li>
+<li>未滿 18 歲者的去向，在任何情形下均不會具名公開；</li>
+<li>透過公開連結留下資料的未滿 18 歲者，我們僅保存姓名、電子郵件地址、就讀學校與預計畢業年度，不寄送信件、不提供個人連結，亦不公開於任何頁面；</li>
+<li>不安排未經團隊記錄之一對一私下聯繫。</li>
+</ol>
+<p>7.2 <strong>家長或監護人通知。</strong>未滿 18 歲者申請活動時，申請表會請其填寫家長或監護人的電子郵件地址。申請送出後，我們會寄送通知信予家長或監護人，說明申請的活動及我們保存的資料。<strong>該通知信無須回覆或簽署</strong>；未填寫者，亦不影響其申請。</p>
+<p>7.3 <strong>幹部名單之例外。</strong>BT 的幹部名單公開於團隊頁，其中包含未滿 18 歲之幹部。每位幹部均已同意列於團隊頁，並得隨時通知 Co-President 移除。</p>
+<p>7.4 家長或監護人欲查詢我們保存的子女資料，或要求刪除，請來信 main@beyondtaiwannpo.com。</p>
+
+<h2 id="zh-security">8. 資訊安全</h2>
+<p>8.1 本服務全程以加密連線（HTTPS）傳輸資料，密碼僅以加密形式儲存。各類資訊的存取範圍，均以資料庫層級之權限規則控管，而非僅於畫面上隱藏。</p>
+<p>8.2 維護資料庫之管理者，基於技術上的必要，得存取資料庫中的所有資訊，包括護照心得與照片。我們以下列內部規範限制此項權限：</p>
+<ol>
+<li>不因非必要理由讀取使用者的心得或照片；</li>
+<li>收到與隱私相關之回報時，不以查證為由讀取相關內容；</li>
+<li>僅於本人提出請求時（例如要求匯出或刪除資料），始處理其個人資料。</li>
+</ol>
+
+<h2 id="zh-retention">9. 資料保存期間</h2>
+<p>9.1 各類資訊之保存期間如下：</p>
+<div class="tw"><table><thead><tr><th>資訊類別</th><th>保存期間</th></tr></thead><tbody>
+<tr><td>帳號、申請內容與護照</td><td>至您自行刪除或來信要求刪除為止</td></tr>
+<tr><td>具名回饋</td><td>三屆（約三年），屆滿後移除姓名，僅保留匿名內容</td></tr>
+<tr><td>邀請碼</td><td>核發後 30 天失效</td></tr>
+<tr><td>個人連結</td><td>開立後 90 天失效</td></tr>
+<tr><td>公開連結</td><td>最長 90 天</td></tr>
+<tr><td>後台搜尋紀錄</td><td>30 天</td></tr>
+<tr><td>系統寄出之信件（含收件地址與內容）</td><td>目前未設定自動刪除</td></tr>
+<tr><td>後台操作紀錄</td><td>目前未設定自動刪除，用於查核錯誤與釐清責任</td></tr>
+</tbody></table></div>
+<p>9.2 2025 年以前的回饋表，因當時未明確告知用途，一律不與填答者連結，僅作整體統計使用。</p>
+
+<h2 id="zh-rights">10. 您的權利</h2>
+<p>10.1 依個人資料保護法第三條，您得就您的個人資料行使下列權利：</p>
+<ol>
+<li>查詢或請求閱覽；</li>
+<li>請求製給複製本；</li>
+<li>請求補充或更正；</li>
+<li>請求停止蒐集、處理或利用；</li>
+<li>請求刪除。</li>
+</ol>
+<p>10.2 <strong>行使方式。</strong></p>
+<ul>
+<li><strong>查詢與更正</strong>：登入後，您可於設定頁與護照中檢視並修改姓名、學校、大頭照等資料。講者與合作夥伴得透過個人連結或登入帳號修改。未持有帳號者，請來信辦理。</li>
+<li><strong>複製本</strong>：您可於護照資料頁使用「匯出備份」功能，下載您的護照資料。</li>
+<li><strong>清除護照</strong>：「清除這本護照」功能會永久刪除您的蓋章紀錄、心得與照片。</li>
+<li><strong>刪除帳號</strong>：學員、實習生、校友與合作夥伴得於帳號頁自行刪除帳號。刪除後，您的帳號、申請內容、答案與護照將一併刪除；BT 名單中您的姓名、電子郵件地址、聯絡方式、出席、配對與去向亦將清除。您填寫過的回饋會保留，但不再與您連結，於統計中僅保留一個不具名的計數。您上傳的申請檔案與照片不會自動刪除，如需一併刪除，請來信由我們處理。</li>
+<li><strong>幹部刪除帳號</strong>：幹部的資料與團隊紀錄相互關聯，須先完成交接，請來信 main@beyondtaiwannpo.com 辦理。</li>
+<li><strong>未持有帳號者</strong>：例如僅列於 BT 名單的講者，或透過公開連結留下資料者，請來信要求刪除，我們會清除您的個人檔案、聯絡方式、故事與連結。</li>
+</ul>
+<p>10.3 所有刪除均為永久刪除，無法復原。建議您於刪除前先匯出備份。</p>
+<p>10.4 <strong>不提供資料之影響。</strong>您得自由選擇是否提供個人資料。未提供電子郵件地址者，無法建立帳號；未提供申請表之必填資料者，無法完成申請。家長或監護人電子郵件地址、大頭照及個人連結上的各項題目均為選填，未填寫不影響您使用本服務。</p>
+
+<h2 id="zh-mail">11. 活動通知</h2>
+<p>11.1 BT 以本會的 Google Workspace 信箱寄送活動與資源相關訊息：</p>
+<ul>
+<li><strong>學員</strong>：須於註冊頁或設定頁勾選同意，始會收到；</li>
+<li><strong>幹部、校友、講者、mentor 與合作夥伴</strong>：基於既有的合作關係，我們會寄送與您相關的活動訊息。</li>
+</ul>
+<p>11.2 學員欲停止接收者，請於設定頁取消勾選；其他使用者請直接回覆該信件告知，我們會將您自寄送名單中移除。</p>
+
+<h2 id="zh-changes">12. 本政策之修訂</h2>
+<p>我們得不時修訂本政策。修訂時，我們會更新本頁上方之日期，並於本頁「最近的更新」說明修訂內容。如有新增蒐集之資料類別或變更存取範圍等重大變更，我們會另以電子郵件通知持有帳號之使用者。</p>
+
+<h2 id="zh-contact">13. 聯絡我們</h2>
+<p>如您對本政策有任何疑問、建議或申訴，請來信：</p>
+<p>臺灣理想行教育協會（Beyond Taiwan）<br>電子郵件：main@beyondtaiwannpo.com</p>
 </section>
 
 <section id="en" lang="en">
 <h2 style="margin-top:52px">English</h2>
-<h2>About this policy</h2>
-<p>When you use our services at <code>beyondtaiwannpo.com</code>, we store certain information about you. This policy explains what we collect, who can access it, and how you can manage it.</p>
-<h2>About us</h2>
-<p>Beyond Taiwan is a non-profit organisation in Taiwan working to help students at public high schools see their options for studying abroad.</p>
-<p>Contact: main@beyondtaiwannpo.com</p>
-<h2>What we collect</h2>
-<h3>Account information</h3>
-<div class="tw"><table><thead><tr><th>Data</th><th>Purpose</th></tr></thead><tbody><tr><td>Email address</td><td>Login identification and necessary correspondence</td></tr><tr><td>Password</td><td>Stored encrypted; we cannot read it</td></tr></tbody></table></div>
-<p>If you sign in with Google, we receive your email address and name. We do not receive your Google password, and we do not access your mail, Drive, or any other Google service.</p>
-<h3>Information created through use of the service</h3>
-<div class="tw"><table><thead><tr><th>Data</th><th>Content</th></tr></thead><tbody><tr><td>Profile</td><td>Name in Chinese and English, team, profile photo, time zone</td></tr><tr><td>Passport details</td><td>Personal line, date of issue</td></tr><tr><td>Stamps</td><td>Which activities you completed and on what date</td></tr><tr><td>Entries</td><td>Text you write for each activity</td></tr><tr><td>Photos</td><td>Images you upload for each activity</td></tr><tr><td>Entry stamps</td><td>The city awarded for each completed month</td></tr></tbody></table></div>
-<h3>Students and applicants</h3>
-<p>If you use this site as a student (applying to a programme, taking a resource), we also store the following. <strong>You do not need to be a Beyond Taiwan organiser to have an account.</strong></p>
-<div class="tw"><table><thead><tr><th>Data</th><th>Purpose</th></tr></thead><tbody><tr><td>Name</td><td>Applications and correspondence</td></tr><tr><td>School and year</td><td>Deciding where to run programmes and for whom</td></tr><tr><td>Application content</td><td>The answers you write on an application form</td></tr><tr><td>Parent or guardian email</td><td>If you are under 18 and provide one, we send them a single notice</td></tr><tr><td>Newsletter consent</td><td>Whether you agreed to receive our announcements, and when you agreed</td></tr><tr><td>Attendance</td><td>Whether you came to an event</td></tr></tbody></table></div>
-<p>Consent is optional and unchecked by default. Not subscribing does not affect your account, your applications, or your access to resources. Every announcement includes a way to unsubscribe.</p>
-<h3 id="en-records">Feedback and records</h3>
-<p>After an event we will ask you to fill in a feedback form, which you can do without signing in. We keep your answers, but we keep your email only if you choose to leave it, and only a form with an email on it is linked to you; without one it is anonymous. The form asks whether you are under 18, and we store only one of three answers (yes, no, or prefer not to say), never a birth date. Your answers are read only by the cadres responsible for that event and the Co-Presidents, and they are <strong>never published, never used on fundraising pages, and never forwarded word for word to anyone named in them</strong>. Named answers are kept for three terms, which is about three years, and after that only the anonymous part remains.</p>
-<p>If you take part in mentorship, we record who you were paired with and in which term, and the answers you give in the mid-term and end-of-term check-ins are read only by the cadres responsible for mentorship and the Co-Presidents, <strong>so your mentor or mentee cannot see what you wrote</strong>. If something needs to be passed on, the responsible cadre will say it in their own words rather than hand over your text.</p>
-<p>Cadres and alumni can record their own outcomes under Settings, meaning where they studied after BT, in which country, and what they do now, and an outcome you have told BT about may also be recorded for you by the cadres responsible for mentorship. By default an outcome is visible only to the people who keep BT's records, and our public annual reports, fundraising pages and sponsorship proposals <strong>use only totals of five people or more, never names</strong>, unless you yourself tick "may be public with my name" under Settings. The outcomes of people under 18 are never published with a name under any circumstances.</p>
-<p>In November 2026 we moved the sign-up sheets, attendance lists, pairing lists and feedback forms from 2020 to 2026 out of Google Drive and into one database, taking only names, email addresses, schools, years, attendance and pairings; phone numbers, birth dates, emergency contacts, dietary needs, interview notes and application essays were left behind. Feedback from before 2025 whose form carried no notice at the time is not linked to anyone and can only be seen in aggregate.</p>
-<p>To find out what we hold about you, or to correct or delete it, write to main@beyondtaiwannpo.com. When we delete, your name, email, attendance, pairings and outcomes are cleared, your answers stay but are no longer linked to you, and the headcount keeps one unnamed place. Please note that deleting your own account on the account page removes the account, your applications and the answers in them, <strong>but not the records described in this section</strong>, so if you want those cleared as well, write to us separately.</p>
-<h3 id="en-contacts">Speakers, professors and other contacts</h3>
-<p>BT invites speakers, professors, admission officers and alumni to share with students. To remember who we have worked with and how to reach you again, we keep a profile for you.</p>
-<p>We start it only with information you have made public or told us yourself: your name, contact details, schools and work, and the BT events you took part in. We then give you a link that is yours alone. There is no account and no password. Opening it shows you what we hold, and you can correct it, add to it, or leave it empty. The link stops working after ninety days. If you want to change something later, write to us and we will make a new one.</p>
-<p>The link asks six questions about how you got to where you are. Every one of them is optional.</p>
-<p>Only the BT members who manage our records and the Co-Presidents can see your profile. We also note who on our team is in touch with you, when we last spoke, and whether you are open to hearing from us again. Those notes are for internal use only.</p>
-<p><strong>What you fill in on your link is what you are willing to let BT make public.</strong> There are no separate consent boxes on the link, so please leave out anything you would rather keep private. Once you fill it in:</p>
-<ol><li>Your name, photo and title may be shown on public pages such as an event page or a list of past speakers.</li><li>Your story answers may be quoted in introductions, posts or materials for students.</li><li>We may contact you again to invite you to a later event or to pass on a student's question.</li></ol>
-<p>To take any of this back, write to us. We turn it off and stop using it, and it stays off even if you fill in the link again. We cannot take back posts that are already published or pages a search engine has already stored.</p>
-<p>Before 2 December 2026 the link had a separate box for each of these three things. If you left a box unticked then, we keep to the choice you made. This change does not make anything of yours public.</p>
-<p>Cadres and alumni can also fill in their current title, organisation, city and a short bio under Settings. It is saved to the same profile and follows the same rule: what you fill in yourself is what BT may show. Nothing a member still in high school fills in is made public.</p>
-<p>One exception: when you speak at a BT event and have told the organiser it is fine, we show your first name (no surname), photo, topic and school on that event's page. The organiser adds this for you; it does not depend on what you filled in on your link. Tell us any time and we will take it down.</p>
-<p>This link is for adults aged 18 or older. Students who are still in high school are not sent one.</p>
-<p>To see what we hold, or to correct or delete it, write to main@beyondtaiwannpo.com. When we delete, your profile, contact details, story and link are all removed.</p>
+<h2 id="en-about">1. About Beyond Taiwan</h2>
+<p>1.1 Beyond Taiwan ("BT", "we", "us" or "our") is 臺灣理想行教育協會, a national civil association registered with the Ministry of the Interior of Taiwan. We are a non-profit organisation that helps students at Taiwan's public high schools learn about studying abroad.</p>
+<p>1.2 This Privacy Policy ("this Policy") applies to the website <code>beyondtaiwannpo.com</code> and all of its pages, accounts and features (together, "the Service"). It explains what information we collect, why we collect it, how we use and share it, and how you can manage your own information.</p>
+<p>1.3 This Policy does not apply to websites or services outside the Service, such as Instagram, Cal.com, or other websites you reach through links on the Service. Those websites handle your information under their own privacy policies.</p>
 
-<h2>Who can see what</h2>
-<div class="tw"><table><thead><tr><th>Data</th><th>Visible to</th></tr></thead><tbody><tr><td>Name, team, profile photo</td><td>Other BT cadres, shown on the progress wall</td></tr><tr><td><strong>Application content and answers</strong></td><td><strong>Only the team that runs that programme</strong>, not all organisers</td></tr><tr><td>School and year</td><td>Included in the applications you submit; same as above</td></tr><tr><td>Name, team, profile photo (once an organiser adds a photo and a Co-President approves it)</td><td><strong>Anyone</strong>, including search engines</td></tr><tr><td>Stamps and dates</td><td>Other BT cadres</td></tr><tr><td><strong>Entries</strong></td><td><strong>You only</strong></td></tr><tr><td><strong>Photos</strong></td><td><strong>You only</strong></td></tr><tr><td>Feedback form answers</td><td>The cadres responsible for that event and the Co-Presidents</td></tr><tr><td>Mentorship check-in answers</td><td>The cadres responsible for mentorship and the Co-Presidents; <strong>not your mentor or mentee</strong></td></tr><tr><td>Outcomes</td><td>You and BT's records keepers; publicly only totals of five or more</td></tr><tr><td>A speaker's or contact's profile and contact details</td><td>The BT members who manage records, and the Co-Presidents</td></tr><tr><td>BT's own contact notes (who is in touch with you, the last contact date, notes)</td><td>Same as above. Your personal link does not show these; write to us if you want to know what they say</td></tr><tr><td>Name, photo and title (only if you ticked consent)</td><td><strong>Anyone</strong>, including search engines</td></tr><tr><td>Your story answers (only if you ticked consent)</td><td>The lines we quote appear in public posts or in materials for students</td></tr><tr><td>Email and password</td><td>No other user</td></tr></tbody></table></div>
-<p>The isolation of entries and photos is enforced by database-level access rules, not by hiding them in the interface. Other users cannot retrieve this content even by querying the system directly. Application content works the same way: an organiser outside the team that runs that programme cannot read it, even by querying the system directly.</p>
-<h3 id="en-team">The public team page</h3>
-<p>When an organiser adds a profile photo under Settings, that means they are willing to have their name, team and photo on the site's public team page. There is no separate consent box. <strong>They appear only after a Co-President approves it.</strong> Anyone who would rather not appear can tell a Co-President and is taken off the page.</p>
-<p>Please note: <strong>public pages are indexed and archived by search engines.</strong> A name removed from the page stops being displayed, but we cannot remove copies already archived by third parties. Members under 18 are not put on public pages.</p>
-<p>A BT founder can appear on the public team page even when they are no longer on the current year's team. The page shows only their name, their photo and the title "Founder". After a Co-President marks the person as a founder, they appear on that page the next time they change their own details or photo under Settings. There is no separate consent box. Anyone who would rather not appear can tell a Co-President; when the Co-President removes the mark, they disappear from the public page immediately.</p>
-<h3>Administrator access</h3>
-<p>Administrators can technically access all data, including entries and photos, through the database console. No organisation that maintains a database can eliminate this technically, so we constrain it by explicit internal rule:</p>
-<ul><li>We do not read anyone's entries or photos without a necessary reason</li><li>When a privacy concern is reported, we do not read the content in question in order to verify it</li><li>We access a user's data only when that user asks us for help, such as with an export or deletion request</li></ul>
-<p>We state this limitation explicitly rather than obscuring it with broader language.</p>
-<h2>What is stored in your browser</h2>
-<p>After you sign in, we store one login credential in your browser. Its only purpose is so that you do not have to sign in again every time the page reloads. It is cleared when you sign out.</p>
-<p>We do not use cookies, and we do not track your activity on other websites.</p>
-<h2>Where data is stored, and the third parties involved</h2>
-<div class="tw"><table><thead><tr><th>Third party</th><th>Role</th></tr></thead><tbody><tr><td>Supabase</td><td>Database; servers located in Singapore</td></tr><tr><td>GitHub Pages</td><td>Site hosting; produces server logs that we cannot access</td></tr><tr><td>Google Fonts</td><td>Serves the typefaces this site uses</td></tr><tr><td>cdnjs (Cloudflare)</td><td>Serves the GSAP animation library used on the home page</td></tr><tr><td>Google</td><td>Only if you choose to sign in with Google</td></tr><tr><td>Resend</td><td>Delivers our system email (confirmations, password resets, application decisions, announcements)</td></tr><tr><td>Cal.com</td><td>Only if you click an interview booking link we send you; the name and email you enter there are held by that service</td></tr><tr><td>YouTube</td><td>Only if you press play on the home page video; until then this site does not contact YouTube at all</td></tr></tbody></table></div>
-<p>This site loads its typefaces from Google Fonts and the GSAP animation library used on the home page from cdnjs (Cloudflare), so your browser makes requests to Google and Cloudflare, and they receive your IP address and browser information. This involves no tracking or analytics, but it is data leaving this site to a third party, so we state it here.</p>
-<p>If the home page carries a video, what you first see is a cover drawn by this site. The YouTube player loads <strong>only after you press play</strong>, and only then does your browser make a request to YouTube. The player uses youtube-nocookie.com.</p>
-<p>We do not provide user data to advertising services, data brokers, or any other third-party organisation.</p>
-<p>This site uses no tracking or advertising tools, including Google Analytics, Facebook Pixel, and behavioural tracking cookies.</p>
-<h2>Users under 18</h2>
-<p>Some BT members are under 18. We apply the following measures:</p>
-<ul><li>No user's personal contact details are made public; email addresses do not appear anywhere visible to other users</li><li>We do not arrange one-to-one private contact that is not recorded by the team</li><li>Profile photos are shown to other cadres on the progress wall; this is stated again at the moment of upload</li><li>Users may remove their profile photo at any time</li></ul>
-<p>When you apply to a programme, if you are under 18 the form asks for a parent or guardian email. After you submit, we send them one message saying what you applied for and what we keep. <strong>It is a notice, not a consent form</strong>; no reply or signature is needed, and leaving the field blank does not block your application.</p>
-<p>Parents or guardians of users under 18 may contact us to learn what data we hold.</p>
-<h2>Your rights</h2>
-<p><strong>Access and correction.</strong> All your data is visible in your passport once you sign in. Name, team, and profile photo can be changed by you at any time.</p>
-<p><strong>Export.</strong> The passport's details page provides an export function that downloads a file containing all of your data.</p>
-<p><strong>Deleting part of your data.</strong> The reset function permanently deletes your stamps, entries, and photos. This cannot be undone.</p>
-<p><strong>Deleting your account.</strong> Students can do this themselves on their account page; it also deletes every application they have submitted and the answers in it. Organisers should write to main@beyondtaiwannpo.com.</p>
-<p><strong>Unsubscribing.</strong> Untick the box on your account page, or use the unsubscribe link in any announcement.</p>
-<p>All deletions are permanent rather than hidden or deactivated, and cannot be reversed. We recommend exporting a backup first.</p>
-<h2>What we do not do</h2>
-<ul><li>We do not sell, rent, or trade user data</li><li>We do not use user data for advertising</li><li>We do not use anyone's name, photo, or written content in external communications without consent</li><li>We do not track users across other websites</li></ul>
-<h2>Retention</h2>
-<p><strong>We currently set no automatic deletion period.</strong> Your data, including any applications you have submitted and the answers in them, is kept until you delete it yourself or ask us to delete it.</p>
-<p>We say this plainly rather than writing "kept for as long as necessary", which means nothing in practice. In exchange, deletion is always something you can do yourself: students can delete their account and all of their data from their account page.</p>
-<h2>Changes to this policy</h2>
-<p>If we change how we collect or use data, we will update the date on this page and post a notice on the site. For significant changes, such as collecting a new category of data or changing who can see what, we will notify users by email.</p>
-<h2>Contact</h2>
-<p>main@beyondtaiwannpo.com</p>
+<h2 id="en-promise">2. Our privacy commitment</h2>
+<p>2.1 We collect only the information we need to run events, review applications and stay in touch, and we state clearly who can access each type of information and how long we keep it.</p>
+<p>2.2 We do not sell, rent or trade your personal data, we do not use it for advertising, and we do not track your activity on other websites. The Service does not use Google Analytics, Facebook Pixel or any other behavioural tracking tool.</p>
+<p>2.3 Most of the students we serve are in high school, and some of our users are under 18. We handle information about minors more strictly than information about other users, as set out in Section 7.</p>
+
+<h2 id="en-who">3. Who this Policy applies to</h2>
+<p>This Policy applies to the following users. Please refer to the sections listed for each:</p>
+<div class="tw"><table><thead><tr><th>User</th><th>Main sections</th></tr></thead><tbody>
+<tr><td>Visitors who are not signed in</td><td>4.3, 6.3</td></tr>
+<tr><td>Students and applicants</td><td>4.1.1 to 4.1.4, 6.2, 7</td></tr>
+<tr><td>People filling in event feedback forms</td><td>4.1.4, 6.2</td></tr>
+<tr><td>BT organisers, interns and alumni</td><td>4.1.5, 6.1, 6.2</td></tr>
+<tr><td>Speakers, mentors, professors, admission officers and other partners</td><td>4.1.6, 6.1</td></tr>
+<tr><td>People who leave their details through an open link</td><td>4.1.7, 7</td></tr>
+<tr><td>Contacts at partner organisations, schools and venues</td><td>4.1.8, 4.2</td></tr>
+<tr><td>Parents and guardians of students</td><td>7</td></tr>
+</tbody></table></div>
+
+<h2 id="en-collect">4. Information we collect</h2>
+<h3>4.1 Information you give us</h3>
+<h4>4.1.1 When you create an account</h4>
+<p>We collect your email address, your password (stored only in encrypted form; we cannot read it), your name in Chinese and English, your time zone and your preferred language. A profile photo is optional. If you sign in with Google, we receive only your email address and name. We do not receive your Google password, and we do not access your Gmail, Google Drive or any other Google service.</p>
+<p>There are five kinds of account: student, organiser, intern, alumnus and partner. Anyone who signs up on their own is a student. The other four require an invitation code issued by BT. Each code records the email address it was issued to, who issued it and when it was used, and it expires 30 days after it is issued.</p>
+<h4>4.1.2 When you sign up as a student</h4>
+<p>We collect your school and year, which we use to decide where to hold events and for whom. The sign-up page has an "event updates" box, unticked by default. Only if you tick it will we send you news about events and resources, and we record the date you agreed. Whether you tick it does not affect your account, your applications or your access to resources.</p>
+<h4>4.1.3 When you apply to a programme</h4>
+<p>We collect:</p>
+<ul>
+<li>the answers you give on the application form;</li>
+<li>your name, school, year and email address as they were when you submitted (if you later change your account details, the application keeps what you submitted);</li>
+<li>a parent or guardian's email address (asked only of applicants under 18, and optional; see Section 7);</li>
+<li>any files the form asks you to upload, such as a transcript;</li>
+<li>the source tag carried by the application link (for example, a particular Instagram post), which tells us which channels work;</li>
+<li>the outcome (received, interview, accepted or not accepted) and when it was decided;</li>
+<li>whether you checked in on the day.</li>
+</ul>
+<p>If the process includes an interview, we give you a Cal.com booking link. The name and email address you enter on Cal.com are held by Cal.com under its own privacy policy.</p>
+<h4 id="en-records">4.1.4 When you fill in an event feedback form</h4>
+<p>Most feedback forms can be filled in without signing in. On these forms, your answers are linked to you only if you choose to leave your email address; otherwise they are anonymous. Some forms require you to sign in or give your name. On those forms your answers are linked to you, and the form says so clearly.</p>
+<p>The form asks whether you are under 18. We record only "yes", "no" or "prefer not to say", never a date of birth.</p>
+<p>The same rules apply to mid-term and end-of-term feedback in the Mentorship programme.</p>
+<h4>4.1.5 When organisers, interns and alumni use internal features</h4>
+<p>We collect:</p>
+<ul>
+<li><strong>Passport</strong>: your motto, date of issue, stamps, entries, photos and entry stamps;</li>
+<li><strong>Availability board</strong>: the times each week when you can meet;</li>
+<li><strong>Meetings</strong>: meeting invitations, your replies and any note you add when replying;</li>
+<li><strong>Internal forms, requests and site issue reports</strong>: what you write, together with your name;</li>
+<li><strong>Positions</strong>: the roles you held in each term;</li>
+<li><strong>Outcomes</strong>: where you went on to study or work, entered by you or recorded for you by the organisers responsible for Mentorship after you told them;</li>
+<li><strong>Personal story</strong>: what you write in Settings for the alumni page.</li>
+</ul>
+<h4 id="en-contacts">4.1.6 Speakers, mentors and other partners</h4>
+<p>To keep a record of our work together and to reach you again, we keep a profile for you. It contains only information you have made public or given to BT yourself: your name, contact details (which may include email, phone, LINE, Instagram, LinkedIn, Facebook, WhatsApp, WeChat or a personal website, depending on what you gave us), your education and work, and the BT events you took part in.</p>
+<p>We give you a personal link (only if you are 18 or older). Without creating an account, you can use it to see, correct or add to what we hold. The link expires 90 days after it is issued, and every question on it is optional. Once you have filled it in, we send you an invitation to create a BT account so you can keep your details up to date yourself. You do not have to create one.</p>
+<p>The personal link has five consent boxes. Each one is your choice, and an unticked box means no:</p>
+<ol>
+<li>willing to speak to students again;</li>
+<li>willing to be a mentor;</li>
+<li>BT may contact you again;</li>
+<li>your name, photo and title may be shown on public pages of the Service (such as event pages or past speakers);</li>
+<li>BT may quote the story you wrote (such as in event introductions, social media posts or materials for students).</li>
+</ol>
+<p>You may untick any box on your link, or write to us to withdraw consent, at any time. We stop using it from then on, but we cannot take back posts already published or pages already stored by search engines.</p>
+<h4 id="en-open">4.1.7 When you leave your details through an open link</h4>
+<p>On some occasions, such as after a talk, BT may share an open link that lets people who are not yet on our list leave their own details. We collect your name, your email address, whether you are 18 or older, and your agreement that BT may keep these details to contact you.</p>
+<ul>
+<li>If you are 18 or older, we send an email to the address you gave. After you sign in with that address, you can go on to fill in your profile, which is handled as described in 4.1.6.</li>
+<li>If you are under 18, the only other information we collect is your school and the year you expect to finish high school. Section 7 applies.</li>
+</ul>
+<p>If the email address you give is already on our list, we do not create or change anything; we only send an email to that address. The Service shows the same result whether or not the address is on our list, so that no one can use the link to find out whether a particular person is connected with BT. If you receive such an email but did not fill in the form, please ignore it. Nothing further will happen.</p>
+<h4>4.1.8 When you contact us through the Partner page</h4>
+<p>We collect the name, organisation, email address and message you enter.</p>
+
+<h3>4.2 Information BT records</h3>
+<p>4.2.1 <strong>Participation.</strong> The events you attended, your attendance, and your Mentorship pairing and term are recorded on BT's internal list.</p>
+<p>4.2.2 <strong>Internal contact notes.</strong> For speakers and partners, we record which organiser is in touch with you, the date of the last contact, whether it is appropriate to contact you again, and internal notes. These notes are not shown on your personal link; you may write to us to ask what they say.</p>
+<p>4.2.3 <strong>School and venue contacts.</strong> For schools and venues we have worked with, we record the contact person's name, title, email address and phone number, and for some venues a LINE account.</p>
+<p>4.2.4 <strong>Financial records.</strong> BT's income and expense records include the names of counterparties and receipts. The Service has no payment features and stores no bank account or credit card details.</p>
+<p>4.2.5 <strong>Import of past records.</strong> In November 2026 we moved the sign-up sheets, attendance lists, pairing lists and feedback forms from 2020 to 2026 out of Google Drive and into the Service's database. Only names, email addresses, schools, years, attendance and pairings were imported. Phone numbers, dates of birth, emergency contacts, dietary needs, interview notes and application essays were not.</p>
+
+<h3>4.3 Information created automatically when you use the Service</h3>
+<p>4.3.1 <strong>Cookies.</strong> The Service sets no cookies.</p>
+<p>4.3.2 <strong>Browser storage.</strong> After you sign in, the following is kept in your browser's storage on your own device and is not sent anywhere else:</p>
+<ul>
+<li>a sign-in credential, so you stay signed in when the page reloads; it is cleared when you sign out;</li>
+<li>the display language you chose;</li>
+<li>drafts of forms you have not yet submitted (applications, feedback forms, personal links);</li>
+<li>a copy of your basic profile, kept for 10 minutes so pages load faster.</li>
+</ul>
+<p>4.3.3 <strong>Third-party services.</strong> When your browser loads typefaces and libraries from Google Fonts and cdnjs (Cloudflare), those services receive your IP address and browser information. When you open the Marketing section of the team page, Instagram loads BT's posts and may set cookies inside its embedded frame under its own policy.</p>
+
+<h2 id="en-use">5. How we use information</h2>
+<p>We use the information we collect to:</p>
+<ol>
+<li>provide accounts, sign-in and the features of the Service;</li>
+<li>review applications, tell applicants the outcome and arrange interviews;</li>
+<li>run events, check-in and Mentorship pairing;</li>
+<li>improve our events based on feedback;</li>
+<li>stay in touch with speakers and partners and invite them to future events;</li>
+<li>send event updates where you have agreed (see Section 11);</li>
+<li>prepare annual reports, fundraising pages and sponsorship proposals, which use only totals of five people or more and no names, unless you chose in Settings to be named;</li>
+<li>let BT organisers search past meeting notes and internal documents in the back office (see 6.3);</li>
+<li>detect and prevent abuse, for example by limiting how many times a link can be used within a given period.</li>
+</ol>
+
+<h2 id="en-share">6. Publication and sharing</h2>
+<h3>6.1 Information published on the Service</h3>
+<p>The following is shown publicly on the Service, can be seen by anyone, and may be indexed by search engines:</p>
+<h4 id="en-team">6.1.1 Team page</h4>
+<p>Organisers' names, teams, titles and profile photos are published once a Co-President approves them. BT's founders may appear on the team page after leaving the current team, showing only their name, profile photo and the title "Founder". Any organiser who would rather not appear may ask a Co-President to remove them at any time.</p>
+<h4>6.1.2 Alumni page</h4>
+<p>When an organiser or alumnus completes their personal story in Settings and a Co-President approves it, the following is published on the alumni page: the display name you choose (you may hide part of it), your high school, the city and country where you now live, the school you attend or the organisation you work for, your one-line quote and introduction, and the roles you held at BT. Clearing the one-line quote in Settings removes your story from the alumni page.</p>
+<h4>6.1.3 Event pages</h4>
+<p>When a speaker presents at an event and tells the organiser responsible that it is fine, we show the speaker's first name (no surname), photo, topic and school on that event's page. Speakers who have given consent under item 4 of 4.1.6 also have their title shown.</p>
+<h4>6.1.4 Event photos</h4>
+<p>BT takes photos at events, and they may be published on event pages and on BT's social media accounts. If you would rather not be photographed, please tell the staff at the event. If a photo of you has been published and you would like it removed, please write to us.</p>
+<p>6.1.5 If published content has been shared on social media or stored by a search engine, removing it from the Service does not remove those copies.</p>
+
+<h3>6.2 Access within BT</h3>
+<p>Access to each type of information is enforced by database-level rules. Information outside a person's access cannot be retrieved even by sending requests to the system directly.</p>
+<div class="tw"><table><thead><tr><th>Information</th><th>Who can access it</th></tr></thead><tbody>
+<tr><td>Email addresses and passwords</td><td>No other user</td></tr>
+<tr><td><strong>Passport entries and photos</strong></td><td><strong>You only</strong></td></tr>
+<tr><td>Passport stamps and dates</td><td>BT organisers (for the intern passport, interns and the team responsible for internships)</td></tr>
+<tr><td>Weekly availability</td><td>BT organisers</td></tr>
+<tr><td><strong>Applications, school, year and uploaded files</strong></td><td><strong>The team running that programme or event</strong>; uploaded files only the people responsible for that form</td></tr>
+<tr><td>Feedback form answers</td><td>The organisers responsible for that event and the Co-Presidents</td></tr>
+<tr><td>Mentorship feedback</td><td>The organisers responsible for Mentorship and the Co-Presidents; <strong>not your mentor or mentee</strong></td></tr>
+<tr><td>Attendance, pairings and outcomes</td><td>You, the organisers who manage records, and the Co-Presidents</td></tr>
+<tr><td>Profiles and internal contact notes for speakers and partners</td><td>The organisers who manage records and the Co-Presidents</td></tr>
+<tr><td>Details left through an open link</td><td>The organisers who manage records and the Co-Presidents</td></tr>
+<tr><td>Partner page messages</td><td>Site administrators; each message is also emailed to BT's inbox</td></tr>
+<tr><td>School and venue contacts</td><td>The organisers responsible</td></tr>
+<tr><td>Financial records</td><td>The Co-Presidents, Senior Advisers and the Director responsible for sponsorship</td></tr>
+</tbody></table></div>
+<p>The original text of feedback and Mentorship feedback is never passed on to anyone named in it. Where something needs to be passed on, the organiser responsible does so in their own words.</p>
+
+<h3>6.3 Service providers</h3>
+<p>We use the following service providers to run the Service. Each handles your information only as far as needed to provide its service:</p>
+<div class="tw"><table><thead><tr><th>Provider</th><th>What it does</th></tr></thead><tbody>
+<tr><td>Supabase</td><td>Database and file storage; servers in Singapore</td></tr>
+<tr><td>GitHub Pages</td><td>Website hosting; produces server logs that BT cannot access</td></tr>
+<tr><td>Google Fonts, cdnjs (Cloudflare)</td><td>Typefaces and code libraries</td></tr>
+<tr><td>Google</td><td>Sign-in with Google; organisers' meetings are created in BT's Google Calendar, where attendees' email addresses are listed; BT sends event updates from its Google Workspace mailbox</td></tr>
+<tr><td>Resend</td><td>Sends system email, including sign-up confirmation, password resets, application outcomes, account invitations and meeting invitations</td></tr>
+<tr><td>Cal.com</td><td>Interview booking, only when you open a booking link</td></tr>
+<tr><td>Instagram</td><td>Shows BT's posts on the team page, loaded only when you open the Marketing section</td></tr>
+<tr><td>YouTube</td><td>Plays the home page video, loaded only after you press play, using youtube-nocookie.com</td></tr>
+<tr><td>Anthropic, Voyage AI</td><td>When organisers search in the back office, the search terms and excerpts from meeting notes and internal forms are sent to these two services to find related content and summarise it. Feedback written by students is not sent by default. Under its policy, Anthropic does not train its models on content sent through its API; Voyage AI is used only after BT has turned off its training option</td></tr>
+</tbody></table></div>
+
+<h3>6.4 Other disclosure</h3>
+<p>Apart from the cases above, and except where the law requires otherwise or a judicial or administrative authority lawfully requests it, we do not provide your personal data to any organisation or person outside BT.</p>
+
+<h2 id="en-minors">7. Protecting minors' privacy</h2>
+<p>7.1 The students BT serves are in high school, and some of our organisers are under 18. We take the following measures for information about minors:</p>
+<ol>
+<li>Students' names, schools, contact details and applications are never shown on any public page of the Service;</li>
+<li>no user's email address or phone number is shown anywhere other users can see;</li>
+<li>personal links are issued only to people aged 18 or older, so high school students do not receive one;</li>
+<li>the outcomes of anyone under 18 are never published with their name, under any circumstances;</li>
+<li>for anyone under 18 who leaves their details through an open link, we keep only their name, email address, school and expected graduation year; we send them no email, issue no personal link and show nothing on any page;</li>
+<li>we do not arrange one-to-one private contact that is not recorded by the team.</li>
+</ol>
+<p>7.2 <strong>Notice to parents or guardians.</strong> When someone under 18 applies to a programme, the form asks for a parent or guardian's email address. After the application is submitted, we send the parent or guardian a notice explaining what was applied for and what we keep. <strong>The notice needs no reply or signature</strong>, and leaving the field blank does not affect the application.</p>
+<p>7.3 <strong>Exception for the organiser list.</strong> BT's list of organisers is published on the team page and includes organisers under 18. Every organiser has agreed to appear there and may ask a Co-President to remove them at any time.</p>
+<p>7.4 Parents or guardians who wish to know what we hold about their child, or to have it deleted, may write to main@beyondtaiwannpo.com.</p>
+
+<h2 id="en-security">8. Security</h2>
+<p>8.1 All data on the Service travels over an encrypted connection (HTTPS), and passwords are stored only in encrypted form. Access to each type of information is enforced by database-level rules, not merely hidden on screen.</p>
+<p>8.2 Administrators who maintain the database can, as a technical necessity, access everything in it, including passport entries and photos. We limit this with the following internal rules:</p>
+<ol>
+<li>we do not read users' entries or photos without a necessary reason;</li>
+<li>when a privacy concern is reported, we do not read the content in question in order to verify it;</li>
+<li>we handle a person's data only at their own request (for example, to export or delete it).</li>
+</ol>
+
+<h2 id="en-retention">9. Retention</h2>
+<p>9.1 We keep each type of information as follows:</p>
+<div class="tw"><table><thead><tr><th>Information</th><th>How long we keep it</th></tr></thead><tbody>
+<tr><td>Accounts, applications and passports</td><td>Until you delete them or ask us to</td></tr>
+<tr><td>Named feedback</td><td>Three terms (about three years), after which names are removed and only the anonymous content is kept</td></tr>
+<tr><td>Invitation codes</td><td>Expire 30 days after they are issued</td></tr>
+<tr><td>Personal links</td><td>Expire 90 days after they are issued</td></tr>
+<tr><td>Open links</td><td>Up to 90 days</td></tr>
+<tr><td>Back-office search logs</td><td>30 days</td></tr>
+<tr><td>System email sent (including recipient address and content)</td><td>No automatic deletion at present</td></tr>
+<tr><td>Back-office activity logs</td><td>No automatic deletion at present; used to investigate errors and establish responsibility</td></tr>
+</tbody></table></div>
+<p>9.2 Feedback forms from before 2025 did not clearly state how answers would be used, so none of them are linked to the people who filled them in, and they are used only in aggregate.</p>
+
+<h2 id="en-rights">10. Your rights</h2>
+<p>10.1 Under Article 3 of Taiwan's Personal Data Protection Act, you have the right to:</p>
+<ol>
+<li>enquire about and review your personal data;</li>
+<li>request a copy;</li>
+<li>request that it be supplemented or corrected;</li>
+<li>request that we stop collecting, processing or using it;</li>
+<li>request that it be deleted.</li>
+</ol>
+<p>10.2 <strong>How to exercise these rights.</strong></p>
+<ul>
+<li><strong>Review and correction</strong>: once signed in, you can see and change your name, school, profile photo and other details in Settings and in your passport. Speakers and partners can do so through their personal link or by signing in. If you have no account, please write to us.</li>
+<li><strong>Copy</strong>: use "Export backup" on your passport's details page to download your passport data.</li>
+<li><strong>Clearing your passport</strong>: "Clear this passport" permanently deletes your stamps, entries and photos.</li>
+<li><strong>Deleting your account</strong>: students, interns, alumni and partners can delete their own account on the account page. This deletes your account, applications, answers and passport, and clears your name, email address, contact details, attendance, pairings and outcomes from BT's list. Feedback you gave is kept but is no longer linked to you, leaving one unnamed place in the counts. Application files and photos you uploaded are not deleted automatically; to have them deleted as well, please write to us.</li>
+<li><strong>Organisers deleting their account</strong>: an organiser's data is tied to the team's records and needs a handover first, so please write to main@beyondtaiwannpo.com.</li>
+<li><strong>People without an account</strong>: for example, speakers who are only on BT's list, or people who left details through an open link. Please write to us, and we will delete your profile, contact details, story and links.</li>
+</ul>
+<p>10.3 All deletions are permanent and cannot be undone. We recommend exporting a backup first.</p>
+<p>10.4 <strong>If you choose not to provide data.</strong> Providing personal data is your choice. Without an email address you cannot create an account, and without the required fields on an application form you cannot complete the application. A parent or guardian's email address, a profile photo and every question on the personal link are optional, and leaving them blank does not affect your use of the Service.</p>
+
+<h2 id="en-mail">11. Event updates</h2>
+<p>11.1 BT sends news about events and resources from its Google Workspace mailbox:</p>
+<ul>
+<li><strong>Students</strong>: only if you tick the box on the sign-up page or in Settings;</li>
+<li><strong>Organisers, alumni, speakers, mentors and partners</strong>: because of our existing working relationship, we send you updates about events relevant to you.</li>
+</ul>
+<p>11.2 Students can stop these emails by unticking the box in Settings. Everyone else can reply to any of these emails to tell us, and we will take you off the mailing list.</p>
+
+<h2 id="en-changes">12. Changes to this Policy</h2>
+<p>We may revise this Policy from time to time. When we do, we will update the date at the top of this page and describe the change under "Recent changes". For significant changes, such as collecting a new type of data or changing who can access it, we will also notify account holders by email.</p>
+
+<h2 id="en-contact">13. Contact us</h2>
+<p>If you have any questions, suggestions or complaints about this Policy, please write to:</p>
+<p>臺灣理想行教育協會 (Beyond Taiwan)<br>Email: main@beyondtaiwannpo.com</p>
 </section>
 
 <footer>
