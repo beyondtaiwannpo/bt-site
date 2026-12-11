@@ -109,7 +109,7 @@ test("★ 草稿：那兩串留得住；資料庫認不認得不從草稿拿；�
   assert.equal("middle" in old, false, "舊草稿沒有這兩串，main.js 就用資料庫那一份");
   assert.equal("high" in old, false);
   // 2026-12-11：多兩件照資料庫那一份的事。rowsV（有沒有學校與工作那兩支新函式），還有學歷與經歷那兩串（畫面上改不到它們了，草稿裡的只會比較舊）。
-  assert.match(read("profile/src/main.js"), /hasMore: S\.form\.hasMore, rowsV: S\.form\.rowsV, education: S\.form\.education, career: S\.form\.career, middle: draft\.state\.middle \|\| S\.form\.middle, high: draft\.state\.high \|\| S\.form\.high/);
+  assert.match(read("profile/src/main.js"), /hasMore: S\.form\.hasMore, rowsV: S\.form\.rowsV, ctV: S\.form\.ctV, education: S\.form\.education, career: S\.form\.career, middle: draft\.state\.middle \|\| S\.form\.middle, high: draft\.state\.high \|\| S\.form\.high/);
 });
 
 test("★ 上一版寫死的那幾格整個拿掉了（頁面、後台的字、樣式）", () => {

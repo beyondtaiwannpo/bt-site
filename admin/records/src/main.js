@@ -333,19 +333,30 @@ async function saveProfileField(box, field) {
     UI.autosaveState(liveBox(`[data-autosave="pf-save"][data-part="${box.dataset.part || "profile"}"]`, box), "saved"); UI.toast(T("msg.saved"));
   } catch (e) { UI.autosaveState(box, "failed"); UI.toast(T("err.save") + D.says(e)); }
 }
-// 畢業年與 BT 自己的備註（2026-12-01，人的頁面重排）：這兩格不在名字那張表單裡了，改了就存，只送那一格（rc_save_person 只改有給的鍵）。
-// 送得出去的鍵只有這兩個；名字與「現在還在念高中」照舊走那一顆「存起來」。
+// 一個人自己那一列的欄位：改了就存，只送那一格（rc_save_person 只改有給的鍵）。
+// 2026-12-01 畢業年與 BT 的備註；2026-12-11 名字與「現在還在念高中」也走這裡（Paul：「Why is your save there? Like we're auto saving, right?」），
+// 那一顆「存起來」只剩遷移檔還沒跑的舊畫面在用。
 async function savePersonField(box, field) {
-  if (!S.person || !field || !["grad_year", "note"].includes(field.name)) return;
-  const id = S.id, k = field.name, v = String(field.value || "").trim(), key = `pp:${id}:${k}`;
+  if (!S.person || !field || !["grad_year", "note", "name_zh", "name_en", "hs"].includes(field.name)) return;
+  const id = S.id, k = field.name, old = S.person.person || {};
+  const v = k === "hs" ? (field.checked ? "1" : "") : String(field.value || "").trim(), key = `pp:${id}:${k}`;
   if (!dirty.changed(key, v)) return;
   if (k === "grad_year" && v && !(/^\d{4}$/.test(v) && Number(v) >= 2000 && Number(v) <= 2100)) { UI.autosaveState(box, "failed"); UI.toast(T("err.save") + T("says.badGradYear")); return; }
+  // 兩格名字不能都空：另一格看畫面上現在的字。
+  if (k === "name_zh" || k === "name_en") {
+    const other = box.querySelector(`[name="${k === "name_zh" ? "name_en" : "name_zh"}"]`);
+    if (!v && !(other && String(other.value || "").trim())) { UI.autosaveState(box, "failed"); UI.toast(T("err.save") + T("says.needName")); return; }
+  }
   UI.autosaveState(box, "saving");
   try {
-    await D.savePerson(id, { [k]: v });
+    await D.savePerson(id, k === "hs" ? { kind: UI.kindFromForm(old.kind, field.checked) } : { [k]: v });
     dirty.mark(key, v);
-    if (S.person && S.id === id) S.person.person = Object.assign({}, S.person.person, { [k]: k === "grad_year" ? (v ? Number(v) : null) : v });
     S.dirStale = true;
+    // 名字與高中那一格會動到頁首、標籤、個人連結那幾塊：重讀這個人。高中那一格馬上重畫；名字不重畫（他可能正在打另一格），頁首等下一次重畫才換。
+    if (k === "hs" || k === "name_zh" || k === "name_en") {
+      if (S.id === id) { await loadPerson(); refreshBootQuietly(); }
+      if (k === "hs" && S.id === id) { S.msg = T("msg.saved"); render(); return; }
+    } else if (S.person && S.id === id) S.person.person = Object.assign({}, S.person.person, { [k]: k === "grad_year" ? (v ? Number(v) : null) : v });
     UI.autosaveState(liveBox(`[data-autosave="pp-save"][data-part="${box.dataset.part}"]`, box), "saved"); UI.toast(T("msg.saved"));
   } catch (e) { UI.autosaveState(box, "failed"); UI.toast(T("err.save") + D.says(e)); }
 }

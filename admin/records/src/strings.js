@@ -710,7 +710,7 @@ export const MINE = {
   "pt.addHint":       { zh: "以前半年一期：選那一年的那一屆，再選秋季、春季或夏季。同一屆同一個 team 再加一次是改那一筆。", en: "Terms used to be half a year: pick the year, then Fall, Spring or Summer. Adding the same term and team again updates that record." },
   "pt.remove":        { zh: "拿掉", en: "Remove" },
   "pt.removeAsk":     { zh: "把這一屆的這一筆紀錄拿掉？", en: "Remove this term record?" },
-  "pt.stillHs":       { zh: "他還勾著「現在還在念高中」，所以不會出現在「人與權限 → 屆別」的名單與對外「前幾屆的名單」上。那一格在上面的基本資料裡，取消之後才會出現。", en: "\"Currently a high school student\" is still ticked, so they will not appear under People and permissions → Terms or on the public past years page. Untick it in Details above to include them." },
+  "pt.stillHs":       { zh: "他還勾著「現在還在念高中」，所以不會出現在「人與權限 → 屆別」的名單與對外「前幾屆的名單」上。那一格在這個人的「設定」分頁，取消之後才會出現。", en: "\"Currently a high school student\" is still ticked, so they will not appear under People and permissions → Terms or on the public past years page. Untick it on this person's Settings tab to include them." },
   "pt.onlySenior":    { zh: "加、改、拿掉只有 Senior 裡的人做得了。", en: "Only people in Senior can add, change or remove these." },
   "pt.noSeasonYet":   { zh: "「哪一季」要先在 Supabase 跑過 2027-01-17-term-seasons.sql 才存得進去。", en: "Seasons can be saved after 2027-01-17-term-seasons.sql has been run in Supabase." },
   "msg.ptAdded":      { zh: "加進 {term} 了。", en: "Added to {term}." },
@@ -940,11 +940,13 @@ export const MINE = {
   "dir.offerMentor":  { zh: "願意當 mentor", en: "Open to mentoring" },
   // 加一個人、基本資料：不再問「是誰」，只問還在不在念高中
   "pp.hs":            { zh: "現在還在念高中", en: "Currently a high school student" },
+  "pp.hsTitle":       { zh: "高中生", en: "High school student" },
   "pp.hsHint":        { zh: "勾了的話，他的去向不會連名字公開，也不能開個人連結（未成年不對外）。", en: "If ticked, their outcomes are never public with a name and no personal link can be made (minors are never shown publicly)." },
   // 個人檔案
   "pf.title":         { zh: "個人檔案", en: "Profile" },
   "person.noteTitle": { zh: "BT 自己的備註", en: "BT's internal note" },
   "person.noteHint":  { zh: "內部用的。不會出現在他的個人連結，也不會出現在任何對外頁面。", en: "Internal only. It does not appear on their personal link or on any public page." },
+  "says.needName":    { zh: "中文名字跟英文名字至少要有一個。", en: "Give at least one of the Chinese or English name." },
   "says.badGradYear": { zh: "畢業年要是 2000 到 2100 之間的四位數，或是空著。", en: "Graduation year must be a four-digit year from 2000 to 2100, or blank." },
   "pf.photoPick":     { zh: "放一張照片", en: "Add a photo" },
   "pf.photoChange":   { zh: "換一張照片", en: "Change the photo" },

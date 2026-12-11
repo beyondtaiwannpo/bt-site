@@ -38,6 +38,11 @@ export const SET_TAB = {
 };
 export const STORY_KEYS = ["highschool", "turning", "hardest", "decision", "wish17", "first_step"];
 export const CONTACT_KEYS = ["email", "phone", "linkedin", "ig", "line", "website"];
+// 多的三種（2026-12-11 稍晚，Paul：「there's no Facebook… which I'm gonna ask in their personal link」）：「關於我」不畫這三格，
+// 只有題目的格子「寫回名單」選了才有；讀與存各走另外一支小函式（2027-03-02-profile-more-contacts.sql）。
+// 那一支還沒跑（state.ctV 是 false）的時候，連到這三種的格子當成一般的題目，答案照舊存在故事裡。
+export const EXTRA_CONTACTS = ["facebook", "wechat", "whatsapp"];
+const ALL_CONTACTS = CONTACT_KEYS.concat(EXTRA_CONTACTS);
 // 五個勾：前兩個是同意（BT 可以公開、可以引用），第三個是可以再聯絡，後兩個是他自己舉的手。
 export const FLAGS = ["share_profile", "share_story", "contact_ok", "offer_speak", "offer_mentor"];
 // 2027-02-07（Paul 2026-12-02：「Take away the consent thing… Once they fill out their avatar, their information, they're willing to be public with it.」）：
@@ -80,6 +85,7 @@ export const LABEL = {
   city: ["現在住的城市", "Current city"], country: ["國家", "Country"],
   "contacts.email": ["Email", "Email"], "contacts.phone": ["電話", "Phone"], "contacts.linkedin": ["LinkedIn", "LinkedIn"],
   "contacts.ig": ["Instagram", "Instagram"], "contacts.line": ["LINE ID", "LINE ID"], "contacts.website": ["個人網站", "Website"],
+  "contacts.facebook": ["Facebook", "Facebook"], "contacts.wechat": ["WeChat", "WeChat"], "contacts.whatsapp": ["WhatsApp", "WhatsApp"],
   school: ["高中", "High school"],
   job_title: ["現在的職稱", "Current job title"], job_org: ["現在的公司或單位", "Current organisation"],
   field: ["專長領域", "Field or area of expertise"], bio: ["簡短的自我介紹", "Short bio"],
@@ -266,8 +272,8 @@ function longTarget(field) {
   if (["school", "city", "country", "job_title", "job_org", "field", "bio"].includes(f)) return { path: f, key: f, n: LIMITS[f] };
   if (STORY_KEYS.includes(f)) return { path: "story." + f, key: "story." + f, n: LIMITS.story };
   if (f.startsWith("story.") && STORY_KEYS.includes(f.slice(6))) return { path: f, key: f, n: LIMITS.story };
-  if (CONTACT_KEYS.includes(f)) return { path: "contacts." + f, key: "contacts." + f, n: LIMITS.contact };
-  if (f.startsWith("contacts.") && CONTACT_KEYS.includes(f.slice(9))) return { path: f, key: f, n: LIMITS.contact };
+  if (ALL_CONTACTS.includes(f)) return { path: "contacts." + f, key: "contacts." + f, n: LIMITS.contact };
+  if (f.startsWith("contacts.") && ALL_CONTACTS.includes(f.slice(9))) return { path: f, key: f, n: LIMITS.contact };
   // 2026-12-11：education.2.major 這一種路徑不認了（那四串的格子跟著「學經歷」那一頁拿掉了）。學校與工作那兩題寫太長是 too_long:row，講一句整段的。
   return null;
 }
@@ -302,7 +308,7 @@ const obj = (keys, f) => Object.fromEntries(keys.map(k => [k, f(k)]));
 
 export function blank() {
   return Object.assign(obj(TEXT_KEYS, () => ""), {
-    story: obj(STORY_KEYS, () => ""), contacts: obj(CONTACT_KEYS, () => ""), education: [], career: [],
+    story: obj(STORY_KEYS, () => ""), contacts: obj(ALL_CONTACTS, () => ""), education: [], career: [],
   }, obj(FLAGS, () => false), { adult: false, needAdult: true, sets: [], answers: {}, middle: [], high: [], hasMore: false });
 }
 // 給每一個人的那一套（2027-02-14，for_labels 有 everyone）不算「他有自己的題目」：
@@ -336,12 +342,14 @@ export function tabLabel(tab, en) {
   return fl.length === 1 && SET_TAB[fl[0]] ? SET_TAB[fl[0]][en ? 1 : 0] : str(tab.set && tab.set.title) || t("s_story", en);
 }
 // 資料庫回的那一份（rc_public_profile）→ 表單的狀態。五個勾只有資料庫裡真的是 true 才勾；adult 永遠是 false。
-export function fromServer(d, srvRows) {
+export function fromServer(d, srvRows, srvCt) {
   const s = blank(), pe = (d && d.person) || {}, pf = (d && d.profile) || {}, st = pf.story || {}, ct = (d && d.contacts) || {};
   s.name_en = str(pe.name_en); s.name_zh = str(pe.name_zh); s.school = str(pe.school);
   for (const k of PROFILE_KEYS) s[k] = str(pf[k]);
   for (const k of STORY_KEYS) s.story[k] = str(st[k]);
   for (const k of CONTACT_KEYS) s.contacts[k] = str(ct[k]);
+  // ctV：資料庫有沒有那一支（有才記，沒有就不留這個鍵）。
+  if (srvCt && srvCt.v) { s.ctV = true; for (const k of EXTRA_CONTACTS) s.contacts[k] = str((srvCt.contacts || {})[k]); }
   for (const k of FLAGS) s[k] = pf[k] === true;
   // 2027-02-12（Paul：「only students need that」）：這個人存的時候要不要勾「我已滿 18 歲」，照資料庫講的（rc_needs_adult）。
   // 資料庫沒講（還沒跑那一支遷移檔）就照舊要勾：那時候資料庫也還是每一個人都擋。
@@ -458,8 +466,17 @@ function rowErrors(s, en) {
 const LINK_OK = new Set(F.PERSON_LINKS.map(l => l.v));
 export function linkedBoxes(state) {
   const seen = new Set(), out = [];
-  for (const q of setInputs(state)) F.boxesOf(q).forEach((b, box) => { if (b.to && LINK_OK.has(b.to) && !seen.has(b.to)) { seen.add(b.to); out.push({ q, box, path: b.to }); } });
+  const extra = to => to.startsWith("contacts.") && EXTRA_CONTACTS.includes(to.slice(9));
+  const ok = to => LINK_OK.has(to) && (!extra(to) || !!(state && state.ctV));
+  for (const q of setInputs(state)) F.boxesOf(q).forEach((b, box) => { if (b.to && ok(b.to) && !seen.has(b.to)) { seen.add(b.to); out.push({ q, box, path: b.to }); } });
   return out;
+}
+// 多的那三種聯絡方式要另外存的那一包：只送有題目連過去的那幾種（沒連的不動名單上的值）。沒有就回 null。
+export function contactsPayload(state) {
+  const s = state || {};
+  if (!s.ctV) return null;
+  const ks = EXTRA_CONTACTS.filter(k => isLinked(s, "contacts." + k));
+  return ks.length ? { adult: s.adult === true, contacts: obj(ks, k => str((s.contacts || {})[k]).trim()) } : null;
 }
 export const isLinked = (state, path) => linkedBoxes(state).some(l => l.path === path);
 const pathGet = (s, path) => str(path.split(".").reduce((a, k) => (a == null ? "" : a[k]), s));
@@ -469,7 +486,15 @@ function boxSet(s, q, i, val) {
   else s.answers[q.id] = F.fromText(F.normalize(q), val);
 }
 // 名單 → 題目的格子（改的是傳進來的那一份，回同一份）。
-function pullLinked(s) { for (const l of linkedBoxes(s)) boxSet(s, l.q, l.box, pathGet(s, l.path)); return s; }
+// 多的那三種聯絡方式：名單上還是空的、而這一格以前當一般的題目答過（那一支遷移檔還沒跑的時候），就留著他答過的字，下一次存才寫進名單。
+function pullLinked(s) {
+  for (const l of linkedBoxes(s)) {
+    const v = pathGet(s, l.path);
+    if (!v && l.path.startsWith("contacts.") && EXTRA_CONTACTS.includes(l.path.slice(9)) && boxGet(s, l.q, l.box)) continue;
+    boxSet(s, l.q, l.box, v);
+  }
+  return s;
+}
 // 題目的格子 → 名單那一格（setField 只認得它認得的路徑，回新的一份）。
 function pushLinked(state) { let s = state; for (const l of linkedBoxes(state)) s = setField(s, l.path, boxGet(s, l.q, l.box).trim()); return s; }
 // ── 一套故事題（2027-01-26）────────────────────────────────────────────
@@ -517,7 +542,7 @@ export function setField(state, path, value) {
     if (FLAGS.includes(p[0]) || p[0] === "adult") s[p[0]] = value === true;
     else if (TEXT_KEYS.includes(p[0])) s[p[0]] = str(value);
   } else if (p.length === 2 && p[0] === "story" && STORY_KEYS.includes(p[1])) s.story[p[1]] = str(value);
-  else if (p.length === 2 && p[0] === "contacts" && CONTACT_KEYS.includes(p[1])) s.contacts[p[1]] = str(value);
+  else if (p.length === 2 && p[0] === "contacts" && ALL_CONTACTS.includes(p[1])) s.contacts[p[1]] = str(value);
   return s;
 }
 // 把畫面上的格子讀回狀態。fields 是一串像 input 的東西（{ name, type, value, checked }），main.js 丟 form.elements 進來，測試丟普通物件。
@@ -594,7 +619,7 @@ export function validate(state, step, en) {
   const s = state || blank(), errors = {};
   if (len(s.name_en) === 0 && len(s.name_zh) === 0) errors.name_en = "need_name";
   for (const k of TEXT_KEYS) if (len(s[k]) > LIMITS[k]) errors[k] = "too_long:" + k;
-  for (const k of CONTACT_KEYS) if (len(s.contacts[k]) > LIMITS.contact) errors["contacts." + k] = "too_long:contacts." + k;
+  for (const k of ALL_CONTACTS) if (len(s.contacts[k]) > LIMITS.contact) errors["contacts." + k] = "too_long:contacts." + k;
   if (len(s.contacts.email) > 0 && !isEmail(s.contacts.email)) errors["contacts.email"] = "bad_email";
   if (hasSets(s)) for (const set of s.sets) { const fx = F.validateAll(setEval(s, set), s.answers || {}, !!en, null); for (const id of Object.keys(fx)) errors["ans." + id] = "fx:" + fx[id]; }
   if (showsStory(s)) for (const k of STORY_KEYS) if (len(s.story[k]) > LIMITS.story) errors["story." + k] = "too_long:story." + k;
@@ -677,7 +702,7 @@ export function draftLoad(token, base, store) {
     const s = blank();
     for (const k of TEXT_KEYS) s[k] = str(d.state[k]);
     for (const k of STORY_KEYS) s.story[k] = str((d.state.story || {})[k]);
-    for (const k of CONTACT_KEYS) s.contacts[k] = str((d.state.contacts || {})[k]);
+    for (const k of ALL_CONTACTS) s.contacts[k] = str((d.state.contacts || {})[k]);
     for (const k of FLAGS) s[k] = d.state[k] === true;
     // 國中與高中那兩串：草稿裡有才用（舊版留下的草稿沒有，main.js 就照資料庫那一份）。資料庫認不認得（hasMore）不從草稿拿。
     for (const list of SCHOOL_LISTS) { if (Array.isArray(d.state[list])) s[list] = d.state[list].slice(0, LIMITS.rows).map(r => ({ name: str(r && r.name), year: str(r && r.year) })); else delete s[list]; }

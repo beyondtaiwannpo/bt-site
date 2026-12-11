@@ -2772,6 +2772,31 @@ Paul 2026-12-04：「I was trying to log a meeting and I accidentally click onto
 
 驗證：測試 1468 條（新的 `test/meeting-draft.test.mjs` 六條，先寫、先看它不過）；`check.sh` 全過。本機瀏覽器用示範帳號：打標題與一段紀錄，草稿那一行出現、游標沒有跳；到首頁再回來、在同一頁按到會議清單再回來，標題、紀錄、勾的人都在；按「重新開始」先問一次，確定之後表單空白；再打一份按「記下來」，會建好、草稿清掉。
 
+## 一個人的頁面不用按儲存；「寫回名單」多短介紹與 Facebook；編輯器再收緊一輪（2026-12-11 稍晚，遷移檔 `2027-03-02-profile-more-contacts.sql`）
+
+Paul 2026-12-11（貼著一個人的頁面與聯絡方式的選單）：「Why is your save there? Like we're auto saving, right?」「take out the currently a high school student tick and put them in settings」「move short bio up to like their profile」「in the form editor… if I go to personal link and then I say I'm gonna save to record, like there's no short bio. And there's no Facebook as well」「just make save to records the same as the, like they're supposed to be the same line」「these boxes, it feels a little tight. Can you just maybe move them apart a little bit more?」
+
+**一個人的頁面（紀錄 → 人 → 點一個人）**
+- 照片旁邊那一欄從上到下：中文名字與英文名字、城市與國家、領域、一段簡短的介紹。**每一格改了就存，沒有「存起來」那一顆了。**兩格名字都清空不會送出去，會講一句「中文名字跟英文名字至少要有一個」。
+- 「現在還在念高中」那一格搬到這個人的**「設定」分頁**，勾了、取消了就存。所以「設定」分頁現在管紀錄的人都看得到（以前只有 Co-President，因為裡面只有「移除的要求」）；移除的要求照舊只有 Co-President 有。成員沒有高中那一格。
+- 「一段簡短的介紹」從最下面搬到領域底下。看的人（改不了的人）也是先看到領域與所在地、介紹，再來才是標籤、聯絡方式、學校、工作。
+- 程式：`admin/records/src/ui.js` 的 `personHTML`（`editInner`、`hsHTML`、`personBioFieldHTML`）與 `admin/records/src/main.js` 的 `savePersonField`（多收 `name_zh`、`name_en`、`hs`；高中那一格送的是 `kind`）。那一顆「存起來」（`person-save`）只剩遷移檔還沒跑的舊畫面在用。
+
+**「寫回名單」的清單（個人連結的題目）**
+- 多四個：**一段簡短的介紹**、**Facebook**、**WeChat**、**WhatsApp**。後台聯絡方式有的九種現在這裡都有。清單在 `shared/forms.js` 的 `PERSON_LINKS`。
+- 短介紹不用動資料庫：個人連結原本那兩支函式本來就會讀會存。通常接在長答題上，名單上最多 600 字。
+- Facebook、WeChat、WhatsApp 那兩支原本不認得，所以多一支遷移檔 `supabase/migrations/2027-03-02-profile-more-contacts.sql`：兩支新的小函式 `rc_public_profile_contacts`（讀）與 `rc_public_profile_contacts_save`（存），**沒有重寫**原本那兩支。規矩跟原本六種一樣：有連過去的那一種才送；清空就是拿掉；值已經在別人身上就不寫、記一筆給管的人；學員要勾滿 18 歲。這一支碰不到 email 與其他六種。
+- **那一支還沒跑的時候**：連到這三種的格子當成一般的題目，答案存在故事裡，不會掉。跑了之後，他以前答過的字會留在格子裡，下一次存就寫進名單。（`profile/src/ui.js` 的 `EXTRA_CONTACTS`、`contactsPayload`、`linkedBoxes` 看 `state.ctV`。）
+- 「關於我」那一頁照舊只畫原本六種聯絡方式；新的三種只有題目連過去才會問。
+
+**編輯器（三套表單都有）**
+- 長答題的「寫回名單」排在格子右邊；單選、多選、下拉的排在「加一個選項」那一行（`fx-ofoot`）。現在沒有任何一種題型的「寫回名單」自己佔一行。
+- 題目跟說明之間 6px，說明跟答案格之間從 9px 拉到 16px。沒寫說明的題不會多出空白。
+
+**還沒做的一件：高中生自動判斷。** Paul 問能不能照學生帳號自己填的年級自動算，不用人去勾。這會決定誰被當成未成年（不公開名字、不開個人連結），屬於可見範圍，要先跟 Paul 對規則再做。現在學生帳號的年級在 `profiles.grade`（高一、高二、高三、已畢業），名單上的那一格在 `people.kind`，兩邊沒有接起來。
+
+**測試**：`test/profile-more-links.test.mjs`（六條）、`test/people-network-admin.test.mjs` 跟著改；`scripts/db/smoke.sh` 多一段守那兩支新函式。
+
 ## 個人連結的學校與工作：他加一筆，名單上多一列（2026-12-11，遷移檔 `2027-03-01-profile-rows.sql`）
 
 Paul 的原話：「I have multiple strangers that I'm gonna send link to, and there's this about you form… whenever they add a school, there's gonna be

@@ -122,8 +122,13 @@ export const PERSON_LINKS = [
   { v: "name_zh", zh: "中文名字", en: "Chinese name" }, { v: "name_en", zh: "英文名字", en: "English name" },
   { v: "contacts.email", zh: "Email", en: "Email" }, { v: "contacts.phone", zh: "電話", en: "Phone" }, { v: "contacts.line", zh: "LINE", en: "LINE" },
   { v: "contacts.ig", zh: "Instagram", en: "Instagram" }, { v: "contacts.linkedin", zh: "LinkedIn", en: "LinkedIn" }, { v: "contacts.website", zh: "個人網站", en: "Website" },
+  // 2026-12-11 稍晚（Paul：「there's no Facebook and short bio, which I'm gonna ask in their personal link」）：後台聯絡方式有的九種這裡都有了。
+  // 這三種原本那兩支個人連結的函式不認得，另外兩支小的在 2027-03-02-profile-more-contacts.sql；還沒跑的時候 /profile/ 把這一格當一般的題目存。
+  { v: "contacts.facebook", zh: "Facebook", en: "Facebook" }, { v: "contacts.wechat", zh: "WeChat", en: "WeChat" }, { v: "contacts.whatsapp", zh: "WhatsApp", en: "WhatsApp" },
   { v: "job_title", zh: "職稱", en: "Job title" }, { v: "job_org", zh: "公司或單位", en: "Company" }, { v: "field", zh: "領域", en: "Field" },
   { v: "city", zh: "現在住的城市", en: "City" }, { v: "country", zh: "現在住的國家", en: "Country" },
+  // 一段簡短的介紹（名單上最多 600 字）：通常接在長答題上。
+  { v: "bio", zh: "一段簡短的介紹", en: "Short bio" },
 ];
 // ── 一筆寫成名單上的一列（2026-12-11）──
 // Paul：「whenever they add a school, there's gonna be one row in their people databases… The same applies for work. I went to Google,
@@ -1133,7 +1138,9 @@ export function blockHTML(rawQ, rawItems, opts) {
     can ? `<button type="button" class="fx-xdel" data-fx-local="box-del" aria-label="${esc(t("delBox", en))}" title="${esc(t("delBox", en))}">×</button>` : ""}</div>`;
   // Email、電話、數字在編輯器裡長得跟短答一樣（Paul 2026-12-11：「I don't get email and phone. Like they came up as the same thing」）：格子下面講一句差在哪。
   const NOTE = { email: "noteEmail", phone: "notePhone", number: "noteNumber" };
-  if (q.type === "long") field = `<div class="fx-afield fx-awide"><textarea name="placeholder" class="fx-abox fx-along" rows="3" ${ph}${dis}>${esc(c.placeholder || "")}</textarea><span class="fx-aglyph" aria-hidden="true">AB</span></div>`;
+  // 2026-12-11 稍晚（Paul：「make save to records… the same line. Like a couple of these, they're just one extra lining… it's adding more spaces into the editor」）：
+  // 長答的「寫回名單」排在格子右邊，選擇題的排在「加一個選項」那一行，不再自己佔一行。
+  if (q.type === "long") field = `<div class="fx-brow fx-brow1 fx-browl"><div class="fx-afield fx-awide"><textarea name="placeholder" class="fx-abox fx-along" rows="3" ${ph}${dis}>${esc(c.placeholder || "")}</textarea><span class="fx-aglyph" aria-hidden="true">AB</span></div>${linkSel("to", c.to || "")}</div>`;
   else if (q.type === "short") field = `<div class="fx-boxes" data-fx-boxes="1">
       <div class="fx-brow"><div class="fx-afield"><input name="placeholder" class="fx-abox" value="${esc(c.placeholder || "")}" ${ph}${dis}><span class="fx-aglyph" aria-hidden="true">Aa</span></div>${linkSel("to", c.to || "")}</div>
       ${(c.extra || []).map(xbox).join("")}
@@ -1146,7 +1153,7 @@ export function blockHTML(rawQ, rawItems, opts) {
       ${q.type === "dropdown" ? `<span class="fx-odrop" aria-hidden="true">${esc(say("pick", en))} ▾</span>` : ""}
       ${q.options.map(x => optRowHTML(x, t("optPh", en), t("delOpt", en), can)).join("")}
       ${q.type !== "dropdown" ? `<div class="fx-oed fx-oother"><span class="fx-oltr" aria-hidden="true"></span><span>${esc(say("other", en))}</span></div>` : ""}
-      ${can ? `<button type="button" class="fx-oadd" data-fx-local="opt-add">${esc(t("addOpt", en))}</button>` : ""}</div>`;
+      <div class="fx-ofoot">${can ? `<button type="button" class="fx-oadd" data-fx-local="opt-add">${esc(t("addOpt", en))}</button>` : ""}${linkSel("to", c.to || "")}</div></div>`;
   else if (q.type === "scale") field = `<div class="fx-sced"><div class="fx-pips" data-fx-pips="1" aria-hidden="true">${pipsHTML(c.scale_min, c.scale_max)}</div>
       <div class="fx-row">
         <label class="fx-f fx-fnum"><i>${esc(t("smin", en))}</i><input name="scale_min" inputmode="numeric" value="${esc(c.scale_min)}"${dis}></label>
@@ -1155,7 +1162,7 @@ export function blockHTML(rawQ, rawItems, opts) {
         <label class="fx-f"><i>${esc(t("lmax", en))}</i><input name="max_label" value="${esc(c.max_label || "")}"${dis}></label>
       </div></div>`;
   else if (q.type === "file") field = `<div class="fx-afile" aria-hidden="true">${esc(say("upload", en))}</div>`;
-  if (input && q.type !== "short" && !GLYPH[q.type] && !["file", "consent", "scale", "date"].includes(q.type)) field += linkSel("to", c.to || "");
+  if (input && q.type !== "short" && q.type !== "long" && !isChoice(q) && !GLYPH[q.type] && !["file", "consent", "scale", "date"].includes(q.type)) field += linkSel("to", c.to || "");
 
   const cls = ["fx-blk", "fx-t-" + q.type, pgb ? "fx-pgb" : "", head || txt ? "fx-deco" : "", can ? "" : "fx-ro",
     q.required ? "fx-isreq" : "", c.hidden ? "fx-ishid" : "", c.other ? "fx-isother" : "", c.repeat ? "fx-isrep" : ""].filter(Boolean).join(" ");
@@ -1340,8 +1347,10 @@ export const EDITOR_CSS = `
 .fx-blk textarea.fx-lhead{font-family:var(--display);font-size:24px;line-height:1.3}
 .fx-blk textarea.fx-ltxt{width:100%;min-height:3.2em;font:400 15.5px/1.7 var(--body)}
 .fx-blk textarea.fx-lhelp{width:100%;font:400 14px/1.6 var(--body);color:rgba(16,42,134,.82);padding:0}
-.fx-blk textarea.fx-lhelp:placeholder-shown{height:0;min-height:0;opacity:0;padding:0}
-.fx-blk:focus-within textarea.fx-lhelp:placeholder-shown{height:auto;opacity:1;padding:0}
+/* 2026-12-11 稍晚（Paul：「these boxes, it feels a little tight… move them apart a little bit more」）：題目跟說明之間 6px，說明跟答案格之間 9px 變 16px。 */
+.fx-blk textarea.fx-lhelp{margin-top:6px}
+.fx-blk textarea.fx-lhelp:placeholder-shown{height:0;min-height:0;opacity:0;padding:0;margin-top:0}
+.fx-blk:focus-within textarea.fx-lhelp:placeholder-shown{height:auto;opacity:1;padding:0;margin-top:6px}
 .fx-blk textarea.fx-ltitle:focus,.fx-blk textarea.fx-ltxt:focus,.fx-blk textarea.fx-lhelp:focus{outline:none;background:rgba(255,255,255,.55)}
 .fx-blk textarea::placeholder,.fx-blk .fx-oed input::placeholder{color:rgba(16,42,134,.36)}
 @supports not (field-sizing:content){.fx-blk textarea.fx-ltitle{flex:1 1 auto;width:100%}.fx-oed input{width:14em}}
@@ -1352,10 +1361,10 @@ export const EDITOR_CSS = `
 .fx-blk.fx-ro.fx-ishid .fx-afield,.fx-blk.fx-ro.fx-ishid .fx-oeds,.fx-blk.fx-ro.fx-ishid .fx-sced,.fx-blk.fx-ro.fx-ishid textarea,
 .fx-blk:has(input[name=hidden]:checked) .fx-afield,.fx-blk:has(input[name=hidden]:checked) .fx-oeds,.fx-blk:has(input[name=hidden]:checked) .fx-sced,.fx-blk:has(input[name=hidden]:checked) .fx-body>textarea,.fx-blk:has(input[name=hidden]:checked) .fx-trow textarea{opacity:.5}
 .fx-cbox{flex:none;width:19px;height:19px;margin-top:6px;border:1.5px solid rgba(16,42,134,.45);border-radius:5px;background:rgba(255,255,255,.8)}
-.fx-afield{position:relative;max-width:440px;margin-top:9px}
+.fx-afield{position:relative;max-width:440px;margin-top:16px}
 .fx-afield.fx-awide{max-width:none}
 /* 短答的好幾格（2026-12-11）：一格一排，右邊是「寫回名單哪一格」與拿掉。勾了「可以加好幾筆」才看得到最下面那一行示意。 */
-.fx-boxes{display:grid;gap:9px;margin-top:9px;justify-items:start}
+.fx-boxes{display:grid;gap:9px;margin-top:16px;justify-items:start}
 .fx-brow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;width:100%}
 .fx-brow .fx-afield{flex:1 1 240px;max-width:440px;margin-top:0}
 .fx-xdel{flex:0 0 auto;width:30px;height:30px;border-radius:50%;border:1px solid rgba(16,42,134,.26);background:none;color:rgba(16,42,134,.62);font:400 17px/1 var(--body);cursor:pointer;display:grid;place-items:center;padding:0 0 2px}
@@ -1367,7 +1376,12 @@ export const EDITOR_CSS = `
 .fx-body > .fx-to{margin-top:9px}
 .fx-to select{font:500 13px var(--body);color:var(--ink);padding:6px 26px 6px 10px;border:1px solid rgba(16,42,134,.26);border-radius:9px;background-color:rgba(255,255,255,.82);max-width:190px}
 .fx-anote{margin:7px 0 0;font:400 13px/1.55 var(--body);color:rgba(16,42,134,.66);max-width:none}
-.fx-brow1{margin-top:9px}
+.fx-brow1{margin-top:16px}
+.fx-browl{align-items:flex-start}
+.fx-browl .fx-afield.fx-awide{flex:1 1 320px;max-width:none}
+.fx-browl .fx-to{margin-top:9px}
+.fx-ofoot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.fx-ofoot:empty{display:none}
 .fx-abox{display:block;width:100%;font:400 16px/1.5 var(--body);color:rgba(16,42,134,.58);padding:11px 44px 11px 14px;border:1px solid rgba(16,42,134,.26);border-radius:12px;background:rgba(255,255,255,.82);box-shadow:0 1px 2px rgba(16,42,134,.07)}
 .fx-abox::placeholder{color:rgba(16,42,134,.3)}
 .fx-abox:hover{border-color:rgba(16,42,134,.45)}
@@ -1375,8 +1389,8 @@ export const EDITOR_CSS = `
 .fx-blk textarea.fx-along{min-height:112px;resize:none;line-height:1.65;overflow:auto;field-sizing:fixed;width:100%}
 .fx-aglyph{position:absolute;right:13px;top:13px;font:600 12px/1.5 var(--body);color:rgba(16,42,134,.42);pointer-events:none}
 .fx-afake{color:rgba(16,42,134,.36)}
-.fx-afile{display:inline-flex;margin-top:9px;border:1px dashed rgba(16,42,134,.42);border-radius:12px;padding:12px 18px;font-weight:600;color:rgba(16,42,134,.6);background:rgba(255,255,255,.55)}
-.fx-oeds{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin-top:10px;counter-reset:fxo}
+.fx-afile{display:inline-flex;margin-top:16px;border:1px dashed rgba(16,42,134,.42);border-radius:12px;padding:12px 18px;font-weight:600;color:rgba(16,42,134,.6);background:rgba(255,255,255,.55)}
+.fx-oeds{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin-top:16px;counter-reset:fxo}
 .fx-oed{display:flex;align-items:center;gap:10px;max-width:100%;padding:7px 10px;border:1px solid rgba(16,42,134,.24);border-radius:11px;background:rgba(255,255,255,.82);box-shadow:0 1px 2px rgba(16,42,134,.07);counter-increment:fxo}
 .fx-oed:focus-within{border-color:var(--bt-navy)}
 .fx-oltr{flex:none;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:5px;background:var(--bt-navy);color:var(--bt-cream);font:700 12px/1 var(--body)}
@@ -1542,7 +1556,7 @@ function bindLocal(root) {
     const tmp = doc.createElement("div");
     tmp.innerHTML = optRowHTML("", box.dataset.ph || "", box.dataset.del || "", true);
     const row = tmp.firstElementChild;
-    box.insertBefore(row, afterRow ? afterRow.nextSibling : box.querySelector(".fx-oother, .fx-oadd"));
+    box.insertBefore(row, afterRow ? afterRow.nextSibling : box.querySelector(".fx-oother, .fx-ofoot, .fx-oadd"));
     row.querySelector("input").focus();
   };
   const delOpt = row => {

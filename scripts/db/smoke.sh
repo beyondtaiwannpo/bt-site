@@ -7561,5 +7561,41 @@ pr2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${PRM}" 2>&1 || true)
 if echo "${pr2}" | grep -q "OVERALL.*PASS" && ! echo "${pr2}" | grep -q "|FAIL"; then echo "  ok   重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後：${pr2}" | head -20; fail=$((fail+1)); fi
 chk "★ 重跑之後剛才存的都還在" "1999|2005" "select year || '|' || year_to from public.rc_outcomes where person_id = '${PRP}' and institution = 'Google'"
 echo
+echo "── 個人連結寫回名單的聯絡方式多三種：Facebook、WeChat、WhatsApp（2027-03-02-profile-more-contacts.sql）──"
+# Paul 2026-12-11：「there's no Facebook and short bio, which I'm gonna ask in their personal link」。短介紹原本那兩支就會存，這裡守的是三種新的聯絡方式：
+# 只有拿著有效連結的人讀寫得了自己的；值已經在別人身上不搶；原本那六種（尤其 email）這一支碰不到；學員沒勾滿 18 歲存不了。
+MCM=supabase/migrations/2027-03-02-profile-more-contacts.sql
+MCPOL=$(psql -d "${DB}" -X -A -t -q -c "select count(*) from pg_policies where schemaname = 'public'" | tr -d ' \n')
+MCSRC=$(psql -d "${DB}" -X -A -t -q -c "select md5(string_agg(prosrc, '|' order by proname)) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and proname in ('rc_public_profile', 'rc_public_profile_save', 'rc_public_profile_rows', 'rc_public_profile_rows_save', 'rc_contact_norm')" | tr -d ' \n')
+mc1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${MCM}" 2>&1 || true)
+if echo "${mc1}" | grep -q "OVERALL.*PASS" && ! echo "${mc1}" | grep -q "|FAIL"; then echo "  ok   三種聯絡方式那一支驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 三種聯絡方式那一支驗收表：${mc1}" | head -20; fail=$((fail+1)); fi
+chk "沒有任何一條 RLS 政策多出來或少掉" "${MCPOL}" "select count(*) from pg_policies where schemaname = 'public'"
+chk "★ 個人連結原本那四支與整理聯絡方式的那一支一個字都沒改" "${MCSRC}" "select md5(string_agg(prosrc, '|' order by proname)) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and proname in ('rc_public_profile', 'rc_public_profile_save', 'rc_public_profile_rows', 'rc_public_profile_rows_save', 'rc_contact_norm')"
+psql -d "${DB}" -X -A -t -q -c "update public.rc_profile_links set saves = 0, saves_from = null where token in ('${PRT}', '${PRTO}', '${PRTS}');
+  insert into public.rc_identities (person_id, kind, value, source) values ('${PRP}', 'email', 'mc-keep@example.com', 'admin'), ('${PRP}', 'wechat', 'bt_entered_wechat', 'admin'), ('${PRO}', 'facebook', 'https://facebook.com/taken.by.other', 'admin');" >/dev/null
+chkrole anon "" "★ 不登入、拿著連結讀得到自己名單上的 WeChat（BT 記的也讀得到），沒有的不回" "bt_entered_wechat|true|true" "select (public.rc_public_profile_contacts('${PRT}')->'contacts'->>'wechat') || '|' || ((public.rc_public_profile_contacts('${PRT}')->'contacts'->>'facebook') is null)::text || '|' || (not (public.rc_public_profile_contacts('${PRT}')::text like '%mc-keep%'))::text"
+chkrole anon "" "★ 連結不對、過期：讀到的是 null" "true|true" "select (public.rc_public_profile_contacts(repeat('x', 64)) is null)::text || '|' || (public.rc_public_profile_contacts('${PRTX}') is null)::text"
+chkrole anon "" "★ 存 Facebook 與 WhatsApp：名單上各多一列，來源是 self" "true" "select (public.rc_public_profile_contacts_save('${PRT}', '{\"contacts\":{\"facebook\":\"https://facebook.com/row.stranger\",\"whatsapp\":\"+886900000001\"}}'::jsonb)->>'ok')"
+chk "存進去的兩列" "2|self" "select count(*) || '|' || min(source) from public.rc_identities where person_id = '${PRP}' and kind in ('facebook', 'whatsapp')"
+chk "★ 沒送的那一種（WeChat）沒有被動到" "bt_entered_wechat" "select value from public.rc_identities where person_id = '${PRP}' and kind = 'wechat'"
+chkrole anon "" "改一次 Facebook：舊的那一列換掉，不會變兩列" "true" "select (public.rc_public_profile_contacts_save('${PRT}', '{\"contacts\":{\"facebook\":\"https://facebook.com/row.stranger.new\"}}'::jsonb)->>'ok')"
+chk "Facebook 還是一列，是新的那個" "1|true" "select count(*) || '|' || bool_and(value like '%stranger.new%')::text from public.rc_identities where person_id = '${PRP}' and kind = 'facebook'"
+chkrole anon "" "★ 填了別人的 Facebook：不報錯，也不寫" "true" "select (public.rc_public_profile_contacts_save('${PRT}', '{\"contacts\":{\"facebook\":\"https://facebook.com/taken.by.other\"}}'::jsonb)->>'ok')"
+chk "★ 那個 Facebook 還在原本那個人身上，他自己的沒變" "1|1" "select (select count(*) from public.rc_identities where person_id = '${PRO}' and kind = 'facebook') || '|' || (select count(*) from public.rc_identities where person_id = '${PRP}' and kind = 'facebook' and value like '%stranger.new%')"
+chk "★ 管的人看得到一筆撞到的紀錄" "true" "select (count(*) > 0)::text from public.rc_log where what = 'profile_contact_conflict' and ref = '${PRP}'"
+chkrole anon "" "★ 這一支送 email 沒有用：原本的 email 不動、也不會多一個" "true" "select (public.rc_public_profile_contacts_save('${PRT}', '{\"contacts\":{\"email\":\"\",\"line\":\"hack\"}}'::jsonb)->>'ok')"
+chk "email 還在，LINE 沒有多出來" "1|0" "select (select count(*) from public.rc_identities where person_id = '${PRP}' and kind = 'email' and value = 'mc-keep@example.com') || '|' || (select count(*) from public.rc_identities where person_id = '${PRP}' and kind = 'line')"
+chkrole anon "" "清空就是拿掉：WhatsApp 那一列不見了" "true" "select (public.rc_public_profile_contacts_save('${PRT}', '{\"contacts\":{\"whatsapp\":\"\"}}'::jsonb)->>'ok')"
+chk "WhatsApp 沒有了" "0" "select count(*) from public.rc_identities where person_id = '${PRP}' and kind = 'whatsapp'"
+chkraise "★ 過期的連結存不了（bad_link）" "bad_link" "set local role anon; perform public.rc_public_profile_contacts_save('${PRTX}', '{\"contacts\":{\"facebook\":\"x\"}}'::jsonb);"
+chkraise "★ 亂猜的連結存不了（bad_link）" "bad_link" "set local role anon; perform public.rc_public_profile_contacts_save(repeat('z', 64), '{\"contacts\":{\"facebook\":\"x\"}}'::jsonb);"
+chkraise "★ 一小時存太多次照舊擋（跟原本那一支共用計數）" "too_many" "update public.rc_profile_links set saves = 41, saves_from = now() where token = '${PRTO}'; set local role anon; perform public.rc_public_profile_contacts_save('${PRTO}', '{\"contacts\":{\"facebook\":\"x\"}}'::jsonb);"
+chkraise "★ 學員沒勾滿 18 歲存不了（adult_only）" "adult_only" "set local role anon; perform public.rc_public_profile_contacts_save('${PRTS}', '{\"contacts\":{\"facebook\":\"https://facebook.com/student.x\"}}'::jsonb);"
+chkraise "contacts 不是一包東西會擋（bad_list）" "bad_list" "set local role anon; perform public.rc_public_profile_contacts_save('${PRT}', '{\"contacts\":[1]}'::jsonb);"
+chkraise "★ 沒登入的人照舊不能直接讀聯絡方式那張表" "permission denied" "set local role anon; perform 1 from public.rc_identities;"
+mc2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${MCM}" 2>&1 || true)
+if echo "${mc2}" | grep -q "OVERALL.*PASS" && ! echo "${mc2}" | grep -q "|FAIL"; then echo "  ok   重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後：${mc2}" | head -20; fail=$((fail+1)); fi
+chk "★ 重跑之後剛才存的都還在" "1" "select count(*) from public.rc_identities where person_id = '${PRP}' and kind = 'facebook' and value like '%stranger.new%'"
+echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi
 exit "$fail"

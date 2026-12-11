@@ -265,10 +265,10 @@ test("★ token 不出現在畫面、草稿與送出去的那一份裡，只在�
   const uses = main.match(/token\(\)/g).length;
   const okUses = (main.match(/p_token: token\(\)/g) || []).length + (main.match(/UI\.langHref\(token\(\)/g) || []).length + (main.match(/UI\.draft(Save|Load|Clear)\(token\(\)/g) || []).length + (main.match(/token\(\)\.length < 32/g) || []).length;
   assert.equal(uses, okUses, "main.js 裡每一個 token() 都是 rpc、langHref、草稿或長度檢查");
-  // 五支，逐支點名：讀、存、存完開帳號（2027-01-25），加上 2026-12-11 學校與工作那兩題的讀與存。多一支、少一支、換一支都要回來改這裡。
+  // 七支，逐支點名：讀、存、存完開帳號（2027-01-25），加上 2026-12-11 學校與工作那兩題的讀與存、Facebook 那三種聯絡方式的讀與存。多一支、少一支、換一支都要回來改這裡。
   assert.deepEqual([...main.matchAll(/supabase\.rpc\("([a-z_]+)", \{ p_token: token\(\)/g)].map(m => m[1]),
-    ["rc_public_profile", "rc_public_profile_rows", "rc_public_profile_save", "rc_public_profile_rows_save", "rc_public_profile_account"]);
-  assert.equal((main.match(/p_token: token\(\)/g) || []).length, 5);
+    ["rc_public_profile", "rc_public_profile_rows", "rc_public_profile_contacts", "rc_public_profile_save", "rc_public_profile_rows_save", "rc_public_profile_contacts_save", "rc_public_profile_account"]);
+  assert.equal((main.match(/p_token: token\(\)/g) || []).length, 7);
   // 換語言的網址只帶網址上本來就有的那一條：登入的人跟資料庫要來的那一條（S.tok）不進網址。
   assert.equal((main.match(/UI\.langHref\(token\(\)/g) || []).length, 0);
   assert.equal((main.match(/UI\.langHref\(urlToken\(\)/g) || []).length, 2);

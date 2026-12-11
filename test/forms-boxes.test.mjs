@@ -102,7 +102,7 @@ test("編輯器：Email、電話、數字、日期的格子跟「寫回名單」
     assert.equal((h.match(/class="fx-to"/g) || []).length, 1, type + "：寫回名單只畫一次");
   }
   assert.match(F.blockHTML({ id: "q", type: "email", label: "x" }, [], { canEdit: true, links: F.PERSON_LINKS }), /<\/label><\/div><p class="fx-anote">/);
-  assert.equal((F.blockHTML({ id: "q", type: "long", label: "x" }, [], { canEdit: true, links: F.PERSON_LINKS }).match(/class="fx-to"/g) || []).length, 1, "長答照舊在格子下面");
+  assert.equal((F.blockHTML({ id: "q", type: "long", label: "x" }, [], { canEdit: true, links: F.PERSON_LINKS }).match(/class="fx-to"/g) || []).length, 1, "長答也只畫一次");
 });
 
 test("★ 藏起來的題可以必填：出現了才必填，藏著的時候不擋；送給資料庫的 required 是 false", () => {

@@ -11,6 +11,36 @@
   ],
   "updates": [
     {
+      "id": "2026-12-11-person-autosave",
+      "date": "2026-12-11",
+      "kind": "better",
+      "area": {
+        "zh": "紀錄",
+        "en": "Records"
+      },
+      "title": {
+        "zh": "人的頁面不用按儲存，寫回名單多 Facebook 與短介紹",
+        "en": "Person page saves by itself; Save to record adds Facebook and bio"
+      },
+      "body": {
+        "zh": "紀錄裡一個人的頁面，名字、城市、領域、短介紹改了就存，沒有儲存鈕了。「現在還在念高中」搬到那個人的「設定」分頁。表單編輯器的「寫回名單」多了短介紹、Facebook、WeChat、WhatsApp，而且每一種題型都跟答案格排同一行。",
+        "en": "On a person's page in Records, name, city, field and short bio now save as you edit; the Save button is gone. \"Currently a high school student\" moved to that person's Settings tab. In the form editor, Save to record adds Short bio, Facebook, WeChat and WhatsApp, and sits on the same line as the answer box."
+      },
+      "steps": {
+        "zh": [
+          "到「紀錄」→「人」點一個人，直接改名字或短介紹，旁邊會出現「存好了」。",
+          "高中生那一格在同一頁的「設定」分頁。",
+          "個人連結的題目：在答案格右邊的「寫回名單」選 Facebook 或短介紹。"
+        ],
+        "en": [
+          "Go to Records, People, open a person and edit the name or bio; \"Saved\" appears next to it.",
+          "The high school tick is on the Settings tab of the same page.",
+          "Personal link questions: pick Facebook or Short bio under Save to record, right of the answer box."
+        ]
+      },
+      "link": "admin/records/#people"
+    },
+    {
       "id": "2026-12-11-editor-four",
       "date": "2026-12-11",
       "kind": "better",

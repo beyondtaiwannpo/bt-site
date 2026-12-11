@@ -1644,8 +1644,8 @@ export function profileFieldPatch(name, value) {
   return { patch: { [name]: v == null ? "" : v } };
 }
 // 「現在還在念高中」那一格：取代以前的三選一（成員、學員、來賓）。勾了送 kind student，沒勾送 guest；成員不在這裡加。
-function hsCheckHTML(on, locked) {
-  return `<label class="check"><input type="checkbox" name="hs" data-noauto="1"${on ? " checked" : ""}${locked ? " disabled" : ""}><span>${esc(T("pp.hs"))}<br><span class="mini">${esc(T("pp.hsHint"))}</span></span></label>`;
+function hsCheckHTML(on, locked, auto) {
+  return `<label class="check"><input type="checkbox" name="hs"${auto ? "" : ' data-noauto="1"'}${on ? " checked" : ""}${locked ? " disabled" : ""}><span>${esc(T("pp.hs"))}<br><span class="mini">${esc(T("pp.hsHint"))}</span></span></label>`;
 }
 // 基本資料存的時候 kind 要送什麼：成員照舊是成員（這一頁不改），其他人看那一格勾了沒。
 export function kindFromForm(oldKind, hs) { return oldKind === "member" ? "member" : hs ? "student" : "guest"; }
@@ -1987,15 +1987,20 @@ export function personNowHTML(d, S, canEdit) {
   const lines = [pf.field, [pf.city, pf.country].filter(Boolean).join(", ")].filter(Boolean);
   return lines.length ? sectionHTML(T("pf.where"), `<div class="rc-pf-f">${lines.map(l => `<div>${esc(l)}</div>`).join("")}</div>`, { id: "rc-now" }) : "";
 }
-// 一段介紹：長的字放最後。他自己在個人連結上寫過的話，旁邊印哪一天存的。
+// 一段介紹。2026-12-11 稍晚搬到上面（Paul：「move short bio up to like their profile」）：管的人的那一格在照片旁邊、領域底下（personBioFieldHTML），
+// 看的人的接在照片後面（personBioHTML）。他自己在個人連結上寫過的話，旁邊印哪一天存的。
 export function personBioHTML(d, S, canEdit) {
   const pf = d.profile || {};
+  if (canEdit || !pf.bio) return "";
+  return sectionHTML(T("pf.bio"), `<p class="rc-a">${brText(pf.bio)}</p>${pf.done_at ? `<span class="mini">${esc(T("pf.selfDone", { day: fmtDay(pf.done_at) }))}</span>` : ""}`, { id: "rc-bio" });
+}
+export function personBioFieldHTML(d) {
+  const pf = d.profile || {};
   const done = pf.done_at ? `<span class="mini">${esc(T("pf.selfDone", { day: fmtDay(pf.done_at) }))}</span>` : "";
-  if (!canEdit) return pf.bio ? sectionHTML(T("pf.bio"), `<p class="rc-a">${brText(pf.bio)}</p>${done}`, { id: "rc-bio" }) : "";
-  return sectionHTML(T("pf.bio"), `<div class="rc-pf-f" data-autosave="pf-save" data-part="bio">
-        <textarea name="bio" rows="4" maxlength="600" aria-label="${esc(T("pf.bio"))}">${esc(pf.bio || "")}</textarea>
+  return `<div class="rc-pf-f rc-where" id="rc-bio" data-autosave="pf-save" data-part="bio">
+        <label><i>${esc(T("pf.bio"))}</i><textarea name="bio" rows="3" maxlength="600">${esc(pf.bio || "")}</textarea></label>
         <div class="form-foot">${autosaveHint("pf-save")}${done}</div>
-      </div>`, { id: "rc-bio" });
+      </div>`;
 }
 // 他自己列的國中與高中（2027-02-14，rc_profiles.more 的 middle 與 high 兩串）：他以前在個人連結的「學經歷」那一頁填的（那一頁 2026-12-11 拿掉了，改成表單裡的題目），這裡只讀。
 // 一所都沒列（或資料庫還沒跑那一支遷移檔）就不畫。其他每個人都問的題目（怎麼稱呼、產業…）是一套題目，答案在下面「他的故事」裡。
@@ -2106,8 +2111,11 @@ export function personHTML(d, S) {
   const noteInput = `<label><i>${esc(T("person.note"))}</i><input name="note" value="${esc(p.note || "")}" maxlength="500"></label>`;
   // 個人檔案那一塊畫得出來的時候（有關係網的資料、人還在）：名字在照片旁邊，畢業年與備註各自在自己的位置。
   // 畫不出來（遷移檔還沒跑）就照舊一張表單：名字、畢業年、備註、一顆存起來。
+  // 2026-12-11 稍晚（Paul：「Why is your save there? Like we're auto saving, right?」「take out the currently a high school student tick and put them in settings」
+  // 「move short bio up to like their profile」）：照片旁邊這一塊從上到下是名字、城市與國家、領域、一段介紹，每一格改了就存，沒有「存起來」那一顆。
+  // 「現在還在念高中」搬到「設定」分頁（hsHTML），勾了就存。遷移檔還沒跑的舊畫面照舊是一張表單加一顆按鈕。
   const editInner = !(manage && !p.forgotten_at) ? "" : inProfile
-    ? `<div data-pedit>${nameRow}${hsRow}${saveRow}</div>`
+    ? `<div data-pedit data-autosave="pp-save" data-part="name">${nameRow}<div class="form-foot">${autosaveHint("pp-save")}</div></div>`
     : `<div data-pedit>${nameRow}<div class="two">${gradInput}${noteInput}</div>${hsRow}${saveRow}</div>`;
   const edit = editInner && !inProfile ? sectionHTML(T("person.edit"), editInner) : "";
   const noteHTML = inProfile ? sectionHTML(T("person.noteTitle"), `<p class="mini">${esc(T("person.noteHint"))}</p><div data-autosave="pp-save" data-part="note">${noteInput}<div class="form-foot">${autosaveHint("pp-save")}</div></div>`, { id: "rc-note" }) : "";
@@ -2180,6 +2188,7 @@ export function personHTML(d, S) {
       <div class="form-foot"><button class="btn sm" data-act="out-add"${S.busy ? " disabled" : ""}>${esc(T("out.addBtn"))}</button><span class="mini">${esc(T("out.addHint"))} ${esc(T("out.minorHint"))}</span></div></div></details>` : ""}`);
   const resp = d.responses || [];
   const respHTML = resp.length ? sectionHTML(T("person.responses", { n: resp.length }), `<ul class="flist">${resp.map(r => `<li><div class="fhead"><a href="#forms/${esc(r.form_id)}/results" data-act="open-form" data-id="${esc(r.form_id)}"><b>${esc(r.title)}</b></a> <span class="mini">${esc(fmtWhen(r.submitted_at))}</span></div><div class="fmeta">${(r.answers || []).map(a => `${esc(a.key || a.label)}: ${esc(a.value)}`).join("・")}</div></li>`).join("")}</ul>`) : "";
+  const hsHTML = inProfile && p.kind !== "member" ? sectionHTML(T("pp.hsTitle"), `<div data-autosave="pp-save" data-part="hs">${hsCheckHTML(p.kind === "student", false, true)}<div class="form-foot">${autosaveHint("pp-save")}</div></div>`, { id: "rc-hs" }) : "";
   const forget = pres && !p.forgotten_at ? sectionHTML(T("person.remove"), `<div class="mini">${esc(T(p.has_account ? "person.removeAccount" : "person.removeHint"))}</div>${p.has_account ? "" : `<div class="form-foot"><button class="btn quiet sm" data-act="forget" data-id="${esc(p.id)}">${esc(T("person.forget"))}</button></div>`}`) : "";
   // 順序：他是誰（標籤、基本資料、個人檔案）→ 他在 BT 做過什麼 → 他自己寫的與同意的 → 當講者的活動 → 個人連結與聯絡方式（傳連結要用）→ 原本的時間軸。
   // 已經移除的人那幾塊不畫：個人檔案、標籤、連結在移除時一起清掉了。
@@ -2194,11 +2203,12 @@ export function personHTML(d, S) {
   return head + aliasHTML + msgHTML(S.msg) + (network || "") + RAIL.pageTabsHTML("rc-person", [
     // 2026-12-11：標籤自己一塊（以前塞在照片右邊那一欄，Paul：「why aren't labels the same level as anything else」）；
     // 領域、城市、國家接在名字底下（whereHTML）；「現在」那一塊拿掉，職稱與公司是「工作」的一筆；他自己填的國中、高中併進「學校」。
-    { key: "details", label: T("ptab.details"), body: (on ? personProfileHTML(d, S, canEdit, inProfile ? editInner + personWhereHTML(d, S) : "") : "") + edit + (on ? personLabelsHTML(d, S, canEdit) : "") + ctHTML + schHTML + wkHTML
-      + (on ? personNowHTML(d, S, canEdit) + personBioHTML(d, S, canEdit) : "") + noteHTML },
+    { key: "details", label: T("ptab.details"), body: (on ? personProfileHTML(d, S, canEdit, inProfile ? editInner + personWhereHTML(d, S) + personBioFieldHTML(d) : "") : "")
+      // 看的人（改不了的人）的領域、所在地與介紹接在照片後面；管的人的那幾格在照片旁邊，這兩支回空字串。
+      + (on ? personNowHTML(d, S, canEdit) + personBioHTML(d, S, canEdit) : "") + edit + (on ? personLabelsHTML(d, S, canEdit) : "") + ctHTML + schHTML + wkHTML + noteHTML },
     { key: "bt", label: T("ptab.bt"), body: posHTML + partHTML + pairHTML + outHTML, n: rows.length },
     { key: "voice", label: T("ptab.voice"), body: (on ? personStoryHTML(d) + personConsentHTML(d, S, canEdit) + personLinkHTML(d, S, canEdit) : "") + respHTML },
-    { key: "settings", label: T("ptab.settings"), body: forget },
+    { key: "settings", label: T("ptab.settings"), body: hsHTML + forget },
   ], { aria: T("ptab.aria") }) + dirList;
 }
 // 年度比較。

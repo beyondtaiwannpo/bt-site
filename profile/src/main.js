@@ -64,12 +64,14 @@ function go(step) {
 async function load() {
   // 2026-12-11：他的學校與工作（一筆一列）另外問一支。那一支還不在（2027-03-01-profile-rows.sql 沒跑）或這一趟失敗就是 null，
   // 那兩題照原本那幾段的資料畫、照原本的路存（UI.fromServer 的第二個參數）。
-  const [{ data, error }, rows] = await Promise.all([
+  // 同一天稍晚：Facebook、WeChat、WhatsApp 三種聯絡方式也另外問一支（2027-03-02-profile-more-contacts.sql），一樣是沒有就 null。
+  const [{ data, error }, rows, more] = await Promise.all([
     supabase.rpc("rc_public_profile", { p_token: token() }),
     supabase.rpc("rc_public_profile_rows", { p_token: token() }).then(r => (r.error ? null : r.data), () => null),
+    supabase.rpc("rc_public_profile_contacts", { p_token: token() }).then(r => (r.error ? null : r.data), () => null),
   ]);
   if (error) throw error;
-  S.rows = rows || null;
+  S.rows = rows || null; S.more = more || null;
   return data && data.person ? data : null;
 }
 async function save() {
@@ -87,12 +89,15 @@ async function save() {
     // 學校與工作那兩題：一筆寫成名單上的一列，另外一支存（資料庫有那一支、表單裡有那兩題才叫）。
     const rp = S.form.rowsV ? UI.rowsPayload(S.form) : null;
     if (rp) { const r2 = await supabase.rpc("rc_public_profile_rows_save", { p_token: token(), p: rp }); if (r2.error) throw r2.error; }
+    // 題目的格子連到 Facebook、WeChat、WhatsApp 的：另外一支存（一樣是資料庫有那一支、表單裡有連過去的格子才叫）。
+    const cp = UI.contactsPayload(S.form);
+    if (cp) { const r3 = await supabase.rpc("rc_public_profile_contacts_save", { p_token: token(), p: cp }); if (r3.error) throw r3.error; }
     UI.draftClear(token());
     // 存完重讀一次：新加的學歷與經歷這時候才有 id，下一次存才是「改那一列」而不是再加一列。
     // 讀不回來不算失敗（已經存進去了），留著畫面上那一份，照樣說存好了。
     try {
       const d = await load();
-      if (d) { S.data = d; S.base = (d.profile && d.profile.updated_at) || ""; S.form = withAlumni(Object.assign(UI.fromServer(d, S.rows), { adult: S.form.adult })); }
+      if (d) { S.data = d; S.base = (d.profile && d.profile.updated_at) || ""; S.form = withAlumni(Object.assign(UI.fromServer(d, S.rows, S.more), { adult: S.form.adult })); }
     } catch (e) { /* 留著原本那一份 */ }
     // 開帳號：登入的人本來就有帳號，不用問。這一步失敗不算沒存（檔案已經存進去了），那一塊講一句就好。
     // 2027-02-09：拿連結的人第一次存（不用等到最後一頁）就開；問過、有結果了就不再問（不然每存一頁寄一次）。
@@ -176,11 +181,11 @@ async function boot() {
     const d = await load();
     if (!d) { S.view = "wrong"; render(); return; }
     if (S.self) { await alumniFor(S.uid); await memberFor(S.uid); }
-    S.data = d; S.base = (d.profile && d.profile.updated_at) || ""; S.form = withAlumni(UI.fromServer(d, S.rows));
+    S.data = d; S.base = (d.profile && d.profile.updated_at) || ""; S.form = withAlumni(UI.fromServer(d, S.rows, S.more));
     const draft = UI.draftLoad(token(), S.base);
     // 草稿裡沒有題目（每次照資料庫那一份）；答案疊在資料庫那一份上面，草稿比較舊的那幾題不會把存過的蓋成空的。
     // 要不要勾滿 18 歲也照資料庫那一份（草稿裡沒有，倒回來是「要勾」）。
-    if (draft) { S.form = withAlumni(Object.assign(draft.state, { needAdult: S.form.needAdult, hasMore: S.form.hasMore, rowsV: S.form.rowsV, education: S.form.education, career: S.form.career, middle: draft.state.middle || S.form.middle, high: draft.state.high || S.form.high, sets: S.form.sets, answers: Object.assign({}, S.form.answers, draft.state.answers) })); S.step = Math.min(draft.step, tabCount()); }
+    if (draft) { S.form = withAlumni(Object.assign(draft.state, { needAdult: S.form.needAdult, hasMore: S.form.hasMore, rowsV: S.form.rowsV, ctV: S.form.ctV, education: S.form.education, career: S.form.career, middle: draft.state.middle || S.form.middle, high: draft.state.high || S.form.high, sets: S.form.sets, answers: Object.assign({}, S.form.answers, draft.state.answers) })); S.step = Math.min(draft.step, tabCount()); }
     S.view = "form"; render();
   } catch (e) {
     console.error("/profile/ 載入失敗：", UI.parseError(e).code);
