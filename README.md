@@ -1923,6 +1923,16 @@ Paul 2026-12-06 看著「所有表單」那一頁問：「Why is internal form f
 - 寫死在 `team/index.html`（中英各一份，`<aside class="tm-social">`），換帳號就改那裡兩處。小標的樣子跟 `.tm-live` 一樣，圖示跟 `/apply/` 的「追蹤我們」同一套。
 - 手機上排在介紹下面、名單上面。
 
+## 團隊頁 Marketing：「我們的系列／Our series」，先只有版面（2026-12-10）
+
+使用者給了設計圖：Marketing 那一塊最下面一排圓圈，點一個，下面換成那個系列，最新一篇放大在左邊、右邊兩排各四格。
+說「design only for now with placeholders」，給的四個圓圈是 **College intro、App Timeline、Tips、Event Recaps**（中文：大學介紹、申請時程、小撇步、活動回顧），選了「everyone」：對外看得到。
+
+- **現在只有版面**：圓圈與九個格子都是灰底加一個圖片圖示，沒有接任何貼文。點圓圈會換下面的系列名。「到 Instagram 看全部」連到 @beyondtaiwan。
+- **不寫「幾篇」**：沒有真的數字就不寫（設計圖上的「24 posts」拿掉了）。系列名下面那一句（例如「One university each.」）可以有可以沒有。
+- **改名字、加系列、換順序**：`team/src/extras.js` 的 `SERIES`。版面在 `team/index.html` 的 `.tm-sr-*`。手機上圓圈一排左右滑、最新那一格放在最上面。
+- 之後要放真的貼文，要先決定資料從哪裡來（之前試過從 Instagram 自己抓，使用者要先停，見這一天的對話）。
+
 ## 團隊頁 Curriculum：「過往活動」改成「我們辦過的活動」（2026-12-10）
 
 幹部貼了一張「Events we've run」的圖：「on the bottom instead of past event, i want it to look like this」。
