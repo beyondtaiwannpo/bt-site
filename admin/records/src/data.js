@@ -31,11 +31,20 @@ export const loadEvent     = id => rpc("rc_event", { p_event: id });
 export const loadResults   = id => rpc("rc_results", { p_form: id });
 // 2027-02-07：他帳號上的大頭照（設定頁放的那一張）跟這個人一起問，掛在 account_avatar。
 // 只拿來畫（他在紀錄裡沒有另外放照片的時候），不存進紀錄。那一支遷移檔還沒跑、或這一趟失敗，就是沒有，頁面照舊。
+// 2027-02-28：工作的結束年、學校是哪一種，另外問一支（rc_person_extra）再併進去：rc_person 很長，那一支遷移檔沒有重寫它。
+// 還沒跑那一支、或這一趟失敗，就是沒有那兩樣，頁面照舊（年份只有一個、學校種類照校名判斷）。
 export const loadPerson    = async id => {
-  const [d, av] = await Promise.all([rpc("rc_person", { p_person: id }), rpc("rc_person_avatar", { p_person: id }).catch(() => null)]);
+  const [d, av, ex] = await Promise.all([rpc("rc_person", { p_person: id }), rpc("rc_person_avatar", { p_person: id }).catch(() => null), rpc("rc_person_extra", { p_person: id }).catch(() => null)]);
   if (d && typeof av === "string" && /^data:image\/(?:jpeg|png|webp);base64,/.test(av)) d.account_avatar = av;
-  return d;
+  return mergeExtra(d, ex);
 };
+export function mergeExtra(d, ex) {
+  if (!d || !ex || typeof ex !== "object") return d;
+  const to = ex.outcome_to || {}, lv = ex.school_level || {};
+  for (const o of d.outcomes || []) if (to[o.id] != null) o.year_to = to[o.id];
+  for (const x of d.schools || []) if (lv[x.id]) x.level = lv[x.id];
+  return d;
+}
 export const findPeople    = q => rpc("rc_find_people", { p_q: q || "" });
 export const loadDirectory = () => rpc("rc_directory");
 export const markNotSame   = (a, b) => rpc("rc_mark_not_same", { p_a: a, p_b: b });
@@ -75,6 +84,14 @@ export const deletePair    = id => rpc("rc_delete_pair", { p_pair: id });
 export const saveOutcome   = (id, p) => rpc("rc_save_outcome", { p_outcome: id || null, p });
 export const deleteOutcome = id => rpc("rc_delete_outcome", { p_outcome: id });
 export const saveSchool    = (id, p) => rpc("rc_save_school", { p_school: id || null, p });
+// 2027-02-28：加一所學校連「哪一種」一起存（高中有結束年，資料庫把它存成畢業年）；加一筆工作（公司、職稱、開始年、結束年）。
+// 那一支遷移檔還沒跑的時候這兩支函式不在：退回原本的函式，學校照舊存（沒有種類），工作存成一筆去向（職稱先放在備註、沒有結束年）。
+const fnMissing = e => /could not find the function/i.test(String((e && e.message) || ""));
+export const saveSchoolAs  = (id, p) => rpc("rc_save_school_as", { p_school: id || null, p }).catch(e => { if (!fnMissing(e)) throw e; return saveSchool(id, p); });
+export const saveWork      = (id, p) => rpc("rc_save_work", { p_work: id || null, p }).catch(e => {
+  if (!fnMissing(e) || id) throw e;
+  return rpc("rc_save_outcome", { p_outcome: null, p: { person_id: p.person_id, kind: "working", institution: p.institution || "", year: p.year || "", note: p.title || "" } });
+});
 export const deleteSchool  = id => rpc("rc_delete_school", { p_school: id });
 export const addContact    = (person, kind, value) => rpc("rc_contact_add", { p_person: person, p_kind: kind, p_value: value });
 export const deleteContact = id => rpc("rc_contact_del", { p_id: Number(id) });
@@ -194,7 +211,7 @@ const SAYS = [
   ["not_event_editor", "says.notEventEditor"], ["not_event_viewer", "says.notEventViewer"],
   ["not_form_creator", "says.notCreator"], ["not_form_editor", "says.notEditor"], ["not_form_owner", "says.notOwner"], ["not_form_reader", "says.notReader"],
   ["not_senior", "says.notSenior"], ["empty_title", "says.needPosTitle"], ["no_such_position", "says.noPosition"], ["bad_season", "says.badSeason"],
-  ["form_not_found", "says.notFound"], ["no_such_person", "says.noPerson"], ["no_such_school", "says.notFound"], ["need_school", "says.needSchool"], ["years_backwards", "says.yearsBackwards"], ["no_such_event", "says.noEvent"], ["no_such_term", "says.noTerm"], ["no_such_pair", "says.notFound"],
+  ["form_not_found", "says.notFound"], ["no_such_person", "says.noPerson"], ["no_such_school", "says.notFound"], ["need_school", "says.needSchool"], ["need_work", "says.needWork"], ["years_backwards", "says.yearsBackwards"], ["no_such_event", "says.noEvent"], ["no_such_term", "says.noTerm"], ["no_such_pair", "says.notFound"],
   ["bad_question_type", "says.badType"], ["bad_logic", "says.badLogic"], ["bad_config", "says.badLogic"], ["anon_contact_q", "says.anonContact"],
   ["need_title", "says.needTitle"], ["need_question_label", "says.needLabel"], ["need_options", "says.needOptions"], ["bad_scale", "says.badScaleDef"], ["bad_key", "says.badKey"],
   ["question_type_locked", "says.typeLocked"], ["question_has_answers", "says.hasAnswers"], ["anonymous_locked", "says.anonLocked"],
@@ -203,7 +220,7 @@ const SAYS = [
   ["same_person", "says.samePerson"], ["both_have_accounts", "says.bothAccounts"], ["has_account", "says.hasAccount"], ["email_taken", "says.emailTaken"],
   ["slug_taken", "says.slugTaken"], ["bad_slug", "says.badSlug"], ["not_president", "says.notPresident"], ["both_have_accounts", "says.bothAccounts"], ["not_both_accounts", "says.notBothAccounts"], ["has_unused_invite", "says.unusedInvite"], ["cannot_remove_self", "says.cannotSelf"], ["cannot_retire_president", "says.cannotPresident"], ["need_name_or_email", "err.needName"],
   // 關係網（2027-01-03）。too_long:bio 這幾條要排在下面那句 too_long 前面（誰先被 includes 命中誰贏）。
-  ["consent_needs_self", "says.consentSelf"], ["minor_no_link", "link.minor"], ["bad_label", "says.badLabel"], ["bad_years", "says.badYears"], ["bad_rel_open", "says.badRelOpen"],
+  ["consent_needs_self", "says.consentSelf"], ["minor_no_link", "link.minor"], ["bad_label", "says.badLabel"], ["bad_years", "says.badYears"], ["bad_year", "says.badYear"], ["bad_rel_open", "says.badRelOpen"],
   ["photo_not_https", "says.photoNotHttps"], ["too_long:bio", "says.longBio"], ["too_long:rel_note", "says.longNote"], ["too_long:", "says.longField"],
   ["contact_taken", "says.contactTaken"], ["need_value", "says.needValue"], ["bad_email", "says.badEmail"], ["login_email", "says.loginEmail"], ["bad_contact_kind", "says.badContactKind"], ["too_long", "says.tooLong"],
   // 2027-02-18：要排在 rc_event 前面（後者是前者的開頭）。

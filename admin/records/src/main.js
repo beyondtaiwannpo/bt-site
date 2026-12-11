@@ -1018,10 +1018,27 @@ document.addEventListener("click", async e => {
   if (act === "school-add") {
     const v = vals("[data-sadd]");
     if (!String(v.school || "").trim()) { S.msg = T("err.save") + T("says.needSchool"); render(); return; }
-    const mc = document.querySelector('[data-sadd] input[name="make_current"]');
-    const ok = await run("err.save", () => D.saveSchool(null, { person_id: S.id, school: v.school, year_from: v.year_from || "", year_to: v.year_to || "", note: v.note || "", make_current: !!(mc && mc.checked) }));
+    // 2026-12-11：哪一種學校沒選就照學校清單與校名判斷，一起存（高中有結束年，資料庫把它存成畢業年）。
+    // 名單上印哪一所：他還沒有學校，或加的是高中而名單上那一所不是高中，就印這一所。
+    const dir = (S.schools && S.schools.schools) || [], pe = (S.person && S.person.person) || {};
+    const level = UI.schoolLevel(v.school, v.level || UI.dirLevel(dir, v.school));
+    const mc = !String(pe.school || "").trim() || (level === "high" && UI.schoolLevel(pe.school, UI.dirLevel(dir, pe.school)) !== "high");
+    const ok = await run("err.save", () => D.saveSchoolAs(null, { person_id: S.id, school: v.school, year_from: v.year_from || "", year_to: v.year_to || "", level, make_current: mc }));
     if (ok === undefined) return;
     S.dirStale = true; await loadPerson(); S.msg = T("msg.saved"); render(); return;
+  }
+  // 工作（2026-12-11）：一筆一列，公司、職稱、開始年、結束年。個人檔案上「現在的職稱、公司」那一筆在同一串裡，刪它就是清掉那兩格。
+  if (act === "work-add") {
+    const v = vals("[data-wadd]");
+    if (!String(v.institution || "").trim() && !String(v.title || "").trim()) { S.msg = T("err.save") + T("says.needWork"); render(); return; }
+    const ok = await run("err.save", () => D.saveWork(null, { person_id: S.id, institution: v.institution || "", title: v.title || "", year: v.year || "", year_to: v.year_to || "" }));
+    if (ok === undefined) return;
+    await loadPerson(); S.msg = T("msg.saved"); render(); return;
+  }
+  if (act === "work-del-now") {
+    const ok = await run("err.delete", () => D.saveProfile(S.id, { job_title: "", job_org: "" }));
+    if (ok === undefined) return;
+    await loadPerson(); render(); return;
   }
   if (act === "contact-add") {
     const v = vals("[data-cadd]");
@@ -1036,12 +1053,6 @@ document.addEventListener("click", async e => {
     const ok = await run("err.delete", () => D.deleteContact(b.dataset.id));
     if (ok === undefined) return;
     await loadPerson(); render(); return;
-  }
-  // 名錄上印哪一所：基本資料沒有學校那一格了（2026-12-01），要換就在「學校與工作」那一條的那一列按。不帶別的鍵，那一列的年份與備註不動。
-  if (act === "school-list") {
-    const ok = await run("err.save", () => D.saveSchool(b.dataset.id, { make_current: true }));
-    if (ok === undefined) return;
-    S.dirStale = true; await loadPerson(); S.msg = T("msg.saved"); render(); return;
   }
   if (act === "school-del") {
     const ok = await run("err.delete", () => D.deleteSchool(b.dataset.id));

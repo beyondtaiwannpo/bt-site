@@ -2772,6 +2772,42 @@ Paul 2026-12-04：「I was trying to log a meeting and I accidentally click onto
 
 驗證：測試 1468 條（新的 `test/meeting-draft.test.mjs` 六條，先寫、先看它不過）；`check.sh` 全過。本機瀏覽器用示範帳號：打標題與一段紀錄，草稿那一行出現、游標沒有跳；到首頁再回來、在同一頁按到會議清單再回來，標題、紀錄、勾的人都在；按「重新開始」先問一次，確定之後表單空白；再打一份按「記下來」，會建好、草稿清掉。
 
+## 名單上一個人的頁面重排：標籤自己一塊，聯絡方式、學校、工作一筆一行（2026-12-11，遷移檔 `2027-02-28-person-page.sql`）
+
+Paul 看著後台「紀錄」→「人」→ 一個人的「基本資料」分頁講的（原話）：
+「why aren't labels the same level as anything else」「email was perfect. The Facebook wasn't… move everything that's like the same to a same line」
+「I don't need that move from the node」「Schools is a different category than work… middle school, high school, college… you can distinguish that」
+「work can be multiple work… there's year from year, the same as school… But I don't need now」。
+他另外選了三件事：工作要有結束年（加欄位）、領域與城市國家放到照片旁邊、畢業年跟著高中那一筆的結束年。
+
+**現在這一頁由上到下**：照片與名字（名字底下接城市、國家、領域，改了就存）→ 標籤 → 聯絡方式 → 學校 → 工作 → 一段介紹 → BT 自己的備註。
+
+- **標籤**自己一塊，不再塞在照片右邊那一欄裡。
+- **聯絡方式、學校、工作用同一個排法**（`admin/records/src/ui.js` 的 `rowsHTML`，樣式是 `admin/admin.css` 的 `.rc-rows`）：
+  每一筆一行三欄，左邊一個小標、中間內容、右邊刪除。「從備註搬過來的」那幾個字拿掉了。
+- **學校**（`schoolRowsOf`）：照國中、高中、大學、其他排，同一種裡舊的在前。三個來源排成一串，同一個校名只留一列：
+  BT 記的學校、去向裡念過的（就讀、轉學、畢業）、他自己在個人連結填的國中與高中（最後這一種在這裡只能看，不能刪）。
+  **是哪一種怎麼決定**（`schoolLevel`）：加學校的時候選過就照選的；沒選先看「學校」那一頁的清單記的，再照校名判斷（高中、國中、大學、High School 這些字）。
+  判斷不出來的印「學校」，排最後。不再標「現在」、不再印這一筆是從哪裡來的。
+- **工作**（`workRowsOf`）：一筆一行，公司、職稱、哪一年起、哪一年止，可以好幾筆。個人檔案上「現在的職稱、公司」那一筆也列在這裡
+  （跟某一筆同一家公司就只留有年份的那一列），刪它就是清掉那兩格。
+- **拿掉的東西**：畢業年那一格、「現在」那一塊（職稱與公司變成工作的一筆）、另外一塊的「國中與高中」（併進學校）、
+  學校那一列的「名錄上改印這一所」。名單上印哪一所現在在加學校的時候決定：他還沒有學校，或加的是高中而名單上那一所不是高中，就印新加的這一所。
+- **畢業年**還在資料庫裡（名單、篩選都在用），只是不用另外填：高中那一筆寫了結束年，資料庫把那一年存成畢業年。
+  高中那一列沒寫結束年而名單上有畢業年，畫面就印那個畢業年。
+
+**資料庫那一半：`supabase/migrations/2027-02-28-person-page.sql`，要 Paul 跑一次。** 它做的事：
+
+- `rc_outcomes` 多一欄 `year_to`（工作的結束年），`rc_schools` 多一欄 `level`（middle、high、university、other）。既有的資料一筆都不動。
+- 三支新函式：`rc_person_extra`（讀這個人每一筆工作的結束年與每一所學校的種類，看得到紀錄的人才讀得到，private 的去向只有管的人拿得到）、
+  `rc_save_work`（存一筆工作）、`rc_save_school_as`（存一所學校連種類，高中有結束年就順手寫畢業年）。後兩支只有管得了紀錄的人叫得動。
+- **沒有重寫 `rc_person`**。那一支很長，所以多的兩樣另外問一支再在前端併進去（`admin/records/src/data.js` 的 `loadPerson` 與 `mergeExtra`）。
+- **還沒跑的時候頁面照樣能用**：學校種類照校名判斷、加學校走原本的函式；加工作會存成一筆去向，職稱先放在備註，沒有結束年。
+
+本機資料庫測試（`scripts/db/smoke.sh` 最後一節）三十幾條：誰存得了、年份的範圍、畢業年只跟高中走、private 的結束年不外流、重跑一次不會壞。
+
+**還沒做的一件**：個人連結上「學經歷」的工作那幾筆還是只有一個年份。要兩個年份得改 `rc_public_profile` 與 `rc_public_profile_save` 兩支大函式，這一次沒有動。
+
 ## 表單：一題可以好幾格、可以讓人加好幾筆；個人連結的答案寫回名單（2026-12-11，沒有遷移檔）
 
 Paul 在表單編輯器裡想問「如何稱呼您」，要中文一格、英文一格：「can I not have one question and then 2 answer boxes?… One is Chinese, one is English. I needed them both」。同一則訊息還要每個人都拿到的那幾題直接寫回名單：「Can they like just automatically link to our records?… the Chinese name and the English name, they just automatically update it in the people records」。接著又補了三件：Email 與電話在編輯器裡看起來跟短答一樣（「I don't get email and phone. Like they came up as the same thing」）、選單裡「刪掉這一題？」那一塊排版壞掉、要一題可以讓人自己加好幾筆（「there's a plus button at the bottom of that, and then they can just add that set of question again」）。

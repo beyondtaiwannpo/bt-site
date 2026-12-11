@@ -157,7 +157,8 @@ test("★ 一個人的頁面：四個分頁（基本資料、參與紀錄、故�
   // 2026-11-25：個人檔案排到最上面，基本資料在它的右邊（Paul：「her profile is like at the very last」）。
   // 2026-12-01 重排（Paul：「renovate the whole people pages… the sequence really isn't right」）：他是誰（照片、名字、標籤）→ 怎麼找到他 → 念過哪裡（畢業年在這裡）
   // → 現在在做什麼 → 一段介紹 → BT 自己的備註。跟他自己在個人連結上填的順序同一條。
-  const order = ['id="rc-profile"', "data-pedit", 'id="rc-labels"', "data-cadd", 'id="rc-schools"', 'name="grad_year"', "data-sadd", 'id="rc-now"', 'name="job_title"', 'id="rc-bio"', 'name="bio"', 'id="rc-note"', 'data-part="note"',
+  // 2026-12-11 重排：名字（底下接城市、國家、領域）→ 標籤 → 聯絡方式 → 學校 → 工作 → 一段介紹 → BT 的備註。畢業年那一格與「現在」那一塊拿掉了。
+  const order = ['id="rc-profile"', "data-pedit", 'name="city"', 'id="rc-labels"', "data-cadd", 'id="rc-schools"', "data-sadd", 'id="rc-work"', "data-wadd", 'id="rc-bio"', 'name="bio"', 'id="rc-note"', 'data-part="note"',
     'id="rc-parts"', "data-paddev", 'id="rc-pairs"', "data-ppadd", "data-oadd", 'id="rc-story"', 'id="rc-consent"', 'id="rc-link-sec"'];
   const tabp = k => at(h, `<div class="tabp" data-ptabs="rc-person" data-tabp="${k}"`);
   assert.ok(tabp("details") < at(h, 'id="rc-profile"') && at(h, "data-sadd") < tabp("bt") && tabp("bt") < at(h, "data-paddev") && at(h, "data-oadd") < tabp("voice") && tabp("voice") < at(h, 'id="rc-story"'));
@@ -166,6 +167,7 @@ test("★ 一個人的頁面：四個分頁（基本資料、參與紀錄、故�
   const notPres = UI.personHTML(PERSON, { ...MGR, me: { pres: false } });
   assert.deepEqual([...notPres.matchAll(/data-ptab="rc-person" class="subtab(?: on)?" data-tab="([a-z]+)"/g)].map(m => m[1]), ["details", "bt", "voice"], "不是 Co-President 沒有「設定」分頁：裡面只有移除的要求，空的分頁不畫");
   for (let i = 1; i < order.length; i++) assert.ok(at(h, order[i - 1]) < at(h, order[i]), `${order[i - 1]} 要在 ${order[i]} 前面`);
+  assert.doesNotMatch(h, /name="grad_year"|id="rc-now"|name="job_title"|name="job_org"|id="rc-more"|rc-places|name="make_current"/, "畢業年那一格、「現在」那一塊、職稱與公司那兩格、另外一塊的國中與高中都拿掉了");
   assert.doesNotMatch(h, /id="rc-rel"|rel_owner_who|rel_open|跟 BT 的關係|團隊裡誰認識他/, "2026-11-25「跟 BT 的關係」那一塊拿掉了（Paul：「that's pretty useless to me」）");
   for (const id of ["rc-labels", "rc-profile", "rc-story", "rc-consent", "rc-parts", "rc-pairs", "rc-link-sec"]) assert.equal(count(h, new RegExp(`id="${id}"`, "g")), 1, `${id} 只有一塊`);
   // 去向多印學位或職稱
@@ -182,17 +184,24 @@ test("★ 個人檔案與關係：管的人每一格改了就存（一格一格�
   const m = UI.personHTML(PERSON, MGR), v = UI.personHTML(PERSON, VIEWER);
   const sec = (h, id, next) => h.slice(at(h, `id="${id}"`), at(h, `id="${next}"`));
   const mp = sec(m, "rc-profile", "rc-story"), vp = sec(v, "rc-profile", "rc-story");
-  assert.match(mp, /<div class="rc-pf-f" data-autosave="pf-save" data-part="now">/); assert.match(mp, /<div class="rc-pf-f" data-autosave="pf-save" data-part="bio">/);
-  for (const [name, val] of [["job_title", "Engineer"], ["job_org", "Acme Labs"], ["city", "Taipei"], ["country", "Taiwan"], ["field", "Machine learning"]])
+  assert.match(mp, /<div class="rc-pf-f rc-where" data-autosave="pf-save" data-part="now">/); assert.match(mp, /<div class="rc-pf-f" data-autosave="pf-save" data-part="bio">/);
+  for (const [name, val] of [["city", "Taipei"], ["country", "Taiwan"], ["field", "Machine learning"]])
     assert.match(mp, new RegExp(`<input name="${name}" value="${val}" maxlength="\\d+" autocomplete="off">`));
+  // 職稱與公司不再是兩格：它們是「工作」那一塊的一筆，刪它就是清掉個人檔案上那兩格（work-del-now）。
+  // 去向裡已經有同一家公司的那一筆（有年份），個人檔案那一筆就不再列一次。
+  assert.match(sec(m, "rc-work", "rc-bio"), /<h2>工作（1）<\/h2><ul class="rc-rows rc-work-l"><li><span class="rc-rk">2026 起<\/span><span class="rc-rv"><b>Acme Labs<\/b> ・ Staff Engineer<\/span><button class="btn quiet sm" data-act="out-del" data-id="o1">刪掉<\/button><\/li><\/ul>/);
+  const m0 = UI.personHTML({ ...PERSON, outcomes: [] }, MGR), v0 = UI.personHTML({ ...PERSON, outcomes: [] }, VIEWER);
+  assert.match(sec(m0, "rc-work", "rc-bio"), /<li><span class="rc-rk"><\/span><span class="rc-rv"><b>Acme Labs<\/b> ・ Engineer<\/span><button class="btn quiet sm" data-act="work-del-now">刪掉<\/button><\/li>/);
+  assert.match(sec(v0, "rc-work", "rc-story"), /<b>Acme Labs<\/b> ・ Engineer<\/span><span><\/span><\/li>/, "看的人看得到那一筆工作，沒有刪除");
+  assert.doesNotMatch(v0, /data-wadd|work-add|work-del-now|rc-where/, "看的人沒有加工作的表單，也沒有名字底下那三格");
+  assert.match(v0, /id="rc-now"><h2>領域與所在地<\/h2><div class="rc-pf-f"><div>Machine learning<\/div><div>Taipei, Taiwan<\/div>/);
   assert.match(mp, /<textarea name="bio" rows="4" maxlength="600" aria-label="一段簡短的介紹">第一行\n第二行<\/textarea>/);
-  assert.match(mp, /<span class="autosave" data-for="pf-save"><\/span>/, "2026-12-06 起那一格平常是空的"); assert.doesNotMatch(mp.slice(at(mp, 'id="rc-now"'), at(mp, 'id="rc-note"')), /data-act="[^"]*save"/, "現在與介紹那幾格沒有「存起來」那顆鈕");
-  assert.match(mp, /<div class="rc-pf-main"><div data-pedit>[^]*?data-act="person-save"[^]*?<\/div><\/div><section class="section" id="rc-labels">/, "照片右邊那一欄：名字（有自己的儲存），底下接標籤");
+  assert.match(mp, /<span class="autosave" data-for="pf-save"><\/span>/, "2026-12-06 起那一格平常是空的"); assert.doesNotMatch(mp.slice(at(mp, 'id="rc-bio"'), at(mp, 'id="rc-note"')), /data-act="[^"]*save"/, "介紹那一格沒有「存起來」那顆鈕");
+  assert.match(mp, /<div class="rc-pf-main"><div data-pedit>[^]*?data-act="person-save"[^]*?<\/div><\/div><div class="rc-pf-f rc-where"[^]*?<\/div>\s*<\/div><\/div><\/section><section class="section" id="rc-labels">/, "照片右邊那一欄：名字（有自己的儲存）、城市國家領域；標籤是外面自己的一塊（2026-12-11）");
   // 畢業年在「學校與工作」最上面、BT 自己的備註在最下面，兩格都是改了就存（pp-save），不在名字那張表單裡
   const pedit0 = m.slice(at(m, "data-pedit"), at(m, 'data-act="person-save"'));
   assert.doesNotMatch(pedit0, /name="grad_year"|name="note"|name="school"/);
-  assert.match(sec(m, "rc-schools", "rc-now"), /<div class="rc-grad" data-autosave="pp-save" data-part="grad">[^]*?<input name="grad_year" type="number" min="2000" max="2100" value="[^"]*">[^]*?<span class="autosave" data-for="pp-save">/);
-  assert.ok(at(m, 'data-part="grad"') < at(m, "rc-places") || at(m, 'data-part="grad"') < at(m, "data-sadd"), "畢業年在那一條的最上面");
+  assert.doesNotMatch(m, /data-part="grad"|rc-grad/, "2026-12-11 畢業年那一格拿掉了：高中那一筆的結束年就是畢業年");
   assert.match(m.slice(at(m, 'id="rc-note"')), /BT 自己的備註[^]*?內部用的。不會出現在他的個人連結，也不會出現在任何對外頁面。[^]*?<div data-autosave="pp-save" data-part="note"><label><i>備註<\/i><input name="note" value="[^"]*" maxlength="500">/);
   assert.doesNotMatch(v, /id="rc-note"|data-autosave="pp-save"/, "看的人沒有備註那一塊，也改不了畢業年");
   const mj = read("admin/records/src/main.js");
@@ -204,8 +213,8 @@ test("★ 個人檔案與關係：管的人每一格改了就存（一格一格�
   assert.match(mp, /他自己在 2026-12-01 填過這一份。/);
   // 2026-12-02：標籤底下多了那幾筆紀錄，活動與人的名字是連結（data-act 只有 open-event、open-person），照舊沒有任何一格、任何一顆鈕。
   assert.doesNotMatch(vp, /<input|<textarea|<select|<button|data-autosave|data-act="(?!open-event"|open-person")/, "看的人那一塊沒有任何一格、任何一顆鈕");
-  assert.match(vp, /id="rc-now">[^]*?<div>Engineer・Acme Labs<\/div><div>Machine learning<\/div><div>Taipei, Taiwan<\/div>/); assert.match(vp, /id="rc-bio">[^]*?<p class="rc-a">第一行<br>第二行<\/p>/);
-  assert.ok(at(vp, 'id="rc-now"') < at(vp, 'id="rc-bio"'), "看的人也是先現在、再介紹");
+  assert.match(vp, /id="rc-now">[^]*?<div>Machine learning<\/div><div>Taipei, Taiwan<\/div>/); assert.match(vp, /id="rc-work">[^]*?<b>Acme Labs<\/b> ・ Staff Engineer/); assert.match(vp, /id="rc-bio">[^]*?<p class="rc-a">第一行<br>第二行<\/p>/);
+  assert.ok(at(vp, 'id="rc-work"') < at(vp, 'id="rc-now"') && at(vp, 'id="rc-now"') < at(vp, 'id="rc-bio"'), "看的人：工作、領域與所在地、再介紹");
   assert.match(sec(UI.personHTML({ ...PERSON, profile: { ...PROFILE, photo_url: null } }, MGR), "rc-profile", "rc-story"), /<span class="rc-photo" aria-hidden="true">N<\/span>[\s\S]*放一張照片/, "沒有照片：圓裡是名字的第一個字，沒有「拿掉照片」");
   assert.doesNotMatch(sec(UI.personHTML({ ...PERSON, profile: { ...PROFILE, photo_url: null } }, MGR), "rc-profile", "rc-story"), /pf-photo-clear/);
   assert.match(sec(UI.personHTML({ ...PERSON, profile: { story: {}, rel_open: "unknown" } }, VIEWER), "rc-profile", "rc-story"), /還沒有資料。/);
@@ -543,24 +552,24 @@ test("★ 現在在哪：去向（就讀、轉學、畢業、工作）與學校�
   // 一個人的頁面：第一列標「現在」，頁首那一行印的是現在在哪，不是名單上那一格學校
   const d = { ...PERSON, person: { ...PERSON.person, school: "American International Academy", grad_year: 2022 }, schools: angel.schools, outcomes: angel.outcomes };
   const h = UI.personHTML(d, MGR);
-  assert.match(h, /<li><div class="fhead"><b>University of Washington<\/b> <span class="tag open">現在<\/span> <span class="tag">就讀中<\/span><\/div><div class="fmeta">從去向來的，到「參與紀錄」改 <button class="btn quiet sm" data-act="out-del" data-id="o1">刪掉<\/button><\/div><\/li>/, "去向那一列在這裡也刪得掉（2026-11-25）");
-  assert.equal(count(h, /<span class="tag open">現在<\/span>/g), 1);
-  assert.match(h, /<b>American International Academy<\/b><\/div><div class="fmeta">匯入・名錄上印這一所 <button class="btn quiet sm" data-act="school-del" data-id="s1">/, "學校那一列管的人可以刪；名單上那一所有標出來（2026-12-01）");
+  // 2026-12-11：學校自己一塊，一所一行（哪一種、校名與年份、刪除），不再標「現在」、不再印來源與「名錄上印這一所」。
+  assert.match(h, /<li><span class="rc-rk">大學<\/span><span class="rc-rv"><b>University of Washington<\/b>[^]*?<\/span><button class="btn quiet sm" data-act="out-del" data-id="o1">刪掉<\/button><\/li>/, "去向那一列在這裡也刪得掉");
+  assert.equal(count(h, /<span class="tag open">現在<\/span>/g), 0);
+  assert.match(h, /<li><span class="rc-rk">高中<\/span><span class="rc-rv"><b>American International Academy<\/b>[^]*?<\/span><button class="btn quiet sm" data-act="school-del" data-id="s1">/, "學校那一列管的人可以刪");
+  assert.doesNotMatch(h.slice(at(h, 'id="rc-schools"'), at(h, 'id="rc-work"')), /匯入|名錄上印這一所|從去向來的/);
+  assert.ok(at(h, "<b>American International Academy</b>") < at(h, "<b>University of Washington</b>"), "高中排在大學前面");
   // 2026-12-01 Paul：「I don't see the point of having that [school] on top… why is there a text box we can keying」。
   // 基本資料沒有學校那一格了；要換名錄上印哪一所，在這一條不是名單上的那一列按。
   const pedit = h.slice(at(h, "data-pedit"), at(h, 'data-act="person-save"'));
   assert.doesNotMatch(pedit, /name="school"/, "基本資料沒有學校那一格"); assert.match(pedit, /name="name_zh"/); assert.match(pedit, /name="name_en"/);
-  assert.doesNotMatch(h, /data-act="school-list" data-id="s1"/, "已經是名單上那一所就沒有那一顆");
-  const two = UI.personHTML({ ...PERSON, person: { ...PERSON.person, school: "Listed" }, schools: [sch("s1", "Old", null, null), sch("s2", "Listed", null, null, true)], outcomes: [] }, MGR);
-  assert.match(two, /<b>Old<\/b><\/div><div class="fmeta">匯入 <button class="btn quiet sm" data-act="school-list" data-id="s1">名錄上改印這一所<\/button> <button class="btn quiet sm" data-act="school-del" data-id="s1">/);
-  assert.equal(count(two, /data-act="school-list"/g), 1);
-  assert.equal(count(h.slice(at(h, "<ul class=\"flist rc-places\">"), at(h, "data-sadd")), /data-act="out-del"/g), 1, "這一條裡每一筆去向一顆刪除");
+  assert.doesNotMatch(h, /data-act="school-list"/, "2026-12-11「名錄上改印這一所」那一顆拿掉了：加學校的時候自己決定（還沒有學校，或加的是高中而名單上那一所不是）");
+  assert.equal(count(h.slice(at(h, 'id="rc-schools"'), at(h, "data-sadd")), /data-act="out-del"/g), 1, "學校這一塊裡每一筆去向一顆刪除");
   const head = h.slice(0, at(h, "rc-profile"));
   assert.match(head, /University of Washington/); assert.doesNotMatch(head, /American International Academy|2022/, "頁首不再印高中與它的畢業年");
   // 還在那一所高中的人照舊印學校與畢業年
   const hs = UI.personHTML({ ...PERSON, person: { ...PERSON.person, kind: "student", school: "TFG", grad_year: 2027 }, schools: [sch("s1", "TFG", 2024, null, true)], outcomes: [] }, MGR);
   assert.match(hs.slice(0, at(hs, "rc-profile")), /TFG・2027/);
-  assert.match(UI.personHTML({ ...PERSON, schools: [], outcomes: [] }, MGR), /還沒有學校或工作的紀錄。/);
+  assert.match(UI.personHTML({ ...PERSON, schools: [], outcomes: [] }, MGR), /還沒有學校的紀錄。/);
   const m = read("admin/records/src/main.js"), dd = read("admin/records/src/data.js");
   assert.doesNotMatch(m + dd, /school-current|setCurrentSchool/, "「設成現在的」那顆按鈕與它叫的函式都拿掉了");
 });

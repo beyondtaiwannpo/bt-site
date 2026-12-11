@@ -91,7 +91,8 @@ test("★ 一個人的頁面：去向那幾列也刪得掉（兩筆一樣的大�
     outcomes: [{ id: "o1", kind: "enrolled", institution: "Northwestern University", year: 2026, title: "", major: "Economics" }, { id: "o2", kind: "enrolled", institution: "Northwestern University", year: null, title: "", major: "Data Science" }],
     participation: [], pairs: [] };
   const h = UI.personHTML(d, { ...S0, view: "people", id: "p" });
-  assert.match(h, /<b>Northwestern University<\/b> <span class="tag open">now<\/span>[\s\S]*?data-act="out-del" data-id="o1"/);
+  assert.match(h, /<span class="rc-rk">University<\/span><span class="rc-rv"><b>Northwestern University<\/b>[\s\S]*?data-act="out-del" data-id="o1"/);
+  assert.equal((h.slice(h.indexOf('id="rc-schools"'), h.indexOf("data-sadd")).match(/<b>Northwestern University<\/b>/g) || []).length, 2, "同一所大學的兩筆去向都列出來");
   assert.match(h, /data-act="out-del" data-id="o2"/); assert.match(h, /data-act="school-del" data-id="s1"/);
   const v = UI.personHTML(d, { ...S0, boot: { ...BOOT, can_manage: false }, view: "people", id: "p" });
   assert.doesNotMatch(v, /out-del|school-del/);

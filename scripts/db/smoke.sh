@@ -7439,6 +7439,60 @@ chkraise "★ 名字空白照舊被擋" "empty_name" "set local role anon; perfo
 pw2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${PWM}" 2>&1 || true)
 if echo "${pw2}" | grep -q "OVERALL.*PASS" && ! echo "${pw2}" | grep -q "|FAIL"; then echo "  ok   重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後：${pw2}" | head -20; fail=$((fail+1)); fi
 chk "重跑之後一則都沒少" "$((PWN+5))" "select count(*) from public.partner_inquiries"
+echo "── 名單個人頁：工作有結束年、學校記種類、畢業年跟著高中（2027-02-28-person-page.sql）──"
+# Paul 2026-12-11：「Schools is a different category than work… work can be multiple work… year from year, the same as school… Graduation year, why is that there?」
+# 這一段在守：只有管紀錄的人存得了工作與學校種類、年份倒過來與超出範圍被擋、高中有結束年畢業年才跟著改、
+# 讀的那一支跟個人頁同一道門、原本的函式與資料一個都沒動、兩張表照舊誰都不能直接讀寫。
+PPM=supabase/migrations/2027-02-28-person-page.sql
+PPPOL=$(psql -d "${DB}" -X -A -t -q -c "select count(*) from pg_policies where schemaname = 'public'" | tr -d ' \n')
+PPOUT=$(psql -d "${DB}" -X -A -t -q -c "select count(*) from public.rc_outcomes" | tr -d ' \n')
+PPSCH=$(psql -d "${DB}" -X -A -t -q -c "select count(*) from public.rc_schools" | tr -d ' \n')
+PPSRC=$(psql -d "${DB}" -X -A -t -q -c "select md5(string_agg(prosrc, '|' order by proname)) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and proname in ('rc_person', 'rc_save_school', 'rc_save_outcome')" | tr -d ' \n')
+PPGRAD=$(psql -d "${DB}" -X -A -t -q -c "select md5(coalesce(string_agg(id::text || ':' || coalesce(grad_year::text, ''), ',' order by id), '')) from public.people" | tr -d ' \n')
+pp1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${PPM}" 2>&1 || true)
+if echo "${pp1}" | grep -q "OVERALL.*PASS" && ! echo "${pp1}" | grep -q "|FAIL"; then echo "  ok   個人頁那一支驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 個人頁那一支驗收表：${pp1}" | head -20; fail=$((fail+1)); fi
+chk "沒有任何一條 RLS 政策多出來或少掉" "${PPPOL}" "select count(*) from pg_policies where schemaname = 'public'"
+chk "★ 既有的去向與學校一筆都沒少" "${PPOUT}|${PPSCH}" "select (select count(*) from public.rc_outcomes) || '|' || (select count(*) from public.rc_schools)"
+chk "★ rc_person、rc_save_school、rc_save_outcome 一個字都沒改" "${PPSRC}" "select md5(string_agg(prosrc, '|' order by proname)) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and proname in ('rc_person', 'rc_save_school', 'rc_save_outcome')"
+chk "★ 跑完之後每一個人的畢業年都跟原本一樣" "${PPGRAD}" "select md5(coalesce(string_agg(id::text || ':' || coalesce(grad_year::text, ''), ',' order by id), '')) from public.people"
+chk "舊資料上兩個新欄位都是空的" "0|0" "select (select count(*) from public.rc_outcomes where year_to is not null) || '|' || (select count(*) from public.rc_schools where level is not null)"
+PPP=$(psql -d "${DB}" -X -A -t -q -c "insert into public.people (name_zh, kind, grad_year) values ('個人頁測試', 'student', 2020) returning id" | head -1 | tr -d ' \n')
+chkraise "★ 沒登入叫不到存工作" "permission denied" "set local role anon; perform public.rc_save_work(null, '{\"person_id\":\"${PPP}\",\"institution\":\"X\"}'::jsonb);"
+chkraise "★ 一般幹部存不了工作（not_records_manager）" "not_records_manager" "perform set_config('test.uid','${OUTC}',true); perform public.rc_save_work(null, '{\"person_id\":\"${PPP}\",\"institution\":\"X\"}'::jsonb);"
+chkraise "★ 一般幹部存不了學校種類（not_records_manager）" "not_records_manager" "perform set_config('test.uid','${OUTC}',true); perform public.rc_save_school_as(null, '{\"person_id\":\"${PPP}\",\"school\":\"X 高中\",\"level\":\"high\",\"year_to\":\"2030\"}'::jsonb);"
+chk "被擋的那兩次什麼都沒寫進去，畢業年也沒動" "0|0|2020" "select (select count(*) from public.rc_outcomes where person_id='${PPP}') || '|' || (select count(*) from public.rc_schools where person_id='${PPP}') || '|' || (select grad_year from public.people where id='${PPP}')"
+chkas "${PAUL}" "★ 管的人加一筆工作：公司、職稱、開始年、結束年都存了" "working|Google|Engineer|2019|2022|internal" "select public.rc_save_work(null, '{\"person_id\":\"${PPP}\",\"institution\":\" Google \",\"title\":\"Engineer\",\"year\":\"2019\",\"year_to\":\"2022\"}'::jsonb); select kind || '|' || institution || '|' || title || '|' || year || '|' || year_to || '|' || visibility from public.rc_outcomes where person_id='${PPP}'"
+chkas "${PAUL}" "只有職稱、沒有年份也存得了" "2" "select public.rc_save_work(null, '{\"person_id\":\"${PPP}\",\"title\":\"Freelancer\"}'::jsonb); select count(*) from public.rc_outcomes where person_id='${PPP}' and kind='working'"
+chkraise "★ 公司與職稱都空的被擋（need_work）" "need_work" "perform set_config('test.uid','${PAUL}',true); perform public.rc_save_work(null, '{\"person_id\":\"${PPP}\",\"year\":\"2020\"}'::jsonb);"
+chkraise "★ 年份倒過來被擋（years_backwards）" "years_backwards" "perform set_config('test.uid','${PAUL}',true); perform public.rc_save_work(null, '{\"person_id\":\"${PPP}\",\"institution\":\"X\",\"year\":\"2023\",\"year_to\":\"2020\"}'::jsonb);"
+chkraise "★ 超出範圍的年份被擋（bad_year）" "bad_year" "perform set_config('test.uid','${PAUL}',true); perform public.rc_save_work(null, '{\"person_id\":\"${PPP}\",\"institution\":\"X\",\"year_to\":\"1990\"}'::jsonb);"
+chkraise "不是數字的年份被擋（bad_year）" "bad_year" "perform set_config('test.uid','${PAUL}',true); perform public.rc_save_work(null, '{\"person_id\":\"${PPP}\",\"institution\":\"X\",\"year\":\"abc\"}'::jsonb);"
+chkraise "不存在的人被擋（no_such_person）" "no_such_person" "perform set_config('test.uid','${PAUL}',true); perform public.rc_save_work(null, '{\"person_id\":\"00000000-0000-0000-0000-00000000dead\",\"institution\":\"X\"}'::jsonb);"
+chkraise "★ 拿一筆不是工作的去向來改被擋（no_such_work）" "no_such_work" "perform set_config('test.uid','${PAUL}',true); perform public.rc_save_work((select id from public.rc_outcomes where kind <> 'working' limit 1), '{\"title\":\"hack\"}'::jsonb);"
+chkas "${PAUL}" "改一筆工作只動有給的那幾格" "Google|SeniorEngineer|2019|2024" "select public.rc_save_work((select id from public.rc_outcomes where person_id='${PPP}' and institution='Google'), '{\"title\":\"Senior Engineer\",\"year_to\":\"2024\"}'::jsonb); select institution || '|' || title || '|' || year || '|' || year_to from public.rc_outcomes where person_id='${PPP}' and institution='Google'"
+chkas "${PAUL}" "★ 國中有結束年：種類存了，畢業年不動" "middle|2020" "select public.rc_save_school_as(null, '{\"person_id\":\"${PPP}\",\"school\":\"測試國中\",\"level\":\"middle\",\"year_to\":\"2015\"}'::jsonb); select (select level from public.rc_schools where person_id='${PPP}' and school='測試國中') || '|' || (select grad_year from public.people where id='${PPP}')"
+chkas "${PAUL}" "★ 高中沒寫結束年：畢業年不動" "high|2020" "select public.rc_save_school_as(null, '{\"person_id\":\"${PPP}\",\"school\":\"測試高中\",\"level\":\"high\",\"year_from\":\"2015\"}'::jsonb); select (select level from public.rc_schools where person_id='${PPP}' and school='測試高中') || '|' || (select grad_year from public.people where id='${PPP}')"
+chkas "${PAUL}" "★ 高中寫了結束年：畢業年跟著改" "2015|2018|2018" "select public.rc_save_school_as(null, '{\"person_id\":\"${PPP}\",\"school\":\"測試高中\",\"level\":\"high\",\"year_to\":\"2018\"}'::jsonb); select (select year_from || '|' || year_to from public.rc_schools where person_id='${PPP}' and school='測試高中') || '|' || (select grad_year from public.people where id='${PPP}')"
+chkas "${PAUL}" "★ 大學有結束年：畢業年不動（還是高中那一年）" "university|2018" "select public.rc_save_school_as(null, '{\"person_id\":\"${PPP}\",\"school\":\"Test University\",\"level\":\"university\",\"year_to\":\"2022\"}'::jsonb); select (select level from public.rc_schools where person_id='${PPP}' and school='Test University') || '|' || (select grad_year from public.people where id='${PPP}')"
+chkraise "★ 不認得的種類被擋，而且學校沒有存進去（bad_level）" "bad_level" "perform set_config('test.uid','${PAUL}',true); perform public.rc_save_school_as(null, '{\"person_id\":\"${PPP}\",\"school\":\"Hack School\",\"level\":\"hack\"}'::jsonb);"
+chk "被擋的那一所沒有存進去" "0" "select count(*) from public.rc_schools where person_id='${PPP}' and school='Hack School'"
+chkraise "學校那一邊年份倒過來照舊被擋（原本那一支的門還在）" "years_backwards" "perform set_config('test.uid','${PAUL}',true); perform public.rc_save_school_as(null, '{\"person_id\":\"${PPP}\",\"school\":\"Y\",\"level\":\"high\",\"year_from\":\"2020\",\"year_to\":\"2010\"}'::jsonb);"
+chkas "${PAUL}" "★ 管的人讀得到：工作的結束年、學校的種類" "2024|high|1" "select (public.rc_person_extra('${PPP}')->'outcome_to'->>(select id::text from public.rc_outcomes where person_id='${PPP}' and institution='Google')) || '|' || (public.rc_person_extra('${PPP}')->'school_level'->>(select id::text from public.rc_schools where person_id='${PPP}' and school='測試高中')) || '|' || (public.rc_person_extra('${PPP}')->>'v')"
+chkraise "★ 沒登入讀不到（permission denied）" "permission denied" "set local role anon; perform public.rc_person_extra('${PPP}');"
+chkraise "★ 不是幹部的人讀不到（not_records_viewer）" "not_records_viewer" "perform set_config('test.uid','00000000-0000-0000-0000-00000000beef',true); perform public.rc_person_extra('${PPP}');"
+psql -d "${DB}" -X -q -c "insert into public.rc_outcomes (person_id, kind, institution, year, year_to, visibility, source) values ('${PPP}', 'working', 'Secret Co', 2020, 2021, 'private', 'self')" >/dev/null
+chkas "${PAUL}" "管的人拿得到 private 那一筆的結束年" "2021" "select public.rc_person_extra('${PPP}')->'outcome_to'->>(select id::text from public.rc_outcomes where person_id='${PPP}' and institution='Secret Co')"
+chkraise "★ 沒被派到紀錄的幹部讀不到（not_records_viewer）" "not_records_viewer" "perform set_config('test.uid','${OUTC}',true); perform public.rc_person_extra('${PPP}');"
+chkas "${AMV}" "（前提）AMV 在紀錄是「看」：讀得到、改不動" "true|false" "select public.rc_can_view()::text||'|'||public.rc_can_manage()::text"
+chkraise "★ 只能看的人存不了工作（not_records_manager）" "not_records_manager" "perform set_config('test.uid','${AMV}',true); perform public.rc_save_work(null, '{\"person_id\":\"${PPP}\",\"institution\":\"X\"}'::jsonb);"
+chkas "${AMV}" "★ 只能看的人拿不到別人 private 那一筆的結束年，別的照樣拿得到" "true|true" "select ((public.rc_person_extra('${PPP}')->'outcome_to'->>(select id::text from public.rc_outcomes where person_id='${PPP}' and institution='Secret Co')) is null) || '|' || ((public.rc_person_extra('${PPP}')->'outcome_to'->>(select id::text from public.rc_outcomes where person_id='${PPP}' and institution='Google')) = '2024')"
+chkraise "★ 登入的人直接改那一欄照舊被擋" "permission denied" "perform set_config('test.uid','${PAUL}',true); set local role authenticated; update public.rc_schools set level = 'high';"
+chkraise "直接寫不認得的種類被那一欄的限制擋" "rc_schools_level_check" "update public.rc_schools set level = 'hack' where person_id='${PPP}';"
+chkraise "直接寫超出範圍的結束年被那一欄的限制擋" "rc_outcomes_year_to_check" "update public.rc_outcomes set year_to = 1990 where person_id='${PPP}';"
+chkas "${PAUL}" "個人頁原本那一支照舊讀得到這個人的學校與去向" "3|3" "select jsonb_array_length(public.rc_person('${PPP}')->'schools') || '|' || jsonb_array_length(public.rc_person('${PPP}')->'outcomes')"
+pp2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${PPM}" 2>&1 || true)
+if echo "${pp2}" | grep -q "OVERALL.*PASS" && ! echo "${pp2}" | grep -q "|FAIL"; then echo "  ok   重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後：${pp2}" | head -20; fail=$((fail+1)); fi
+chk "★ 重跑之後剛才存的都還在" "2024|high|2018" "select (select year_to from public.rc_outcomes where person_id='${PPP}' and institution='Google') || '|' || (select level from public.rc_schools where person_id='${PPP}' and school='測試高中') || '|' || (select grad_year from public.people where id='${PPP}')"
 echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi
 exit "$fail"

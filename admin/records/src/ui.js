@@ -1905,20 +1905,87 @@ export function personProfileHTML(d, S, canEdit, details) {
       </div>
       <div class="rc-pf-main">${details || ""}</div></div>`, { id: "rc-profile" });
 }
-// 「現在」那一塊：職稱、單位、領域、城市、國家。管的人改了就存（一格一格送）；看的人只讀，都空的就不畫。
-export function personNowHTML(d, S, canEdit) {
+// ── 一列一列的清單：聯絡方式、學校、工作同一個排法（2026-12-11）──
+// 每一列三欄：左邊一個小標（種類、哪一種學校、哪幾年）、中間內容、右邊刪除。rows：[{ k, v（已經是 HTML）, del: { act, id } | null }]。
+export function rowsHTML(rows, S, cls) {
+  return `<ul class="rc-rows${cls ? " " + cls : ""}">${(rows || []).map(r => `<li><span class="rc-rk">${esc(r.k || "")}</span><span class="rc-rv">${r.v || ""}</span>${
+    r.del ? `<button class="btn quiet sm" data-act="${esc(r.del.act)}"${r.del.id ? ` data-id="${esc(r.del.id)}"` : ""}${S && S.busy ? " disabled" : ""}>${esc(T("common.delete"))}</button>` : `<span></span>`}</li>`).join("")}</ul>`;
+}
+// 一所學校是哪一種：國中、高中、大學（含研究所）、其他。先看有人選過的（資料庫 rc_schools.level）或學校清單記的，沒有就照校名判斷。
+// 判斷不出來的回 other，畫面上印「學校」：寧可不講，不要講錯。
+export const SCHOOL_LEVELS = ["middle", "high", "university", "other"];
+export function schoolLevel(name, given) {
+  if (SCHOOL_LEVELS.includes(given)) return given;
+  const n = String(name || "");
+  if (/junior high|middle school/i.test(n)) return "middle";   // 要排在 high school 前面：Junior High School 是國中
+  if (/高中|高級中學|附中|女中|[一二]中$|高工|高商|高職|家商|high school|senior high/i.test(n)) return "high";
+  // 「國中」後面接「學」的不算（建國中學是高中）。
+  if (/國中(?!學)|國民中學|初中|junior high|middle school/i.test(n)) return "middle";
+  if (/大學|學院|科大|研究所|university|college|institute|polytechnic/i.test(n)) return "university";
+  if (/中學|academy|\bschool\b/i.test(n)) return "high";
+  return "other";
+}
+// 學校清單（「學校」那一頁的那一份）記這一所是高中還是大學：校名一模一樣（中文或英文）才算。清單上沒有的回空字串。
+export function dirLevel(dir, name) {
+  const key = v => String(v || "").trim().toLowerCase(), k = key(name);
+  const hit = k ? (dir || []).find(x => key(x.name) === k || (x.name_en && key(x.name_en) === k)) : null;
+  return hit ? (hit.kind === "high_school" ? "high" : hit.kind === "university" ? "university" : "") : "";
+}
+// 學校那一塊的每一列（純函式）。三個來源排成一串，同一個校名只留一列：
+//   BT 記的學校（rc_schools）、去向裡念過的（就讀、轉學、畢業，多半是大學）、他自己在個人連結填的國中與高中（只能看，不能在這裡刪）。
+// 順序照 Paul 說的：國中、高中、大學、其他；同一種裡舊的在前，沒有年份的排最後。
+// 高中那一列沒寫結束年而名單上有畢業年，就印畢業年（只在分得出是哪一所的時候：名單上印的那一所，或只有一所高中）。
+export const EDU_OKINDS = ["enrolled", "transferred", "graduated"];
+export function schoolRowsOf(d, dir) {
+  const key = v => String(v || "").trim().toLowerCase(), p = (d && d.person) || {};
+  const dirKind = name => dirLevel(dir, name);
+  const rows = [], seen = new Set();
+  for (const x of (d && d.schools) || []) { const k = key(x.school); if (!k || seen.has(k)) continue; seen.add(k);
+    rows.push({ src: "school", id: x.id, level: schoolLevel(x.school, x.level || dirKind(x.school)), name: String(x.school).trim(), from: Number(x.year_from) || null, to: Number(x.year_to) || null, note: x.note || "", listed: !!x.current }); }
+  const highs = rows.filter(r => r.level === "high");
+  for (const r of highs) if (!r.to && p.grad_year && (r.listed || highs.length === 1) && !(r.from && r.from > p.grad_year)) r.to = Number(p.grad_year);
+  // 去向那幾筆彼此不併（同一所大學記了兩筆的，兩筆都列，才刪得掉多的那一筆）；校名跟 BT 記的某一所一樣的不再列一次。
+  const bt = new Set(seen);
+  for (const o of (d && d.outcomes) || []) { const k = key(o.institution); if (!EDU_OKINDS.includes(o.kind) || !k || bt.has(k)) continue; seen.add(k);
+    const lv = schoolLevel(o.institution, dirKind(o.institution));
+    rows.push({ src: "outcome", id: o.id, level: lv === "other" ? "university" : lv, name: String(o.institution).trim(), from: null, to: null, year: Number(o.year) || null, note: [o.major, o.title].filter(Boolean).join("・") }); }
+  const more = ((d && d.profile) || {}).more;
+  if (more && typeof more === "object") for (const lv of ["middle", "high"]) for (const r of Array.isArray(more[lv]) ? more[lv] : []) { const k = key(r && r.name); if (!k || seen.has(k)) continue; seen.add(k);
+    rows.push({ src: "self", id: "", level: lv, name: String(r.name).trim(), from: null, to: null, year: Number(r.year) || null, note: "" }); }
+  const when = r => r.to || r.from || r.year || 9999;
+  return rows.map((r, i) => [r, i]).sort((a, b) => SCHOOL_LEVELS.indexOf(a[0].level) - SCHOOL_LEVELS.indexOf(b[0].level) || when(a[0]) - when(b[0]) || a[1] - b[1]).map(x => x[0]);
+}
+// 工作那一塊的每一列（純函式）：去向裡的工作（一筆一列，有開始年與結束年），加上個人檔案上「現在的職稱、公司」那一筆。
+// 那一筆跟某一筆去向是同一家公司的話只留去向那一列（有年份）。舊的在前，個人檔案那一筆是現在的，排最後。
+export function workRowsOf(d) {
+  const key = v => String(v || "").trim().toLowerCase(), pf = (d && d.profile) || {};
+  const outs = ((d && d.outcomes) || []).filter(o => o.kind === "working" && (key(o.institution) || key(o.title) || key(o.note)))
+    .map(o => ({ src: "outcome", id: o.id, org: String(o.institution || "").trim(), title: String(o.title || o.note || "").trim(), from: Number(o.year) || null, to: Number(o.year_to) || null }));
+  const when = r => r.from || r.to || 0;
+  outs.sort((a, b) => when(a) - when(b));
+  const org = key(pf.job_org), title = key(pf.job_title);
+  if ((org || title) && !outs.some(o => org ? key(o.org) === org : key(o.title) === title))
+    outs.push({ src: "profile", id: "", org: String(pf.job_org || "").trim(), title: String(pf.job_title || "").trim(), from: null, to: null });
+  return outs;
+}
+// 領域、城市、國家：接在名字底下（照片右邊），改了就存（一格一格送，跟以前「現在」那一塊同一條路）。
+// Paul 2026-12-11 選的：「放進照片旁邊」。職稱與公司不在這裡，它們是「工作」的一筆。
+export function personWhereHTML(d, S) {
   const pf = d.profile || {};
-  if (!canEdit) {
-    const lines = [[pf.job_title, pf.job_org].filter(Boolean).join("・"), pf.field, [pf.city, pf.country].filter(Boolean).join(", ")].filter(Boolean);
-    return lines.length ? sectionHTML(T("pf.now"), `<div class="rc-pf-f">${lines.map(l => `<div>${esc(l)}</div>`).join("")}</div>`, { id: "rc-now" }) : "";
-  }
   const inp = (name, key, max) => `<label><i>${esc(T(key))}</i><input name="${name}" value="${esc(pf[name] || "")}" maxlength="${max}" autocomplete="off"></label>`;
-  return sectionHTML(T("pf.now"), `<div class="rc-pf-f" data-autosave="pf-save" data-part="now">
-        <div class="two">${inp("job_title", "pf.jobTitle", 120)}${inp("job_org", "pf.jobOrg", 120)}</div>
-        ${inp("field", "pf.field", 120)}
+  return `<div class="rc-pf-f rc-where" data-autosave="pf-save" data-part="now">
         <div class="two">${inp("city", "pf.city", 80)}${inp("country", "pf.country", 80)}</div>
+        ${inp("field", "pf.field", 120)}
         <div class="form-foot">${autosaveHint("pf-save")}</div>
-      </div>`, { id: "rc-now" });
+      </div>`;
+}
+// 看的人（改不了的人）看到的領域與所在地。管的人的那幾格在名字底下（personWhereHTML），這裡不再畫一次。
+// 以前這一塊叫「現在」，連職稱與公司一起（Paul 2026-12-11：「I don't need now」）。
+export function personNowHTML(d, S, canEdit) {
+  if (canEdit) return "";
+  const pf = d.profile || {};
+  const lines = [pf.field, [pf.city, pf.country].filter(Boolean).join(", ")].filter(Boolean);
+  return lines.length ? sectionHTML(T("pf.where"), `<div class="rc-pf-f">${lines.map(l => `<div>${esc(l)}</div>`).join("")}</div>`, { id: "rc-now" }) : "";
 }
 // 一段介紹：長的字放最後。他自己在個人連結上寫過的話，旁邊印哪一天存的。
 export function personBioHTML(d, S, canEdit) {
@@ -2034,6 +2101,7 @@ export function personHTML(d, S) {
   // 資料庫那一半在 2027-02-23-untick-high-school-with-account.sql：取消而他有職位，就記成成員，這一格跟著消失。
   const hsRow = p.kind === "member" ? "" : hsCheckHTML(p.kind === "student", false);
   const saveRow = `<div class="form-foot"><button class="btn sm" data-act="person-save"${S.busy ? " disabled" : ""}>${esc(T("common.save"))}</button></div>`;
+  // 畢業年這一格只剩舊的那種頁面在用（個人檔案那一支遷移檔還沒跑的時候）；平常它跟著高中那一筆的結束年走。
   const gradInput = `<label><i>${esc(T("person.gradYear"))}</i><input name="grad_year" type="number" min="2000" max="2100" value="${esc(p.grad_year || "")}"></label>`;
   const noteInput = `<label><i>${esc(T("person.note"))}</i><input name="note" value="${esc(p.note || "")}" maxlength="500"></label>`;
   // 個人檔案那一塊畫得出來的時候（有關係網的資料、人還在）：名字在照片旁邊，畢業年與備註各自在自己的位置。
@@ -2042,30 +2110,43 @@ export function personHTML(d, S) {
     ? `<div data-pedit>${nameRow}${hsRow}${saveRow}</div>`
     : `<div data-pedit>${nameRow}<div class="two">${gradInput}${noteInput}</div>${hsRow}${saveRow}</div>`;
   const edit = editInner && !inProfile ? sectionHTML(T("person.edit"), editInner) : "";
-  const gradBox = inProfile ? `<div class="rc-grad" data-autosave="pp-save" data-part="grad"><div class="two">${gradInput}<span class="form-foot">${autosaveHint("pp-save")}</span></div></div>` : "";
   const noteHTML = inProfile ? sectionHTML(T("person.noteTitle"), `<p class="mini">${esc(T("person.noteHint"))}</p><div data-autosave="pp-save" data-part="note">${noteInput}<div class="form-foot">${autosaveHint("pp-save")}</div></div>`, { id: "rc-note" }) : "";
   // 聯絡方式（2026-12-12）：email、LINE、LinkedIn 這些一種一列，原本塞在備註裡。只有管紀錄的人看得到（rc_person 只給他們 identities）。
   const cts = contactsOf(d.identities, p.login_email);
-  const ctList = cts.length ? `<ul class="flist rc-contacts">${cts.map(c => { const href = contactHref(c.kind, c.value);
-      return `<li><div class="fhead"><span class="ckind">${esc(T("ckind." + c.kind))}</span> ${href ? `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(c.value)}</a>` : `<b>${esc(c.value)}</b>`}${c.login ? ` <span class="tag ok">${esc(T("contact.login"))}</span>` : ""}${c.source === "note" ? ` <span class="mini">${esc(T("contact.fromNote"))}</span>` : ""}${!p.forgotten_at && !c.login ? ` <button class="btn quiet sm" data-act="contact-del" data-id="${esc(c.id)}"${S.busy ? " disabled" : ""}>${esc(T("common.delete"))}</button>` : ""}</div></li>`; }).join("")}</ul>` : `<div class="mini">${esc(T("person.noContacts"))}</div>`;
+  // 2026-12-11 Paul：「email, it's email, and then Facebook, like it's on a different line… I don't need that move from the node… make them align」。
+  // 每一筆一行三欄：種類、內容、刪除（rowsHTML，跟學校、工作同一個排法）。「從備註搬過來的」那幾個字拿掉了。
+  const ctList = cts.length ? rowsHTML(cts.map(c => { const href = contactHref(c.kind, c.value);
+    return { k: T("ckind." + c.kind), v: `${href ? `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(c.value)}</a>` : `<b>${esc(c.value)}</b>`}${c.login ? ` <span class="tag ok">${esc(T("contact.login"))}</span>` : ""}`,
+      del: !p.forgotten_at && !c.login ? { act: "contact-del", id: c.id } : null }; }), S, "rc-contacts") : "";
   const ctAdd = !p.forgotten_at ? `${foldStart("cadd", "data-cadd", T("contact.add"), S)}
       <div class="two"><label><i>${esc(T("contact.kind"))}</i>${sel("kind", CONTACT_KINDS.map(k => [k, T("ckind." + k)]), "line")}</label><label><i>${esc(T("contact.value"))}</i><input name="value" maxlength="200"></label></div>
       <div class="form-foot"><button class="btn sm" data-act="contact-add"${S.busy ? " disabled" : ""}>${esc(T("contact.addBtn"))}</button><span class="mini">${esc(T("contact.addHint"))}</span></div></div></details>` : "";
   const ctHTML = manage ? sectionHTML(T("person.contacts", { n: cts.length }), ctList + ctAdd) : "";
-  // 學校與去向排成一條（2026-11-25，見 placesOf）：最新的在最上面、標「現在」。學校那幾列管的人可以刪；去向那幾列在「參與紀錄」分頁的去向那一塊改。
-  // 以前每一所學校有一顆「設成現在的」，拿掉了：現在是哪一所照年份排，不用人指定。
-  const sch = (d.schools || []).slice();
-  const yrs = x => x.year_from && x.year_to ? T("school.years", { from: x.year_from, to: x.year_to }) : x.year_from ? T("school.from", { from: x.year_from }) : x.year_to ? T("school.to", { to: x.year_to }) : "";
-  const placeRow = (x, i) => `<li><div class="fhead"><b>${esc(x.name)}</b>${i === 0 ? ` <span class="tag open">${esc(T("school.current"))}</span>` : ""}${x.from === "outcome" ? ` <span class="tag">${esc(T("okind." + x.kind))}</span>${x.year ? ` <span class="mini">${esc(String(x.year))}</span>` : ""}` : (yrs(x) ? ` <span class="mini">${esc(yrs(x))}</span>` : "")}</div><div class="fmeta">${x.from === "outcome"
-      ? [x.extra, T("place.fromOutcome")].filter(Boolean).map(esc).join("・") + (manage && !p.forgotten_at ? ` <button class="btn quiet sm" data-act="out-del" data-id="${esc(x.id)}"${S.busy ? " disabled" : ""}>${esc(T("common.delete"))}</button>` : "")
-      : [x.note, T("ssrc." + x.source), x.listed ? T("school.listed") : ""].filter(Boolean).map(esc).join("・") + (manage && !p.forgotten_at ? `${x.listed ? "" : ` <button class="btn quiet sm" data-act="school-list" data-id="${esc(x.id)}"${S.busy ? " disabled" : ""}>${esc(T("school.useListed"))}</button>`} <button class="btn quiet sm" data-act="school-del" data-id="${esc(x.id)}"${S.busy ? " disabled" : ""}>${esc(T("common.delete"))}</button>` : "")}</div></li>`;
-  const schList = places.length ? `<ul class="flist rc-places">${places.map(placeRow).join("")}</ul>` : `<div class="mini">${esc(T("person.noSchools"))}</div>`;
+  // 學校一塊、工作一塊（2026-12-11，見 schoolRowsOf、workRowsOf）。以前是「學校與工作，新的在上面」混成一條，最上面一格畢業年、第一列標「現在」。
+  // Paul：「Schools is a different category than work. So schools line out like how the contact is… middle school, high school, college…
+  // work can be multiple work… there's year from year, the same as school… I don't need now」。
+  // 畢業年那一格拿掉了：高中那一筆寫了結束年，資料庫把它存成畢業年（2027-02-28-person-page.sql 的 rc_save_school_as）。
+  const sch = (d.schools || []).slice(), dir = (S.schools && S.schools.schools) || [];
+  const yrs = x => x.from && x.to ? T("school.years", { from: x.from, to: x.to }) : x.from ? T("school.from", { from: x.from }) : x.to ? T("school.to", { to: x.to }) : x.year ? String(x.year) : "";
+  const tail = (y, note) => [y, note].filter(Boolean).map(t => ` <span class="mini">${esc(t)}</span>`).join("");
+  const schRows = schoolRowsOf(d, dir);
+  const schList = schRows.length ? rowsHTML(schRows.map(x => ({ k: T("slevel." + x.level), v: `<b>${esc(x.name)}</b>${tail(yrs(x), x.note)}`,
+      del: manage && !p.forgotten_at && x.src !== "self" ? { act: x.src === "outcome" ? "out-del" : "school-del", id: x.id } : null })), S, "rc-schools-l")
+    : `<div class="mini">${esc(T("person.noSchools"))}</div>`;
   const schAdd = manage && !p.forgotten_at ? `${foldStart("sadd", "data-sadd", T("school.add"), S)}
-      <div class="two"><label><i>${esc(T("school.name"))}</i><input name="school" maxlength="80" list="sc-names" autocomplete="off"></label><label><i>${esc(T("school.note"))}</i><input name="note" maxlength="200"></label></div>
+      <div class="two"><label><i>${esc(T("school.name"))}</i><input name="school" maxlength="80" list="sc-names" autocomplete="off"></label><label><i>${esc(T("school.level"))}</i>${sel("level", [["", T("slevel.auto")]].concat(SCHOOL_LEVELS.map(k => [k, T("slevel." + k)])), "")}</label></div>
       <div class="two"><label><i>${esc(T("school.yearFrom"))}</i><input name="year_from" type="number" min="2000" max="2100"></label><label><i>${esc(T("school.yearTo"))}</i><input name="year_to" type="number" min="2000" max="2100"></label></div>
-      <label class="check"><input type="checkbox" name="make_current" data-noauto="1"${sch.length ? "" : " checked"}><span>${esc(T("school.makeCurrent"))}</span></label>
       <div class="form-foot"><button class="btn sm" data-act="school-add"${S.busy ? " disabled" : ""}>${esc(T("school.addBtn"))}</button><span class="mini">${esc(T("school.addHint"))}</span></div></div></details>` : "";
-  const schHTML = sectionHTML(T("person.schools", { n: places.length }), gradBox + schList + schAdd, { id: "rc-schools" });
+  const schHTML = sectionHTML(T("person.schools", { n: schRows.length }), schList + schAdd, { id: "rc-schools" });
+  const wkRows = workRowsOf(d);
+  const wkList = wkRows.length ? rowsHTML(wkRows.map(x => ({ k: yrs(x), v: [x.org ? `<b>${esc(x.org)}</b>` : "", x.title ? (x.org ? esc(x.title) : `<b>${esc(x.title)}</b>`) : ""].filter(Boolean).join(" ・ "),
+      del: manage && !p.forgotten_at ? (x.src === "profile" ? { act: "work-del-now" } : { act: "out-del", id: x.id }) : null })), S, "rc-work-l")
+    : `<div class="mini">${esc(T("person.noWork"))}</div>`;
+  const wkAdd = manage && !p.forgotten_at ? `${foldStart("wadd", "data-wadd", T("work.add"), S)}
+      <div class="two"><label><i>${esc(T("pf.jobOrg"))}</i><input name="institution" maxlength="120" autocomplete="off"></label><label><i>${esc(T("work.title"))}</i><input name="title" maxlength="120" autocomplete="off"></label></div>
+      <div class="two"><label><i>${esc(T("school.yearFrom"))}</i><input name="year" type="number" min="2000" max="2100"></label><label><i>${esc(T("school.yearTo"))}</i><input name="year_to" type="number" min="2000" max="2100"></label></div>
+      <div class="form-foot"><button class="btn sm" data-act="work-add"${S.busy ? " disabled" : ""}>${esc(T("school.addBtn"))}</button><span class="mini">${esc(T("work.addHint"))}</span></div></div></details>` : "";
+  const wkHTML = manage || wkRows.length ? sectionHTML(T("person.work", { n: wkRows.length }), wkList + wkAdd, { id: "rc-work" }) : "";
   const aliasHTML = (d.aliases || []).length ? `<div class="mini rc-alias">${esc(T("person.aliases"))}${esc(T("punct.colon"))}${d.aliases.map(esc).join(esc(T("punct.list")))}</div>` : "";
   const posHTML = personTermsHTML(d, S);
   const evs = ((S.boot && S.boot.events) || []).slice().sort((a, b) => String(b.starts_at || "").localeCompare(String(a.starts_at || "")));
@@ -2111,8 +2192,10 @@ export function personHTML(d, S) {
   // 遷移檔還沒跑的那一句提醒（network）留在分頁外面。看不到的那一塊是空字串，整個分頁都空的就不畫那個分頁。
   const on = network == null;
   return head + aliasHTML + msgHTML(S.msg) + (network || "") + RAIL.pageTabsHTML("rc-person", [
-    { key: "details", label: T("ptab.details"), body: (on ? personProfileHTML(d, S, canEdit, inProfile ? editInner + personLabelsHTML(d, S, canEdit) : "") : "") + edit + (on && !inProfile ? personLabelsHTML(d, S, canEdit) : "") + ctHTML + schHTML
-      + (on ? personNowHTML(d, S, canEdit) + personBioHTML(d, S, canEdit) + personMoreHTML(d) : "") + noteHTML },
+    // 2026-12-11：標籤自己一塊（以前塞在照片右邊那一欄，Paul：「why aren't labels the same level as anything else」）；
+    // 領域、城市、國家接在名字底下（whereHTML）；「現在」那一塊拿掉，職稱與公司是「工作」的一筆；他自己填的國中、高中併進「學校」。
+    { key: "details", label: T("ptab.details"), body: (on ? personProfileHTML(d, S, canEdit, inProfile ? editInner + personWhereHTML(d, S) : "") : "") + edit + (on ? personLabelsHTML(d, S, canEdit) : "") + ctHTML + schHTML + wkHTML
+      + (on ? personNowHTML(d, S, canEdit) + personBioHTML(d, S, canEdit) : "") + noteHTML },
     { key: "bt", label: T("ptab.bt"), body: posHTML + partHTML + pairHTML + outHTML, n: rows.length },
     { key: "voice", label: T("ptab.voice"), body: (on ? personStoryHTML(d) + personConsentHTML(d, S, canEdit) + personLinkHTML(d, S, canEdit) : "") + respHTML },
     { key: "settings", label: T("ptab.settings"), body: forget },

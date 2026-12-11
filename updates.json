@@ -11,6 +11,36 @@
   ],
   "updates": [
     {
+      "id": "2026-12-11-person-page",
+      "date": "2026-12-11",
+      "kind": "better",
+      "area": {
+        "zh": "紀錄",
+        "en": "Records"
+      },
+      "title": {
+        "zh": "名單上一個人的頁面重排：學校一塊、工作一塊",
+        "en": "A person's page: schools and work are now separate lists"
+      },
+      "body": {
+        "zh": "「紀錄」的「人」點進一個人：標籤自己一塊；聯絡方式、學校、工作都是一筆一行。學校會標國中、高中、大學；工作可以記好幾筆，各有開始年與結束年。畢業年那一格與「現在」那一塊拿掉了，城市、國家、領域在名字底下。",
+        "en": "Open a person under Records, People: labels have their own block; contacts, schools and work list one entry per line. Schools are marked middle school, high school or university. Work holds several jobs with start and end years. The graduation-year box and Now block are gone; city, country and field sit under the name."
+      },
+      "steps": {
+        "zh": [
+          "到「紀錄」的「人」，點一個人，留在「基本資料」分頁。",
+          "加學校：按「加一所學校」，打校名，種類不選會照校名判斷。高中寫了結束年，那一年就是他的畢業年。",
+          "加工作：按「加一筆工作」，寫公司、職稱、哪一年起、哪一年止。還在做的不寫結束年。"
+        ],
+        "en": [
+          "Go to Records, People, open a person and stay on the Details tab.",
+          "Open \"Add a school\" and type its name. Leave the kind empty to have it worked out. A high school's end year is the grad year.",
+          "Open \"Add a job\" and give the company, title and years. Leave the end year empty if they still work there."
+        ]
+      },
+      "link": "admin/records/#people"
+    },
+    {
       "id": "2026-12-11-form-boxes",
       "date": "2026-12-11",
       "kind": "new",
