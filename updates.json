@@ -11,6 +11,23 @@
   ],
   "updates": [
     {
+      "id": "2026-12-11-school-rows-layout",
+      "date": "2026-12-11",
+      "kind": "better",
+      "area": {
+        "zh": "表單",
+        "en": "Forms"
+      },
+      "title": {
+        "zh": "學校與工作那兩題排整齊了",
+        "en": "School and job questions are laid out neatly"
+      },
+      "body": {
+        "zh": "個人連結的學校、工作一筆一張卡：名稱一行，兩個年份加「現在還在念」一行。編輯器裡結束年那一格下面可以關掉那個勾，或改旁邊那一句。",
+        "en": "On personal links, each school or job is its own card: the name on one line, the two years and the “still here” tick on the next. In the editor, under the end-year box, you can turn that tick off or change its wording."
+      }
+    },
+    {
       "id": "2026-12-11-editor-smooth",
       "date": "2026-12-11",
       "kind": "better",

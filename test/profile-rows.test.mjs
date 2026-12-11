@@ -200,3 +200,24 @@ test("★ 編輯器：新加的一題畫成空的格子（提示字在），空�
   const q = { id: "n2", type: "short", label: "你念哪一所？", config: {} };
   assert.match(F.blockHTML(q, [q], { canEdit: true, en: false }), />你念哪一所？<\/textarea>/);
 });
+
+// 2026-12-11 稍晚（Paul：「where can I add and delete that at the backstage」）
+test("★ 編輯器：結束年那一格下面可以關掉「現在還在念」那個勾、換一句話；填的畫面照著", () => {
+  const q = JSON.parse(JSON.stringify(SCH));
+  const ed = F.blockHTML(F.normalize(q), [q], { canEdit: true, en: false, links: F.PERSON_LINKS });
+  assert.equal((ed.match(/name="xnowon" checked/g) || []).length, 1, "只有結束年那一格有，預設開著");
+  assert.match(ed, /name="xnowl" class="fx-nowin" value="" placeholder="現在還在念"/);
+  // 換一句話
+  q.config.extra[2].nowl = "還在這裡念";
+  assert.match(F.questionHTML(F.normalize(q), [["a", "high", "2008", ""]], {}), /<span>還在這裡念<\/span>/);
+  // 關掉：填的畫面沒有那個勾，打開個人連結的時候也不勾
+  q.config.extra[2].nowoff = true;
+  const n = F.normalize(q);
+  assert.equal(F.boxesOf(n)[3].nowoff, true); assert.equal(F.boxesOf(n)[3].nowl, undefined, "關掉了就不記那一句");
+  assert.doesNotMatch(F.questionHTML(n, [["a", "high", "2008", ""]], {}), /data-fxnow/);
+  assert.match(F.blockHTML(n, [n], { canEdit: true, en: false, links: F.PERSON_LINKS }), /name="xnowon"(?! checked)/);
+  const d = Object.assign({}, SERVER, { sets: [Object.assign({}, SET, { questions: [NICK, n, WORK] })] });
+  const s = P.fromServer(d, ROWS);
+  assert.ok(s.answers[n.id].every(r => r[3] !== F.NOW), "學校那一題不勾");
+  assert.equal(s.answers["q-work"][1][3], F.NOW, "工作那一題照舊勾");
+});

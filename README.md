@@ -2843,6 +2843,19 @@ Paul 的原話：「the whole form editor, it's not as smooth as Tally… when I
 加一題之後馬上打字，字留著、存進資料庫的位置對；移、複製、刪都是馬上變；複製之後還沒存好就刪掉，資料庫跟畫面一樣；故意讓一次刪除失敗，那一題回來、上面寫「存不了」。
 個人連結的題目加了「研究所」，預覽裡選得到；勾「現在還在念」，結束年藏起來。**還沒在正式站試過，也還沒用一條真的個人連結從頭填到存。**
 
+## 學校與工作那兩題排整齊；「現在還在念」的勾在後台開關（2026-12-11 稍晚，`shared/forms.js`，沒有動資料庫）
+
+Paul 傳了一張個人連結「學校經歷」的截圖：「can you layout that better? and where can I add and delete that at the backstage」。
+截圖裡年份兩格一高一低（勾排在結束年下面把那一格撐高）、提示字被切掉（「哪一年入學 e›」），兩筆之間沒有界線。
+
+- **一律兩行**：第一行學校名稱與「哪一種學校」，第二行入學年、畢業年、「現在還在念」排在同一條線上。年份格 200px，放得下「哪一年入學 ex. 2018」。工作那一題一樣（公司、職稱一行，兩個年份加「現在還在做」一行）。
+- **一筆一張淡淡的卡**，兩筆分得開；拿掉這一筆的 × 在第一行最右邊。
+- **手機**：每格一行，兩個年份平分一行，那個勾自己一行。
+- **後台開關**：表單編輯器裡，寫回「學校：畢業年」或「工作：結束年」的那一格下面多一行「給一個『現在還在』的勾」，取消勾就不給；勾著的時候旁邊可以改那一句（空的就用「現在還在念」「現在還在做」）。
+  存在那一格的設定裡（`nowoff`、`nowl`）。關掉之後，打開個人連結也不會把「有開始年沒結束年」的那一筆勾起來。
+
+驗證：單元測試全過（`test/profile-rows.test.mjs` 多一條）；本機瀏覽器看過寬的、窄的（像截圖那張卡）、手機三種寬度，編輯器關掉、打開、存進資料庫都試過。
+
 ## 個人連結的照片傳到名單上、名單多兩格：暱稱與怎麼認識 BT（2026-12-11 稍晚，遷移檔 `2027-03-09-profile-photo-nickname.sql`，還沒在正式 Supabase 跑）
 
 Paul 的原話：「For the personal link about you form, the file that I choose needed to be saved to records as their avatar… there are a couple of the questions that don't [have a record field]. For example… 昵称… how do you know BT?… people records… do that.」

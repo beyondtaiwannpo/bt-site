@@ -430,7 +430,8 @@ function rowQs(s) {
 const rowsToGrid = (rq, rows, nowOk) => (rows || []).map(o => {
   const a = F.boxesOf(rq.q).map(() => "");
   for (const k of Object.keys(rq.cols)) a[rq.cols[k]] = str(o[k]);
-  if (nowOk && "to" in rq.cols && str(o.from).trim() && !str(o.to).trim()) a[rq.cols.to] = F.NOW;
+  // 編輯器裡把那個勾關掉了（nowoff）就不勾：畫面上沒有那個勾。
+  if (nowOk && "to" in rq.cols && !(F.boxesOf(rq.q)[rq.cols.to] || {}).nowoff && str(o.from).trim() && !str(o.to).trim()) a[rq.cols.to] = F.NOW;
   return a;
 });
 // 「學校：哪一種」他在表單編輯器自己加的種類（例如研究所）：名單上只收四個代號，記成 other（F.lvCode）。

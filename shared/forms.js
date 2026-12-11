@@ -197,7 +197,8 @@ export const MSEP = "；", NLS = "↵";
 // 2026-12-11 稍晚（Paul：「answer boxes, I need to have them to be able to be required… maybe one answer is required and the other 3 isn't」）：
 //   need 這一格必填；min_len、max_len 這一格的字數；lvl、lvoff「學校：哪一種」那四個選項各自的名字與不要的那幾個（見 lvChoices）；
 //   lvx 他自己多加的種類（例如研究所，2026-12-11），名單上記成「其他」。
-const BOX_KEYS = ["other", "scale_min", "scale_max", "min_label", "max_label", "accept", "max_mb", "min", "max", "need", "min_len", "max_len", "lvl", "lvoff", "lvx"];
+//   nowoff、nowl 結束年那一格旁邊「現在還在念／還在做」那個勾：關掉（nowoff），或換一句話（nowl）。預設是開著、用預設的那一句。
+const BOX_KEYS = ["other", "scale_min", "scale_max", "min_label", "max_label", "accept", "max_mb", "min", "max", "need", "min_len", "max_len", "lvl", "lvoff", "lvx", "nowoff", "nowl"];
 const cleanOpts = a => (Array.isArray(a) ? a : []).map(x => String(x == null ? "" : x).split(SEP).join(" ").split(MSEP).join(" ").trim()).filter(Boolean).slice(0, 60);
 // 一格自己的設定整理成固定的樣子（只留那一種用得到的）。
 function boxSet(b) {
@@ -221,6 +222,9 @@ function boxSet(b) {
   if (lvx.length) o.lvx = lvx;
   // 四個都關掉只有在他自己加了種類的時候可以（不然那一格沒得選）。
   if (Array.isArray(b.lvoff)) { const off = SCHOOL_LEVELS.filter(k => b.lvoff.includes(k)); if (off.length && (off.length < SCHOOL_LEVELS.length || lvx.length)) o.lvoff = off; }
+  // 「現在還在念」那個勾（2026-12-11 稍晚，Paul：「where can I add and delete that at the backstage」）：只有連到學校畢業年、工作結束年的那一格有。
+  if (b.nowoff) o.nowoff = true;
+  if (b.nowl && !b.nowoff) { const l = String(b.nowl).split(SEP).join(" ").split(MSEP).join(" ").trim().slice(0, 40); if (l) o.nowl = l; }
   if (kind === "file") { o.accept = FILE_KINDS[b.accept] ? b.accept : "any"; o.max_mb = Math.min(FILE_MAX_MB, Math.max(1, num(b.max_mb) || FILE_MAX_MB)); }
   // 寫回名單照片的那一格：只收圖、最多 5 MB（2027-03-09）。b.to 是這一格寫回哪裡（第一格的由 normalize 帶進來）。
   if (kind === "file" && b.to === PHOTO_LINK.v) { o.accept = "image"; o.max_mb = Math.min(o.max_mb, PHOTO_MAX_MB); }
@@ -771,8 +775,8 @@ function gridHTML(q, value, o, id, errId) {
     if (k === "lv") return `<select${idAt}${nm}${bx} class="fx-lv"${desc}${dis} aria-label="${esc(lab)}"><option value="">${esc((b.placeholder || say("lvPick", en)) + star(bi))}</option>${
       lvChoices(b, en, r[bi]).map(x => `<option value="${x.v}"${r[bi] === x.v ? " selected" : ""}>${esc(x.label)}</option>`).join("")}</select>`;
     // 結束年那一格（學校的畢業年、工作的結束年）旁邊一個「現在還在念／還在做」：勾起來年份格就收起來，值是 NOW（2026-12-11）。收起來是樣式做的（:has），新加的一筆不用另外處理。
-    if (k === "yr" && nowCell(b.to)) { const now = r[bi] === NOW;
-      return `${brk}<span class="fx-yrw"><input${idAt}${nm}${bx} class="fx-yr" inputmode="numeric"${desc}${dis} type="text" value="${now ? "" : esc(r[bi])}" placeholder="${phs}" aria-label="${esc(lab)}" maxlength="4"><label class="fx-now"><input type="checkbox" data-fxnow="${bi}"${now ? " checked" : ""}${dis}><span>${esc(say(b.to === "work.to" ? "nowWork" : "nowSchool", en))}</span></label></span>`; }
+    if (k === "yr" && nowCell(b.to) && !b.nowoff) { const now = r[bi] === NOW;
+      return `${brk}<span class="fx-yrw"><input${idAt}${nm}${bx} class="fx-yr" inputmode="numeric"${desc}${dis} type="text" value="${now ? "" : esc(r[bi])}" placeholder="${phs}" aria-label="${esc(lab)}" maxlength="4"><label class="fx-now"><input type="checkbox" data-fxnow="${bi}"${now ? " checked" : ""}${dis}><span>${esc(b.nowl || say(b.to === "work.to" ? "nowWork" : "nowSchool", en))}</span></label></span>`; }
     if (k === "yr") return `${brk}<input${idAt}${nm}${bx} class="fx-yr" inputmode="numeric"${desc}${dis} type="text" value="${esc(r[bi])}" placeholder="${phs}" aria-label="${esc(lab)}" maxlength="4">`;
     if (k === "short") return `<input${idAt}${nm}${bx}${desc}${dis} type="text" value="${esc(r[bi])}" placeholder="${phs}" aria-label="${esc(lab)}" maxlength="200">`;
     if (TEXTY[k]) return `<input${idAt}${nm}${bx} class="fx-gin"${desc}${dis}${TEXTY[k]} value="${esc(r[bi])}" placeholder="${phs}" aria-label="${esc(lab)}" maxlength="200">`;
@@ -905,20 +909,24 @@ export const CSS = `
 .fx-gblk .fx-delrow{margin-left:auto}
 .fx-grow input.fx-yr{flex:0 1 128px}
 .fx-grow select.fx-lv{flex:0 1 160px;min-width:0;width:auto}
-/* 有年份格的那幾排（學校、工作）：這一題的寬度不到 740px（個人連結那一頁的卡片）就從 fx-brk 折成兩行，名字一行、兩個年份一行，不把名字那一格擠到看不到字。 */
-.fx-brk{display:none}
-.fx-grid:has(.fx-yr){container-type:inline-size}
-.fx-grow:has(.fx-yr){flex-wrap:wrap}
+/* 有年份格的那幾排（學校、工作）：一律折成兩行（2026-12-11 稍晚，Paul 傳截圖說排得亂）：第一行名字與「哪一種」，第二行兩個年份加「現在還在念」，
+   兩個年份一樣寬、跟那一句排在同一條線上，寬到提示字（例如「哪一年入學 ex. 2018」）放得下。 */
+.fx-grow:has(.fx-yr){flex-wrap:wrap;row-gap:12px}
 .fx-grow:has(.fx-yr)>input[type=text]:not(.fx-yr),.fx-grow:has(.fx-yr)>.fx-gin{flex:1 1 200px}
-.fx-grow:has(.fx-yr) input.fx-yr{flex:0 1 112px}
-@container (max-width:740px){.fx-grow .fx-brk{display:block;flex:0 0 100%;height:0;margin-top:-10px}.fx-grow:has(.fx-brk) input.fx-yr{flex:0 1 128px}.fx-grow:has(.fx-brk){padding-bottom:8px}}
+.fx-grow:has(.fx-yr) select.fx-lv{flex:0 1 240px}
+.fx-brk{display:block;flex:0 0 100%;height:0;margin-top:-12px}
+.fx-grow:has(.fx-yr) input.fx-yr{flex:0 1 200px;width:200px;min-width:120px}
 /* 結束年那一格與「現在還在念／還在做」（2026-12-11）：勾起來年份格收起來，只留那一句。 */
-.fx-grow .fx-yrw{flex:0 1 auto;display:inline-flex;align-items:center;gap:10px;min-width:0;flex-wrap:wrap}
-.fx-yrw input.fx-yr{flex:0 1 112px;width:112px;min-width:0}
+.fx-grow .fx-yrw{flex:0 1 auto;display:inline-flex;align-items:center;gap:14px;min-width:0;flex-wrap:nowrap}
 .fx-yrw:has([data-fxnow]:checked) .fx-yr{display:none}
-.fx-now{display:inline-flex;align-items:center;gap:7px;font:500 14px var(--body);color:var(--ink);white-space:nowrap;cursor:pointer}
+.fx-q .fx-now{display:inline-flex;align-items:center;gap:8px;margin:0;font:500 15px var(--body);color:var(--ink);white-space:nowrap;cursor:pointer}
+/* 可以加好幾筆的學校、工作：一筆一張淡淡的卡，兩筆不會黏在一起；拿掉這一筆的 × 排在第一行的最右邊（order），第二行留給兩個年份與那個勾。 */
+.fx-grid:has(.fx-addrow) .fx-grow:has(.fx-yr){padding:14px;border:1px solid rgba(16,42,134,.16);border-radius:14px;background:rgba(255,255,255,.35)}
+.fx-grow:has(.fx-yr) .fx-delrow{order:1}
+.fx-grow:has(.fx-yr)>:is(.fx-brk,.fx-yr,.fx-yrw){order:2}
 .fx-q .fx-now input[type=checkbox]{width:18px;height:18px;margin:0;padding:0;flex:none;accent-color:var(--bt-navy)}
-@media (max-width:560px){.fx-grow .fx-yrw{flex:1 1 100%}.fx-yrw input.fx-yr{flex:1 1 40%}}
+/* 手機：兩個年份平分一行，那個勾自己一行（.fx-yrw 拆開，裡面兩個直接排進這一排）。 */
+@media (max-width:560px){.fx-grow .fx-yrw{display:contents}.fx-grow:has(.fx-yr) input.fx-yr{flex:1 1 40%;width:auto;min-width:0;order:2}.fx-grow:has(.fx-yr) .fx-now{order:3;flex:1 1 100%}}
 .fx-delrow{flex:0 0 auto;width:34px;height:34px;border-radius:50%;border:1px solid rgba(16,42,134,.3);background:none;color:var(--ink);font:400 19px/1 var(--body);cursor:pointer;display:grid;place-items:center;padding:0 0 2px}
 .fx-delrow:hover,.fx-delrow:focus-visible{background:var(--bt-navy);border-color:var(--bt-navy);color:var(--bt-cream)}
 .fx-delrow[hidden],.fx-addrow[hidden]{display:none}
@@ -1162,7 +1170,8 @@ const E = {
   lvHead: ["填的人可以選這幾個（勾著的才看得到，名字可以改）：", "People can pick these (only ticked ones show; you can rename them):"],
   lvOn: ["填的人看得到「{x}」", "Show “{x}”"], lvName: ["「{x}」要叫什麼", "Name for “{x}”"],
   lvNote: ["空著就用預設的名字。自己加的種類填的人照樣選得到，寫回名單時記成「其他」（名單上只收這四種）。", "Leave a name empty to use the default. Kinds you add can be picked too; on the record they are saved as “Other”, because the record only stores these four."],
-  lvAdd: ["＋ 加一種", "+ Add a kind"], lvxPh: ["新的種類，例如研究所", "New kind, e.g. Graduate school"], lvxDel: ["拿掉這一種", "Remove this kind"],
+  lvAdd: ["＋ 加一種", "+ Add a kind"],
+  nowOn: ["給一個「現在還在」的勾", "Offer an “I'm still here” tick"], nowLab: ["旁邊寫", "labelled"], nowName: ["勾旁邊的字", "Text next to the tick"], lvxPh: ["新的種類，例如研究所", "New kind, e.g. Graduate school"], lvxDel: ["拿掉這一種", "Remove this kind"],
   kindLocked: ["這一格連到名單上的「學校：哪一種」或年份。名單那一欄只收那一種值，所以這一格的種類跟著它走。要換種類，先把「寫回名單」改成別的。", "This box saves to the record's school kind or a year. That column only takes that kind of value, so the box type follows it. To change the type, change “Save to record” first."],
   addBox: ["再加一格答案", "Add another answer box"], delBox: ["拿掉這一格", "Remove this box"], repeatSw: ["填的人可以加好幾筆", "Let them answer several times"],
   repeatNote: ["打開之後，填的人在這一題下面有一顆「＋ 再加一筆」，同一組格子可以填好幾次。例如一所學校一筆。", "When on, the person filling this in gets a “+ Add another” button under the question and can fill the same boxes again, for example one row per school."],
@@ -1486,6 +1495,10 @@ export function blockHTML(rawQ, rawItems, opts) {
       ${((b && b.lvx) || []).map(x => lvxRowHTML(x, pre, en, can)).join("")}
       ${can ? `<button type="button" class="fx-oadd fx-lvadd" data-fx-local="lvx-add" data-pre="${pre}"${((b && b.lvx) || []).length >= LVX_MAX ? " hidden" : ""}>${esc(t("lvAdd", en))}</button>` : ""}
       <p class="fx-pop-note">${esc(t("lvNote", en))}</p></div>`;
+  // 結束年那一格（學校的畢業年、工作的結束年）下面一行：要不要給填的人一個「現在還在念／還在做」的勾，勾旁邊寫什麼（空的就用預設那一句）。
+  // 2026-12-11 稍晚（Paul：「where can I add and delete that at the backstage」）。關掉的時候那一句的格子收起來（樣式用 :has）。
+  const nowEd = b => { const def = say(b.to === "work.to" ? "nowWork" : "nowSchool", en);
+    return `<div class="fx-nowed"><label class="fx-nowsw"><input type="checkbox" name="xnowon"${b.nowoff ? "" : " checked"}${dis}><span>${esc(t("nowOn", en))}</span></label><span class="fx-nowlab">${esc(t("nowLab", en))}</span><input name="xnowl" class="fx-nowin" value="${esc(b.nowl || "")}" placeholder="${esc(def)}" maxlength="40" aria-label="${esc(t("nowName", en))}"${dis}></div>`; };
   const xGlyph = { email: "@", phone: GLYPH.phone, number: "#", long: "AB" };
   const xbox = (b, i) => { const k = tied(b.to) ? "short" : BOX_KINDS.includes(b.kind) ? b.kind : "short", n = i + 2, lockK = o.locked ? " disabled" : dis;
     const texty = ["short", "long", "email", "phone", "number"].includes(k), ch = !!TYPE[k].choice;
@@ -1503,7 +1516,7 @@ export function blockHTML(rawQ, rawItems, opts) {
     const first = k === "long"
       ? `<div class="fx-afield fx-awide"><textarea name="xph" class="fx-abox fx-along" rows="2" ${ph}${dis}>${esc(b.placeholder || "")}</textarea><span class="fx-aglyph" aria-hidden="true">AB</span></div>`
       : `<div class="fx-afield"><input name="xph" class="fx-abox${texty ? "" : " fx-aname"}" value="${esc(b.placeholder || "")}" ${texty ? ph : nameph}${dis}>${k === "short" ? glyphOf(b.to || "") : `<span class="fx-aglyph" aria-hidden="true">${xGlyph[k] || esc(typeLabel(k, en))}</span>`}</div>`;
-    const sub = boxKind(b.to || "") === "lv" ? lvEd(b, "x", q.id + ":lv" + n) : ch ? optFold(q.id + ":o" + n, b.options || [], k, "xopt", 'data-fx-xopts="1"')
+    const sub = boxKind(b.to || "") === "lv" ? lvEd(b, "x", q.id + ":lv" + n) : nowCell(b.to || "") ? nowEd(b) : ch ? optFold(q.id + ":o" + n, b.options || [], k, "xopt", 'data-fx-xopts="1"')
       : k === "scale" ? scaleEd(b, ["xsmin", "xsmax", "xlmin", "xlmax"]) : k === "file" ? afile + photoNote(b.to) : "";
     return `<div class="fx-brow fx-axtra fx-xk-${k}${b.other ? " fx-xother" : ""}" data-fx-xbox="1">${menu}${first}${linkSel("xto", b.to || "", k)}${kindOf(b.to || "")}${
       can ? `<button type="button" class="fx-xdel" data-fx-local="box-op" data-op="del:${i + 1}" aria-label="${esc(t("delBox", en))}" title="${esc(t("delBox", en))}">×</button>` : ""}${sub}</div>`; };
@@ -1600,6 +1613,7 @@ export function readBlock(box, old) {
     if (g("xneed")) b.need = true;
     for (const [n, k] of [["xminlen", "min_len"], ["xmaxlen", "max_len"], ["xmin", "min"], ["xmax", "max"]]) { const x = g(n); if (x != null && x !== "" && num(x) != null) b[k] = num(x); }
     const lv = readLv(el, "x"); if (lv) { b.lvl = lv.lvl; b.lvoff = lv.lvoff; b.lvx = lv.lvx; }
+    const nw = el.querySelector('[name="xnowon"]'); if (nw) { if (!nw.checked) b.nowoff = true; const l = g("xnowl"); if (l) b.nowl = l; }
     for (const [n, k] of [["xsmin", "scale_min"], ["xsmax", "scale_max"], ["xmaxmb", "max_mb"]]) { const x = g(n); if (x != null && x !== "" && num(x) != null) b[k] = num(x); }
     for (const [n, k] of [["xlmin", "min_label"], ["xlmax", "max_label"], ["xaccept", "accept"]]) { const x = g(n); if (x) b[k] = x; }
     return b;
@@ -1864,6 +1878,11 @@ export const EDITOR_CSS = `
 @media (prefers-reduced-motion:reduce){.fx-fchev{transition:none}}
 .fx-lvrow{display:flex;align-items:center;gap:10px;margin:4px 0}
 .fx-lvrow input[type=checkbox]{width:17px;height:17px;flex:none;accent-color:var(--bt-navy)}
+.fx-nowed{display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex:1 1 100%;margin:2px 0 0 30px;font:500 13.5px var(--body);color:rgba(16,42,134,.75)}
+.fx-nowsw{display:inline-flex;align-items:center;gap:7px;cursor:pointer}
+.fx-nowsw input{width:16px;height:16px;margin:0;accent-color:var(--bt-navy)}
+.fx-nowin{flex:0 1 220px;min-width:0;padding:5px 10px;border:1px solid rgba(16,42,134,.2);border-radius:8px;background:rgba(255,255,255,.6);font:500 13.5px var(--body);color:var(--ink)}
+.fx-nowed:not(:has(.fx-nowsw input:checked)) :is(.fx-nowin,.fx-nowlab){display:none}
 .fx-lvxrow{display:flex;align-items:center;gap:10px;margin:4px 0}
 .fx-lvdot{width:17px;height:17px;flex:none;border-radius:3px;background:var(--bt-navy) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/13px no-repeat}
 .fx-lvxrow:hover .fx-ox,.fx-lvxrow:focus-within .fx-ox{opacity:1}
