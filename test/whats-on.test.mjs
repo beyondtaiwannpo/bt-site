@@ -324,7 +324,7 @@ test("★ /team/ 辦過的活動：同一個計畫的幾場疊成一張卡，數
   assert.match(runsHTML(g, "en"), /^<h4>Events we've run<\/h4><ul class="tm-runs"><li>/); assert.match(runsHTML(g, "zh"), /^<h4>我們辦過的活動<\/h4>/);
   assert.equal(runsHTML([], "zh"), ""); assert.deepEqual(runGroups(null, "curriculum"), []);
   assert.doesNotMatch(runCardHTML({ ...g[1], item: { ...g[1].item, summary_en: " College Bootcamp " } }, "en"), /tm-run-sum/, "簡介跟名字一樣就不印（正式站的探索營就是這樣）");
-  assert.match(readFileSync("team/index.html", "utf8"), /\.tm-runs\{[^}]*grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/, "寬螢幕一排五張");
+  assert.match(readFileSync("team/index.html", "utf8"), /\.tm-runs\{[^}]*grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/, "寬螢幕一排四張（2026-12-10「make the pictures bigger」）");
 });
 
 // ── 大數字跑動（2026-12-08 Paul：「這個數字可以跑動嗎 就是跑跑跑跑 然後停在這裡」）──
