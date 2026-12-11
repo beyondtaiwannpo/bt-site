@@ -314,13 +314,14 @@ async function onAutosave(act, box, field) {
     UI.autosaveState(box, "saving");
     const redraw = !!(field && field.dataset && field.dataset.fxRedraw);
     if (redraw && box.querySelector(".fx-logic[open]")) S.fx.logicOpen.add(id);
+    // 換了題型、加一格這一類要重畫的：先畫再存（2026-12-11，Paul 嫌編輯器不順）。別題還沒存的字先讀進來，重畫才不會洗掉。
+    if (redraw) { S.questions = screenQs().map(x => x.id === id ? Object.assign({}, x, q) : x); render(); }
     return queue(async () => {
-      const list = S.questions.map(x => x.id === id ? q : x);
+      const list = S.questions.map(x => x.id === id ? Object.assign({}, x, q) : x);
       try {
         await D.saveForm(S.id, {}, UI.rowsOf(list));
-        S.questions = list; dirty.mark(key, serial);
+        S.questions = S.questions.map(x => x.id === id ? Object.assign({}, x, q) : x); dirty.mark(key, serial);
         UI.autosaveState(liveBox(`[data-fx-blk="${CSS.escape(id)}"]`, box), "saved"); UI.toast(T("msg.saved"));
-        if (redraw) render();
       } catch (e) { UI.autosaveState(box, "failed"); UI.toast(T("err.save") + D.says(e)); }
     });
   }
@@ -410,21 +411,26 @@ async function uploadPhoto(input) {
   try { await loadPerson(); } catch (e) { /* 重讀失敗就照手上的畫 */ }
   S.msg = msg; render();
 }
-// 加題、複製、刪、重排、套範本：整份送一次、重讀（ord 與「有人答過」以資料庫為準）、重畫。
-// focusAt：存完要把游標放在第幾題的題目那一格（新加的那一題）。
+// 加題、複製、刪、重排、套範本（2026-12-11，Paul：「it's not as smooth as Tally」）：**先畫、游標先放好，存檔在背後排隊**。
+// 以前是存完再重讀整份、再重畫，那一秒多裡他在新的一題打的字會被第二次重畫洗掉。現在存完不重讀不重畫；存失敗才照資料庫重讀一次再畫，說一句。
+// 清單從畫面讀（screenQs），別題還沒存的字不會被洗掉。focusAt：要把游標放在第幾題的題目那一格（新加的那一題）。
+function screenQs() {
+  return (S.questions || []).map(q => { const box = root().querySelector(`[data-fx-blk="${CSS.escape(q.id)}"]`); return box ? Object.assign({}, q, UI.readBlock(box, q)) : q; });
+}
 async function restructure(fn, focusAt) {
   S.fx.menuAt = null; S.fx.filter = "";
+  const next = fn(screenQs());
+  S.questions = next; S.msg = ""; render();
+  if (focusAt != null) {
+    const blk = root().querySelectorAll("[data-fx-blk]")[focusAt];
+    const el = blk && blk.querySelector('[name="label"]');
+    if (el) { el.scrollIntoView({ block: "nearest" }); el.focus(); if (el.select) el.select(); }
+  }
   await queue(async () => {
-    const next = fn(S.questions.slice());
-    S.busy = true; S.msg = ""; render();
-    try { await D.saveForm(S.id, {}, UI.rowsOf(next)); await refreshForm(); }
-    catch (e) { S.msg = T("err.save") + D.says(e); }
-    S.busy = false; render();
+    // 輪到的時候送畫面上現在那一份（排在後面的自動存檔改的字也在裡面）。
+    try { await D.saveForm(S.id, {}, UI.rowsOf(S.questions)); }
+    catch (e) { S.msg = T("err.save") + D.says(e); try { await refreshForm(); } catch (x) { /* 重讀也失敗：畫面照舊 */ } render(); }
   });
-  if (focusAt == null) return;
-  const blk = root().querySelectorAll("[data-fx-blk]")[focusAt];
-  const el = blk && blk.querySelector('[name="label"]');
-  if (el) { el.scrollIntoView({ block: "center" }); el.focus(); if (el.select) el.select(); }
 }
 // 新的一題：前端先配一個 uuid（資料庫在任何表單都沒有這個 id 時才用它；還沒跑 2026-12-24 的資料庫不理它，自己配）。
 const fresh = q => Object.assign(UI.withLabel(q, (S.results.form || {}).lang === "en"), { id: UI.newId(), answered: false });

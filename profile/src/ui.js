@@ -400,7 +400,7 @@ export function fromServer(d, srvRows, srvCt, srvAbout) {
   // 還沒跑那一支遷移檔，就從原本那四串（國中、高中、學歷、經歷）排出來，存的時候也走原本的路（見 toPayload）。
   s.rowsV = !!(srvRows && srvRows.v);
   const from = s.rowsV ? rowsIn(srvRows) : legacyRows(s), rq = rowQs(s);
-  for (const kind of ROW_KINDS) if (rq[kind]) s.answers[rq[kind].q.id] = rowsToGrid(rq[kind], from[kind]);
+  for (const kind of ROW_KINDS) if (rq[kind]) s.answers[rq[kind].q.id] = rowsToGrid(rq[kind], from[kind], s.rowsV);
   { const fq = flagQs(s); for (const k of Object.keys(fq)) s.answers[fq[k].q.id] = s[k] === true ? "yes" : ""; }
   return pullLinked(s);
 }
@@ -424,8 +424,20 @@ function rowQs(s) {
   }
   return out;
 }
-const rowsToGrid = (rq, rows) => (rows || []).map(o => { const a = F.boxesOf(rq.q).map(() => ""); for (const k of Object.keys(rq.cols)) a[rq.cols[k]] = str(o[k]); return a; });
-const gridToRows = (rq, value) => F.gridRows(rq.q, value).map(r => { const o = {}; for (const k of Object.keys(rq.cols)) o[k] = str(r[rq.cols[k]]).trim(); return o; }).filter(o => Object.keys(o).some(k => o[k]));
+// 「現在還在念／還在做」（2026-12-11，Paul：「there's supposed to be an option that says this is my current school or this is my current job」）：
+// 名單上那一筆有開始年、沒有結束年，就是還在念、還在做（名單本來就這樣認）。打開的時候那一格勾起來（F.NOW），存的時候 F.NOW 寫回去是「沒有結束年」。
+// 只在新的那一支函式（rowsV）回的資料上這樣認：舊的那幾段工作只有開始年，全部勾起來是錯的。
+const rowsToGrid = (rq, rows, nowOk) => (rows || []).map(o => {
+  const a = F.boxesOf(rq.q).map(() => "");
+  for (const k of Object.keys(rq.cols)) a[rq.cols[k]] = str(o[k]);
+  if (nowOk && "to" in rq.cols && str(o.from).trim() && !str(o.to).trim()) a[rq.cols.to] = F.NOW;
+  return a;
+});
+// 「學校：哪一種」他在表單編輯器自己加的種類（例如研究所）：名單上只收四個代號，記成 other（F.lvCode）。
+const gridToRows = (rq, value) => F.gridRows(rq.q, value).map(r => { const o = {}; for (const k of Object.keys(rq.cols)) o[k] = str(r[rq.cols[k]]).trim();
+  for (const k of ["from", "to"]) if (o[k] === F.NOW) o[k] = "";
+  if ("level" in o) o.level = F.lvCode(o.level);
+  return o; }).filter(o => Object.keys(o).some(k => o[k]));
 // 資料庫回的那一份整理成每一格都是字串。
 function rowsIn(rows) {
   const yr = v => (v == null ? "" : str(v));

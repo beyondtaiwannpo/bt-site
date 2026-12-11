@@ -71,7 +71,8 @@ test("★ 左邊六個點：一張選單，Tally 那幾項都在，動作的代�
   assert.match(pop, /name="key"/, "網址帶入的代號收進選單");
   assert.doesNotMatch(F.blockHTML(items[1], items, { canEdit: true, en: true, prefill: false }), /name="key"/, "不用網址帶入的那兩個後台沒有這一格");
   // 旁邊那顆「＋」加在這一題下面
-  assert.match(h, /<button type="button" class="fx-add" data-act="fx-menu" data-at="2"/);
+  // 2026-12-11 稍晚：「＋」在畫面上直接開「加一題」那一行（bindLocal 的 openIns），不經過後台重畫。
+  assert.match(h, /<button type="button" class="fx-add" data-fx-local="ins" data-at="2"/);
   // 各題型自己的設定也在選單裡
   assert.match(F.blockHTML(items[2], items, { canEdit: true, en: true }), /class="fx-pop"[\s\S]*name="other"/);
   assert.match(F.blockHTML(Q("n", "number"), [], { canEdit: true, en: true }), /class="fx-pop"[\s\S]*name="min"[\s\S]*name="max"/);
@@ -194,17 +195,19 @@ test("編輯器：選單與年份的格子看得出來；題目左邊的「＋�
   assert.match(h, /<select name="xto" data-fx-redraw="1"/, "換了寫回名單會重畫（選項那一塊跟著出現或消失）");
   assert.match(h, /data-fx-boxes="1" data-k-lv="選單 ▾" data-k-yr="年份"/, "換了寫回名單，bindLocal 照這幾個字換");
   assert.match(F.blockHTML(sch, [sch], { canEdit: true, en: true, links: F.PERSON_LINKS }), /People can pick these/);
-  // 「＋」：第一題的「＋」開著（menuAt 1），選單在第一題的左邊那一欄裡，兩題中間那一條不再畫選單；最上面那一條與最底下那一排照舊。
+  // 「＋」（2026-12-11 稍晚，Paul：Tally 加一題是在那一題下面打字）：每一題左邊與最上面那一顆都是 data-fx-local="ins"，
+  // 在畫面上直接開一行（openIns），後台不用記哪一條開著、不用重畫。畫布帶著選單要的東西（能加的題型、語言、現成的兩題）。
   const items = [Q("a", "short"), Q("b", "short")];
   const c1 = F.canvasHTML(items, { canEdit: true, en: true, menuAt: 1 });
-  assert.match(c1, /data-at="1"[^>]*aria-expanded="true">＋<\/button>\s*<div class="fx-addpop"><p class="fx-pop-h">Add below this question<\/p><div class="fx-menu" role="menu"/);
-  assert.equal((c1.match(/class="fx-menu"/g) || []).length, 1, "只開一個選單");
-  assert.doesNotMatch(c1, /class="fx-gap open"/);
-  assert.match(c1, /data-act="fx-insert" data-type="short" data-at="1"/, "加進去的位置沒有變：這一題的下面");
-  assert.match(F.canvasHTML(items, { canEdit: true, en: true, menuAt: 0 }), /class="fx-gap open"/, "最上面那一條照舊");
+  assert.match(c1, /class="fx-plus" data-fx-local="ins" data-at="0"/, "最上面那一顆");
+  assert.match(c1, /class="fx-add" data-fx-local="ins" data-at="1"/, "第一題下面");
+  assert.match(c1, /class="fx-add" data-fx-local="ins" data-at="2"/, "第二題下面");
+  assert.doesNotMatch(c1, /fx-addpop|data-act="fx-menu" data-at="1"/, "不再由後台畫在「＋」旁邊");
+  assert.match(c1, /data-fx-canvas="1" data-fx-types="short,[^"]*" data-fx-en="1"/);
+  assert.match(F.canvasHTML(items, { canEdit: true, en: true, links: F.PERSON_LINKS }), /data-fx-links="1"/, "個人連結的題目：選單裡有現成的兩題");
   const c2 = F.canvasHTML(items, { canEdit: true, en: true, menuAt: 2 });
-  assert.doesNotMatch(c2, /fx-addpop/); assert.match(c2, /class="fx-tail">[\s\S]*class="fx-menu"/, "最後一題的「＋」開的是最底下那一排");
-  assert.doesNotMatch(F.canvasHTML(items, { canEdit: false, en: true, menuAt: 1 }), /fx-addpop|fx-menu"/, "不能改的人沒有");
+  assert.match(c2, /class="fx-tail">[\s\S]*class="fx-menu"/, "最底下那一排照舊（打 / 選題型）");
+  assert.doesNotMatch(F.canvasHTML(items, { canEdit: false, en: true, menuAt: 1 }), /fx-local="ins"|fx-menu"/, "不能改的人沒有");
 });
 
 // 題目範本（2026-12-11 Paul：「there's several questions that's gonna be the same for every event… can we make a question template as well?」，

@@ -48,7 +48,7 @@ test("填的畫面：種類那一格是選單（國中、高中、大學、其�
   assert.match(html, /<select[^>]*data-fxbox[^>]*class="[^"]*fx-lv/);
   for (const lv of F.SCHOOL_LEVELS) assert.match(html, new RegExp(`<option value="${lv}"`));
   assert.match(html, /<option value="middle" selected/);
-  assert.equal((html.match(/class="[^"]*fx-yr[^"]*"/g) || []).length, 2);
+  assert.equal((html.match(/class="fx-yr"/g) || []).length, 2);
   assert.match(html, /inputmode="numeric"[^>]*maxlength="4"|maxlength="4"[^>]*inputmode="numeric"/);
   assert.match(html, /data-fxaddrow/);
   // 工作那一題沒有選單
@@ -79,7 +79,8 @@ test("★ 打開的時候：名單上的學校與工作一筆一排排進那兩�
   const s = P.fromServer(SERVER, ROWS);
   assert.equal(s.rowsV, true);
   assert.deepEqual(s.answers["q-sch"], [["示範國中", "middle", "2005", "2008"], ["示範高中", "high", "", "2011"], ["Example University", "university", "2011", "2015"]]);
-  assert.deepEqual(s.answers["q-work"], [["Example Corp", "Engineer", "2016", "2019"], ["Sample Labs", "", "2019", ""]]);
+  // 有開始年、沒有結束年 = 還在做：打開的時候「現在還在做」勾著（2026-12-11）
+  assert.deepEqual(s.answers["q-work"], [["Example Corp", "Engineer", "2016", "2019"], ["Sample Labs", "", "2019", F.NOW]]);
   assert.equal(s.answers["q-nick"], "阿測", "別的題目照舊從故事讀");
   const html = P.formHTML(s, { step: 1, en: false, meta: { events: [], now: "2026-12-20T00:00:00Z" } });
   assert.match(html, /value="Example University"/); assert.match(html, /value="Sample Labs"/);
@@ -149,4 +150,53 @@ test("存檔那一段：先存原本那一支，再存學校與工作；資料�
   assert.ok(a > 0 && b > a, "順序：先原本那一支");
   assert.match(main, /S\.form\.rowsV \? UI\.rowsPayload\(S\.form\) : null/);
   assert.match(main, /rpc\("rc_public_profile_rows", \{ p_token: token\(\) \}\)\.then\(r => \(r\.error \? null : r\.data\), \(\) => null\)/, "讀不到就是 null，整頁照樣打得開");
+});
+
+// 2026-12-11（Paul：「there's supposed to be an option that says this is my current school or this is my current job, which then take away… the end year」）
+test("★ 現在還在念／還在做：結束年旁邊一個勾，勾了結束年藏起來，存成沒有結束年", () => {
+  const html = F.questionHTML(WORK, [["Sample Labs", "", "2019", F.NOW]], {});
+  assert.match(html, /<input type="checkbox" data-fxnow="3" checked/, "工作的結束年有勾，現在勾著");
+  assert.match(html, /現在還在做/);
+  assert.match(F.questionHTML(SCH, [["示範高中", "high", "2008", ""]], {}), /data-fxnow="3">[\s\S]*?現在還在念/, "學校的叫「現在還在念」，沒勾");
+  assert.doesNotMatch(F.questionHTML(SCH, [["a", "high", "2008", ""]], {}).replace(/data-fxnow="3"/, ""), /data-fxnow/, "只有結束年那一格有");
+  assert.equal(F.nowCell("work.to"), true); assert.equal(F.nowCell("school.from"), false);
+  // 讀回來（勾著就是 NOW）在瀏覽器裡試過；這裡守 CSS：勾了結束年那一格藏起來
+  assert.match(F.CSS, /\.fx-yrw:has\(\[data-fxnow\]:checked\) \.fx-yr\{display:none\}/);
+  // 存的時候：NOW 變成沒有結束年；年份檢查不會擋
+  let s = Object.assign(P.fromServer(SERVER, ROWS), { adult: true });
+  s.answers["q-sch"] = [["Example University", "university", "2015", F.NOW]];
+  const rp = P.rowsPayload(s);
+  assert.deepEqual(rp.schools, [{ name: "Example University", level: "university", from: "2015", to: "" }]);
+  assert.deepEqual(rp.work[1], { org: "Sample Labs", title: "", from: "2019", to: "" });
+  assert.equal(P.validate(s, 1, false).ok, true);
+  // 舊的那一支（沒有 rowsV）回的資料不推「還在做」：舊資料只有開始年，全部勾起來是錯的
+  const old = P.fromServer(SERVER, null);
+  for (const r of old.answers["q-work"] || []) assert.notEqual(r[3], F.NOW);
+});
+
+// 2026-12-11（Paul：「the drop down right now, there's no way I can insert more choices or options into that」）
+test("★「學校：哪一種」可以自己加種類（例如研究所）；名單上記成「其他」", () => {
+  const q = JSON.parse(JSON.stringify(SCH));
+  q.config.extra[0].lvx = ["研究所", "研究所", "high", "", "x".repeat(70)];
+  const b = F.boxesOf(F.normalize(q))[1];
+  assert.deepEqual(b.lvx, ["研究所", "x".repeat(60)], "去掉重複、空的、四個代號，太長的截掉");
+  const ch = F.lvChoices(b, false);
+  assert.equal(ch[ch.length - 2].v, "研究所", "加在四個預設的後面");
+  assert.match(F.questionHTML(F.normalize(q), [["Example University", "研究所", "2015", ""]], {}), /<option value="研究所" selected/);
+  assert.equal(F.lvCode("研究所"), "other"); assert.equal(F.lvCode("high"), "high"); assert.equal(F.lvCode(""), "");
+  let s = Object.assign(P.fromServer(SERVER, ROWS), { adult: true });
+  s.answers["q-sch"] = [["Example University", "研究所", "2015", "2017"]];
+  assert.equal(P.rowsPayload(s).schools[0].level, "other");
+  q.config.extra[0].lvx = Array.from({ length: 20 }, (_, i) => "種類" + i);
+  assert.equal(F.boxesOf(F.normalize(q))[1].lvx.length, F.LVX_MAX);
+});
+
+test("★ 編輯器：新加的一題畫成空的格子（提示字在），空著讀回來照舊是預設的字；改過的照舊", () => {
+  for (const label of F.NEW_LABELS) {
+    const q = { id: "n1", type: "short", label, config: {} };
+    const h = F.blockHTML(q, [q], { canEdit: true, en: false });
+    assert.match(h, /<textarea name="label"[^>]*><\/textarea>/, label + " 畫成空的");
+  }
+  const q = { id: "n2", type: "short", label: "你念哪一所？", config: {} };
+  assert.match(F.blockHTML(q, [q], { canEdit: true, en: false }), />你念哪一所？<\/textarea>/);
 });

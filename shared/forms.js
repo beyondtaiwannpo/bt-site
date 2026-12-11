@@ -37,6 +37,8 @@ const W = {
   option: ["請從選項裡選。", "Please pick one of the options."],
   otherEmpty: ["選了「其他」就寫一下是什麼。", "You picked Other, please say what."],
   scale: ["請選一個分數。", "Please pick a number."],
+  // 2026-12-11（Paul：「there's supposed to be an option that says this is my current school or this is my current job… if it's still going, then there's no end year」）。
+  nowSchool: ["現在還在念", "I'm still studying here"], nowWork: ["現在還在做", "I still work here"],
   fileBig: ["檔案太大了，最大 {n} MB。", "That file is too big. The limit is {n} MB."],
   fileType: ["這種檔案收不了，請傳 {t}。", "That kind of file cannot be uploaded. Please use {t}."],
   next: ["下一頁", "Next"],
@@ -153,6 +155,12 @@ export const ROW_LINKS = [
   { v: "work.from", zh: "工作：開始年", en: "Work: start year" }, { v: "work.to", zh: "工作：結束年", en: "Work: end year" },
 ];
 export const SCHOOL_LEVELS = ["middle", "high", "university", "other"];
+// 「學校：哪一種」他自己多加的種類最多幾個（2026-12-11，Paul：「there's no way I can insert more choices or options into that」）。
+// 名單上那一欄只收上面四個代號，所以多加的種類寫回名單時記成 other；填的人看到、選到的是他打的那個名字。
+export const LVX_MAX = 10;
+// 年份格旁邊「現在還在念／還在做」勾起來的時候，那一格的值（2026-12-11）。寫回名單時是「沒有結束年」，名單上本來就把那一筆當成還在念、還在做。
+export const NOW = "now";
+export const nowCell = to => to === "school.to" || to === "work.to";
 // 這一題是不是「一筆一列」的題：回 { kind: "schools" | "work", cols: { name: 第幾格, level: …, from: …, to: … } }，不是就回 null。
 export function rowLinkOf(rawQ) {
   if (!rawQ || !isGrid(rawQ)) return null;
@@ -187,8 +195,9 @@ export const BOX_KINDS = ["short", "long", "email", "phone", "number", "date", "
 const BIG_KINDS = ["long", "multi", "file"], BLOCK_KINDS = ["long", "single", "multi", "scale", "consent", "file"];
 export const MSEP = "；", NLS = "↵";
 // 2026-12-11 稍晚（Paul：「answer boxes, I need to have them to be able to be required… maybe one answer is required and the other 3 isn't」）：
-//   need 這一格必填；min_len、max_len 這一格的字數；lvl、lvoff「學校：哪一種」那四個選項各自的名字與不要的那幾個（見 lvChoices）。
-const BOX_KEYS = ["other", "scale_min", "scale_max", "min_label", "max_label", "accept", "max_mb", "min", "max", "need", "min_len", "max_len", "lvl", "lvoff"];
+//   need 這一格必填；min_len、max_len 這一格的字數；lvl、lvoff「學校：哪一種」那四個選項各自的名字與不要的那幾個（見 lvChoices）；
+//   lvx 他自己多加的種類（例如研究所，2026-12-11），名單上記成「其他」。
+const BOX_KEYS = ["other", "scale_min", "scale_max", "min_label", "max_label", "accept", "max_mb", "min", "max", "need", "min_len", "max_len", "lvl", "lvoff", "lvx"];
 const cleanOpts = a => (Array.isArray(a) ? a : []).map(x => String(x == null ? "" : x).split(SEP).join(" ").split(MSEP).join(" ").trim()).filter(Boolean).slice(0, 60);
 // 一格自己的設定整理成固定的樣子（只留那一種用得到的）。
 function boxSet(b) {
@@ -208,7 +217,10 @@ function boxSet(b) {
   if (b.need) o.need = true;
   // 「學校：哪一種」那一格的四個選項：名字可以改、不要的可以關掉（名單上存的照舊是那四個代號）。
   if (Array.isArray(b.lvl) && b.lvl.some(x => String(x || "").trim())) o.lvl = SCHOOL_LEVELS.map((_, i) => String(b.lvl[i] || "").trim().slice(0, 60));
-  if (Array.isArray(b.lvoff)) { const off = SCHOOL_LEVELS.filter(k => b.lvoff.includes(k)); if (off.length && off.length < SCHOOL_LEVELS.length) o.lvoff = off; }
+  const lvx = Array.isArray(b.lvx) ? [...new Set(b.lvx.map(x => String(x == null ? "" : x).split(SEP).join(" ").split(MSEP).join(" ").trim().slice(0, 60)).filter(x => x && !SCHOOL_LEVELS.includes(x)))].slice(0, LVX_MAX) : [];
+  if (lvx.length) o.lvx = lvx;
+  // 四個都關掉只有在他自己加了種類的時候可以（不然那一格沒得選）。
+  if (Array.isArray(b.lvoff)) { const off = SCHOOL_LEVELS.filter(k => b.lvoff.includes(k)); if (off.length && (off.length < SCHOOL_LEVELS.length || lvx.length)) o.lvoff = off; }
   if (kind === "file") { o.accept = FILE_KINDS[b.accept] ? b.accept : "any"; o.max_mb = Math.min(FILE_MAX_MB, Math.max(1, num(b.max_mb) || FILE_MAX_MB)); }
   // 寫回名單照片的那一格：只收圖、最多 5 MB（2027-03-09）。b.to 是這一格寫回哪裡（第一格的由 normalize 帶進來）。
   if (kind === "file" && b.to === PHOTO_LINK.v) { o.accept = "image"; o.max_mb = Math.min(o.max_mb, PHOTO_MAX_MB); }
@@ -221,10 +233,14 @@ export function boxesOf(rawQ) {
     .concat((c.extra || []).map(b => Object.assign({ placeholder: "", to: "", kind: "short" }, b)));
 }
 // 「學校：哪一種」那一格填的人看到的選項：[{ v: 代號, label }]，關掉的不列（cur 是他現在的值，關掉了也留著，不然他存過的會看不到）。
+// 他自己多加的種類（lvx）排在四個後面，值就是那個名字。
 export function lvChoices(b, en, cur) {
-  const lv = (b && b.lvl) || [], off = (b && b.lvoff) || [];
-  return SCHOOL_LEVELS.map((v, i) => ({ v, label: String(lv[i] || "").trim() || say("lv" + v[0].toUpperCase() + v.slice(1), en) })).filter(x => !off.includes(x.v) || x.v === cur);
+  const lv = (b && b.lvl) || [], off = (b && b.lvoff) || [], x = Array.isArray(b && b.lvx) ? b.lvx.filter(Boolean) : [];
+  return SCHOOL_LEVELS.map((v, i) => ({ v, label: String(lv[i] || "").trim() || say("lv" + v[0].toUpperCase() + v.slice(1), en) })).filter(x => !off.includes(x.v) || x.v === cur)
+    .concat(x.map(v => ({ v, label: v })));
 }
+// 寫回名單時「學校：哪一種」那一格的代號：四個之一照舊，他自己加的種類記成 other，空的就是空的。
+export const lvCode = v => { const s = String(v == null ? "" : v).trim(); return !s ? "" : SCHOOL_LEVELS.includes(s) ? s : "other"; };
 // 好幾格的題裡有哪幾格是必填。題目的必填就是「至少一格必填」（normalize 算的）。
 export const boxNeeds = rawQ => { if (!rawQ) return []; const q = N(rawQ); return isGrid(q) ? boxesOf(q).map(b => !!b.need) : []; };
 export const isGrid = rawQ => { if (!rawQ) return false; const q = N(rawQ); return (q.type === "short" || q.type === "long") && (!!(q.config.extra && q.config.extra.length) || !!q.config.repeat); };
@@ -754,6 +770,9 @@ function gridHTML(q, value, o, id, errId) {
     // 連到「學校：哪一種」的那一格是下拉（值是 middle、high、university、other，名單上存的就是這個）；連到年份的是四位數的窄格。
     if (k === "lv") return `<select${idAt}${nm}${bx} class="fx-lv"${desc}${dis} aria-label="${esc(lab)}"><option value="">${esc((b.placeholder || say("lvPick", en)) + star(bi))}</option>${
       lvChoices(b, en, r[bi]).map(x => `<option value="${x.v}"${r[bi] === x.v ? " selected" : ""}>${esc(x.label)}</option>`).join("")}</select>`;
+    // 結束年那一格（學校的畢業年、工作的結束年）旁邊一個「現在還在念／還在做」：勾起來年份格就收起來，值是 NOW（2026-12-11）。收起來是樣式做的（:has），新加的一筆不用另外處理。
+    if (k === "yr" && nowCell(b.to)) { const now = r[bi] === NOW;
+      return `${brk}<span class="fx-yrw"><input${idAt}${nm}${bx} class="fx-yr" inputmode="numeric"${desc}${dis} type="text" value="${now ? "" : esc(r[bi])}" placeholder="${phs}" aria-label="${esc(lab)}" maxlength="4"><label class="fx-now"><input type="checkbox" data-fxnow="${bi}"${now ? " checked" : ""}${dis}><span>${esc(say(b.to === "work.to" ? "nowWork" : "nowSchool", en))}</span></label></span>`; }
     if (k === "yr") return `${brk}<input${idAt}${nm}${bx} class="fx-yr" inputmode="numeric"${desc}${dis} type="text" value="${esc(r[bi])}" placeholder="${phs}" aria-label="${esc(lab)}" maxlength="4">`;
     if (k === "short") return `<input${idAt}${nm}${bx}${desc}${dis} type="text" value="${esc(r[bi])}" placeholder="${phs}" aria-label="${esc(lab)}" maxlength="200">`;
     if (TEXTY[k]) return `<input${idAt}${nm}${bx} class="fx-gin"${desc}${dis}${TEXTY[k]} value="${esc(r[bi])}" placeholder="${phs}" aria-label="${esc(lab)}" maxlength="200">`;
@@ -810,6 +829,7 @@ function readCell(row, bi, kind) {
   }
   if (kind === "scale") { const el = els.find(e => e.checked); return el ? el.value : ""; }
   if (kind === "consent") return els[0] && els[0].checked ? "yes" : "";
+  const now = row.querySelector && row.querySelector(`[data-fxnow="${bi}"]`); if (now && now.checked) return NOW;
   return els[0] ? els[0].value : "";
 }
 const cssq = s => String(s).replace(/["\\]/g, "\\$&");
@@ -892,6 +912,13 @@ export const CSS = `
 .fx-grow:has(.fx-yr)>input[type=text]:not(.fx-yr),.fx-grow:has(.fx-yr)>.fx-gin{flex:1 1 200px}
 .fx-grow:has(.fx-yr) input.fx-yr{flex:0 1 112px}
 @container (max-width:740px){.fx-grow .fx-brk{display:block;flex:0 0 100%;height:0;margin-top:-10px}.fx-grow:has(.fx-brk) input.fx-yr{flex:0 1 128px}.fx-grow:has(.fx-brk){padding-bottom:8px}}
+/* 結束年那一格與「現在還在念／還在做」（2026-12-11）：勾起來年份格收起來，只留那一句。 */
+.fx-grow .fx-yrw{flex:0 1 auto;display:inline-flex;align-items:center;gap:10px;min-width:0;flex-wrap:wrap}
+.fx-yrw input.fx-yr{flex:0 1 112px;width:112px;min-width:0}
+.fx-yrw:has([data-fxnow]:checked) .fx-yr{display:none}
+.fx-now{display:inline-flex;align-items:center;gap:7px;font:500 14px var(--body);color:var(--ink);white-space:nowrap;cursor:pointer}
+.fx-q .fx-now input[type=checkbox]{width:18px;height:18px;margin:0;padding:0;flex:none;accent-color:var(--bt-navy)}
+@media (max-width:560px){.fx-grow .fx-yrw{flex:1 1 100%}.fx-yrw input.fx-yr{flex:1 1 40%}}
 .fx-delrow{flex:0 0 auto;width:34px;height:34px;border-radius:50%;border:1px solid rgba(16,42,134,.3);background:none;color:var(--ink);font:400 19px/1 var(--body);cursor:pointer;display:grid;place-items:center;padding:0 0 2px}
 .fx-delrow:hover,.fx-delrow:focus-visible{background:var(--bt-navy);border-color:var(--bt-navy);color:var(--bt-cream)}
 .fx-delrow[hidden],.fx-addrow[hidden]{display:none}
@@ -1134,15 +1161,14 @@ const E = {
   boxUp: ["往前移一格", "Move this box up"], boxDown: ["往後移一格", "Move this box down"],
   lvHead: ["填的人可以選這幾個（勾著的才看得到，名字可以改）：", "People can pick these (only ticked ones show; you can rename them):"],
   lvOn: ["填的人看得到「{x}」", "Show “{x}”"], lvName: ["「{x}」要叫什麼", "Name for “{x}”"],
-  lvNote: ["空著就用預設的名字。名單上只收這四種，要多一種（例如研究所）得改資料庫。", "Leave a name empty to use the default. The record only stores these four kinds, so adding a fifth needs a database change."],
+  lvNote: ["空著就用預設的名字。自己加的種類填的人照樣選得到，寫回名單時記成「其他」（名單上只收這四種）。", "Leave a name empty to use the default. Kinds you add can be picked too; on the record they are saved as “Other”, because the record only stores these four."],
+  lvAdd: ["＋ 加一種", "+ Add a kind"], lvxPh: ["新的種類，例如研究所", "New kind, e.g. Graduate school"], lvxDel: ["拿掉這一種", "Remove this kind"],
   kindLocked: ["這一格連到名單上的「學校：哪一種」或年份。名單那一欄只收那一種值，所以這一格的種類跟著它走。要換種類，先把「寫回名單」改成別的。", "This box saves to the record's school kind or a year. That column only takes that kind of value, so the box type follows it. To change the type, change “Save to record” first."],
   addBox: ["再加一格答案", "Add another answer box"], delBox: ["拿掉這一格", "Remove this box"], repeatSw: ["填的人可以加好幾筆", "Let them answer several times"],
   repeatNote: ["打開之後，填的人在這一題下面有一顆「＋ 再加一筆」，同一組格子可以填好幾次。例如一所學校一筆。", "When on, the person filling this in gets a “+ Add another” button under the question and can fill the same boxes again, for example one row per school."],
   // 2026-12-11（Paul：「in editor, how do I know which answers box is multiple choices… in preview it shows up as multiple choices… but in the form editor, I couldn't really see」）：
   // 連到「學校：哪一種」的格子填的人看到的是選單，連到年份的是四位數的窄格。編輯器裡那一格右邊的小字與格子後面那一句講出來。
   gLv: ["選單 ▾", "Dropdown ▾"], gYr: ["年份", "Year"], kindLv: ["填的人用選的：{list}", "People pick one: {list}"], kindYr: ["只收四位數的年份", "4-digit year only"],
-  // 題目左邊的「＋」按了，選單開在那一顆旁邊（2026-12-11 Paul：「it just shows up below the question that I press plus, which is kind of hard to see」）。
-  addHere: ["加在這一題下面", "Add below this question"],
   // 題目範本（2026-12-11，說明在下面「題目範本」那一段）。
   tplHead: ["範本", "Templates"], tplSave: ["存成範本", "Save as template"], tplSaveSec: ["這一段存成範本", "Save this section as a template"],
   tplName: ["這個範本叫什麼？（之後在「＋ 加一題」的選單裡用這個名字找）", "Name this template (you will find it by this name in the + Add a block menu)"],
@@ -1166,7 +1192,8 @@ const E = {
   end: ["直接到最後送出", "the end (submit)"], pageN: ["第 {n} 頁", "Page {n}"],
   broken: ["這條規則指到的題目或頁已經不在了，它現在不會作用。", "This rule points at a question or page that is gone, so it does nothing."],
   thisQ: ["（這一題）", "(this question)"], value: ["值", "value"], self: ["這一題", "this question"],
-  insert: ["＋ 加一題", "+ Add a block"], slash: ["打 / 選題型，或按這裡", "Type / to pick a block, or click"], menu: ["要加哪一種？", "Which block?"],
+  insert: ["＋ 加一題", "+ Add a block"], find: ["打字找要加哪一種，例如：短答、選項、標題", "Type to find a block, e.g. short, choice, heading"],
+  findNone: ["沒有這一種。換個字試試。", "No block matches. Try another word."], slash: ["打 / 選題型，或按這裡", "Type / to pick a block, or click"], menu: ["要加哪一種？", "Which block?"],
   locked: ["有人填過了，題型不能換、這一題不能刪（改字可以）。", "Someone has answered, so the type is fixed and it cannot be deleted (wording can change)."],
   edit: ["編輯", "Edit"], preview: ["預覽", "Preview"], backEdit: ["← 回去編輯", "← Back to editing"],
   share: ["分享", "Share"], shareLink: ["這份表單的連結", "Link to this form"], shareCopy: ["複製連結", "Copy link"], shareCopied: ["複製好了", "Copied"], shareClose: ["關掉", "Close"],
@@ -1181,6 +1208,9 @@ const E = {
 const t = (k, en, v) => fill((E[k] || [k, k])[en ? 1 : 0], v);
 export const ed = t;
 
+// 新加的一題在三個後台的預設題目（資料庫要每一題有字，所以存的是這幾個字）。編輯器把它畫成空的格子加提示字，
+// 他直接打就好，不用先刪掉「新的題目」（2026-12-11，Paul：Tally 新的一題是空的）。
+export const NEW_LABELS = ["新的題目", "新的一題", "New question"];
 // 「加一題」那一排選單。filter 是打在 / 後面的字（中英都比對）。
 export function insertMenuHTML(types, at, en, filter, presets, templates) {
   const f = low(filter || "");
@@ -1199,7 +1229,7 @@ export function insertMenuHTML(types, at, en, filter, presets, templates) {
 }
 // 每兩塊之間那一條：選單開著的時候畫在這裡。「＋」現在在每一題左邊（加在它下面），只有最上面那一條自己留一顆（加在最前面）。
 export function gapHTML(at, en, open, types, filter, presets) {
-  return `<div class="fx-gap${open ? " open" : ""}">${at === 0 ? `<button type="button" class="fx-plus" data-act="fx-menu" data-at="0" aria-label="${esc(t("insert", en))}" aria-expanded="${open ? "true" : "false"}">＋</button>` : ""}${open ? insertMenuHTML(types, at, en, filter, presets) : ""}</div>`;
+  return `<div class="fx-gap${open ? " open" : ""}">${at === 0 ? `<button type="button" class="fx-plus" data-fx-local="ins" data-at="0" aria-label="${esc(t("insert", en))}" aria-expanded="false">＋</button>` : ""}${open ? insertMenuHTML(types, at, en, filter, presets) : ""}</div>`;
 }
 // 一條規則的條件那一格要用什麼：有選項的題用下拉（是其中之一用勾選），其他用打字。
 function condValueHTML(w, src, en, name, dis) {
@@ -1309,6 +1339,8 @@ export function pipsHTML(min, max) {
   const out = []; for (let n = a; n <= b; n++) out.push(`<span class="fx-pip">${n}</span>`);
   return out.join("");
 }
+// 「學校：哪一種」他自己加的一種（2026-12-11）：一格名字加一顆 ×。Enter 再加一種、空的那一格按 Backspace 拿掉（bindLocal）。
+const lvxRowHTML = (value, pre, en, canEdit) => `<div class="fx-lvxrow"><span class="fx-lvdot" aria-hidden="true"></span><input name="${pre}lvx" class="fx-lvin" value="${esc(value)}" placeholder="${esc(t("lvxPh", en))}" aria-label="${esc(t("lvxPh", en))}" maxlength="60"${canEdit ? "" : " disabled"}>${canEdit ? `<button type="button" class="fx-ox" data-fx-local="lvx-del" aria-label="${esc(t("lvxDel", en))}" title="${esc(t("lvxDel", en))}">×</button>` : ""}</div>`;
 // 選項的一顆。字母（A、B、C）是樣式自己數的，加一顆、拿掉一顆不用重編。
 const optRowHTML = (value, ph, del, canEdit, name) => `<div class="fx-oed"><span class="fx-oltr" aria-hidden="true"></span><input name="${name || "opt"}" value="${esc(value)}" placeholder="${esc(ph)}" aria-label="${esc(ph)}" maxlength="200"${canEdit ? "" : " disabled"}>${canEdit ? `<button type="button" class="fx-ox" data-fx-local="opt-del" aria-label="${esc(del)}" title="${esc(del)}">×</button>` : ""}</div>`;
 const GLYPH = { short: "Aa", email: "@", phone: ic('<path d="M5.3 2.5H3.6c-.6 0-1.1.5-1.1 1.1 0 5.4 4.5 9.9 9.9 9.9.6 0 1.1-.5 1.1-1.1v-1.7l-2.7-1-1.1 1.2a7 7 0 0 1-3.6-3.6l1.2-1.1z"/>'), number: "#" };
@@ -1327,8 +1359,6 @@ export function blockHTML(rawQ, rawItems, opts) {
   const head = q.type === "heading", txt = q.type === "text", pgb = q.type === "page", input = isInput(q);
   const lockType = o.locked ? " disabled" : dis;
   const id = esc(q.id);
-  // 這一題左邊的「＋」開著：選單畫在那一顆旁邊（不是這一題的最下面，題目高的時候看不到）。最後一題的「＋」開的是畫布最底下那一排，那裡本來就緊接在它下面。
-  const addOpen = can && o.index != null && o.menuAt === o.index + 1 && o.index + 1 < (o.count || 0);
 
   // 這一格填的人看到的是什麼：選單（學校：哪一種）、年份、或一般的字。換了「寫回名單」那一格，bindLocal 會跟著換這兩個小字（不用重畫）。
   // 2026-12-11 稍晚：「學校：哪一種」那一格不再只印一句「填的人用選的：…」，四個選項攤在格子下面改得動（lvEd），所以這裡那一句是空的。
@@ -1404,8 +1434,7 @@ export function blockHTML(rawQ, rawItems, opts) {
           ${op("down:0", IC.down, t("boxDown", en))}
           ${op("del:0", IC.del, t("delBox", en))}`);
   const gut = can ? `<div class="fx-gut">
-      ${o.index == null ? "" : `<button type="button" class="fx-add" data-act="fx-menu" data-at="${o.index + 1}" aria-label="${esc(t("addBelow", en))}" title="${esc(t("addBelow", en))}" aria-expanded="${addOpen ? "true" : "false"}">＋</button>`}
-      ${addOpen ? `<div class="fx-addpop"><p class="fx-pop-h">${esc(t("addHere", en))}</p>${insertMenuHTML(o.types, o.index + 1, en, o.filter, o.links ? ROW_PRESETS : null)}</div>` : ""}
+      ${o.index == null ? "" : `<button type="button" class="fx-add" data-fx-local="ins" data-at="${o.index + 1}" aria-label="${esc(t("addBelow", en))}" title="${esc(t("addBelow", en))}" aria-expanded="false">＋</button>`}
       ${!input ? fullMenu("") : multi ? wholeMenu() : `<span class="fx-gsp" aria-hidden="true"></span>`}
     </div>` : "";
 
@@ -1416,7 +1445,7 @@ export function blockHTML(rawQ, rawItems, opts) {
   if (txt) title = `<textarea name="label" class="fx-ltxt" data-fx-grow="1" rows="2" placeholder="${esc(t("textPh", en))}" aria-label="${esc(t("textPh", en))}"${dis}>${esc(q.label)}</textarea><span class="fx-hidtag">${esc(t("hiddenTag", en))}</span>`;
   else if (pgb) title = `<div class="fx-pgline" aria-hidden="true">${esc(t("pageN", en, { n: o.pageNo || 2 }))}</div>
     <textarea name="label" class="fx-ltitle fx-lhead"${grow} placeholder="${esc(t("pagePh", en))}" aria-label="${esc(t("pagePh", en))}"${dis}>${esc(q.label)}</textarea>`;
-  else title = `<div class="fx-trow">${q.type === "consent" && !grid ? `<span class="fx-cbox" aria-hidden="true"></span>` : ""}<textarea name="label" class="fx-ltitle${head ? " fx-lhead" : ""}"${grow} placeholder="${esc(head ? t("headPh", en) : t("labelPh", en))}" aria-label="${esc(t("label", en))}"${dis}>${esc(q.label)}</textarea>${tags}</div>`;
+  else title = `<div class="fx-trow">${q.type === "consent" && !grid ? `<span class="fx-cbox" aria-hidden="true"></span>` : ""}<textarea name="label" class="fx-ltitle${head ? " fx-lhead" : ""}"${grow} placeholder="${esc(head ? t("headPh", en) : t("labelPh", en))}" aria-label="${esc(t("label", en))}"${dis}>${esc(NEW_LABELS.includes(q.label) ? "" : q.label)}</textarea>${tags}</div>`;
   const help = pgb ? "" : `<textarea name="help" class="fx-lhelp"${grow} placeholder="${esc(t("help", en))}" aria-label="${esc(t("help", en))}"${dis}>${esc(q.help)}</textarea>`;
 
   // ── 答案那一格：畫成填的人看到的樣子 ──
@@ -1454,6 +1483,8 @@ export function blockHTML(rawQ, rawItems, opts) {
   const lvBody = (b, pre) => `<div class="fx-lved" data-fx-lved="${pre}"><p class="fx-lvh">${esc(t("lvHead", en))}</p>${SCHOOL_LEVELS.map((v, i) => {
       const def = say("lv" + v[0].toUpperCase() + v.slice(1), en);
       return `<label class="fx-lvrow"><input type="checkbox" name="${pre}lvon" value="${v}"${((b && b.lvoff) || []).includes(v) ? "" : " checked"} aria-label="${esc(t("lvOn", en, { x: def }))}"${dis}><input name="${pre}lvl" class="fx-lvin" value="${esc(((b && b.lvl) || [])[i] || "")}" placeholder="${esc(def)}" maxlength="60" aria-label="${esc(t("lvName", en, { x: def }))}"${dis}></label>`; }).join("")}
+      ${((b && b.lvx) || []).map(x => lvxRowHTML(x, pre, en, can)).join("")}
+      ${can ? `<button type="button" class="fx-oadd fx-lvadd" data-fx-local="lvx-add" data-pre="${pre}"${((b && b.lvx) || []).length >= LVX_MAX ? " hidden" : ""}>${esc(t("lvAdd", en))}</button>` : ""}
       <p class="fx-pop-note">${esc(t("lvNote", en))}</p></div>`;
   const xGlyph = { email: "@", phone: GLYPH.phone, number: "#", long: "AB" };
   const xbox = (b, i) => { const k = tied(b.to) ? "short" : BOX_KINDS.includes(b.kind) ? b.kind : "short", n = i + 2, lockK = o.locked ? " disabled" : dis;
@@ -1539,7 +1570,8 @@ export function readBlock(box, old) {
   // 換成選擇題而還沒有選項：先放兩個，免得存不進去（選擇題至少要有選項）。語言看畫布。
   const seed = () => (box.closest && box.closest("[data-fx-en]")) ? ["Option 1", "Option 2"] : ["選項一", "選項二"];
   // 題目是一格會長高的 textarea：除了「一段說明」，換行都收成一個空白（貼進來的字常帶換行）。
-  const lab = v("label");
+  // 還是預設那幾個字（「新的題目」）的題：畫面上是空的格子加提示字，空著讀回來照舊是預設的字（資料庫要題目有字）。
+  const lab0 = v("label"), lab = lab0 === "" && NEW_LABELS.includes(q.label) ? q.label : lab0;
   const out = { id: q.id, key: q.key, type, label: lab != null ? (type === "text" ? lab : lab.replace(/\s*\n\s*/g, " ")) : q.label, help: v("help") != null ? (v("help") || "") : q.help,
     required: v("required") != null ? !!v("required") && !!TYPE[type].input : q.required, options: q.options, config: Object.assign({}, q.config), logic: q.logic };
   // 選項是一顆一顆的 <input name="opt">，照畫面上的順序讀，空的不算。這一題沒有選項那一塊（[data-fx-opts]）就不動。
@@ -1552,8 +1584,9 @@ export function readBlock(box, old) {
   else if (hasBoxes) { if (out.required) out.config.need = true; else delete out.config.need; }
   // 「學校：哪一種」那四個選項（lvEd 畫的）：名字一格一格照順序，沒勾的就是不要的。
   const readLv = (root, pre) => { const w = root && root.querySelector(`[data-fx-lved="${pre}"]`); if (!w) return null;
-    return { lvl: [...w.querySelectorAll(`[name="${pre}lvl"]`)].map(e => String(e.value).trim()), lvoff: [...w.querySelectorAll(`[name="${pre}lvon"]`)].filter(e => !e.checked).map(e => e.value) }; };
-  { const lv = readLv(box.querySelector(".fx-main"), ""); if (lv) { out.config.lvl = lv.lvl; out.config.lvoff = lv.lvoff; } }
+    return { lvl: [...w.querySelectorAll(`[name="${pre}lvl"]`)].map(e => String(e.value).trim()), lvoff: [...w.querySelectorAll(`[name="${pre}lvon"]`)].filter(e => !e.checked).map(e => e.value),
+      lvx: [...w.querySelectorAll(`[name="${pre}lvx"]`)].map(e => String(e.value).trim()).filter(Boolean) }; };
+  { const lv = readLv(box.querySelector(".fx-main"), ""); if (lv) { out.config.lvl = lv.lvl; out.config.lvoff = lv.lvoff; out.config.lvx = lv.lvx; } }
   // 第二格起的每一格（[data-fx-boxes] 那一塊有畫才讀）：提示字、寫回哪一格、種類，與那一種自己的設定（選項、「其他」、分數兩端、檔案）。
   let ex = wasGrid ? (q0.config.extra || []) : [];
   if (box.querySelector("[data-fx-boxes]")) ex = [...box.querySelectorAll("[data-fx-xbox]")].map(el => {
@@ -1566,7 +1599,7 @@ export function readBlock(box, old) {
     if (g("xother")) b.other = true;
     if (g("xneed")) b.need = true;
     for (const [n, k] of [["xminlen", "min_len"], ["xmaxlen", "max_len"], ["xmin", "min"], ["xmax", "max"]]) { const x = g(n); if (x != null && x !== "" && num(x) != null) b[k] = num(x); }
-    const lv = readLv(el, "x"); if (lv) { b.lvl = lv.lvl; b.lvoff = lv.lvoff; }
+    const lv = readLv(el, "x"); if (lv) { b.lvl = lv.lvl; b.lvoff = lv.lvoff; b.lvx = lv.lvx; }
     for (const [n, k] of [["xsmin", "scale_min"], ["xsmax", "scale_max"], ["xmaxmb", "max_mb"]]) { const x = g(n); if (x != null && x !== "" && num(x) != null) b[k] = num(x); }
     for (const [n, k] of [["xlmin", "min_label"], ["xlmax", "max_label"], ["xaccept", "accept"]]) { const x = g(n); if (x) b[k] = x; }
     return b;
@@ -1614,7 +1647,7 @@ export function readBlock(box, old) {
     delete out.config.box; delete out.config.extra; if (!TYPE[kind].input) delete out.config.repeat; out.type = kind;
     // 只剩一格（或本來就一格）：那一格的必填就是題目的必填。lvl、lvoff 只有好幾格的題用得到。
     if (hasBoxes) out.required = !!out.config.need && !!TYPE[kind].input;
-    delete out.config.need; delete out.config.lvl; delete out.config.lvoff;
+    delete out.config.need; delete out.config.lvl; delete out.config.lvoff; delete out.config.lvx;
   }
   // 藏起來的題的必填記在 config.req（理由見 normalize；送給資料庫的 required 那一欄由 wireRequired 算）。放出來的時候 config.req 不留。
   if (out.config.hidden) { if (out.required) out.config.req = true; else delete out.config.req; }
@@ -1793,10 +1826,15 @@ export const EDITOR_CSS = `
 .fx-op{display:none}
 /* 題目左邊的「＋」開的選單：浮在那一顆下面（跟六個點的選單同一個樣子），開著的時候那一欄不藏。 */
 .fx-gut{position:relative}
-.fx-blk:has(.fx-addpop) .fx-gut{opacity:1}
-.fx-blk:has(.fx-addpop){z-index:5}
-.fx-addpop{position:absolute;z-index:41;top:32px;left:8px;width:min(520px,calc(100vw - 40px));padding:6px;border:1px solid rgba(16,42,134,.16);border-radius:14px;background:var(--paper);box-shadow:0 16px 44px rgba(16,42,134,.2);text-align:left;font:400 14.5px var(--body);color:var(--ink)}
-.fx-addpop .fx-menu{margin:0;padding:6px 6px 8px;border:0;box-shadow:none;background:none;max-width:none}
+/* 加一題那一行（2026-12-11）：開在那一題下面，跟題目對齊。 */
+.fx-ins{margin:2px 0 10px 54px;padding:8px 10px 6px;border:1px solid rgba(16,42,134,.16);border-radius:14px;background:var(--paper);box-shadow:0 12px 32px rgba(16,42,134,.14)}
+.fx-ins .fx-find{display:block;width:100%;box-sizing:border-box;border:0;border-bottom:1px solid rgba(16,42,134,.14);background:none;padding:6px 4px 9px;font:400 15.5px var(--body);color:var(--ink);outline:none}
+.fx-ins .fx-find::placeholder{color:rgba(16,42,134,.45)}
+.fx-ins .fx-menu{margin:0;padding:8px 2px 4px;border:0;box-shadow:none;background:none;max-width:none}
+.fx-ins [hidden]{display:none!important}
+.fx-ins .fx-mi:focus-visible{outline:var(--ring);outline-offset:1px;background:rgba(16,42,134,.08)}
+.fx-insnone{margin:6px 4px;font:400 13.5px var(--body);color:rgba(16,42,134,.6)}
+@media (max-width:560px){.fx-ins{margin-left:46px}}
 .fx-akind{font:500 13px/1.4 var(--body);color:rgba(16,42,134,.66)}
 .fx-lvh{margin:0 0 6px;font:400 13px/1.4 var(--body);color:rgba(16,42,134,.7)}
 /* 收得起來的那幾塊：選項、條件邏輯、「學校：哪一種」都是這一張小卡（foldHTML）。 */
@@ -1826,6 +1864,10 @@ export const EDITOR_CSS = `
 @media (prefers-reduced-motion:reduce){.fx-fchev{transition:none}}
 .fx-lvrow{display:flex;align-items:center;gap:10px;margin:4px 0}
 .fx-lvrow input[type=checkbox]{width:17px;height:17px;flex:none;accent-color:var(--bt-navy)}
+.fx-lvxrow{display:flex;align-items:center;gap:10px;margin:4px 0}
+.fx-lvdot{width:17px;height:17px;flex:none;border-radius:3px;background:var(--bt-navy) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/13px no-repeat}
+.fx-lvxrow:hover .fx-ox,.fx-lvxrow:focus-within .fx-ox{opacity:1}
+.fx-lvadd{margin:6px 0 2px 27px}
 .fx-lvin{flex:1;min-width:0;padding:6px 10px;border:1px solid rgba(16,42,134,.2);border-radius:8px;background:var(--paper);font:inherit;font-size:14px}
 /* 範本：選單最下面自己一行，名字後面一顆小的「×」拿掉。 */
 .fx-menu-h{flex-basis:100%;margin:6px 2px 0;padding-top:8px;border-top:1px solid rgba(16,42,134,.12);font:600 12px var(--body);letter-spacing:.08em;text-transform:uppercase;color:rgba(16,42,134,.66)}
@@ -2059,7 +2101,8 @@ function foldResay(el) {
   const f = el && el.closest && el.closest("details.fx-fold[data-fx-say]"); if (!f) return;
   const sayEl = f.querySelector(":scope > summary .fx-fsay"), en = f.dataset.fxEn === "1"; if (!sayEl) return;
   if (f.dataset.fxSay === "opts") sayEl.innerHTML = optSay([...f.querySelectorAll('input[name="opt"],input[name="xopt"]')].map(x => x.value), en);
-  else if (f.dataset.fxSay === "lv") sayEl.innerHTML = esc([...f.querySelectorAll(".fx-lvrow")].filter(r => r.querySelector("input[type=checkbox]").checked).map(r => { const i = r.querySelector(".fx-lvin"); return i.value.trim() || i.placeholder; }).join(en ? ", " : "、"));
+  else if (f.dataset.fxSay === "lv") sayEl.innerHTML = esc([...f.querySelectorAll(".fx-lvrow")].filter(r => r.querySelector("input[type=checkbox]").checked).map(r => { const i = r.querySelector(".fx-lvin"); return i.value.trim() || i.placeholder; })
+    .concat([...f.querySelectorAll(".fx-lvxrow .fx-lvin")].map(i => i.value.trim()).filter(Boolean)).join(en ? ", " : "、"));
 }
 export function bindDrag(root, onMove) {
   if (!root || root.dataset.fxDrag === "1") return;
@@ -2101,12 +2144,79 @@ function bindLocal(root) {
     if (f) f.focus();
     saveBlk(blk);
   };
+  // ── 加一題那一行（2026-12-11，Paul：「in Tally… when I try to insert a block it has that type to insert blocks in it」）──
+  // 「＋」或在題目裡按 Enter：那一題下面開一行，打字就篩題型（前面打不打 / 都可以），Enter 加第一個，↓ 進選單，
+  // Esc 或空著按 Backspace 收起來。整個在畫面上做，不經過後台、不重畫，所以題目裡還沒存的字不會被洗掉。
+  // 按了選單裡的一種才交給後台（data-act="fx-insert"，跟以前同一條路）。
+  const enOf = el => { const x = el && el.closest && el.closest("[data-fx-en]"); return !!x && x.dataset.fxEn === "1"; };
+  const closeIns = back => {
+    for (const x of root.querySelectorAll(".fx-ins")) x.remove();
+    for (const b of root.querySelectorAll('[data-fx-local="ins"][aria-expanded="true"]')) b.setAttribute("aria-expanded", "false");
+    if (back && back.isConnected) back.focus();
+  };
+  const insItems = row => [...row.querySelectorAll(".fx-mi")].filter(b => !(b.closest(".fx-tpl") || b).hidden);
+  const filterIns = row => {
+    const f = low(row.querySelector(".fx-find").value.replace(/^\s*\//, "").trim());
+    for (const b of row.querySelectorAll(".fx-mi")) (b.closest(".fx-tpl") || b).hidden = !!f && !low(b.textContent).includes(f) && !String(b.dataset.type || "").includes(f);
+    const h = row.querySelector(".fx-menu-h"); if (h) h.hidden = !row.querySelector(".fx-tpl:not([hidden])");
+    const none = row.querySelector(".fx-insnone"); if (none) none.hidden = insItems(row).length > 0;
+  };
+  const openIns = (at, back, btn) => {
+    const cv = root.querySelector("[data-fx-canvas]"); if (!cv || !Number.isFinite(at)) return;
+    closeIns(null);
+    const en = cv.dataset.fxEn === "1", types = String(cv.dataset.fxTypes || "").split(",").filter(Boolean);
+    const menu = () => insertMenuHTML(types.length ? types : null, at, en, "", cv.dataset.fxLinks ? ROW_PRESETS : null);
+    const row = doc.createElement("div");
+    row.className = "fx-ins"; row.dataset.at = String(at);
+    row.innerHTML = `<input class="fx-find" data-noauto="1" autocomplete="off" spellcheck="false" placeholder="${esc(t("find", en))}" aria-label="${esc(t("insert", en))}">`
+      + menu() + `<p class="fx-insnone" hidden>${esc(t("findNone", en))}</p>`;
+    // 題目範本還沒讀過（第一次開）：這一行先開、游標先放好，範本讀到了再把選單換上去，打到一半的字留著（網路慢的時候不用等）。
+    if (TPL.store && TPL.list === undefined) tplLoad().then(() => {
+      const old = row.isConnected && row.querySelector(".fx-menu"); if (!old) return;
+      const tmp = doc.createElement("div"); tmp.innerHTML = menu();
+      if (tmp.firstElementChild) { old.replaceWith(tmp.firstElementChild); filterIns(row); }
+    }, () => {});
+    row._back = back || btn || null;
+    const blks = [...cv.children].filter(x => x.matches("[data-fx-blk]"));
+    const after = at > 0 ? blks[at - 1] : null;
+    if (after) after.after(row); else cv.insertBefore(row, cv.firstChild);
+    filterIns(row);
+    if (btn) btn.setAttribute("aria-expanded", "true");
+    // 題目很高（好幾格）的時候這一行離「＋」比較遠：捲到看得到它（2026-12-11 稍早 Paul 嫌開在下面看不到）。
+    if (row.scrollIntoView) row.scrollIntoView({ block: "nearest" });
+    row.querySelector(".fx-find").focus({ preventScroll: true });
+  };
+  // 「學校：哪一種」他自己加的種類（2026-12-11）：加一種、拿掉一種都在畫面上做，拿掉之後那一題存一次。
+  const addLvx = (w, afterRow) => {
+    if (!w || w.querySelectorAll(".fx-lvxrow").length >= LVX_MAX) return;
+    const tmp = doc.createElement("div"); tmp.innerHTML = lvxRowHTML("", w.dataset.fxLved || "", enOf(w), true);
+    const row = tmp.firstElementChild, add = w.querySelector(".fx-lvadd");
+    w.insertBefore(row, afterRow ? afterRow.nextSibling : add || w.querySelector(".fx-pop-note"));
+    if (add) add.hidden = w.querySelectorAll(".fx-lvxrow").length >= LVX_MAX;
+    row.querySelector("input").focus();
+  };
+  const delLvx = row => {
+    const w = row.closest("[data-fx-lved]"), blk = blkOf(row), prev = row.previousElementSibling;
+    row.remove();
+    const add = w && w.querySelector(".fx-lvadd"); if (add) add.hidden = false;
+    const f = prev && prev.querySelector && prev.querySelector(".fx-lvin"); if (f) f.focus();
+    if (w) foldResay(w);
+    saveBlk(blk);
+  };
   root.addEventListener("click", e => {
     const tgt = e.target;
     if (!tgt || !tgt.closest) return;
     closeMenus(tgt.closest(".fx-dots"));
+    if (!tgt.closest(".fx-ins") && !tgt.closest('[data-fx-local="ins"]')) closeIns(null);
     const loc = tgt.closest("[data-fx-local]");
     if (!loc) return;
+    if (loc.dataset.fxLocal === "ins") {
+      const at = Number(loc.dataset.at), open = root.querySelector(".fx-ins");
+      if (open && open.dataset.at === String(at)) closeIns(loc); else openIns(at, null, loc);
+      return;
+    }
+    if (loc.dataset.fxLocal === "lvx-add") { addLvx(loc.closest("[data-fx-lved]"), null); return; }
+    if (loc.dataset.fxLocal === "lvx-del") { delLvx(loc.closest(".fx-lvxrow")); return; }
     // 「加一個選項」在最下面那一行裡，選項那一塊是它外面那一層（第一格的 data-fx-opts、後面每一格的 data-fx-xopts）。
     if (loc.dataset.fxLocal === "opt-add") { const ob = loc.closest("[data-fx-opts],[data-fx-xopts]"); if (ob) addOpt(ob, null); }
     else if (loc.dataset.fxLocal === "opt-del") delOpt(loc.closest(".fx-oed"));
@@ -2118,7 +2228,7 @@ function bindLocal(root) {
       fire(opEl);
     }
   });
-  doc.addEventListener("click", e => { if (!root.contains(e.target)) closeMenus(null); });
+  doc.addEventListener("click", e => { if (!root.contains(e.target)) { closeMenus(null); closeIns(null); } });
   doc.addEventListener("keydown", e => {
     if (e.key !== "Escape") return;
     const d = root.querySelector(".fx-dots[open]");
@@ -2127,11 +2237,37 @@ function bindLocal(root) {
   root.addEventListener("keydown", e => {
     const el = e.target;
     if (!el || !el.matches || e.isComposing || e.keyCode === 229) return;   // 注音、倉頡選字時的 Enter 不算
+    // 加一題那一行：Enter 加第一個、↓ 進選單、Esc 或空著按 Backspace 收起來回到原本那裡；選單裡上下左右換一顆。
+    if (el.matches(".fx-ins .fx-find")) {
+      const row = el.closest(".fx-ins"), items = insItems(row);
+      if (e.key === "Enter") { e.preventDefault(); if (items[0]) items[0].click(); }
+      else if (e.key === "ArrowDown") { e.preventDefault(); if (items[0]) items[0].focus(); }
+      else if (e.key === "Escape" || (e.key === "Backspace" && el.value === "")) { e.preventDefault(); e.stopPropagation(); closeIns(row._back); }
+      return;
+    }
+    if (el.matches(".fx-ins .fx-mi")) {
+      const row = el.closest(".fx-ins"), items = insItems(row), i = items.indexOf(el);
+      if (e.key === "ArrowDown" || e.key === "ArrowRight") { e.preventDefault(); (items[i + 1] || items[i]).focus(); }
+      else if (e.key === "ArrowUp" || e.key === "ArrowLeft") { e.preventDefault(); (items[i - 1] || row.querySelector(".fx-find")).focus(); }
+      else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeIns(row._back); }
+      return;
+    }
+    if (el.matches(".fx-lvxrow .fx-lvin")) {
+      const row = el.closest(".fx-lvxrow");
+      if (e.key === "Enter") { e.preventDefault(); if (el.value.trim()) addLvx(row.closest("[data-fx-lved]"), row); }
+      else if (e.key === "Backspace" && el.value === "") { e.preventDefault(); delLvx(row); }
+      return;
+    }
     if (el.matches('.fx-oed input[name="opt"], .fx-oed input[name="xopt"]')) {
       const row = el.closest(".fx-oed"), box = row.parentNode;
       if (e.key === "Enter") { e.preventDefault(); addOpt(box, row); }
       else if (e.key === "Backspace" && el.value === "" && box.querySelectorAll('input[name="opt"],input[name="xopt"]').length > 1) { e.preventDefault(); delOpt(row); }
-    } else if (e.key === "Enter" && !e.shiftKey && el.matches("textarea.fx-ltitle, textarea.fx-lhelp")) { e.preventDefault(); el.blur(); }
+    } else if (e.key === "Enter" && !e.shiftKey && el.matches("textarea.fx-ltitle")) {
+      // 題目裡按 Enter：像 Tally 一樣在這一題下面開一行加下一題（2026-12-11）。游標離開題目，題目照常存。
+      e.preventDefault();
+      const b = blkOf(el), plus = b && b.querySelector('[data-fx-local="ins"]');
+      if (plus) openIns(Number(plus.dataset.at), el, plus); else el.blur();
+    } else if (e.key === "Enter" && !e.shiftKey && el.matches("textarea.fx-lhelp")) { e.preventDefault(); el.blur(); }
   });
   // 條件邏輯那一塊：他自己點開或收起來的記著（重畫之後照舊）；按了加規則、加條件的那一題一定開著。toggle 不會冒泡，所以用 capture。
   root.addEventListener("toggle", e => { const d = e.target; if (d && d.matches && d.matches("details.fx-fold[data-fx-fold]")) FOLD_OPEN.set(d.dataset.fxFold, d.open); }, true);
@@ -2161,6 +2297,7 @@ function bindLocal(root) {
   root.addEventListener("input", e => {
     const el = e.target;
     if (!el || !el.closest) return;
+    if (el.matches && el.matches(".fx-ins .fx-find")) { filterIns(el.closest(".fx-ins")); return; }
     if (["scale_min", "scale_max", "xsmin", "xsmax"].includes(el.name)) {
       const sc = el.closest(".fx-sced"), p = sc && sc.querySelector("[data-fx-pips]");
       if (p) p.innerHTML = pipsHTML(sc.querySelector('[name="scale_min"],[name="xsmin"]').value, sc.querySelector('[name="scale_max"],[name="xsmax"]').value);

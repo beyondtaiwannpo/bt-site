@@ -126,12 +126,14 @@ function qErr(e) {
 }
 
 // 在第 at 個位置插一題（at = 題數就是放在最後）。後面的題 ord 往後推一格，只改真的變了的。回新的那一題的 id。
-export async function insertQuestion(formId, q, at, existing) {
+// id（選填，2026-12-11）：畫面先用瀏覽器配好的 id 把那一題畫出來，存的時候用同一個 id，之後那一題的自動存檔才對得到。
+export async function insertQuestion(formId, q, at, existing, id) {
   need();
   const list = (existing || []).slice().sort((a, b) => a.ord - b.ord);
   const pos = Math.max(0, Math.min(at == null ? list.length : at, list.length));
-  let r = await supabase.from("form_questions").insert({ ...qRow(q), form_id: formId, ord: pos + 1 }).select("id").single();
-  if (colMissing(r.error)) r = await supabase.from("form_questions").insert({ ...oldRow(q), form_id: formId, ord: pos + 1 }).select("id").single();
+  const withId = id ? { id } : {};
+  let r = await supabase.from("form_questions").insert({ ...qRow(q), ...withId, form_id: formId, ord: pos + 1 }).select("id").single();
+  if (colMissing(r.error)) r = await supabase.from("form_questions").insert({ ...oldRow(q), ...withId, form_id: formId, ord: pos + 1 }).select("id").single();
   if (r.error) throw qErr(r.error);
   const ids = list.map(x => x.id); ids.splice(pos, 0, r.data.id);
   await reorderQuestions(list.concat([{ id: r.data.id, ord: pos + 1 }]), ids);

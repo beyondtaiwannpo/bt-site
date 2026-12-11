@@ -886,10 +886,11 @@ async function onAutosave(act, box, field) {
       const q = UI.F.readBlock(box, old);
       if (!q.label && !["page", "text"].includes(q.type)) return fail(T("err.qEmpty"));
       if (UI.F.isChoice(q) && q.options.length < 2) return fail(T("err.qOpts"));
-      await D.saveQuestion(id, q);
-      Object.assign(old, q);
-      dirty.mark(key, val); UI.autosaveState(box, "saved"); UI.toast(T("msg.saved"));
+      // 換了題型、加一格這一類要重畫的：先畫再存（2026-12-11，Paul 嫌編輯器不順）。存檔排在題目的佇列裡，剛加的題還沒存進資料庫的話等它先存。
+      const ord = old.ord; Object.assign(old, q, { ord });
       if (field && field.dataset && field.dataset.fxRedraw) { if (box.querySelector(".fx-logic[open]")) S.fx.logicOpen.add(id); render(); }
+      await qWrite(() => D.saveQuestion(id, q));
+      dirty.mark(key, val); UI.autosaveState(box, "saved"); UI.toast(T("msg.saved"));
       return;
     }
     if (act === "rq-save") {
@@ -2098,61 +2099,82 @@ document.addEventListener("click", async e => {
   if (act === "fx-tpl-save" || act === "fx-tpl-del" || act === "fx-tpl-insert") {
     const r = await UI.F.tplAction(act, b, { items: S.questions, en: lang() === "en", win: window }); if (!r) return;
     if (!r.insert) { S.msg = r.msg || ""; render(); return; }
-    S.busy = true; S.fx.menuAt = null; S.fx.filter = ""; render();
-    try {
-      let at = r.at, first = null;
-      for (const q of r.insert) { const nid = await D.insertQuestion(S.form.id, q, at++, S.questions); first = first || nid; await reloadQuestions(); }
-      S.msg = ""; S.busy = false; render();
-      const el = first && document.querySelector(`[data-fx-blk="${CSS.escape(first)}"] [name="label"]`);
-      if (el) { el.scrollIntoView({ block: "center" }); el.focus(); }
-    } catch (err) { S.busy = false; S.msg = T("err.save") + D.says(err); await reloadQuestions().catch(() => {}); render(); }
-    return;
+    fxInsert(r.insert, r.at); return;
   }
-  if (act === "fx-insert") { await fxInsert(UI.F.blankBlock(b.dataset.type, S.form.lang === "en"), Number(b.dataset.at)); return; }
+  if (act === "fx-insert") { fxInsert([UI.F.blankBlock(b.dataset.type, S.form.lang === "en")], Number(b.dataset.at)); return; }
   if (act === "fx-dup") {
+    syncScreen();
     const i = S.questions.findIndex(q => q.id === id); if (i < 0) return;
-    await fxInsert(UI.F.duplicateOf(S.questions[i], lang() === "en"), i + 1); return;
+    fxInsert([UI.F.duplicateOf(S.questions[i], lang() === "en")], i + 1); return;
   }
   if (act === "fx-del") {
     if (UI.needAsk(S, b, T("confirm.delQ"))) return;
-    S.busy = true; render();
-    try { await D.deleteQuestion(id); await reloadQuestions(); S.msg = ""; }
-    catch (err) { S.msg = T("err.delete") + D.says(err); }
-    S.busy = false; render(); return;
+    syncScreen();
+    const gone = S.questions.find(q => q.id === id);
+    S.questions = S.questions.filter(q => q.id !== id); S.msg = ""; render();
+    // 排在前面等著加進去的話，輪到刪的時候它已經在資料庫裡了（同一條佇列），照樣刪得掉。
+    if (gone) qWrite(() => D.deleteQuestion(id)).catch(err => qFailed("err.delete", err));
+    return;
   }
   if (act === "fx-up" || act === "fx-down") {
     const ids = S.questions.map(q => q.id), i = ids.indexOf(id), j = act === "fx-up" ? i - 1 : i + 1;
     if (i < 0 || j < 0 || j >= ids.length) return;
-    await fxReorder(UI.F.moveId(ids, id, ids[j])); return;
+    fxReorder(UI.F.moveId(ids, id, ids[j])); return;
   }
   if (act === "fx-add-rule" || act === "fx-add-cond" || act === "fx-del-rule" || act === "fx-del-cond") {
     const q = S.questions.find(x => x.id === id); if (!q) return;
     // 先把那一塊畫面上沒存的字讀進來，再改規則（不然剛打的條件值會被蓋掉）。
-    const box = document.querySelector(`[data-fx-blk="${CSS.escape(id)}"]`);
-    const cur = box ? UI.F.readBlock(box, q) : q;
-    const next = UI.F.logicAction(act, cur, S.questions, Number(b.dataset.rule), Number(b.dataset.cond));
-    try { await D.saveQuestion(id, next); Object.assign(q, next); S.fx.logicOpen.add(id); UI.toast(T("msg.saved")); }
-    catch (err) { S.msg = T("err.save") + D.says(err); }
-    render(); return;
+    syncScreen();
+    const next = UI.F.logicAction(act, q, S.questions, Number(b.dataset.rule), Number(b.dataset.cond));
+    Object.assign(q, next, { ord: q.ord }); S.fx.logicOpen.add(id); render();
+    qWrite(() => D.saveQuestion(id, next)).then(() => UI.toast(T("msg.saved")), err => qFailed("err.save", err));
+    return;
   }
 });
 
-// 插一題、重排：存完重讀一次題目（ord 以資料庫為準），新的那一題捲到眼前、游標放在題目那一格。
+// 插一題、刪一題、重排（2026-12-11，Paul：「the whole form editor, it's not as smooth as Tally」）：
+// 以前是先存、再重讀整份、再重畫，等的那一秒多裡他在新的一題打的字會被第二次重畫洗掉。現在是**先在畫面上做好、游標放好，存檔在背後排隊**：
+//   qWrite 把每一次寫入（加、刪、排順序、每一題的自動存檔）排成一條，一個做完才做下一個，所以剛加的題還沒進資料庫之前它的自動存檔會等。
+//   畫面上的順序就是 S.questions 的順序；每一題的 ord 是資料庫裡現在的那個數字，寫成功才改（排順序只送真的有變的那幾題）。
+//   哪一次寫失敗：說一句，照資料庫重讀一次再畫（以資料庫為準）。
+let qChain = Promise.resolve();
+function qWrite(fn) { const p = qChain.catch(() => {}).then(fn); qChain = p; return p; }
+async function qFailed(label, err) { S.msg = T(label) + D.says(err); try { await reloadQuestions(); } catch (e) { /* 重讀也失敗：畫面照舊，訊息已經在上面 */ } render(); }
 async function reloadQuestions() { const r = await D.loadForm(S.form.id); S.questions = r.questions; }
-async function fxInsert(q, at) {
-  S.busy = true; S.fx.menuAt = null; S.fx.filter = ""; render();
-  try {
-    const newId = await D.insertQuestion(S.form.id, q, at, S.questions);
-    await reloadQuestions(); S.msg = ""; S.busy = false; render();
-    const el = document.querySelector(`[data-fx-blk="${CSS.escape(newId)}"] [name="label"]`);
-    if (el) { el.scrollIntoView({ block: "center" }); el.focus(); if (el.select) el.select(); }
-  } catch (err) { S.busy = false; S.msg = T("err.save") + D.says(err); render(); }
+// 重畫之前把畫面上每一題還沒存的字讀進 S（只是讀進來，存檔照舊交給自動存檔），重畫才不會把它們洗掉。
+function syncScreen() {
+  for (const q of S.questions || []) { const box = document.querySelector(`[data-fx-blk="${CSS.escape(q.id)}"]`); if (box) Object.assign(q, UI.F.readBlock(box, q), { ord: q.ord }); }
 }
-async function fxReorder(ids) {
-  S.busy = true; render();
-  try { await D.reorderQuestions(S.questions, ids); await reloadQuestions(); S.msg = ""; }
-  catch (err) { S.msg = T("err.reorder") + D.says(err); }
-  S.busy = false; render();
+const newQid = () => (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, c => (c ^ (Math.random() * 16) >> (c / 4)).toString(16));
+function fxInsert(list, at) {
+  syncScreen();
+  const pos = Math.max(0, Math.min(Number.isFinite(at) ? at : S.questions.length, S.questions.length));
+  const add = list.map(q => Object.assign({}, q, { id: newQid(), ord: null }));
+  const next = S.questions.slice(); next.splice(pos, 0, ...add);
+  S.questions = next; S.fx.menuAt = null; S.fx.filter = ""; S.msg = ""; render();
+  const el = document.querySelector(`[data-fx-blk="${CSS.escape(add[0].id)}"] [name="label"]`);
+  if (el) { el.scrollIntoView({ block: "nearest" }); el.focus(); if (el.select) el.select(); }
+  add.forEach((q, k) => qWrite(async () => {
+    if (!S.questions.includes(q)) return;   // 還沒存就被刪掉了
+    // 資料庫現在的順序（照 ord 排），新的一題插在畫面上它前面那幾題（已經在資料庫裡的）後面。
+    const inDb = S.questions.filter(x => x.ord != null).sort((x, y) => x.ord - y.ord);
+    const before = S.questions.slice(0, S.questions.indexOf(q)).filter(x => x.ord != null);
+    const pos = before.length ? inDb.indexOf(before[before.length - 1]) + 1 : 0;
+    await D.insertQuestion(S.form.id, q, pos, inDb, q.id);
+    // insertQuestion 把資料庫排成 1..n（它照 ord 排、插在 pos），照同一個順序記回來。
+    inDb.splice(pos, 0, q); inDb.forEach((x, i) => { x.ord = i + 1; });
+  }).catch(err => qFailed("err.save", err)));
+}
+function fxReorder(ids) {
+  syncScreen();
+  const byId = new Map(S.questions.map(q => [q.id, q]));
+  S.questions = ids.map(id => byId.get(id)).filter(Boolean); S.msg = ""; render();
+  qWrite(async () => {
+    // 只排已經在資料庫裡的；還在排隊等著加進去的那幾題，輪到它的時候會插在對的位置。
+    const inDb = S.questions.filter(x => x.ord != null);
+    await D.reorderQuestions(inDb, inDb.map(x => x.id));
+    inDb.forEach((x, i) => { x.ord = i + 1; });
+  }).catch(err => qFailed("err.reorder", err));
 }
 // 畫布最底下那一格：打 / 打開選單，/ 後面的字篩題型，Enter 加第一個，Esc 收起來。
 document.addEventListener("input", e => {

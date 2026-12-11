@@ -177,12 +177,13 @@ async function onAutosave(act, box, field) {
     if (bad) { UI.autosaveState(box, "failed"); UI.toast(T("err.save") + bad); return; }
     const redraw = q.type !== old.type || !!(field && field.dataset && field.dataset.fxRedraw);
     Object.assign(old, q);
+    // 換了題型、加一格這一類要重畫的：先畫再存（2026-12-11，Paul 嫌編輯器不順）。別題還沒存的字先讀進來，重畫才不會洗掉。
+    if (redraw) { if (box.querySelector(".fx-logic[open]")) S.fx.logicOpen.add(id); S.admin.questions = screenQuestions(); render(); }
     UI.autosaveState(box, "saving");
     try {
       await saveQuestions();
       dirty.mark(key, serial);
       UI.autosaveState(box, "saved"); UI.toast(T("msg.saved"));
-      if (redraw) { if (box.querySelector(".fx-logic[open]")) S.fx.logicOpen.add(id); render(); }
     } catch (e) { UI.autosaveState(box, "failed"); UI.toast(T("err.save") + D.says(e)); }
   }
 }
@@ -193,22 +194,21 @@ function screenQuestions() {
     return box ? Object.assign(UI.F.readBlock(box, q), { answered: q.answered }) : q;
   });
 }
-// 加、刪、移、複製、拖曳、改規則：改整份清單，存，重讀一次（以資料庫為準），重畫。focusId 是存完要把游標放上去的那一題。
+// 加、刪、移、複製、拖曳、改規則：改整份清單，**先畫、游標先放好，存檔在背後排隊**（2026-12-11，Paul 嫌編輯器不夠順）。
+// 以前是存完再重讀整份、再重畫一次，那一秒多裡他在新的一題打的字會被第二次重畫洗掉。現在存完不重讀也不重畫；
+// 存失敗才照資料庫重讀一次再畫，說一句。focusId 是要把游標放上去的那一題。
 async function restructure(fn, focusId) {
   const next = fn(screenQuestions());
   S.fx.menuAt = null; S.fx.filter = "";
-  const prev = S.admin.questions;
   S.admin.questions = next;
-  S.busy = true; S.msg = ""; render();
-  try { await saveQuestions(); }
-  catch (err) { S.admin.questions = prev; S.busy = false; S.msg = T("err.save") + D.says(err); render(); return; }
-  for (const q of next) dirty.forget("tfq:" + q.id);
-  try { await refreshAdmin(); } catch (e) { /* 存好了，只是重讀失敗：畫面用剛剛那一份 */ }
-  S.busy = false; render();
+  S.msg = ""; render();
   if (focusId) {
     const el = document.querySelector(`[data-fx-blk="${CSS.escape(focusId)}"] [name="label"]`);
-    if (el) { el.scrollIntoView({ block: "center" }); el.focus(); if (el.select) el.select(); }
+    if (el) { el.scrollIntoView({ block: "nearest" }); el.focus(); if (el.select) el.select(); }
   }
+  try { await saveQuestions(); }
+  catch (err) { S.msg = T("err.save") + D.says(err); try { await refreshAdmin(); } catch (e) { /* 重讀也失敗：畫面照舊 */ } render(); return; }
+  for (const q of next) dirty.forget("tfq:" + q.id);
 }
 
 // ── 填：引擎的 runner（換頁、進度條、條件邏輯、驗證、草稿）──

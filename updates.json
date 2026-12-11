@@ -11,6 +11,35 @@
   ],
   "updates": [
     {
+      "id": "2026-12-11-editor-smooth",
+      "date": "2026-12-11",
+      "kind": "better",
+      "area": {
+        "zh": "表單",
+        "en": "Forms"
+      },
+      "title": {
+        "zh": "表單編輯器變順，打字就能找題型",
+        "en": "The form editor is smoother, and you can type to find a block"
+      },
+      "body": {
+        "zh": "加、移、刪一題馬上就變，不用等。按「＋」或在題目按 Enter，打字找要加哪一種。新的一題是空的。學校種類可以自己加，例如研究所。學校與工作多一個「現在還在念／還在做」。",
+        "en": "Adding, moving and deleting a question now happens instantly. Press “+” or Enter in a question title and type to find the block you want. New questions start empty. You can add your own school kinds, such as graduate school. Schools and jobs now have an “I'm still here” tick that hides the end year."
+      },
+      "steps": {
+        "zh": [
+          "打開任何一份表單的題目",
+          "在一題的題目按 Enter，打「長」再按 Enter，加一題長答",
+          "學校那一題的選項卡按「＋ 加一種」，打研究所"
+        ],
+        "en": [
+          "Open the questions of any form",
+          "Press Enter in a question title, type “long” and press Enter to add a long answer",
+          "In the school question's choices card, press “+ Add a kind” and type a new kind"
+        ]
+      }
+    },
+    {
       "id": "2026-12-11-leave-files",
       "date": "2026-12-11",
       "kind": "fixed",

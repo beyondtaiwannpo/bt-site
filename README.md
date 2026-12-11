@@ -2816,6 +2816,33 @@ Paul 2026-12-04：「I was trying to log a meeting and I accidentally click onto
 
 驗證：測試 1468 條（新的 `test/meeting-draft.test.mjs` 六條，先寫、先看它不過）；`check.sh` 全過。本機瀏覽器用示範帳號：打標題與一段紀錄，草稿那一行出現、游標沒有跳；到首頁再回來、在同一頁按到會議清單再回來，標題、紀錄、勾的人都在；按「重新開始」先問一次，確定之後表單空白；再打一份按「記下來」，會建好、草稿清掉。
 
+## 表單編輯器變順：先畫再存、打字找題型、新的一題是空的、學校種類可以自己加、「現在還在念」（2026-12-11 稍晚，沒有動資料庫）
+
+Paul 的原話：「the whole form editor, it's not as smooth as Tally… when I try to insert a block… in Tally… it has that type to insert blocks in it… the drop down, there's no way I can insert more choices」，
+又加一句：「for the school experiences and work experiences, like there's supposed to be an option that says this is my current school or this is my current job, which then take away… the end year」。
+六件一起做，他回「Yes, build all six」。三個後台（內部表單、回饋表與個人連結、報名表）一起變。
+
+**為什麼以前不順**：加一題、移一題、刪一題的時候，後台先畫一次，等存檔，再把整份題目從資料庫重讀一次、再畫一次。正式站一次來回大約 300 毫秒，加起來一秒多；
+這中間他在新的一題打的字，會被第二次重畫洗掉，游標也不見。
+
+1. **先畫再存**：加、移、複製、刪、拖曳、改條件邏輯，畫面馬上變，游標馬上放好；存檔在背後排隊（一個做完才做下一個），存好不重讀、不重畫。
+   哪一次存失敗，上面寫一句「存不了」加原因，照資料庫重讀一次再畫，畫面回到資料庫裡真正的樣子。
+   報名表（`admin/src`）原本由資料庫配新一題的 id；現在瀏覽器先配好（`D.insertQuestion` 多一個選填的 `id`），剛加還沒存好的題，它的自動存檔會排在加進去之後。
+2. **新的一題是空的**：預設的「新的題目」「新的一題」「New question」畫成空的格子加提示字，直接打就好。資料庫要每一題有字，所以空著沒打的時候存的照舊是那幾個字（`F.NEW_LABELS`）。
+3. **打字找題型**：題目左邊的「＋」，或在題目那一行按 Enter，在那一題下面開一行「打字找要加哪一種」。打「長」或「long」只剩長答，按 Enter 加進去；上下鍵選、Esc 關。
+   這一行在畫面上直接開（`bindLocal` 的 `openIns`），後台不用重畫；題目範本還沒讀到的時候這一行先開，讀到了再補上去，打到一半的字留著。最底下那一排（打 / 選題型）照舊。
+4. **「學校：哪一種」可以自己加種類**：選項那張小卡多一顆「＋ 加一種」，例如研究所，填的人選得到。名單上只收國中、高中、大學、其他四個代號，所以自己加的種類**寫回名單時記成「其他」**（`F.lvCode`），填的人答案裡的字照舊是研究所。最多 10 種（`F.LVX_MAX`）。
+5. **換題型、加一格這一類要重畫的，馬上重畫**，不等存檔。重畫之前先把別題還沒存的字讀進來，不會洗掉。
+6. **現在還在念／還在做**：學校與工作那兩題，結束年旁邊一個勾。勾了結束年藏起來，存成沒有結束年。名單本來就把「有開始年、沒有結束年」當成還在念、還在做，所以**資料庫沒有改**。
+   打開個人連結的時候，名單上那一筆有開始年、沒有結束年，那個勾就是勾著的（只在新的那一支 `rc_public_profile_rows` 回的資料上這樣認，舊的只有開始年的資料不勾）。
+
+程式：`shared/forms.js`（`NEW_LABELS`、`NOW`、`nowCell`、`LVX_MAX`、`lvCode`、`lvxRowHTML`，`bindLocal` 裡的 `openIns`、`filterIns`、`addLvx`、`delLvx`；舊的「選單開在＋旁邊」`.fx-addpop` 拿掉），
+`admin/team-forms/src/main.js` 與 `admin/records/src/main.js` 的 `restructure`，`admin/src/main.js` 的 `qWrite`、`fxInsert`、`fxReorder`、`syncScreen`，`profile/src/ui.js` 的 `rowsToGrid`、`gridToRows`。
+
+驗證：單元測試 1707 條全過（`test/profile-rows.test.mjs` 多三條）；`check.sh` 全過。本機資料庫加上每次 300 毫秒的延遲（跟正式站差不多），三個後台都試過：
+加一題之後馬上打字，字留著、存進資料庫的位置對；移、複製、刪都是馬上變；複製之後還沒存好就刪掉，資料庫跟畫面一樣；故意讓一次刪除失敗，那一題回來、上面寫「存不了」。
+個人連結的題目加了「研究所」，預覽裡選得到；勾「現在還在念」，結束年藏起來。**還沒在正式站試過，也還沒用一條真的個人連結從頭填到存。**
+
 ## 個人連結的照片傳到名單上、名單多兩格：暱稱與怎麼認識 BT（2026-12-11 稍晚，遷移檔 `2027-03-09-profile-photo-nickname.sql`，還沒在正式 Supabase 跑）
 
 Paul 的原話：「For the personal link about you form, the file that I choose needed to be saved to records as their avatar… there are a couple of the questions that don't [have a record field]. For example… 昵称… how do you know BT?… people records… do that.」
