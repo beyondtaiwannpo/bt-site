@@ -2789,6 +2789,18 @@ Paul 2026-12-08：「可以改放一顆旋轉中的地球嗎」，貼了一張�
 
 要拿掉地球：刪掉 `index.html` 裡的三塊（樣式最後面那一段、第一屏裡的 `<div class="hero-globe">`、最下面那一段程式），再刪 `globe/` 資料夾、`test/home-globe.test.mjs`，以及 `check.sh` 裡 `GLOBE` 開頭的那幾段。
 
+## 首頁加回「我們做什麼／What we do」，兩種樣子都放（2026-12-10）
+
+使用者給了三張設計圖（A 航線、B 長條、C 照片卡），說「add the first and the second onto the home page before where BT, mentors, and mentee study」，字照 B 長條那一張。
+- 位置：地球下面、「BT 成員、Mentor 及 Mentee 遍及」上面。先是 **A 航線**（深藍底、三張白卡往右上一階一階、一條橘色虛線與飛機），接著 **B 長條**（奶油色底、淺橘／主橘／深藍三根往右變矮的長條）。內容一樣：活動、Mentor 配對、實習。
+- 地球往下超出第一屏，原本由「BT 遍及」的上邊距讓開，現在改由 A 那一塊讓開（同一個算式）。只留 B 的話要把那個上邊距搬過去。
+- 寫死的狀態：活動「報名中」連到 `/apply/`；Mentor 配對與實習「2027 年 2 月開放」，連結到 `/team/#mentorship`、`/team/#internship`。狀態變了要回 `index.html` 改。
+- 中文是 Claude 翻的。英文照設計圖，兩處改了：「mentorss」改成 mentors，「how life is like」改成「what life is like」（使用者說「fix the wording」）。
+- 手機上兩種都變成一欄，虛線拿掉。
+- 實習是「一年，免費／One year, free」（使用者：「internship should be one year」；設計圖寫的是一學期）。Mentor 配對照舊一學期。
+- 卡片裡的字（說明、時間、狀態、連結）放大，標題不動（使用者：「make the words bigger not the title」）。大小在 `.wwd-card p`、`.meta`、`.wwd-tag`、`.wwd-act a`。
+- ⚠ 這跟 2026-12-08 Paul「活動與計畫都刪掉」相反。使用者看過提醒之後說「fix the wording and then add to home page」。`test/whats-on.test.mjs`「首頁只剩兩個畫面」那一條改成四個（多了 .wwd-a、.wwd-b），其他守的東西沒動。上線（合併進 main）前 Paul 要看過。
+
 ## 首頁只剩標題與從哪裡開始（2026-12-08）
 
 Paul 2026-12-08：「Home 下面 2020 年到現在 數字 活動與計畫 現正開放 都刪掉 直接跳到 下一步」。

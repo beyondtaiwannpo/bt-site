@@ -187,7 +187,10 @@ test("★ 首頁只剩兩個畫面（2026-12-08）：信念、從哪裡開始；
   assert.ok(at("</header>") < at('id="start"'), "第一屏之後是從哪裡開始");
   // 沒有藏起來的段落只有這兩個（宣傳影片那兩段沒填影片編號的時候是 hidden）
   const shown = [...body.matchAll(/<(?:header|section)\b[^>]*>/g)].map(m => m[0]).filter(t => !/\bhidden\b/.test(t));
-  assert.equal(shown.length, 2, "首頁多了一段？加之前先看 README「首頁只剩標題與從哪裡開始」：" + shown.join(" "));
+  // 2026-12-10 使用者加回「我們做什麼」兩種樣子（A 航線 .wwd-a、B 長條 .wwd-b），見 README「首頁加回我們做什麼」。
+  assert.equal(shown.length, 4, "首頁多了一段？加之前先看 README「首頁只剩標題與從哪裡開始」：" + shown.join(" "));
+  assert.deepEqual(shown.filter(t => /class="wwd /.test(t)).map(t => t.match(/wwd-[ab]/)[0]), ["wwd-a", "wwd-b"], "我們做什麼：先航線再長條");
+  assert.ok(at('class="wwd wwd-b"') < at('id="unis"'), "在「BT 遍及」上面");
   for (const gone of ['id="what"', 'id="now"', 'id="numbers"', 'class="wrow"', 'class="fig"', "nums-src", "<picture"]) assert.ok(!body.includes(gone), "首頁不該再有 " + gone);
   // 從哪裡開始：三條路，第一條是高中生
   assert.deepEqual([...body.matchAll(/<a class="pcard(?: main)?" href="([^"]+)">/g)].map(m => m[1]), ["./apply/", "./team/", "./partner/"]);
