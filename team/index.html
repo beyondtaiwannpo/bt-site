@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="bt-version" content="2026-12-10-1653">
+<meta name="bt-version" content="2026-12-10-1902">
 <!-- 版本號與 importmap（2026-11-24）：這一段由 scripts/bump-version.sh 整段改寫，不要手改。
      這一頁的 HTML 跟 team/src/ 的程式是成對的。GitHub Pages 把每個檔案快取 10 分鐘，
      沒有版本號的話，剛改版的那十分鐘有人會拿到新的 HTML 配舊的程式，每個 team 的人就全部疊在一起。
      所以這一頁載的每一個自己的檔案、與這張 importmap，都帶同一個版本號，版本一換整組一起換。見 README「後台速度」。 -->
 <!-- bt-importmap -->
-<script type="importmap">{ "imports": { "/team/src/extras.js": "/team/src/extras.js?v=2026-12-10-1653", "/team/src/logic.js": "/team/src/logic.js?v=2026-12-10-1653", "/team/src/main.js": "/team/src/main.js?v=2026-12-10-1653", "/team/src/past.js": "/team/src/past.js?v=2026-12-10-1653", "/team/src/programmes.js": "/team/src/programmes.js?v=2026-12-10-1653", "/team/src/reel.js": "/team/src/reel.js?v=2026-12-10-1653", "/team/src/ui.js": "/team/src/ui.js?v=2026-12-10-1653", "/events/src/ui.js": "/events/src/ui.js?v=2026-12-10-1653", "/shared/auth.js": "/shared/auth.js?v=2026-12-10-1653", "/shared/supabase.js": "/shared/supabase.js?v=2026-12-10-1653", "/shared/supabase-config.js": "/shared/supabase-config.js?v=2026-12-10-1653", "/shared/nav.js": "/shared/nav.js?v=2026-12-10-1653", "/shared/rail.js": "/shared/rail.js?v=2026-12-10-1653", "/vendor/supabase-js.js": "/vendor/supabase-js.js?v=2026-12-10-1653" } }</script>
+<script type="importmap">{ "imports": { "/team/src/extras.js": "/team/src/extras.js?v=2026-12-10-1902", "/team/src/logic.js": "/team/src/logic.js?v=2026-12-10-1902", "/team/src/main.js": "/team/src/main.js?v=2026-12-10-1902", "/team/src/past.js": "/team/src/past.js?v=2026-12-10-1902", "/team/src/programmes.js": "/team/src/programmes.js?v=2026-12-10-1902", "/team/src/reel.js": "/team/src/reel.js?v=2026-12-10-1902", "/team/src/ui.js": "/team/src/ui.js?v=2026-12-10-1902", "/events/src/ui.js": "/events/src/ui.js?v=2026-12-10-1902", "/shared/auth.js": "/shared/auth.js?v=2026-12-10-1902", "/shared/supabase.js": "/shared/supabase.js?v=2026-12-10-1902", "/shared/supabase-config.js": "/shared/supabase-config.js?v=2026-12-10-1902", "/shared/nav.js": "/shared/nav.js?v=2026-12-10-1902", "/shared/rail.js": "/shared/rail.js?v=2026-12-10-1902", "/vendor/supabase-js.js": "/vendor/supabase-js.js?v=2026-12-10-1902" } }</script>
 <!-- /bt-importmap -->
 <title>團隊 / Beyond Taiwan</title>
 
@@ -55,7 +55,7 @@
       href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Inter:wght@400;500;600&family=Noto+Sans+TC:wght@900&family=Iansui&display=swap">
 <noscript><link rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Inter:wght@400;500;600&family=Noto+Sans+TC:wght@900&family=Iansui&display=swap"></noscript>
-<link rel="stylesheet" href="../shared/brand.css?v=2026-12-10-1653">
+<link rel="stylesheet" href="../shared/brand.css?v=2026-12-10-1902">
 
 <!-- 語言的判斷要在這裡，不能等到頁尾。中英兩版都在 HTML 裡，
      在瀏覽器套上 data-lang 之前畫面上是兩版接在一起；
@@ -523,6 +523,21 @@ html[data-lang="zh"] .tm-live small{font-family:var(--body);font-weight:600;lett
 .tm-live .tm-evs li{border-top:0}
 .tm-live .tm-evs a{padding:7px 0}
 .tm-live .tm-evs b{font-size:15.5px}
+/* Marketing 右邊那一欄：在這裡找到我們／Check us out on（2026-12-10，使用者：「on the side of the blank page… link to our instagram account, facebook page, line open group chat, threads account」）。
+   四個連結寫在這個檔（中英各一份），換帳號就改這裡。小標的樣子跟 .tm-live 一樣，圖示跟 /apply/ 的「追蹤我們」同一套。 */
+.tm-social small{display:block;font-family:var(--display);font-weight:700;font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:rgba(16,42,134,.7);margin-bottom:4px}
+html[data-lang="zh"] .tm-social small{font-family:var(--body);font-weight:600;letter-spacing:.04em}
+.tm-social ul{list-style:none;margin:0;padding:0}
+.tm-social li{border-top:1px solid rgba(16,42,134,.14)}
+.tm-social li:last-child{border-bottom:1px solid rgba(16,42,134,.14)}
+.tm-social a{display:flex;align-items:center;gap:14px;padding:12px 0;text-decoration:none;color:var(--ink)}
+.tm-social a:hover b{text-decoration:underline;text-decoration-color:var(--bt-orange);text-underline-offset:4px}
+.tm-social a:focus-visible{outline:var(--ring);outline-offset:4px;border-radius:6px}
+.tm-social b{display:block;font-weight:600;font-size:16px}
+.tm-social a>span:last-child>span{display:block;font-size:14.5px;color:rgba(16,42,134,.8)}
+.tm-soc-i{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:rgba(16,42,134,.08);color:var(--bt-navy)}
+.tm-soc-i svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tm-soc-i svg .dot{fill:currentColor;stroke:none}
 .tm-people{margin-top:clamp(28px,4.5vh,54px);border-top:1px solid rgba(16,42,134,.15);padding-top:clamp(18px,3vh,30px)}
 .tm-people h4{font-family:var(--han);font-weight:900;font-size:clamp(22px,2.8vw,40px);line-height:1.1;letter-spacing:-.01em;margin:0}
 .en .tm-people h4{font-family:var(--display);font-weight:700;letter-spacing:0}
@@ -589,6 +604,7 @@ html[data-tm="sponsorship"] .tm[data-team="sponsorship"],html[data-tm="marketing
 html[data-tm] .tm>h3{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 html[data-tm] .tm-about{grid-column:1}
 html[data-tm] .tm-live{grid-column:2;margin-top:0}
+html[data-tm] .tm-social{grid-column:2;margin-top:0}
 html[data-tm] .tm-people{grid-column:1/-1}
 html[data-tm] .tm-history{grid-column:1/-1}
 html[data-tm] .tm-series{grid-column:1/-1}
@@ -667,6 +683,7 @@ html[data-tm] .tm-posts,html[data-tm] .tm-ig,html[data-tm] .tm-serv,html[data-tm
 @media (max-width:820px){
   html[data-tm] .tm[data-team]{grid-template-columns:minmax(0,1fr)}
   html[data-tm] .tm-live{grid-column:1;margin-top:18px}
+  html[data-tm] .tm-social{grid-column:1;margin-top:18px}
 }
 /* 前幾屆的團隊（/team/?term=2025-26，2026-11-25）。平常這一塊不存在；<html data-past> 有值的時候反過來，這一屆的東西全部收起來。
    名單只有名字與職位（資料庫那一支不回照片），所以是一排一排的字，不是上面那種有臉的卡片。 */
@@ -835,6 +852,15 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
       <p>全年維持穩定的曝光與社群互動，並針對重點活動（如寒期/暑期探索營）進行階段性強化宣傳。活動前一個月以集客與報名宣傳為主，活動後一個月則聚焦於成果展示與內容回顧，確保宣傳節奏連貫、資訊傳遞有效，持續提升社群關注度與參與度。</p>
       <p>Instagram、大學介紹系列、官網的照片與影片。活動公告以 Instagram 為第一管道。</p>
     </div>
+    <aside class="tm-social" aria-label="在這裡找到我們">
+      <small>在這裡找到我們</small>
+      <ul>
+        <li><a href="https://www.instagram.com/beyondtaiwan/" target="_blank" rel="noopener"><span class="tm-soc-i"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" class="dot"/></svg></span><span><b>Instagram</b><span>@beyondtaiwan</span></span></a></li>
+        <li><a href="https://www.facebook.com/beyondtaiwan2020" target="_blank" rel="noopener"><span class="tm-soc-i"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M13.4 20.4v-6.9h2.3l.4-2.7h-2.7V9.3c0-.8.3-1.3 1.4-1.3h1.4V5.6c-.3 0-1.1-.1-2-.1-2 0-3.3 1.2-3.3 3.4v1.9H8.6v2.7h2.3v6.9"/></svg></span><span><b>Facebook</b><span>Beyond Taiwan</span></span></a></li>
+        <li><a href="https://line.me/ti/g2/D2K2Bwzi2rU1GpPf9LVndlP8fdlivzkbV6UOCQ" target="_blank" rel="noopener"><span class="tm-soc-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4C6.8 4 3 7.3 3 11.2c0 3.5 3 6.3 7.1 6.9.4.1.5.4.4.8l-.3 1.6c-.1.4.3.7.7.5 2.9-1.6 9.1-5.4 9.1-9.8C20.9 7.3 17.2 4 12 4z"/><path d="M7.5 9.6v3.6h1.9M11.1 9.6v3.6M13.1 13.2V9.6l2.5 3.6V9.6M18.1 9.6h-1.6v3.6h1.6M16.5 11.4h1.4"/></svg></span><span><b>LINE 社群</b><span>Beyond Taiwan 留學生交流群</span></span></a></li>
+        <li><a href="https://www.threads.com/@beyondtaiwan" target="_blank" rel="noopener"><span class="tm-soc-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 11.2c-.3-2.4-1.9-3.7-4.3-3.7-1.6 0-2.9.7-3.6 1.9M17 11.4c1.6.7 2.6 2 2.6 3.6 0 2.8-2.8 5-7.3 5-4.9 0-7.8-3.2-7.8-8s2.9-8 7.8-8c3.6 0 6.1 1.7 7.1 4.6"/><path d="M16.8 12.1c-.9-.5-2.2-.8-3.6-.8-2.3 0-3.7 1-3.7 2.5 0 1.3 1.1 2.2 2.8 2.2 2.6 0 4.2-1.6 4.5-3.9"/></svg></span><span><b>Threads</b><span>@beyondtaiwan</span></span></a></li>
+      </ul>
+    </aside>
     <div class="tm-live" hidden></div>
     <div class="tm-people" hidden></div>
     <div class="tm-history" hidden></div>
@@ -984,6 +1010,15 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
       <p>We keep a steady level of exposure and community interaction through the year, and step up promotion in phases around key events such as the winter and summer bootcamps. The month before an event focuses on reach and sign-ups. The month after focuses on showing results and looking back at the content. This keeps the rhythm of our promotion consistent and the information clear, and keeps raising attention and participation in the community.</p>
       <p>Instagram, the college introduction series, the photos and video on this site. Instagram is the first channel for every announcement.</p>
     </div>
+    <aside class="tm-social" aria-label="Check us out on">
+      <small>Check us out on</small>
+      <ul>
+        <li><a href="https://www.instagram.com/beyondtaiwan/" target="_blank" rel="noopener"><span class="tm-soc-i"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" class="dot"/></svg></span><span><b>Instagram</b><span>@beyondtaiwan</span></span></a></li>
+        <li><a href="https://www.facebook.com/beyondtaiwan2020" target="_blank" rel="noopener"><span class="tm-soc-i"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M13.4 20.4v-6.9h2.3l.4-2.7h-2.7V9.3c0-.8.3-1.3 1.4-1.3h1.4V5.6c-.3 0-1.1-.1-2-.1-2 0-3.3 1.2-3.3 3.4v1.9H8.6v2.7h2.3v6.9"/></svg></span><span><b>Facebook</b><span>Beyond Taiwan</span></span></a></li>
+        <li><a href="https://line.me/ti/g2/D2K2Bwzi2rU1GpPf9LVndlP8fdlivzkbV6UOCQ" target="_blank" rel="noopener"><span class="tm-soc-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4C6.8 4 3 7.3 3 11.2c0 3.5 3 6.3 7.1 6.9.4.1.5.4.4.8l-.3 1.6c-.1.4.3.7.7.5 2.9-1.6 9.1-5.4 9.1-9.8C20.9 7.3 17.2 4 12 4z"/><path d="M7.5 9.6v3.6h1.9M11.1 9.6v3.6M13.1 13.2V9.6l2.5 3.6V9.6M18.1 9.6h-1.6v3.6h1.6M16.5 11.4h1.4"/></svg></span><span><b>LINE OpenChat</b><span>Beyond Taiwan 留學生交流群</span></span></a></li>
+        <li><a href="https://www.threads.com/@beyondtaiwan" target="_blank" rel="noopener"><span class="tm-soc-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 11.2c-.3-2.4-1.9-3.7-4.3-3.7-1.6 0-2.9.7-3.6 1.9M17 11.4c1.6.7 2.6 2 2.6 3.6 0 2.8-2.8 5-7.3 5-4.9 0-7.8-3.2-7.8-8s2.9-8 7.8-8c3.6 0 6.1 1.7 7.1 4.6"/><path d="M16.8 12.1c-.9-.5-2.2-.8-3.6-.8-2.3 0-3.7 1-3.7 2.5 0 1.3 1.1 2.2 2.8 2.2 2.6 0 4.2-1.6 4.5-3.9"/></svg></span><span><b>Threads</b><span>@beyondtaiwan</span></span></a></li>
+      </ul>
+    </aside>
     <div class="tm-live" hidden></div>
     <div class="tm-people" hidden></div>
     <div class="tm-history" hidden></div>
@@ -1144,12 +1179,12 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
 })();
 </script>
 
-<script type="module" src="./src/reel.js?v=2026-12-10-1653"></script>
-<script type="module" src="./src/main.js?v=2026-12-10-1653"></script>
-<script type="module" src="./src/programmes.js?v=2026-12-10-1653"></script>
-<script type="module" src="./src/extras.js?v=2026-12-10-1653"></script>
-<script type="module" src="./src/past.js?v=2026-12-10-1653"></script>
+<script type="module" src="./src/reel.js?v=2026-12-10-1902"></script>
+<script type="module" src="./src/main.js?v=2026-12-10-1902"></script>
+<script type="module" src="./src/programmes.js?v=2026-12-10-1902"></script>
+<script type="module" src="./src/extras.js?v=2026-12-10-1902"></script>
+<script type="module" src="./src/past.js?v=2026-12-10-1902"></script>
 <!-- 捲動效果與募資橫條：每一個對外頁都載同一支，說明在那個檔的檔頭。沒載到也不影響這一頁的任何內容。 -->
-<script src="../shared/public.js?v=2026-12-10-1653" defer></script>
+<script src="../shared/public.js?v=2026-12-10-1902" defer></script>
 </body>
 </html>

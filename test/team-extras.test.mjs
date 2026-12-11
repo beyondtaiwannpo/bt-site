@@ -103,3 +103,17 @@ test("★ Marketing「我們的系列」（2026-12-10）：只有版面、灰色
   assert.doesNotMatch(en + tips, /\d+ posts|\d+ 篇|<img/, "不寫假的篇數、沒有圖");
   for (const l of ["zh", "en"]) assert.match(panel(l, "marketing"), /<div class="tm-series" hidden><\/div>/);
 });
+
+test("★ Marketing 右邊「在這裡找到我們／Check us out on」（2026-12-10）：四個帳號、中英都有、新分頁打開、LINE 不帶 utm", () => {
+  const want = ["https://www.instagram.com/beyondtaiwan/", "https://www.facebook.com/beyondtaiwan2020",
+    "https://line.me/ti/g2/D2K2Bwzi2rU1GpPf9LVndlP8fdlivzkbV6UOCQ", "https://www.threads.com/@beyondtaiwan"];
+  for (const l of ["zh", "en"]) {
+    const m = panel(l, "marketing"), aside = m.slice(m.indexOf('<aside class="tm-social"'), m.indexOf("</aside>"));
+    assert.ok(aside.length > 0, l + " 有那一塊");
+    assert.deepEqual([...aside.matchAll(/href="([^"]+)" target="_blank" rel="noopener"/g)].map(x => x[1]), want);
+    assert.match(aside, l === "en" ? /<small>Check us out on<\/small>/ : /<small>在這裡找到我們<\/small>/);
+    assert.doesNotMatch(aside, /utm_/);
+    assert.ok(m.indexOf("tm-social") < m.indexOf("tm-people"), "在名單上面、介紹旁邊");
+  }
+  assert.match(page, /html\[data-tm\] \.tm-social\{grid-column:2;margin-top:0\}/);
+});
