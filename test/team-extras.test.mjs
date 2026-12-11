@@ -55,7 +55,7 @@ test("★ 頁面上每個 team 名單下面是哪一塊：位置對、預設收�
       for (const other of ["tm-ig", "tm-serv", "tm-partners", "tm-posts"]) if (other !== cls) assert.doesNotMatch(panel(l, k), new RegExp(`class="${other}"`), l + " " + k + " 不該有 " + other);
     }
     assert.doesNotMatch(panel(l, "curriculum"), /tm-posts|tm-ig|tm-serv|tm-partners/, "Curriculum 那一塊是過往活動（.tm-history）");
-    assert.equal((panel(l, "cr").match(/<li><b>/g) || []).length, 2, "現有服務兩項");
+    assert.equal((panel(l, "cr").match(/<li><span class="tm-note-i">/g) || []).length, 5, "校友活動五張（2026-12-10 取代原本的現有服務兩項）");
     assert.equal((panel(l, "sponsorship").match(/<img [^>]*src="\.\.\/partner\/logos\//g) || []).length, 4);
     assert.match(panel(l, "sponsorship"), /<a class="cta" href="\.\.\/partner\/">/);
   }
@@ -116,4 +116,18 @@ test("★ Marketing 右邊「在這裡找到我們／Check us out on」（2026-1
     assert.ok(m.indexOf("tm-social") < m.indexOf("tm-people"), "在名單上面、介紹旁邊");
   }
   assert.match(page, /html\[data-tm\] \.tm-social\{grid-column:2;margin-top:0\}/);
+});
+
+test("★ CR 最下面「我們為校友辦的活動」（2026-12-10）：五張一樣大的便利貼，中英各一份，舊的兩項拿掉", () => {
+  const titles = { en: ["Alumni newsletter", "In-person meetups", "Career roundtable", "Speed networking", "Coffee chats"],
+                   zh: ["校友電子報", "線下聚會", "職涯圓桌", "快速交流", "咖啡聊聊"] };
+  for (const l of ["zh", "en"]) {
+    const c = panel(l, "cr"), m = c.slice(c.indexOf('<div class="tm-serv">'));
+    assert.deepEqual([...m.matchAll(/<li><span class="tm-note-i">.*?<b>([^<]+)<\/b>/g)].map(x => x[1]), titles[l]);
+    assert.equal((m.match(/<em>/g) || []).length, 5, "每一張底下一行");
+    assert.doesNotMatch(m, /校園大使|Campus ambassadors|回公立高中演講|Alumni talks/, "舊的兩項拿掉了");
+  }
+  assert.match(panel("en", "cr"), /<h4>What we run for alumni<\/h4>\s*<p class="tm-serv-hint">Join us and enjoy these perks\. All free for Beyond Taiwan alumni\.<\/p>/);
+  assert.match(page, /grid-template-columns:repeat\(6,minmax\(0,1fr\)\);grid-auto-rows:1fr;/, "五張一樣大：同一個格子，兩排一樣高");
+  assert.doesNotMatch(page, /\.tm-serv li:nth-child\(\d\)\{[^}]*(width|height|aspect|span 1|span 3)/, "沒有哪一張自己改大小");
 });

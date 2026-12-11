@@ -1904,6 +1904,16 @@ Paul 2026-12-06 看著「所有表單」那一頁問：「Why is internal form f
 - 同一天英文卡片名也改：「High school internship」→「High School Internship」、「Team recruitment」→「Team Recruitment」。中文（高中生實習、幹部招募）沒動。
 - 同一天「更多資源／Explore more」那一段整個拿掉（原本兩張卡：免費資源、認識團隊），常見問題下面改放「追蹤我們／Follow us」（`id="ap-social"`）：一個帳號一張卡，現在是 Instagram（@beyondtaiwan）、LINE 社群（「Beyond Taiwan 留學生交流群」，網址後面的 utm 追蹤參數拿掉了）與 Email，外部連結開新分頁。每張卡左邊一個線條圖示（深藍色，不用各平台自己的顏色，色盤守門照樣過），同一天加的（「add icons」）。樣子跟原本的連結卡一樣（`.tiles`），多一行小字寫帳號。要加 LinkedIn 之類的：照抄一個 `<li>`，換網址與字。免費資源與團隊頁還是在頂欄與頁尾連得到。
 
+## 團隊頁 CR：「現有服務」改成「我們為校友辦的活動／What we run for alumni」（2026-12-10）
+
+使用者給了設計圖（深藍底、五張斜放的便利貼、上面一條膠帶），說「make that section look like this」「each post-its should be the same size」。
+問過三件事：五項是不是真的、細節對不對（回「real」）；原本兩項（學長姐回公立高中演講、校園大使）要不要留（回「drop」）；中文由 Claude 翻（回「yes」）。
+- 五張：校友電子報（每月一次・Email）、線下聚會（目前辦過台北、紐約、洛杉磯與芝加哥）、職涯圓桌（每季一次・線上）、快速交流（六位校友各十分鐘，一年兩次・線上）、咖啡聊聊（一對一 30 分鐘，隨時）。英文照設計圖的字。
+- **五張一樣大**：六欄格子、每張佔兩欄，第二排兩張往右挪一欄置中；`grid-auto-rows:1fr` 讓兩排一樣高。手機上一欄一張，也一樣大。
+- 顏色淺橘、主橘、白輪著；深藍拉到整個畫面寬（box-shadow 往兩邊鋪、clip-path 只切上下，不會多出橫向捲軸）。品牌色檢查不准黑色陰影，所以便利貼沒有陰影。
+- 寫死在 `team/index.html` 的 `<div class="tm-serv">`（中英各一份）。改字、加一張就改那裡兩處；加第六張要順便看第二排的置中（`li:nth-child(4)`、`(5)`）。
+- CR 介紹那一段裡的「校園大使」那句是 Paul 定的介紹文字（「字都不要改」），沒有動。
+
 ## 團隊頁 Marketing：右邊「在這裡找到我們／Check us out on」（2026-12-10）
 
 使用者指著 Marketing 介紹右邊那一片空白：「can you add a section like check us out on and link to our instagram account, facebook page, line open group chat, threads account」。
