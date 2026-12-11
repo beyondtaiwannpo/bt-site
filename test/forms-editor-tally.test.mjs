@@ -174,3 +174,28 @@ test("★ 預覽是整頁的一塊，上面只有「回去編輯」，沒有那�
   }
   assert.doesNotMatch(read("admin/team-forms/src/strings.js"), /ed\.previewNote/);
 });
+
+// 2026-12-11（Paul：「in editor, how do I know which answers box is multiple choices… in preview it shows up as multiple choices… but in the form editor, I couldn't really see」
+// 「whenever I press add on any of the question, it just shows up below the question that I press plus, which is kind of hard to see」）。
+test("編輯器：選單與年份的格子看得出來；題目左邊的「＋」把選單開在那一顆旁邊", () => {
+  assert.deepEqual(["school.level", "school.from", "work.to", "school.name", "contacts.facebook", ""].map(F.boxKind), ["lv", "yr", "yr", "", "", ""]);
+  const sch = Object.assign(F.presetBlock("schools", false), { id: "s1" });
+  const h = F.blockHTML(sch, [sch], { canEdit: true, en: false, links: F.PERSON_LINKS, index: 0, count: 1 });
+  assert.equal((h.match(/data-fx-glyph="1" aria-hidden="true">選單 ▾</g) || []).length, 1, "「哪一種學校」那一格寫選單");
+  assert.equal((h.match(/data-fx-glyph="1" aria-hidden="true">年份</g) || []).length, 2, "兩個年份的格子");
+  assert.match(h, /<span class="fx-akind" data-fx-kind="1">填的人用選的：國中、高中、大學或研究所、其他<\/span>/, "選項列出來");
+  assert.match(h, /<span class="fx-akind" data-fx-kind="1" hidden><\/span>/, "一般的格子後面那一句藏著");
+  assert.match(h, /data-fx-boxes="1" data-k-lv="選單 ▾" data-k-yr="年份"/, "換了寫回名單，bindLocal 照這幾個字換");
+  assert.match(F.blockHTML(sch, [sch], { canEdit: true, en: true, links: F.PERSON_LINKS }), /People pick one: Middle school, High school, University, Other/);
+  // 「＋」：第一題的「＋」開著（menuAt 1），選單在第一題的左邊那一欄裡，兩題中間那一條不再畫選單；最上面那一條與最底下那一排照舊。
+  const items = [Q("a", "short"), Q("b", "short")];
+  const c1 = F.canvasHTML(items, { canEdit: true, en: true, menuAt: 1 });
+  assert.match(c1, /data-at="1"[^>]*aria-expanded="true">＋<\/button>\s*<div class="fx-addpop"><p class="fx-pop-h">Add below this question<\/p><div class="fx-menu" role="menu"/);
+  assert.equal((c1.match(/class="fx-menu"/g) || []).length, 1, "只開一個選單");
+  assert.doesNotMatch(c1, /class="fx-gap open"/);
+  assert.match(c1, /data-act="fx-insert" data-type="short" data-at="1"/, "加進去的位置沒有變：這一題的下面");
+  assert.match(F.canvasHTML(items, { canEdit: true, en: true, menuAt: 0 }), /class="fx-gap open"/, "最上面那一條照舊");
+  const c2 = F.canvasHTML(items, { canEdit: true, en: true, menuAt: 2 });
+  assert.doesNotMatch(c2, /fx-addpop/); assert.match(c2, /class="fx-tail">[\s\S]*class="fx-menu"/, "最後一題的「＋」開的是最底下那一排");
+  assert.doesNotMatch(F.canvasHTML(items, { canEdit: false, en: true, menuAt: 1 }), /fx-addpop|fx-menu"/, "不能改的人沒有");
+});

@@ -2772,7 +2772,18 @@ Paul 2026-12-04：「I was trying to log a meeting and I accidentally click onto
 
 驗證：測試 1468 條（新的 `test/meeting-draft.test.mjs` 六條，先寫、先看它不過）；`check.sh` 全過。本機瀏覽器用示範帳號：打標題與一段紀錄，草稿那一行出現、游標沒有跳；到首頁再回來、在同一頁按到會議清單再回來，標題、紀錄、勾的人都在；按「重新開始」先問一次，確定之後表單空白；再打一份按「記下來」，會建好、草稿清掉。
 
-## 一個人的頁面不用按儲存；「寫回名單」多短介紹與 Facebook；編輯器再收緊一輪（2026-12-11 稍晚，遷移檔 `2027-03-02-profile-more-contacts.sql`）
+## 表單編輯器：看得出哪一格是選單；「＋」的選單開在按的那一顆旁邊（2026-12-11，`shared/forms.js`）
+
+Paul：「in editor, how do I know which answers box is multiple choices… in preview it shows up as multiple choices, which is great… but in the form editor, I couldn't really see」「whenever I press add on any of the question, it just shows up below the question that I press plus, which is kind of hard to see」
+
+- **哪一格是選單**：「念過的學校」那一題的「哪一種學校」，填的人看到的是選單（國中、高中、大學或研究所、其他），兩個年份是四位數的窄格，但編輯器裡每一格都寫「Aa」，看不出來。現在那一格右邊寫「選單 ▾」或「年份」，後面一句講填的人看到什麼（選單會把四個選項列出來）。工作經歷的兩個年份一樣。
+- 是哪一種看的是那一格「寫回名單」選了什麼（`boxKind`）：選「學校：哪一種」就是選單，選入學年、畢業年、開始年、結束年就是年份。在編輯器換了那一顆，右邊的字當場跟著換。選項本身是固定的四個，不能在編輯器改（名單上存的就是這四種）。
+- **「＋」**：題目左邊的「＋」按了，選單原本開在那一題的最下面，題目高的時候離按的地方很遠。現在開在那一顆正下方，浮在題目上面，第一行寫「加在這一題下面」。加進去的位置沒有變，還是那一題的下面。
+- 最上面那一顆「＋」與畫布最底下那一排照舊。最後一題的「＋」開的是最底下那一排，因為那裡本來就緊接在它下面。
+- 三個後台（活動報名表、回饋表與個人連結的題目、內部表單）用同一支 `shared/forms.js`，三邊一起變。各自的 `main.js` 沒有動。
+- 要改那幾個字：`shared/forms.js` 的 `E` 那一段，`gLv`、`gYr`、`kindLv`、`kindYr`、`addHere`。測試在 `test/forms-editor-tally.test.mjs` 最後一條。
+
+## 一個人的頁面不用按儲存；「寫回名單」多短介紹與 Facebook；編輯器再收緊一輪；高中生照年級自動勾（2026-12-11 稍晚，遷移檔 `2027-03-02-profile-more-contacts.sql`、`2027-03-03-high-school-from-grade.sql`）
 
 Paul 2026-12-11（貼著一個人的頁面與聯絡方式的選單）：「Why is your save there? Like we're auto saving, right?」「take out the currently a high school student tick and put them in settings」「move short bio up to like their profile」「in the form editor… if I go to personal link and then I say I'm gonna save to record, like there's no short bio. And there's no Facebook as well」「just make save to records the same as the, like they're supposed to be the same line」「these boxes, it feels a little tight. Can you just maybe move them apart a little bit more?」
 
@@ -2793,9 +2804,14 @@ Paul 2026-12-11（貼著一個人的頁面與聯絡方式的選單）：「Why i
 - 長答題的「寫回名單」排在格子右邊；單選、多選、下拉的排在「加一個選項」那一行（`fx-ofoot`）。現在沒有任何一種題型的「寫回名單」自己佔一行。
 - 題目跟說明之間 6px，說明跟答案格之間從 9px 拉到 16px。沒寫說明的題不會多出空白。
 
-**還沒做的一件：高中生自動判斷。** Paul 問能不能照學生帳號自己填的年級自動算，不用人去勾。這會決定誰被當成未成年（不公開名字、不開個人連結），屬於可見範圍，要先跟 Paul 對規則再做。現在學生帳號的年級在 `profiles.grade`（高一、高二、高三、已畢業），名單上的那一格在 `people.kind`，兩邊沒有接起來。
+**高中生照學生帳號的年級自動判斷（同一天稍晚做了，遷移檔 `2027-03-03-high-school-from-grade.sql`）。** Paul 問能不能不用人去勾：「if they were registered their account as a student… and they say they were a sophomore, then they're high school students」。Claude 提的規則，Paul 回「照建議做」：
+- 學生帳號（`profiles.role = 'student'`）的年級是高一、高二、高三，名單上那一格自動勾（`people.kind` 從 `guest` 變 `student`）。觸發的時機：年級或身分**真的變了**、名單上那一列**剛連到**帳號、還有跑遷移檔那一次的補勾。
+- 年級改成「已畢業」**不自動取消**。剛畢業的人可能還沒滿 18 歲，而取消會打開兩道門（開得了個人連結、去向可以連名字公開）。後台那個人的頁面最上面會出現一句提醒，管紀錄的人確認之後到「設定」分頁自己取消。
+- 只會把來賓變成學員。成員（幹部、校友）不動，已經勾著的不動，**整支沒有任何一句會取消那一格**。管的人手動取消之後，那個學生沒有再改年級就不會被勾回去；系統勾的每一次都記一筆（`rc_log` 的 `hs_auto`）。
+- 現況補充：註冊學生帳號、送過申請的人，名單上那一列建出來的時候本來就是勾著的。這一支補的是 BT 手動加進來後來才連到帳號的人，以及被取消過、年級又變了的人。
+- 後台的提醒有三種（`admin/records/src/ui.js` 的 `hsNote`）：勾著、帳號寫高一到高三（小字，說是系統勾的）；勾著、帳號寫已畢業（提醒確認後取消，分頁外面也印一次）；沒勾、帳號寫高一到高三（提醒有人手動取消過）。年級從 `rc_person_grade` 讀（只給看得到紀錄的人，只回學生帳號的），那一支還沒跑就什麼都不印。
 
-**測試**：`test/profile-more-links.test.mjs`（六條）、`test/people-network-admin.test.mjs` 跟著改；`scripts/db/smoke.sh` 多一段守那兩支新函式。
+**測試**：`test/profile-more-links.test.mjs`（八條，含高中生那兩條）、`test/people-network-admin.test.mjs` 跟著改；`scripts/db/smoke.sh` 多一段守那兩支新函式。
 
 ## 個人連結的學校與工作：他加一筆，名單上多一列（2026-12-11，遷移檔 `2027-03-01-profile-rows.sql`）
 
