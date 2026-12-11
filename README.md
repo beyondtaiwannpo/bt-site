@@ -2772,6 +2772,39 @@ Paul 2026-12-04：「I was trying to log a meeting and I accidentally click onto
 
 驗證：測試 1468 條（新的 `test/meeting-draft.test.mjs` 六條，先寫、先看它不過）；`check.sh` 全過。本機瀏覽器用示範帳號：打標題與一段紀錄，草稿那一行出現、游標沒有跳；到首頁再回來、在同一頁按到會議清單再回來，標題、紀錄、勾的人都在；按「重新開始」先問一次，確定之後表單空白；再打一份按「記下來」，會建好、草稿清掉。
 
+## 題目範本：存起來、之後每一份表單都能再加的題目（2026-12-11，遷移檔 `2027-03-05-question-templates.sql`）
+
+Paul：「I will have multiple events that's going to need a event registration… there's several questions that's gonna be the same for every event. I mean, obviously we can make a form template, but also for these questions, can we make a question template as well?」這要一張新的資料表，問過他，他回「Yes, build it」。
+
+**怎麼用**
+
+- **存一題**：表單編輯器裡，題目左邊六個點的選單多一行「存成範本」。按了會問這個範本叫什麼（預設是那一題的字），取好名字就存了。
+- **存一組題目**：先放一個「標題」，把那一組題目排在它下面。標題的六個點是「這一段存成範本」，會把標題與它下面的題目一起存，到下一個標題或換頁為止。一個範本最多 40 題。
+- **用**：每一個「＋」的選單（題目左邊的、最上面的、最底下「＋ 加一題」的）最下面多一行「範本」，按名字就把那幾題加進來。打 `/` 加字也篩得到範本的名字。
+- **拿掉**：範本名字後面那一顆「×」。只有存的那個人，或 Co-President 與 Senior Adviser 拿得掉。
+- 範本是所有幹部共用的一份清單，三個編輯器（活動報名表、回饋表與個人連結的題目、內部表單）都看得到同一份。
+
+**幾件要知道的事**
+
+- 加進表單是「抄一份」。之後改那一題、拿掉範本，互相都不影響。要改範本本身：拿掉，再存一個。
+- 條件邏輯不存進範本（規則指的是那一份表單裡的別題，搬到別份表單沒有意義）。網址帶入的代號、「藏起來」也不帶。
+- 每一種表單收的題型不一樣（例如內部表單不收檔案上傳）。範本裡這一種表單不收的題會略過；整個範本都用不上的，那一種表單的選單裡就不列。
+- 「寫回名單」只有個人連結的題目有。有這個設定的題加進別種表單時，那個設定會拿掉。
+- **遷移檔還沒跑的時候**：編輯器照常用，只是選單裡沒有「範本」、六個點裡沒有「存成範本」。
+
+**資料庫**
+
+- 一張新的表 `form_question_templates`：名字、一包題目（JSON）、誰存的、什麼時候。跟任何一份表單都沒有關聯。
+- 只有幹部讀得到、存得進去；存的那一列一定記在自己名下；沒有人改得了；學員、校友、沒登入的人什麼都碰不到。`scripts/db/smoke.sh` 最後一段逐條守著。
+- 想整個拿掉這個功能：`drop table public.form_question_templates;`，網頁會自己回到「沒有範本」的樣子。
+
+**程式在哪**
+
+- `shared/forms.js` 的「題目範本」那一段：存哪幾題（`tplPick`）、存成什麼樣（`tplClean`）、加進來的樣子（`tplBlocks`）、三個按鈕（`tplAction`）。這一支照舊不碰資料庫。
+- 三個編輯器的 `data.js` 各有一小段把「讀清單、存一個、拿掉一個」交給引擎（`tplUse`）；各自的 `main.js` 把三個按鈕交給 `tplAction`，回來的題目照它自己加題的方式加進去。
+- 問名字與確認拿掉用的是瀏覽器內建的小視窗（`prompt`、`confirm`），沒有另外做畫面。
+- 測試：`test/forms-editor-tally.test.mjs` 最後一條。
+
 ## 表單編輯器：看得出哪一格是選單；「＋」的選單開在按的那一顆旁邊（2026-12-11，`shared/forms.js`）
 
 Paul：「in editor, how do I know which answers box is multiple choices… in preview it shows up as multiple choices, which is great… but in the form editor, I couldn't really see」「whenever I press add on any of the question, it just shows up below the question that I press plus, which is kind of hard to see」
@@ -2789,6 +2822,7 @@ Paul 在後台改「更多關於你（每個人都有）」的開頭那段話，
 
 - **為什麼**：`2027-02-14-profile-everyone.sql` 讓表收得了「每個人」（everyone），但存設定的函式 `rc_save_form`（2027-01-26 那一支）自己還留著一份十一種標籤的清單，沒有 everyone。那一套勾著「每個人」，所以改名稱、開頭那段話、語言、標籤，哪一格都整筆被擋。那一套是 02-14 直接用 SQL 建的，從來沒有從後台存過，所以當時沒抓到。錯誤訊息指去 01-06 那一支是指錯了：那一支管的是「給人的標籤」，不是表單的。
 - **修法**：新的遷移檔只把 `rc_save_form` 照原本的版本重新定義一次，清單多一個 everyone，其他一個字都沒改。沒有新的表、沒有動 RLS、沒有動資料。錯誤訊息也改成分兩種情況講要跑哪一支。
+- **正式站**：Paul 2026-12-11 在正式 Supabase 跑過，全 PASS，intro 存得進去了。
 - **重跑順序**：之後如果重跑 `2027-01-26-profile-question-sets.sql`，要再跑一次 `2027-03-04-save-form-everyone.sql`。
 - **驗證**：`scripts/db/smoke.sh` 多一段，先確認跑之前會被擋（就是 Paul 看到的那一句），跑完存得進去、開頭那段話讀得回來、清單外的標籤照舊擋、沒登入的人叫不到、重跑照樣 PASS。全部 3581 項通過。
 
