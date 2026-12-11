@@ -150,6 +150,8 @@ async function loadPerson() {
   // 在哪幾屆做過事（2026-11-26）跟這個人一起問；那一支遷移檔還沒跑、或這一趟失敗，就是 null，畫面只少那幾顆按鈕。
   const [person, , terms] = await Promise.all([D.loadPerson(S.id), needDir ? (dirFlight || loadDir()) : null, D.loadPersonTerms(S.id).catch(() => null)]);
   S.person = person; S.personTerms = terms;
+  // 個人連結勾了哪幾套題目（2027-03-06）。只有管紀錄的人問；那一支還沒跑就是 null，那一格退回一次挑一套的下拉選單。
+  S.linkPicks = S.boot && S.boot.can_manage ? await D.profileLinkPicks(S.id, "get").catch(() => null) : null;
 }
 // 學校清單。函式還不在（2027-01-29-schools.sql 沒跑）就在那一頁說一句，別的分頁照樣能用。
 async function loadSchools() {
@@ -1142,7 +1144,9 @@ document.addEventListener("click", async e => {
     if (S.person && S.person.link && UI.needAsk(S, b, T("link.renewAsk"))) return;
     // 2027-01-26：用哪一套故事題，照那一格選的（預設空的 = 照他的標籤挑）。
     const set = (document.getElementById("rc-linkset") || {}).value || "";
-    const r = await run("err.link", () => D.profileLinkSet(S.id, "create", set));
+    // 2027-03-06：那一格是勾的（好幾套）就送勾的那幾套；還是下拉選單（那一支沒跑）就照舊送一套。
+    const picks = S.linkPicks ? linkPicked() : null;
+    const r = await run("err.link", () => picks ? D.profileLinkPicks(S.id, "create", picks) : D.profileLinkSet(S.id, "create", set));
     if (r === undefined) return;
     await loadPerson(); S.msg = T("msg.linkMade"); render(); return;
   }
@@ -1301,3 +1305,13 @@ function switchLang(l) {
 applyLang(pickLang(location.search, readStored()));
 boot();
 window.addEventListener("popstate", () => { if (S.me) { parseHash(); openRoute(); } });
+
+// 個人連結勾哪幾套題目（2027-03-06）：畫面上勾著的那幾套（每個人都有的那幾套不用送，一定在）。
+function linkPicked() { return [...document.querySelectorAll('input[name="rc-linkpick"]:checked:not(:disabled)')].map(x => x.value); }
+// 已經有一條有效的連結：勾了、取消了就存，連結不變。還沒開連結的時候只是先勾著，按「開一條連結」才送。
+document.addEventListener("change", async e => {
+  const t = e.target; if (!t || t.name !== "rc-linkpick" || !S.linkPicks || !t.closest("[data-live]")) return;
+  const r = await run("err.link", () => D.profileLinkPicks(S.id, "set", linkPicked()));
+  if (r === undefined) { render(); return; }
+  await loadPerson(); S.msg = T("msg.linkSet"); render();
+});

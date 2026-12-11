@@ -2833,6 +2833,19 @@ Paul：「in editor, how do I know which answers box is multiple choices… in p
 - 三個後台（活動報名表、回饋表與個人連結的題目、內部表單）用同一支 `shared/forms.js`，三邊一起變。各自的 `main.js` 沒有動。
 - 要改那幾個字：`shared/forms.js` 的 `E` 那一段，`gLv`、`gYr`、`kindLv`、`kindYr`、`addHere`。測試在 `test/forms-editor-tally.test.mjs` 最後一條。
 
+## 個人連結：放哪幾套題目用勾的，可以勾好幾套（2026-12-11，遷移檔 `2027-03-06-profile-link-picks.sql`）
+
+Paul 看著一個人的頁面上「個人連結」那一段，那一格是下拉選單，預設「照他的標籤自動挑」，一次只能挑一套。他的原話：「have multiple different personal link showed up and I can tick, and that personal link is gonna contain all of those form that I need to send out… about you is automatically ticked because it's for every label. But then I can also take mentor, I can also take speaker… right now it's only letting me choose one」。
+
+- **現在長怎樣**：那一格變成一排勾選，一行一套開放中的題目。「每個人都有」的那幾套勾著、不能取消。其他的先照他的標籤勾好，要多給一套、少給一套直接改。
+  - 還沒開連結：勾好之後按「開一條連結」。
+  - 已經有一條有效的連結：勾了、取消了就存，連結不變，已經傳給他的照樣能開，他下次打開就是新的那幾套。之前寫過的答案都留著。
+- **資料庫那一半**：連結那張表（`rc_profile_links`）多一欄 `set_ids`，記勾了哪幾套。決定「一個人該看到哪幾套」的函式 `rc_profile_sets_for` 多一條規矩：那一條連結有勾過，就只看「每個人都有的」加「勾的」，不再看標籤。沒勾過的連結（這一支之前開的、活動頁講者那邊開的、幹部自己開的）跟以前一模一樣。新的函式 `rc_profile_link_picks` 讀與存勾的那幾套，只有管紀錄的人叫得到，關著的題目與回饋表勾不進去。
+- **沒有動的**：沒有新的表、沒有動任何一條 RLS 政策。對外讀與存的那兩支（`rc_public_profile`、`rc_public_profile_save`）一個字都沒改，答案誰看得到也沒變。smoke 逐條守著。
+- **遷移檔還沒跑的時候**：那一格照舊是下拉選單，什麼都不會壞。
+- **重跑順序**：這一支重新定義了 `rc_profile_sets_for`。之後重跑 `2027-02-09-profile-tabs.sql` 或 `2027-02-14-profile-everyone.sql`，要再跑一次這一支。
+- 「同意與意願」那一段 Paul 說之後再改，這一次沒有動。
+
 ## 「每個人都有」那一套題目存不進去（2026-12-11 修，遷移檔 `2027-03-04-save-form-everyone.sql`）
 
 Paul 在後台改「更多關於你（每個人都有）」的開頭那段話，存不進去，跳「這一種標籤資料庫還不收，要先跑 2027-01-06-labels-and-schools.sql」。他照著跑了，全 PASS，還是存不進去。

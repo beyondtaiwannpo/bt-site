@@ -7693,5 +7693,37 @@ qt2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${QTM}" 2>&1 || true)
 if echo "${qt2}" | grep -q "OVERALL.*PASS" && ! echo "${qt2}" | grep -q "|FAIL"; then echo "  ok   重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後：${qt2}" | head -12; fail=$((fail+1)); fi
 chk "★ 重跑之後剛才存的那一列還在" "1" "select count(*) from public.form_question_templates where name = 'zq-paul'"
 echo
+echo "── 個人連結：一條連結裡有哪幾套題目用勾的（2027-03-06-profile-link-picks.sql）──"
+# Paul 2026-12-11：「have multiple… showed up and I can tick… right now it's only letting me choose one」。
+# 守的是：勾過的連結只看勾的加每個人都有的；沒勾過的連結一個字都沒變；只有管紀錄的人勾得了；關著的、不是個人連結的題目勾不進去；對外那兩支沒有動。
+LPM=supabase/migrations/2027-03-06-profile-link-picks.sql
+LPPOL=$(psql -d "${DB}" -X -A -t -q -c "select count(*) from pg_policies where schemaname = 'public'" | tr -d ' \n')
+LPSRC=$(psql -d "${DB}" -X -A -t -q -c "select md5(string_agg(prosrc, '|' order by proname)) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and proname in ('rc_public_profile', 'rc_public_profile_save', 'rc_profile_link_set', 'rc_link_person')" | tr -d ' \n')
+LPP=$(psql -d "${DB}" -X -A -t -q -c "insert into public.people (name_zh, kind) values ('zq勾題目', 'guest') returning id" | head -1 | tr -d ' \n')
+LPBEFORE=$(psql -d "${DB}" -X -A -t -q -c "select public.rc_profile_sets_for('${LPP}', null)::text" | tr -d ' \n')
+lp1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${LPM}" 2>&1 || true)
+if echo "${lp1}" | grep -q "OVERALL.*PASS" && ! echo "${lp1}" | grep -q "|FAIL"; then echo "  ok   勾題目那一支驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 勾題目那一支：${lp1}" | head -12; fail=$((fail+1)); fi
+chk "沒有任何一條 RLS 政策多出來或少掉" "${LPPOL}" "select count(*) from pg_policies where schemaname = 'public'"
+chk "★ 對外讀與存那兩支、開連結那一支、用連結認人那一支，一個字都沒改" "${LPSRC}" "select md5(string_agg(prosrc, '|' order by proname)) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and proname in ('rc_public_profile', 'rc_public_profile_save', 'rc_profile_link_set', 'rc_link_person')"
+chk "★ 沒有連結、沒勾過的人：該看到哪幾套跟跑之前一模一樣" "${LPBEFORE}" "select public.rc_profile_sets_for('${LPP}', null)::text"
+LPA=c0ffee00-0000-4000-8000-0000000000a1; LPB=c0ffee00-0000-4000-8000-0000000000b2; LPC=c0ffee00-0000-4000-8000-0000000000c3; LPE=c0ffee00-0000-4000-8000-0000000000e5
+psql -d "${DB}" -X -A -t -q -c "insert into public.rc_forms (id, kind, title, status, for_labels) values ('${LPA}', 'profile', 'zq-A', 'open', '{mentor}'), ('${LPB}', 'profile', 'zq-B', 'open', '{speaker}'), ('${LPC}', 'profile', 'zq-C', 'closed', '{mentor}'), ('${LPE}', 'profile', 'zq-E', 'open', '{everyone}') on conflict (id) do nothing;" >/dev/null
+chkas "${PAUL}" "★ 還沒開連結：get 回 picked 是 null，shown 是照標籤算的（這個人沒有標籤，只有每個人都有的）" "true|true|false" "select (r->'picked' = 'null'::jsonb)::text || '|' || (r->'shown' ? '${LPE}')::text || '|' || (r->'shown' ? '${LPA}')::text from (select public.rc_profile_link_picks('${LPP}', 'get', null) r) x"
+chkas "${PAUL}" "★ 開一條連結、勾兩套：回連結與勾的那兩套" "true|2" "select (r ? 'token')::text || '|' || jsonb_array_length(r->'set_ids') from (select public.rc_profile_link_picks('${LPP}', 'create', array['${LPA}', '${LPB}']::uuid[]) r) x"
+chk "★ 他會看到的：每個人都有的那一套加勾的兩套，沒有別的" "true|true|true|false" "select ('${LPE}' = any(s))::text || '|' || ('${LPA}' = any(s))::text || '|' || ('${LPB}' = any(s))::text || '|' || ('${LPC}' = any(s))::text from (select public.rc_profile_sets_for('${LPP}', null) s) x"
+LPT=$(psql -d "${DB}" -X -A -t -q -c "select token from public.rc_profile_links where person_id = '${LPP}' and revoked_at is null" | head -1 | tr -d ' \n')
+chkrole anon "" "★ 拿著連結的人（不登入）讀到的就是那幾套" "true|true" "select (r::text like '%zq-A%')::text || '|' || (r::text like '%zq-B%')::text from (select public.rc_public_profile('${LPT}') r) x"
+chkas "${PAUL}" "★ 只換勾的：剩一套，連結沒有變" "1|${LPT}" "select public.rc_profile_link_picks('${LPP}', 'set', array['${LPB}']::uuid[]); select (select count(*) from unnest(public.rc_profile_sets_for('${LPP}', null)) x where x in ('${LPA}', '${LPB}')) || '|' || (select token from public.rc_profile_links where person_id = '${LPP}' and revoked_at is null)"
+chkas "${PAUL}" "★ 一套都不勾也可以：只剩每個人都有的" "0|true" "select public.rc_profile_link_picks('${LPP}', 'set', '{}'::uuid[]); select (select count(*) from unnest(public.rc_profile_sets_for('${LPP}', null)) x where x in ('${LPA}', '${LPB}')) || '|' || ('${LPE}' = any(public.rc_profile_sets_for('${LPP}', null)))::text"
+chkraise "★ 關著的那一套勾不進去（set_not_open）" "set_not_open" "perform set_config('test.uid','${PAUL}',true); perform public.rc_profile_link_picks('${LPP}', 'set', array['${LPC}']::uuid[]);"
+chkraise "★ 不是個人連結的題目（回饋表）勾不進去" "set_not_open" "perform set_config('test.uid','${PAUL}',true); perform public.rc_profile_link_picks('${LPP}', 'set', array[(select id from public.rc_forms where kind <> 'profile' limit 1)]);"
+chkraise "★ 不是管紀錄的人勾不了" "not_records_manager" "perform set_config('test.uid','${STU}',true); perform public.rc_profile_link_picks('${LPP}', 'set', array['${LPA}']::uuid[]);"
+chkraise "★ 沒登入的人叫不到" "permission denied" "set local role anon; perform public.rc_profile_link_picks('${LPP}', 'get', null);"
+chkraise "沒有連結的人不能只換勾的（no_link）" "no_link" "perform set_config('test.uid','${PAUL}',true); perform public.rc_profile_link_picks((select id from public.people p where forgotten_at is null and not exists (select 1 from public.rc_profile_links l where l.person_id = p.id and l.revoked_at is null) limit 1), 'set', '{}'::uuid[]);"
+lp2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${LPM}" 2>&1 || true)
+if echo "${lp2}" | grep -q "OVERALL.*PASS" && ! echo "${lp2}" | grep -q "|FAIL"; then echo "  ok   重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後：${lp2}" | head -12; fail=$((fail+1)); fi
+chk "★ 重跑之後勾過的那一條還是勾過的（空的一串，不是 null）" "{}" "select set_ids::text from public.rc_profile_links where person_id = '${LPP}' and revoked_at is null"
+psql -d "${DB}" -X -A -t -q -c "delete from public.rc_profile_links where person_id = '${LPP}'; delete from public.rc_forms where id in ('${LPA}', '${LPB}', '${LPC}', '${LPE}');" >/dev/null 2>&1 || true
+echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi
 exit "$fail"

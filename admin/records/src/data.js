@@ -138,6 +138,9 @@ export const withdrawConsent = (person, which) => rpc("rc_save_profile", { p_per
 // 個人連結：action 是 create（舊的撤掉、開一條新的，回 { token, expires_at }）或 revoke。
 export const profileLink = (person, action) => rpc("rc_profile_link", { p_person: person, p_action: action === "revoke" ? "revoke" : "create" });
 // 2027-01-26：開一條（挑一套故事題）或只換現在那一條的那一套。set：'' 照標籤挑、'builtin' 內建六題、或一套的 id。
+// 2027-03-06：一條連結裡有哪幾套題目，用勾的（2027-03-06-profile-link-picks.sql）。action：get 回 { picked, shown }；create 開一條新的並記下勾的；set 只換現在那一條勾的。
+// sets 是勾的那幾套的 id（每個人都有的那幾套不用送，一定在）。那一支還沒跑的時候 get 會丟例外，main.js 接住，畫面退回一次挑一套的下拉選單。
+export const profileLinkPicks = (person, action, sets) => rpc("rc_profile_link_picks", { p_person: person, p_action: ["create", "set"].includes(action) ? action : "get", p_sets: sets || null });
 export const profileLinkSet = (person, action, set) => rpc("rc_profile_link_set", { p_person: person, p_action: action === "set" ? "set" : "create", p_set: set || "" });
 // 照片傳到 Storage 的 people bucket（公開讀；上傳與刪除只給管紀錄的人；5 MB；只收圖）。做法跟活動照片同一套（admin/src/data.js 的 uploadEventImage），
 // 這裡自己一份（後台資料夾之間不互相 import）。路徑 <人的 id>/<時間>-<亂數>.jpg，不用原檔名（原檔名可能有人名）。

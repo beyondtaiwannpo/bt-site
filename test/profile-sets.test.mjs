@@ -127,6 +127,42 @@ test("後台他的個人連結：挑哪一套那一格（照標籤、內建、�
   assert.ok(none.includes('<option value="" selected>') && none.includes('data-act="link-create"') && !none.includes('data-act="link-set"'));
 });
 
+// 2026-12-11 Paul：「have multiple different personal link showed up and I can tick, and that personal link is gonna contain all of those form…
+// about you is automatically ticked because it's for every label. But then I can also take mentor, I can also take speaker… right now it's only letting me choose one」。
+// 資料庫那一半在 supabase/migrations/2027-03-06-profile-link-picks.sql，scripts/db/smoke.sh 守著。
+test("後台他的個人連結：題目用勾的，一條連結可以有好幾套；每個人都有的那一套勾著不能取消", () => {
+  const forms = [{ id: "e1", kind: "profile", status: "open", title: "更多關於你", for_labels: ["everyone"] }, { id: "s1", kind: "profile", status: "open", title: "講者", for_labels: ["speaker"] },
+    { id: "m1", kind: "profile", status: "open", title: "Mentor", for_labels: ["mentor"] }, { id: "s2", kind: "profile", status: "draft", title: "草稿" }, { id: "s3", kind: "post-event", status: "open", title: "回饋" }];
+  const S = { busy: false, boot: { forms }, linkPicks: { picked: null, shown: ["e1", "m1"] } };
+  const pick = (h, id) => (h.match(new RegExp(`<input type="checkbox" name="rc-linkpick" value="${id}" data-noauto="1"([^>]*)>`)) || [])[1];
+  // 還沒開連結：先照標籤勾好（shown），改了不會馬上送，按「開一條連結」才送。
+  const none = R.personLinkHTML({ person: { id: "p", grad_year: 2015 }, link: null }, S, true);
+  assert.equal(pick(none, "e1"), " checked disabled", "每個人都有的：勾著、不能取消");
+  assert.equal(pick(none, "m1"), " checked"); assert.equal(pick(none, "s1"), "", "標籤沒對上的沒勾，但勾得了");
+  assert.equal(pick(none, "s2"), undefined, "草稿不列"); assert.equal(pick(none, "s3"), undefined, "回饋表不列");
+  assert.match(none, /更多關於你 <span class="tag">Everyone<\/span>/);
+  assert.ok(!none.includes('id="rc-linkset"') && !none.includes("data-live") && none.includes('data-act="link-create"'));
+  // 有效的連結：那一排帶 data-live（main.js 聽到 change 就存），沒有「換成這一套」那一顆，也不再寫「故事那一步用：」。
+  const live = { token: "t", created_at: "2026-11-01T00:00:00Z", expires_at: "2099-01-01T00:00:00Z", form_id: null };
+  const h = R.personLinkHTML({ person: { id: "p", grad_year: 2015 }, link: live }, { ...S, linkPicks: { picked: ["s1"], shown: ["e1", "s1"] } }, true);
+  assert.match(h, /<div class="rc-linkpicks" role="group" aria-label="Question sets in this link" data-live="1">/);
+  assert.equal(pick(h, "s1"), " checked"); assert.equal(pick(h, "m1"), "");
+  assert.ok(!h.includes('data-act="link-set"') && !h.includes("Story step uses"));
+  // 那一支還沒跑（linkPicks 是 null）：照舊是下拉選單，上面那一條測試守著。
+  assert.ok(R.personLinkHTML({ person: { id: "p", grad_year: 2015 }, link: live }, { busy: false, boot: { forms }, linkPicks: null }, true).includes('id="rc-linkset"'));
+  const main = readFileSync(new URL("../admin/records/src/main.js", import.meta.url), "utf8"), data = readFileSync(new URL("../admin/records/src/data.js", import.meta.url), "utf8");
+  assert.match(main, /S\.linkPicks = S\.boot && S\.boot\.can_manage \? await D\.profileLinkPicks\(S\.id, "get"\)\.catch\(\(\) => null\) : null;/, "那一支沒跑就退回下拉選單");
+  assert.match(main, /picks \? D\.profileLinkPicks\(S\.id, "create", picks\) : D\.profileLinkSet\(S\.id, "create", set\)/);
+  assert.match(main, /t\.name !== "rc-linkpick" \|\| !S\.linkPicks \|\| !t\.closest\("\[data-live\]"\)\) return;\s+const r = await run\("err\.link", \(\) => D\.profileLinkPicks\(S\.id, "set", linkPicked\(\)\)\);/);
+  assert.match(main, /input\[name="rc-linkpick"\]:checked:not\(:disabled\)/, "每個人都有的那幾套不用送");
+  assert.match(data, /rpc\("rc_profile_link_picks", \{ p_person: person, p_action: \["create", "set"\]\.includes\(action\) \? action : "get", p_sets: sets \|\| null \}\)/);
+  const sql = readFileSync(new URL("../supabase/migrations/2027-03-06-profile-link-picks.sql", import.meta.url), "utf8");
+  assert.match(sql, /if not public\.rc_can_manage\(\) then raise exception 'not_records_manager'/);
+  assert.doesNotMatch(sql, /create policy|create or replace function public\.rc_public_profile/, "沒有新的政策，對外那兩支沒有動");
+  assert.match(sql, /revoke all on function public\.rc_profile_link_picks\(uuid, text, uuid\[\]\) from public, anon;/);
+  assert.match(readFileSync(new URL("../scripts/db/smoke.sh", import.meta.url), "utf8"), /LPM=supabase\/migrations\/2027-03-06-profile-link-picks\.sql/, "smoke 有跑這一支");
+});
+
 test("遷移檔的形狀：一個交易、沒有新的 RLS 政策、內部函式不給前端叫、三套起手題用固定 id", () => {
   const sql = readFileSync(new URL("../supabase/migrations/2027-01-26-profile-question-sets.sql", import.meta.url), "utf8");
   assert.match(sql, /^begin;$/m); assert.match(sql, /^commit;$/m);

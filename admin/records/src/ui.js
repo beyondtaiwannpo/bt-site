@@ -2071,7 +2071,7 @@ export function personLinkHTML(d, S, canEdit) {
   const status = state === "none" ? `<div class="mini">${esc(T("link.none"))}</div>`
     : `<div class="rc-linkstate"><span class="tag ${state === "live" ? "open" : "closed"}">${esc(T(state === "live" ? "link.live" : "link.dead"))}</span> ${esc(T(state === "live" ? "link.made" : "link.expired", { day: fmtDay(link.created_at), exp: fmtDay(link.expires_at) }))}
         <span class="mini">${esc(T(link.opened_at ? "link.opened" : "link.notOpened", { day: fmtDay(link.opened_at) }))} ${esc(T(link.submitted_at ? "link.submitted" : "link.notSubmitted", { day: fmtDay(link.submitted_at) }))}</span>
-        <div class="mini">${esc(T("link.usesSet", { set: link.form_id ? (link.form_title || T("link.setGone")) : T("link.setBuiltin") }))}</div></div>`;
+        ${S.linkPicks ? "" : `<div class="mini">${esc(T("link.usesSet", { set: link.form_id ? (link.form_title || T("link.setGone")) : T("link.setBuiltin") }))}</div>`}</div>`;
   let tools = "";
   if (canEdit) {
     const dis = S.busy ? " disabled" : "";
@@ -2080,7 +2080,15 @@ export function personLinkHTML(d, S, canEdit) {
     const cur = state === "live" ? (link.form_id || "builtin") : "";
     const opts = [["", T("link.setAuto")], ["builtin", T("link.setBuiltin")]].concat(sets.map(f => [f.id, f.title]));
     if (cur && !opts.some(o => o[0] === cur)) opts.push([cur, link.form_title || T("link.setGone")]);
-    const setSel = `<label><i>${esc(T("link.set"))}</i><select id="rc-linkset" data-noauto="1"${dis}>${opts.map(([v, l]) => `<option value="${esc(v)}"${v === cur ? " selected" : ""}>${esc(l)}</option>`).join("")}</select></label>
+    // 2027-03-06（Paul：「have multiple… showed up and I can tick… right now it's only letting me choose one」）：改成勾的，一條連結可以有好幾套。
+    // 每個人都有的那幾套一定在（勾著、不能取消）；其他的先照「他現在會看到的」勾好（還沒開連結、沒勾過的時候就是照標籤算的）。
+    // 有效的連結改了就存（main.js 聽 change），連結不變；還沒開的先勾著，按「開一條連結」才送。S.linkPicks 是 null（那一支沒跑）就照舊是下拉選單。
+    const pk = S.linkPicks, shown = new Set((pk && pk.shown) || []);
+    const pickRow = f => { const all = (f.for_labels || []).includes("everyone");
+      return `<label class="check"><input type="checkbox" name="rc-linkpick" value="${esc(f.id)}" data-noauto="1"${all || shown.has(f.id) ? " checked" : ""}${all ? " disabled" : dis}><span>${esc(f.title)}${all ? ` <span class="tag">${esc(T("link.pickAll"))}</span>` : ""}</span></label>`; };
+    const setSel = pk ? `<div class="rc-linkpicks" role="group" aria-label="${esc(T("link.picks"))}"${state === "live" ? ' data-live="1"' : ""}><i class="rc-linkpicks-h">${esc(T("link.picks"))}</i>${sets.map(pickRow).join("") || `<div class="mini">${esc(T("link.setNone"))}</div>`}</div>
+      <div class="mini">${esc(T(state === "live" ? "link.picksLive" : "link.picksNew"))} ${esc(T("link.setHint"))}</div>`
+      : `<label><i>${esc(T("link.set"))}</i><select id="rc-linkset" data-noauto="1"${dis}>${opts.map(([v, l]) => `<option value="${esc(v)}"${v === cur ? " selected" : ""}>${esc(l)}</option>`).join("")}</select></label>
       <div class="mini">${esc(T(sets.length ? "link.setHint" : "link.setNone"))}</div>`;
     if (state !== "live" && linkBlocked(p)) tools = `<div class="note">${esc(T("link.minor"))}</div>`;
     else if (state !== "live") tools = `${setSel}<div class="form-foot"><button class="btn sm" data-act="link-create"${dis}>${esc(T(state === "none" ? "link.create" : "link.renew"))}</button></div>`;
@@ -2088,7 +2096,7 @@ export function personLinkHTML(d, S, canEdit) {
       const url = link.token ? profileURL(link.token) : "";
       tools = `${url ? `<label><i>${esc(T("link.url"))}</i><input id="rc-plink" readonly value="${esc(url)}" data-noauto="1"></label>` : ""}
         <div class="form-foot">${url ? `<button class="btn sm" data-act="link-copy">${esc(T("link.copy"))}</button><button class="btn ghost sm" data-act="link-qr">${esc(T("link.qr"))}</button>` : ""}<button class="btn ghost sm" data-act="link-create"${dis}>${esc(T("link.renew"))}</button><button class="btn quiet sm" data-act="link-revoke"${dis}>${esc(T("link.revoke"))}</button></div>
-        ${setSel}<div class="form-foot"><button class="btn ghost sm" data-act="link-set"${dis}>${esc(T("link.setApply"))}</button></div>
+        ${setSel}${pk ? "" : `<div class="form-foot"><button class="btn ghost sm" data-act="link-set"${dis}>${esc(T("link.setApply"))}</button></div>`}
         ${url ? `<div id="rc-qr" data-link="${esc(url)}"></div>` : ""}`;
     }
   } else if (state === "live") tools = `<div class="mini">${esc(T("link.managerOnly"))}</div>`;
