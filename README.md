@@ -2136,7 +2136,7 @@ Paul 2026-12-09：「問卷的合作方式要加入上面這個合作形式包�
 - **往屆那一頁**（`/team/?term=2025-26`）跟著改：大標是「2025-2026」，下面切換年份的連結、分頁的標題也是完整年份。`team/src/past.js` 多一支 `longTerm()`，只管畫面上怎麼印；資料庫與網址裡的屆別照舊是短的。
 - **「0 元」那一格**：「幾乎所有活動都免費。」改成「所有活動皆免費。」，英文 Everything we run is free.
 
-**資料庫那一半：`supabase/migrations/2027-02-26-partner-ways.sql`，要 Paul 跑一次**
+**資料庫那一半：`supabase/migrations/2027-02-26-partner-ways.sql`**（2026-12-11 Paul 說已在正式 Supabase 跑過。）
 
 `partner_inquiries.way` 那一欄原本只收五種值，新的三種（`funding` 活動經費、`food` 飲食、`skills` 技能服務）資料庫不認得。這一支做兩件事：那一欄多收這三種，`send_partner_inquiry` 跟著認得、通知信的標題印對應的中英文。原本的五種都留著，`sponsor`（贊助）表單上已經沒有，但以前送進來的是這個值，所以不拿掉。既有的每一則都沒有動，那張表照舊誰都讀不到。
 
@@ -2869,7 +2869,7 @@ Paul 2026-12-11（貼著一個人的頁面與聯絡方式的選單）：「Why i
 **「寫回名單」的清單（個人連結的題目）**
 - 多四個：**一段簡短的介紹**、**Facebook**、**WeChat**、**WhatsApp**。後台聯絡方式有的九種現在這裡都有。清單在 `shared/forms.js` 的 `PERSON_LINKS`。
 - 短介紹不用動資料庫：個人連結原本那兩支函式本來就會讀會存。通常接在長答題上，名單上最多 600 字。
-- Facebook、WeChat、WhatsApp 那兩支原本不認得，所以多一支遷移檔 `supabase/migrations/2027-03-02-profile-more-contacts.sql`：兩支新的小函式 `rc_public_profile_contacts`（讀）與 `rc_public_profile_contacts_save`（存），**沒有重寫**原本那兩支。規矩跟原本六種一樣：有連過去的那一種才送；清空就是拿掉；值已經在別人身上就不寫、記一筆給管的人；學員要勾滿 18 歲。這一支碰不到 email 與其他六種。
+- Facebook、WeChat、WhatsApp 那兩支原本不認得，所以多一支遷移檔 `supabase/migrations/2027-03-02-profile-more-contacts.sql`：兩支新的小函式 `rc_public_profile_contacts`（讀）與 `rc_public_profile_contacts_save`（存），**沒有重寫**原本那兩支。規矩跟原本六種一樣：有連過去的那一種才送；清空就是拿掉；值已經在別人身上就不寫、記一筆給管的人；學員要勾滿 18 歲。這一支碰不到 email 與其他六種。**2026-12-11 Paul 說已在正式 Supabase 跑過。**
 - **那一支還沒跑的時候**：連到這三種的格子當成一般的題目，答案存在故事裡，不會掉。跑了之後，他以前答過的字會留在格子裡，下一次存就寫進名單。（`profile/src/ui.js` 的 `EXTRA_CONTACTS`、`contactsPayload`、`linkedBoxes` 看 `state.ctV`。）
 - 「關於我」那一頁照舊只畫原本六種聯絡方式；新的三種只有題目連過去才會問。
 
@@ -2877,7 +2877,7 @@ Paul 2026-12-11（貼著一個人的頁面與聯絡方式的選單）：「Why i
 - 長答題的「寫回名單」排在格子右邊；單選、多選、下拉的排在「加一個選項」那一行（`fx-ofoot`）。現在沒有任何一種題型的「寫回名單」自己佔一行。
 - 題目跟說明之間 6px，說明跟答案格之間從 9px 拉到 16px。沒寫說明的題不會多出空白。
 
-**高中生照學生帳號的年級自動判斷（同一天稍晚做了，遷移檔 `2027-03-03-high-school-from-grade.sql`）。** Paul 問能不能不用人去勾：「if they were registered their account as a student… and they say they were a sophomore, then they're high school students」。Claude 提的規則，Paul 回「照建議做」：
+**高中生照學生帳號的年級自動判斷（同一天稍晚做了，遷移檔 `2027-03-03-high-school-from-grade.sql`）。** Paul 問能不能不用人去勾：「if they were registered their account as a student… and they say they were a sophomore, then they're high school students」。Claude 提的規則，Paul 回「照建議做」（那一支 2026-12-11 Paul 說已在正式 Supabase 跑過）：
 - 學生帳號（`profiles.role = 'student'`）的年級是高一、高二、高三，名單上那一格自動勾（`people.kind` 從 `guest` 變 `student`）。觸發的時機：年級或身分**真的變了**、名單上那一列**剛連到**帳號、還有跑遷移檔那一次的補勾。
 - 年級改成「已畢業」**不自動取消**。剛畢業的人可能還沒滿 18 歲，而取消會打開兩道門（開得了個人連結、去向可以連名字公開）。後台那個人的頁面最上面會出現一句提醒，管紀錄的人確認之後到「設定」分頁自己取消。
 - 只會把來賓變成學員。成員（幹部、校友）不動，已經勾著的不動，**整支沒有任何一句會取消那一格**。管的人手動取消之後，那個學生沒有再改年級就不會被勾回去；系統勾的每一次都記一筆（`rc_log` 的 `hs_auto`）。
@@ -2926,7 +2926,7 @@ editor, so I can add that question into my link, into my form」。
   種類那一格畫成選單、年份那兩格只收四位數字，也在這一支。沒有新題型，資料庫的題目表沒有改。
 - `profile/src/ui.js`：「一筆寫成名單上的一列」那一段。`fromServer` 把名單上的列排進答案，`rowsPayload` 把答案排成要送的兩串，`rowErrors` 檢查。
 - `profile/src/main.js`：`load` 多問一支 `rc_public_profile_rows`，`save` 在原本那一支存完之後叫 `rc_public_profile_rows_save`。
-- `supabase/migrations/2027-03-01-profile-rows.sql`：那兩支新函式。**沒有重寫** `rc_public_profile` 與 `rc_public_profile_save`。
+- `supabase/migrations/2027-03-01-profile-rows.sql`：那兩支新函式。**沒有重寫** `rc_public_profile` 與 `rc_public_profile_save`。**2026-12-11 Paul 說已在正式 Supabase 跑過。**
   讀的那一支不回 BT 的備註，也不回標成 private 的去向。兩支都只認連結（`rc_link_person`），沒登入的人拿著連結就能叫，跟原本那兩支一樣。
 - 測試：`test/profile-rows.test.mjs`，資料庫那一半在 `scripts/db/smoke.sh` 最後一段。
 
@@ -2984,7 +2984,7 @@ Paul 看著後台「紀錄」→「人」→ 一個人的「基本資料」分�
 - **畢業年**還在資料庫裡（名單、篩選都在用），只是不用另外填：高中那一筆寫了結束年，資料庫把那一年存成畢業年。
   高中那一列沒寫結束年而名單上有畢業年，畫面就印那個畢業年。
 
-**資料庫那一半：`supabase/migrations/2027-02-28-person-page.sql`，要 Paul 跑一次。** 它做的事：
+**資料庫那一半：`supabase/migrations/2027-02-28-person-page.sql`。** **2026-12-11 Paul 說已在正式 Supabase 跑過。** 它做的事：
 
 - `rc_outcomes` 多一欄 `year_to`（工作的結束年），`rc_schools` 多一欄 `level`（middle、high、university、other）。既有的資料一筆都不動。
 - 三支新函式：`rc_person_extra`（讀這個人每一筆工作的結束年與每一所學校的種類，看得到紀錄的人才讀得到，private 的去向只有管的人拿得到）、
