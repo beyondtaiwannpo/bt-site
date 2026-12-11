@@ -7649,6 +7649,23 @@ chkraise "★ 自動勾的那一支前端叫不到" "permission denied" "set loc
 hs2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${HSM}" 2>&1 || true)
 if echo "${hs2}" | grep -q "OVERALL.*PASS" && ! echo "${hs2}" | grep -q "|FAIL"; then echo "  ok   重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後：${hs2}" | head -20; fail=$((fail+1)); fi
 chk "★ 重跑之後：已畢業的照舊勾著、成員照舊是成員" "student|student|member" "select (select kind from public.people where id = '${HP1}') || '|' || (select kind from public.people where id = '${HP2}') || '|' || (select kind from public.people where id = '${HP3}')"
+echo "── 「每個人都有」那一套存得進去（2027-03-04-save-form-everyone.sql）──"
+# Paul 2026-12-11：「更多關於你（每個人都有）」改開頭那段話存不進去。02-14 讓表收 everyone，但 rc_save_form 自己的清單沒有。
+SFM=supabase/migrations/2027-03-04-save-form-everyone.sql
+SFSAVE="select public.rc_save_form('${PEG}', jsonb_build_object('title', '更多關於你（每個人都有）', 'intro', 'zqintro-everyone', 'lang', 'zh', 'for_labels', jsonb_build_array('everyone')), null)"
+chkraise "（跑之前）Paul 存那一套的設定：被擋（bad_label），就是 Paul 看到的那一句" "bad_label" "perform set_config('test.uid','${PAUL}',true); perform (${SFSAVE});"
+SFPOL=$(psql -d "${DB}" -X -A -t -q -c "select count(*) from pg_policies where schemaname = 'public'" | tr -d ' \n')
+sf1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${SFM}" 2>&1 || true)
+if echo "${sf1}" | grep -q "OVERALL.*PASS" && ! echo "${sf1}" | grep -q "|FAIL"; then echo "  ok   存設定那一支驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 存設定那一支驗收表：${sf1}" | head -20; fail=$((fail+1)); fi
+chk "沒有任何一條 RLS 政策多出來或少掉" "${SFPOL}" "select count(*) from pg_policies where schemaname = 'public'"
+chkas "${PAUL}" "★ 跑完：Paul 存得進去" "${PEG}" "${SFSAVE}"
+chk "★ 開頭那段話真的存了，標籤還是每個人" "zqintro-everyone|{everyone}" "select intro || '|' || for_labels::text from public.rc_forms where id = '${PEG}'"
+chkas "${PAUL}" "每個人加講者也收" "{everyone,speaker}" "select public.rc_save_form('${PEG}', jsonb_build_object('for_labels', jsonb_build_array('everyone', 'speaker')), null); select for_labels::text from public.rc_forms where id = '${PEG}'"
+chkraise "★ 清單外的標籤照舊擋（bad_label）" "bad_label" "perform set_config('test.uid','${PAUL}',true); perform public.rc_save_form('${PEG}', jsonb_build_object('for_labels', jsonb_build_array('nobody')), null);"
+chkraise "★ 沒登入的人叫不到" "permission denied" "set local role anon; perform (${SFSAVE});"
+psql -d "${DB}" -X -A -t -q -c "update public.rc_forms set for_labels = '{everyone}' where id = '${PEG}';" >/dev/null
+sf2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${SFM}" 2>&1 || true)
+if echo "${sf2}" | grep -q "OVERALL.*PASS" && ! echo "${sf2}" | grep -q "|FAIL"; then echo "  ok   重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後：${sf2}" | head -20; fail=$((fail+1)); fi
 echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi
 exit "$fail"

@@ -926,7 +926,7 @@ export const MINE = {
   "msg.labelSaved":   { zh: "標籤存好了。", en: "Label saved." },
   "msg.labelRemoved": { zh: "標籤拿掉了。", en: "Label removed." },
   "says.badYears":    { zh: "結束的年份不能比開始的早，而且要在 1950 到 2100 之間。", en: "The until year cannot be before the since year, and both must be between 1950 and 2100." },
-  "says.badLabel":   { zh: "這一種標籤資料庫還不收，要先在 Supabase 跑 2027-01-06-labels-and-schools.sql。", en: "The database does not accept this label yet. Run 2027-01-06-labels-and-schools.sql in Supabase first." },
+  "says.badLabel":   { zh: "這一種標籤資料庫還不收。給人的標籤要先在 Supabase 跑 2027-01-06-labels-and-schools.sql；一套題目勾了「每個人」要跑 2027-03-04-save-form-everyone.sql。", en: "The database does not accept this label yet. For a person's label, run 2027-01-06-labels-and-schools.sql in Supabase. For a set ticked \"Everyone\", run 2027-03-04-save-form-everyone.sql." },
   "says.noNetwork":   { zh: "這個功能還不在資料庫裡，要先在 Supabase 跑 2027-01-03-people-network.sql。", en: "This is not in the database yet. Run 2027-01-03-people-network.sql on Supabase first." },
   "says.setNotOpen":  { zh: "這一套題目還沒開放（或已經關閉），個人連結不能換成它。先到「表單」那一頁把它開放。", en: "This set is not open, so a personal link cannot use it. Open it under Forms first." },
   "says.noLink":      { zh: "他現在沒有有效的個人連結，沒有東西可以換。先開一條。", en: "They have no active personal link to switch. Make one first." },

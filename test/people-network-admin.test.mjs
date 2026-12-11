@@ -418,7 +418,7 @@ test("★ 遷移檔還沒跑：一個人的頁面與名錄都照舊（印原本�
 });
 
 test("資料庫回的代碼都有一句人話；照片的幾個純函式", () => {
-  assert.equal(says(new Error("bad_label")), "這一種標籤資料庫還不收，要先在 Supabase 跑 2027-01-06-labels-and-schools.sql。");
+  assert.equal(says(new Error("bad_label")), "這一種標籤資料庫還不收。給人的標籤要先在 Supabase 跑 2027-01-06-labels-and-schools.sql；一套題目勾了「每個人」要跑 2027-03-04-save-form-everyone.sql。");
   assert.equal(says(new Error("bad_years")), "結束的年份不能比開始的早，而且要在 1950 到 2100 之間。");
   assert.equal(says(new Error("bad_rel_open")), "「他多願意幫忙」那一格的值不對，重新選一次。");
   assert.equal(says(new Error("photo_not_https")), "照片的網址要是 https 開頭。");

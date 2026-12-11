@@ -2783,6 +2783,15 @@ Paul：「in editor, how do I know which answers box is multiple choices… in p
 - 三個後台（活動報名表、回饋表與個人連結的題目、內部表單）用同一支 `shared/forms.js`，三邊一起變。各自的 `main.js` 沒有動。
 - 要改那幾個字：`shared/forms.js` 的 `E` 那一段，`gLv`、`gYr`、`kindLv`、`kindYr`、`addHere`。測試在 `test/forms-editor-tally.test.mjs` 最後一條。
 
+## 「每個人都有」那一套題目存不進去（2026-12-11 修，遷移檔 `2027-03-04-save-form-everyone.sql`）
+
+Paul 在後台改「更多關於你（每個人都有）」的開頭那段話，存不進去，跳「這一種標籤資料庫還不收，要先跑 2027-01-06-labels-and-schools.sql」。他照著跑了，全 PASS，還是存不進去。
+
+- **為什麼**：`2027-02-14-profile-everyone.sql` 讓表收得了「每個人」（everyone），但存設定的函式 `rc_save_form`（2027-01-26 那一支）自己還留著一份十一種標籤的清單，沒有 everyone。那一套勾著「每個人」，所以改名稱、開頭那段話、語言、標籤，哪一格都整筆被擋。那一套是 02-14 直接用 SQL 建的，從來沒有從後台存過，所以當時沒抓到。錯誤訊息指去 01-06 那一支是指錯了：那一支管的是「給人的標籤」，不是表單的。
+- **修法**：新的遷移檔只把 `rc_save_form` 照原本的版本重新定義一次，清單多一個 everyone，其他一個字都沒改。沒有新的表、沒有動 RLS、沒有動資料。錯誤訊息也改成分兩種情況講要跑哪一支。
+- **重跑順序**：之後如果重跑 `2027-01-26-profile-question-sets.sql`，要再跑一次 `2027-03-04-save-form-everyone.sql`。
+- **驗證**：`scripts/db/smoke.sh` 多一段，先確認跑之前會被擋（就是 Paul 看到的那一句），跑完存得進去、開頭那段話讀得回來、清單外的標籤照舊擋、沒登入的人叫不到、重跑照樣 PASS。全部 3581 項通過。
+
 ## 一個人的頁面不用按儲存；「寫回名單」多短介紹與 Facebook；編輯器再收緊一輪；高中生照年級自動勾（2026-12-11 稍晚，遷移檔 `2027-03-02-profile-more-contacts.sql`、`2027-03-03-high-school-from-grade.sql`）
 
 Paul 2026-12-11（貼著一個人的頁面與聯絡方式的選單）：「Why is your save there? Like we're auto saving, right?」「take out the currently a high school student tick and put them in settings」「move short bio up to like their profile」「in the form editor… if I go to personal link and then I say I'm gonna save to record, like there's no short bio. And there's no Facebook as well」「just make save to records the same as the, like they're supposed to be the same line」「these boxes, it feels a little tight. Can you just maybe move them apart a little bit more?」
