@@ -629,9 +629,12 @@ export function noAccessHTML(me) {
 // 這一半：純函式（名單怎麼算、結果怎麼統計、名字怎麼找）加畫面。**少畫一顆按鈕不是安全機制。**
 // ═══════════════════════════════════════════════════════════════════════
 
-// 收得了哪些題型：引擎全部，**除了上傳檔案**（內部表單沒有放檔案的地方）。
+// 收得了哪些題型：引擎全部。2027-03-08 起「上傳檔案」也收（Paul：「I need every form to be able to do that」），
+// 檔案放在私人的 team-form-uploads，只有改得動那一份表單的人讀得到（2027-03-08-uploads-everywhere.sql）。
+// **匿名的表單不給上傳**（typesFor）：檔案放在填的人自己的帳號 id 底下，打開就知道是誰。資料庫也擋（anon_file_q）。
 // 還沒跑 2026-12-23-team-forms-engine.sql 的資料庫只收舊的五種（D.engineReady 看得出來）。
-export const TYPES = F.ALL_TYPES.filter(t => t !== "file");
+export const TYPES = F.ALL_TYPES.slice();
+export const typesFor = form => (form && form.anonymous) ? TYPES.filter(t => t !== "file") : TYPES;
 export const OLD_TYPES = ["short", "long", "single", "multi", "scale"];
 const isEn = () => lang() === "en";
 // 新的一題的 id 在瀏覽器先產好：條件邏輯可能在存檔之前就指到它，資料庫照這個 id 存（那個 id 沒人用過才照用）。
@@ -720,7 +723,8 @@ export function summarize(questions, responses) {
       const avg = nums.length ? Math.round(nums.reduce((s, x) => s + x, 0) / nums.length * 100) / 100 : null;
       return { q, n: nums.length, avg, dist, lo, hi };
     }
-    return { q, n: vals.length, texts: rs.filter(r => String(((r.answers || {})[q.id]) || "") !== "").map(r => ({ name: r.name || "", team: r.team || "", v: r.answers[q.id] })) };
+    // uid：上傳檔案的路徑要落在這個人自己的資料夾才給「打開檔案」（fileAnsHTML）。匿名的表單資料庫不回 user_id，這裡就是空的。
+    return { q, n: vals.length, texts: rs.filter(r => String(((r.answers || {})[q.id]) || "") !== "").map(r => ({ name: r.name || "", team: r.team || "", uid: r.user_id || "", v: r.answers[q.id] })) };
   });
 }
 
@@ -971,7 +975,7 @@ export function questionsEditHTML(a, msg, busy, fx, sub) {
     + (e.mode === "preview" ? F.previewHTML(isEn())
       : (qs.length ? "" : `<p class="mini">${esc(T("ed.noQHint"))}</p>`)
         + F.canvasHTML(qs, { en: isEn(), canEdit: edit, menuAt: e.menuAt, filter: e.filter, logicOpen: e.logicOpen, lockedIds: locked,
-            types: a.engine === false ? OLD_TYPES : TYPES, prefill: false, act: "tf-q", hint: () => edit ? autosaveHint("tf-q") : "" }));
+            types: a.engine === false ? OLD_TYPES : typesFor(f), prefill: false, act: "tf-q", hint: () => edit ? autosaveHint("tf-q") : "" }));
   // 2026-11-23 照做事的順序拆成三段：名稱與說明 → 題目 → 截止時間與規則。2026-11-24 題目自己一個分頁，另外兩段在「設定」分頁（sub）。
   // 匿名留在上面：有人答過就鎖住，要在發出去之前定。開放與關閉是頁首那顆鈕。
   // 存檔的框變成上下兩個，都是 tf-save；readSettings 兩個框一起讀，動哪一個都存整份。
@@ -1029,9 +1033,23 @@ export function audienceHTML(a, people, aud, saved, find, msg, busy) {
 }
 
 // 結果。r 是 tf_results() 回的。
+// 2027-03-08：上傳檔案的答案（2027-03-08-uploads-everywhere.sql）是私人 bucket team-form-uploads 裡的路徑。
+// 「打開檔案」按了才去要一個 60 秒的簽名網址（main.js 的 tf-file-open）。**只有改得動這份表單的人讀得到**（canOpen，tf_results 的 can_edit），
+// 只是讀者的人看到「有檔案」。路徑要落在 <這份表單>/<填的這個人>/ 底下才給鈕（好幾格的題資料庫不拆開看，在這裡擋）；不是的就照文字印。
+// 不是檔案的題回 null（呼叫的人照原本的樣子印）。
+export function fileAnsHTML(q, v, formId, uid, canOpen) {
+  const one = p => !(uid && F.fileIn(p, formId, uid)) ? esc(p)
+    : canOpen ? `<button type="button" class="btn ghost sm" data-act="tf-file-open" data-path="${esc(p)}">${esc(T("file.open"))}</button>`
+    : `<span class="mini">${esc(T("file.locked"))}</span>`;
+  if (q && q.type === "file") return one(String(v == null ? "" : v).trim());
+  const rows = F.gridCells(q, v);
+  if (!rows || !rows.some(r => r.some(c => c.kind === "file"))) return null;
+  return rows.map(r => `<div class="ans-row">${r.map(c => `<div>${c.label ? `<span class="mini">${esc(c.label)}</span> ` : ""}${c.kind === "file" ? one(c.v) : esc(c.v).replace(/\n|↵/g, "<br>")}</div>`).join("")}</div>`).join("");
+}
 export function resultsHTML(r, msg, showAll) {
   const f = r.form || {}, qs = r.questions || [], rs = r.responses || [], pending = r.pending || [];
   const anon = !!f.anonymous;
+  const ansText = (q, t) => { const h = fileAnsHTML(q, t.v, f.id, t.uid, !!r.can_edit); return h == null ? esc(t.v).replace(/\n|↵/g, "<br>") : h; };
   const kpis = `<div class="todo">${[["res.answered", rs.length], ["res.pending", pending.length]].map(([k, n]) => `<div class="kpi"><div class="kpi-n">${n}</div><div class="kpi-l">${esc(T(k))}</div><div class="kpi-h">${esc(T("res.of", { n: r.recipients || 0 }))}</div></div>`).join("")}</div>`;
   if (!rs.length) return msgHTML(msg) + kpis + emptyHTML(T("res.none"), esc(T("res.noneHint"))) + pendingHTML(pending);
   const bar = (label, n, of) => `<div class="tf-bar"><span class="tf-bar-l">${esc(label)}</span><span class="tf-bar-t"><i style="width:${of ? Math.round(n / of * 100) : 0}%"></i></span><b>${n}</b></div>`;
@@ -1048,7 +1066,7 @@ export function resultsHTML(r, msg, showAll) {
     }
     const list = showAll && showAll[s.q.id] ? s.texts : s.texts.slice(0, 6);
     return `<div class="card tf-sum">${head}<div class="mini">${esc(T("res.nAnswers", { n: s.n }))}</div>
-      <ul class="tf-texts">${list.map(t => `<li><div>${esc(t.v).replace(/\n|↵/g, "<br>")}</div>${anon ? "" : `<span class="mini">${esc(t.name)}${t.team ? "・" + esc(t.team) : ""}</span>`}</li>`).join("")}</ul>
+      <ul class="tf-texts">${list.map(t => `<li><div>${ansText(s.q, t)}</div>${anon ? "" : `<span class="mini">${esc(t.name)}${t.team ? "・" + esc(t.team) : ""}</span>`}</li>`).join("")}</ul>
       ${s.texts.length > list.length ? `<button type="button" class="lnk" data-act="res-more" data-id="${esc(s.q.id)}">${esc(T("res.showAll", { n: s.texts.length }))}</button>` : ""}</div>`;
   }).join("");
   const each = `<table class="table tf-each"><thead><tr>${anon ? "" : `<th>${esc(T("res.who"))}</th><th>${esc(T("res.team"))}</th>`}<th>${esc(T("res.when"))}</th></tr></thead><tbody>${rs.map(x => `<tr>

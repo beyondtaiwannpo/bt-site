@@ -96,7 +96,9 @@ test("編輯器的新題目：瀏覽器先給 id、要收答案的先有一句�
   const cp = UI.copyBlock({ id: "q1", type: "single", label: "Quarter", options: ["Q1", "Q2"], logic: [] });
   assert.notEqual(cp.id, "q1");
   assert.equal(cp.type, "single");
-  assert.ok(!UI.TYPES.includes("file"), "內部表單不收檔案");
+  assert.ok(UI.TYPES.includes("file"), "2027-03-08 起內部表單也收檔案");
+  assert.ok(!UI.typesFor({ anonymous: true }).includes("file"), "匿名的不收：檔案放在填的人的帳號 id 底下");
+  assert.ok(UI.typesFor({ anonymous: false }).includes("file"));
   assert.ok(UI.TYPES.includes("page") && UI.TYPES.includes("consent") && UI.TYPES.includes("dropdown"));
 });
 
@@ -164,7 +166,8 @@ test("畫面：題目是引擎的畫布，一塊一塊各自存；有人答過�
   assert.match(UI.questionsEditHTML(a, "", false, fx, "settings"), /data-autosave="tf-save"/);
   assert.equal((ed.match(/data-autosave="tf-q"/g) || []).length, 2);
   assert.match(ed, /data-fx-slash/);
-  assert.doesNotMatch(ed, /data-type="file"/, "沒有上傳檔案");
+  assert.match(ed, /data-type="file"/, "2027-03-08 起有上傳檔案");
+  assert.doesNotMatch(UI.questionsEditHTML({ ...a, form: { ...a.form, anonymous: true } }, "", false, fx), /data-type="file"/, "匿名的表單沒有上傳檔案");
   assert.match(ed, /data-type="page"/);
   assert.doesNotMatch(ed, /data-act="fx-del" data-id="q1"/, "答過的題不能刪");
   assert.match(ed, /data-act="fx-del" data-id="q2"/);

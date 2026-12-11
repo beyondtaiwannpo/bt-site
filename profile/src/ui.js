@@ -177,6 +177,7 @@ export const TX = {
   keep: ["你打的內容會先留在這個瀏覽器視窗裡，重新整理、換到別頁都不會不見。關掉就沒了，按了儲存才算數。",
          "What you type is kept in this browser tab only, so a refresh or switching sections does not lose it. Closing the browser tab clears it. Nothing counts until you press Save."],
   fix: ["有幾格要再看一下，已經標出來了。", "A few boxes need another look. They are marked below."],
+  uploadFail: ["檔案沒傳上去，再選一次試試看。一直不行的話，寫信到 main@beyondtaiwannpo.com。", "The file did not upload. Please choose it again. If it keeps failing, write to main@beyondtaiwannpo.com."],
   doneH: ["存好了，謝謝你。", "Saved. Thank you."], doneLead: ["BT 現在有的是這些：", "Here is what BT now has:"],
   doneName: ["名字：{v}", "Name: {v}"], doneEdu: ["學校：{n} 所", "Schools: {n}"], doneCareer: ["工作：{n} 筆", "Jobs: {n}"],
   doneStory: ["故事：{of} 題裡寫了 {n} 題", "Story questions answered: {n} of {of}"],
@@ -513,8 +514,9 @@ function pushLinked(state) { let s = state; for (const l of linkedBoxes(state)) 
 // ── 一套故事題（2027-01-26）────────────────────────────────────────────
 // 存在 story 裡的鍵：題目代號，沒有代號用題目 id（跟 rc_public_profile_save 同一條規矩）。
 export const storyKey = q => str(q && q.key) || str(q && q.id);
-// 一套裡收答案的那幾題（排版區塊、換頁、檔案不算）。setInputs(s) 是每一套的；給了 set 就只算那一套。
-const inputsOf = set => ((set && set.questions) || []).filter(q => F.isInput(q) && q.type !== "file" && q.type !== "page");
+// 一套裡收答案的那幾題（排版區塊、換頁不算）。setInputs(s) 是每一套的；給了 set 就只算那一套。
+// 2027-03-08 起上傳檔案也算（Paul：「I need every form to be able to do that」）：答案是檔案在私人 bucket 裡的路徑，見下面「上傳檔案」那一段。
+const inputsOf = set => ((set && set.questions) || []).filter(q => F.isInput(q) && q.type !== "page");
 export const setInputs = (s, set) => (set ? [set] : (s && s.sets) || []).flatMap(inputsOf);
 const hasSets = s => !!(s && s.sets && s.sets.length);
 // 條件邏輯一套算一套（題目只看得到同一套的別題）。
@@ -525,11 +527,48 @@ export function readSet(root, state) {
   if (!hasSets(state) || !root) return state;
   const s = clone(state), all = setInputs(s);
   for (const q of all) if (root.querySelector(`[data-fx="${String(q.id).replace(/"/g, "")}"]`)) {
+    // 整題上傳的題：畫面上沒有值可讀（引擎的 readValue 回 null），答案是傳完記下來的路徑（putFile），這裡不動。
+    if (q.type === "file") continue;
     const v = F.readValue(root, q);
     s.answers[q.id] = v;
     for (const o of all) if (o.id !== q.id && o.type === q.type && storyKey(o) === storyKey(q)) s.answers[o.id] = Array.isArray(v) ? clone(v) : v;
   }
   return pushLinked(s);
+}
+// ── 上傳檔案（2027-03-08，supabase/migrations/2027-03-08-uploads-everywhere.sql）──────────────
+// 檔案放在私人的 rc-uploads，路徑是 <那一套>/<這條連結的雜湊>/<題目>-<亂數>.<副檔名>。
+// **連結本身是祕密，不能出現在路徑裡**，所以資料夾是它的 sha256（算不回連結）；**也不放原本的檔名**（常常就是本人的全名）。
+// 只有 BT 管紀錄的人讀得到，連上傳的人自己都讀不回來。
+export const fileQ = (state, qid) => setInputs(state).find(q => String(q.id) === String(qid)) || null;
+// 兩套用同一個代號的題目是同一題，資料庫照排前面的那一套收（rc_public_profile_save），所以檔案也傳到排前面那一套、那一題的名下。
+export function uploadTarget(state, qid) {
+  const me = fileQ(state, qid); if (!me) return null;
+  for (const set of (state && state.sets) || []) for (const q of inputsOf(set)) if (q.type === me.type && storyKey(q) === storyKey(me)) return { formId: str(set.id), qid: str(q.id) };
+  return null;
+}
+export function filePath(state, qid, hash, fileName, rand) {
+  const t = uploadTarget(state, qid);
+  return t && /^[0-9a-f]{64}$/.test(str(hash)) ? F.uploadPath(t.formId, hash, t.qid, fileName, rand) : "";
+}
+// 連結的 sha256（十六進位）。subtle 是給測試換掉用的；瀏覽器用 crypto.subtle（只有 https 與 localhost 有）。
+export async function linkHash(token, subtle) {
+  const s = subtle || (typeof crypto !== "undefined" ? crypto.subtle : null);
+  if (!s) throw new Error("no_crypto");
+  const buf = await s.digest("SHA-256", new TextEncoder().encode(str(token)));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+// 傳之前先擋一次大小與種類（資料庫那一端的 bucket 也有上限，這裡是讓他當下就知道）。box 是好幾格的題裡第幾格（整題的傳 null）。
+export function fileProblemAt(state, qid, box, file, en) {
+  const q = fileQ(state, qid); if (!q) return "";
+  return box == null ? F.fileProblem(q, file, !!en) : F.fileProblem({ _n: true, config: F.boxesOf(q)[box] || {} }, file, !!en);
+}
+// 傳好了：路徑記進答案（好幾格的題放進那一筆那一格），同一個代號的其他題跟著改。回一份新的狀態。
+export function putFile(state, qid, row, box, path) {
+  const s = clone(state || blank()), q = fileQ(s, qid); if (!q) return s;
+  let v = str(path);
+  if (box != null) { const rows = F.gridRows(q, (s.answers || {})[q.id]); if (!rows[row]) return s; rows[row][box] = str(path); v = rows; }
+  for (const o of setInputs(s)) if (String(o.id) === String(q.id) || (o.type === q.type && storyKey(o) === storyKey(q))) s.answers[o.id] = clone(v);
+  return s;
 }
 // 打字或勾選之後：條件邏輯讓哪幾題藏起來、哪幾題變必填，只動那幾塊的 hidden 與必填記號（不整頁重畫，打到一半的那一格不會失去游標）。
 export function refreshSet(root, state, en) {
@@ -782,9 +821,12 @@ function helloHTML(s, v) {
 // 給講者的那幾套（for_labels 有 speaker）答案會出現在對外的活動頁（public_event_extras 的 answers），其他的只在 BT 內部。
 function setHTML(set, s, v) {
   const e = setEval(s, set), en = v.en;
-  const items = e.items.filter(it => it.type !== "page" && it.type !== "file").map(it => {
+  // 2027-03-08：上傳檔案的題也畫。v.up 是正在傳的那幾格（整題用題目 id，好幾格的用「題目~第幾筆~第幾格」），v.names 是傳好的檔名（只在這一頁記著，不存）。
+  const up = v.up || {}, names = v.names || {};
+  const items = e.items.filter(it => it.type !== "page").map(it => {
     const code = (v.errors || {})["ans." + it.id];
-    const h = F.questionHTML(it, (s.answers || {})[it.id], { en, err: code ? errorText(code, en) : "", required: e.required.has(it.id) });
+    const h = F.questionHTML(it, (s.answers || {})[it.id], { en, err: code ? errorText(code, en) : "", required: e.required.has(it.id),
+      uploading: !!up[it.id], fileName: names[it.id] || "", upMap: up, nameMap: names });
     return e.hidden.has(it.id) ? h.replace(/^<div class="fx-q/, '<div hidden class="fx-q') : h;
   }).join("");
   return `${hasFlags(set) ? "" : showsHTML((set.for_labels || []).includes("speaker") ? "showsSpeaker" : "showsInternal", en)}

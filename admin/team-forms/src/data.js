@@ -68,6 +68,22 @@ export const setAudience   = (id, role, items) => rpc("tf_set_audience", { p_for
 export const setStatus     = (id, status) => rpc("tf_set_status", { p_form: id, p_status: status });
 export const deleteForm    = id => rpc("tf_delete_form", { p_form: id });
 export const submit        = (id, answers) => rpc("tf_submit", { p_form: id, p_answers: answers });
+// 2027-03-08：上傳檔案（2027-03-08-uploads-everywhere.sql）。放在私人的 team-form-uploads，路徑是 <表單>/<自己的帳號 id>/<題目>-<亂數>.<副檔名>，
+// 不放原本的檔名。傳得進去的只有在填的名單上的人；讀得到的只有改得動那一份表單的人，**連上傳的人自己都讀不回來**。
+export async function uploadFile(formId, userId, q, file) {
+  need();
+  const path = F.uploadPath(formId, userId, q.id, file.name);
+  const { error } = await supabase.storage.from("team-form-uploads").upload(path, file, { upsert: false, contentType: file.type || undefined });
+  if (error) throw new Error(T("err.upload") + (error.message || error));
+  return path;
+}
+// 打開檔案：按了才要一個 60 秒的簽名網址。
+export async function fileUrl(path) {
+  need();
+  const { data, error } = await supabase.storage.from("team-form-uploads").createSignedUrl(path, 60);
+  if (error) throw error;
+  return data.signedUrl;
+}
 
 // 「所有表單」（2026-11-27，#all）：報名表、回饋表、內部表單一次拿（my_forms()，2027-01-23-website-and-forms.sql）。
 // 每一種照原本那一套的門過濾，回的只有標題、狀態、份數；「建一份」叫的是原本那兩支（attach_event_form、rc_save_form），誰建得了由它們決定。
@@ -106,6 +122,7 @@ const SAYS = [
   ["question_type_locked", "says.typeLocked"],
   ["question_has_answers", "says.hasAnswers"],
   ["anonymous_locked", "says.anonLocked"],
+  ["anon_file_q", "says.anonFile"],
   ["need_questions", "says.needQuestions"],
   ["need_recipients", "says.needRecipients"],
   ["has_responses", "says.hasResponses"],

@@ -2816,6 +2816,52 @@ Paul 2026-12-04：「I was trying to log a meeting and I accidentally click onto
 
 驗證：測試 1468 條（新的 `test/meeting-draft.test.mjs` 六條，先寫、先看它不過）；`check.sh` 全過。本機瀏覽器用示範帳號：打標題與一段紀錄，草稿那一行出現、游標沒有跳；到首頁再回來、在同一頁按到會議清單再回來，標題、紀錄、勾的人都在；按「重新開始」先問一次，確定之後表單空白；再打一份按「記下來」，會建好、草稿清掉。
 
+## 每一種表單都可以上傳檔案（2026-12-11 稍晚，遷移檔 `2027-03-08-uploads-everywhere.sql`，**還沒在正式資料庫跑過**）
+
+Paul 的原話：「I need every form to be able to do that」。以前只有申請表單（`/apply/`）有「上傳檔案」這一種題，現在另外三種也有：回饋表（`/feedback/`）、個人連結的題目（`/profile/?t=...`）、內部表單（`/admin/team-forms/`）。圖片、PDF、Word 都收，一個檔最大 10 MB。
+
+**改了什麼**
+
+- 三個編輯器的題型清單多了「上傳檔案」，好幾格的題裡也可以有一格是上傳。**匿名的內部表單不給**：檔案放在填的人自己的帳號 id 底下，打開資料夾就知道是誰傳的，等於不匿名了。資料庫也擋（存表單時回 `anon_file_q`，編輯器會講一句為什麼）。
+- 填的人選好檔案就傳，傳好了按送出才跟其他答案一起存。檔案的位置：
+  - 回饋表：`rc-uploads` 這個 bucket（放檔案的私人資料夾），`<表單>/<一串亂數>/<題目>-<亂數>.<副檔名>`。亂數每打開一次頁面換一次，不透露是誰。
+  - 個人連結：`rc-uploads`，`<那一套題目>/<連結的雜湊>/<題目>-...`。雜湊是把連結換算成一串 64 個字的代號，算不回連結本身，連結不會出現在路徑裡。
+  - 內部表單：`team-form-uploads`，`<表單>/<自己的帳號 id>/<題目>-...`。
+  - **原本的檔名一律不放進路徑**（檔名常常就是學生的全名）。
+- 結果頁（回饋表與個人連結的每一份、一個人頁面上的「他填的答案」、內部表單的結果）上傳題顯示一顆「打開檔案」。按了才跟資料庫要一個 60 秒就失效的網址，開在新分頁。讀不到的人只看到「有上傳檔案」。
+
+**誰讀得到**
+
+- 回饋表與個人連結的檔：只有管紀錄的人（`rc_can_manage()`）。
+- 內部表單的檔：只有改得動那一份表單的人（`tf_is_editor`）。只是讀者的人看不到。
+- **上傳的人自己也讀不回來**，任何人都改不了、刪不了已經傳上去的檔（沒有改與刪的權限規則）。
+- 傳得進去的條件，資料庫每一次都檢查：路徑剛好三段、題目真的是上傳題、表單開著而且還沒截止；回饋表要求登入的就要登入；個人連結要是一條還有效的連結（沒作廢、沒過期）而且那一套題目真的在這條連結上；內部表單要在填的名單上、不是匿名、還沒填過（或允許改答案）。一個資料夾最多 20 個檔，一份回饋表一小時最多 200 個檔，擋人拿來當免費空間。
+- 送出答案時資料庫再檢查一次路徑：要在這份表單、這一題、對的資料夾底下。個人連結還要是這一條連結的雜湊（換了新連結之後，以前存過、沒動到的檔照樣算數）。好幾格的題裡那一格，資料庫只看得到一段文字，所以結果頁自己再擋一次：路徑不在對的資料夾就只印文字、不給按鈕。
+
+**Paul 要做的事**
+
+1. 在 Supabase 的 SQL Editor 貼上 `supabase/migrations/2027-03-08-uploads-everywhere.sql` 整支跑一次。最後一張表每一行要是 PASS（沒有 storage 的測試環境會是 SKIP）。這一支可以重跑。
+2. 這一支改寫了五支既有的函式（`rc_save_form`、`tf_save_form`、`rc_norm_answer`、`tf_norm_answer`、`rc_public_profile_save`），都是照最新的版本整支抄過來再加上檔案那一段，檔頭有寫是從哪一支抄的。
+3. 順手修了一個舊的問題：`2027-03-04-save-form-everyone.sql` 重寫 `rc_public_form` 時少了 `require_signin`，跑過那一支之後 `/feedback/` 不會先請人登入（送出時才被擋）。這一支把那一格放回來，驗收表第 13 列。
+4. 內部表單如果是匿名的，不能加上傳題（檔案的路徑裡有填的人的帳號，等於不匿名了）。編輯器與資料庫都擋。
+
+**怎麼驗證**
+
+1. 跑完遷移檔，到 `/admin/records/` 開一份回饋表，加一題「上傳檔案」，打開表單。
+2. 用無痕視窗打開那份表單的連結，傳一張圖、送出。
+3. 回到後台那份表單的結果，那一題有「打開檔案」，按了在新分頁看得到那張圖。
+4. 用一個不是管紀錄的幹部帳號打開同一頁，只看到「有上傳檔案」。
+5. 內部表單照同樣的步驟走一次：建一份、加上傳題、用名單上的人填，改得動的人按得開；把表單改成匿名時，「上傳檔案」從題型清單消失。
+
+程式：`shared/forms.js` 的 `fileIn`、`UUID_RE`、`HASH_RE`（只是判斷路徑的小函式，沒有 import、沒有碰資料庫）；`admin/records/src/ui.js` 的 `fileAnsHTML`、`rcFileOk`，`resultsHTML` 與 `personStoryHTML` 多一個「看的人打不打得開」的參數；`admin/team-forms/src/ui.js` 的 `typesFor`、`fileAnsHTML`；兩個後台的 `data.js` 多 `fileUrl`（內部表單還有 `uploadFile`）；`feedback/src/main.js` 的 `upload`；`profile/src/ui.js` 的 `uploadTarget`、`filePath`、`linkHash`、`putFile`，`profile/src/main.js` 的 `onFile`。`shared/` 沒有多檔案。
+
+驗證：單元測試 1694 條全過（新的 `test/uploads-everywhere.test.mjs` 八條）；`check.sh` 全過；`scripts/db/smoke.sh` 新的一段 65 項全過（測試資料庫，沒有碰正式站）。
+
+**知道的限制**
+
+- 一個人頁面上「他填的答案」，好幾格的題裡的上傳格照文字印路徑，不給按鈕（那一頁拿不到題目有幾格的設定）。整題是上傳題的照常有按鈕。要打開那一格的檔，到那一套題目的結果頁。
+- 回饋表重新整理頁面後資料夾會換一個，之前傳好的檔照樣算數，只是同一個人的檔會分在兩個資料夾。
+
 ## 表單編輯器：選項、條件邏輯、「學校：哪一種」收成同一張小卡（2026-12-11 稍晚，`shared/forms.js`，沒有動資料庫）
 
 Paul 的原話：「the drop down right now, can we fold them like it's one big chunk… can you make conditional logic… look better… everything that requires folding, I want them to be the same style, same layout… not look clumsy and taking up so much spaces」。

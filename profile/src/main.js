@@ -20,7 +20,8 @@ import * as Join from "./join.js";
 // view：loading（HTML 裡那一句）、form、done、wrong（連結不對）、fail（載不進來）
 // self：登入的人改自己的那一份（沒有網址上的 token）。tok：那時候跟資料庫要來的那一條。account：存完之後開帳號那一步的結果。
 // 2027-02-09：step 是現在在第幾個分頁（UI.tabsOf，從 1 算）。ok 是存好之後那一句（留在表單上的時候才有）。
-const S = { view: "loading", data: null, form: UI.blank(), step: 1, errors: {}, msg: "", ok: "", busy: false, offline: false, base: "", self: false, tok: "", account: null, mine: "", uid: "", alumni: null, member: null };
+// 2027-03-08：up 是正在上傳的那幾格、names 是傳好的檔名（畫面上給他看，只在記憶體）、hash 是連結的 sha256（上傳的資料夾，算一次就記著）。
+const S = { view: "loading", data: null, form: UI.blank(), step: 1, errors: {}, msg: "", ok: "", busy: false, offline: false, base: "", self: false, tok: "", account: null, mine: "", uid: "", alumni: null, member: null, up: {}, names: {}, hash: "" };
 const tabCount = () => UI.tabsOf(S.form).length;
 const root = () => document.getElementById("pf-root");
 const isEn = () => document.documentElement.getAttribute("data-lang") === "en";
@@ -37,7 +38,7 @@ function render() {
   else if (S.view === "nomine") el.innerHTML = UI.noMineHTML(isEn(), S.mine);
   else if (S.view === "fail") el.innerHTML = UI.loadFailHTML(isEn(), S.offline);
   else if (S.view === "done") el.innerHTML = UI.doneHTML(S.form, meta(), isEn());
-  else if (S.view === "form") el.innerHTML = UI.formHTML(S.form, { step: S.step, en: isEn(), errors: S.errors, msg: S.msg, ok: S.ok, busy: S.busy, meta: meta() });
+  else if (S.view === "form") el.innerHTML = UI.formHTML(S.form, { step: S.step, en: isEn(), errors: S.errors, msg: S.msg, ok: S.ok, busy: S.busy, meta: meta(), up: S.up, names: S.names });
 }
 // 換步或存完之後：捲回最上面，焦點放到那一步的標題（讀螢幕的人聽得到換到哪一步）；有錯就放到第一個有錯的格子。
 function land() {
@@ -206,9 +207,42 @@ function clearError(name) {
   if (el) { el.removeAttribute("aria-invalid"); const box = el.closest(".pf-f"); if (box) box.classList.remove("pf-bad"); }
   if (line) { line.hidden = true; line.textContent = ""; }
 }
+// 2027-03-08：選了一個檔案就傳。傳進私人的 rc-uploads（2027-03-08-uploads-everywhere.sql），路徑用連結的雜湊當資料夾（UI.filePath），
+// 連結本身不出現在路徑裡。傳好了路徑記進答案，按儲存才跟其他答案一起存。只有 BT 管紀錄的人讀得到這個檔。
+async function onFile(el) {
+  const qid = el.dataset.fxup, file = el.files && el.files[0]; if (!qid || !file) return;
+  const box = el.dataset.fxupbox != null && el.dataset.fxupbox !== "" ? Number(el.dataset.fxupbox) : null;
+  const g = el.closest("[data-fxgrid]"), rw = el.closest("[data-fxrow]");
+  const row = box == null ? 0 : (g && rw ? [...g.querySelectorAll("[data-fxrow]")].indexOf(rw) : -1);
+  if (row < 0) return;
+  sync();
+  const id = "ans." + qid, key = box == null ? qid : `${qid}~${row}~${box}`;
+  const bad = UI.fileProblemAt(S.form, qid, box, file, isEn());
+  if (bad) { S.errors = Object.assign({}, S.errors, { [id]: "fx:" + bad }); render(); return; }
+  if (S.errors[id]) { S.errors = Object.assign({}, S.errors); delete S.errors[id]; }
+  S.up = Object.assign({}, S.up, { [key]: true }); render();
+  try {
+    if (!S.hash) S.hash = await UI.linkHash(token());
+    const path = UI.filePath(S.form, qid, S.hash, file.name);
+    if (!path) throw new Error("no_path");
+    const { error } = await supabase.storage.from("rc-uploads").upload(path, file, { upsert: false, contentType: file.type || undefined });
+    if (error) throw error;
+    sync();
+    S.form = UI.putFile(S.form, qid, row, box, path);
+    S.names = Object.assign({}, S.names, { [box == null ? qid : path]: file.name });
+    keep();
+  } catch (e) {
+    console.error("/profile/ 檔案沒傳上去：", UI.parseError(e).code);
+    S.errors = Object.assign({}, S.errors, { [id]: "fx:" + UI.t("uploadFail", isEn()) });
+  }
+  S.up = Object.assign({}, S.up); delete S.up[key];
+  render();
+}
 // 打字或勾選：讀回狀態、把那一格的錯誤收起來、更新自我介紹的字數、稍後寫草稿。**不重畫**，不然打到一半的那一格會失去游標。
 function onInput(e) {
   const el = e.target; if (!el || !el.closest || !el.closest("#pf-form")) return;
+  // 上傳檔案那一格：選好檔案（change）才傳，打字的 input 事件不會從這裡來。
+  if (el.type === "file") { if (e.type === "change" && el.dataset.fxup) onFile(el); return; }
   // 一套故事題裡的格子（引擎畫的）：整套讀回來、重算哪幾題藏起來，那一題的錯誤收起來。
   const fx = el.closest("[data-fx]");
   if (fx) {

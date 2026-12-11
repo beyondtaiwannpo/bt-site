@@ -15,6 +15,9 @@ const token = () => new URLSearchParams(location.search).get("t") || "";
 const formId = () => (S.data && S.data.form && S.data.form.id) || "";
 // 這一份會不會記在登入的人名下（要登入、又不匿名）。會的話回他登入用的 email，最後那一段就不再問 email 與名字。
 const named = () => S.data && S.data.form.require_signin && !S.data.form.anonymous ? S.acct : "";
+// 2027-03-08：上傳檔案的資料夾。每打開一次這一頁產一串新的亂數（填的人多半沒登入，沒有別的東西能當資料夾；亂數也不會透露是誰）。
+// 只放在記憶體，不進草稿。重新整理之後是另一個資料夾，之前傳好的檔照樣算數（資料庫只看是不是這份表單、這一題、一串亂數）。
+const FOLDER = UI.newFolder();
 
 function render() {
   const el = root(); if (!el) return;
@@ -32,8 +35,16 @@ function mountRun() {
     submitLabel: isEn() ? "Send" : "送出",
     bottomHTML: () => UI.metaHTML(S.meta, isEn(), named()),
     onChange: (answers, page) => { S.answers = answers; S.page = page; UI.draftSave(formId(), answers, page); },
-    onSubmit: submit,
+    onUpload: upload, onSubmit: submit,
   });
+}
+// 上傳：放進私人的 rc-uploads（supabase/migrations/2027-03-08-uploads-everywhere.sql）。路徑是 <表單>/<這一頁的亂數>/<題目>-<亂數>.<副檔名>，
+// **不放原本的檔名**（常常就是學生的全名）。只有 BT 管紀錄的人讀得到，連上傳的人自己都讀不回來。
+async function upload(q, file) {
+  const path = F.uploadPath(formId(), FOLDER, q.id, file.name);
+  const { error } = await supabase.storage.from("rc-uploads").upload(path, file, { upsert: false, contentType: file.type || undefined });
+  if (error) throw new Error((isEn() ? "Upload failed: " : "上傳失敗：") + (error.message || error));
+  return path;
 }
 function setMsg(text) {
   S.msg = text || "";

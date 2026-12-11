@@ -7886,6 +7886,128 @@ chk "★ 帳號刪掉，正在刪帳號那一列跟著消失" "0" "select count(
 lf2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${LFM}" 2>&1 || true)
 if echo "${lf2}" | grep -q "OVERALL.*PASS" && ! echo "${lf2}" | grep -q "|FAIL"; then echo "  ok   重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後：${lf2}" | head -14; fail=$((fail+1)); fi
 psql -d "${DB}" -X -A -t -q -c "delete from storage.objects where name like '%${LFU}%' or name like '%${LFO}%' or name like '${LFP}/%' or name like '${LFQ}/%'; delete from public.people where id in ('${LFP}', '${LFQ}'); delete from auth.users where id = '${LFO}';" >/dev/null 2>&1 || true
+echo "── 每一種表單都可以上傳檔案（2027-03-08-uploads-everywhere.sql）──"
+# Paul 2026-12-11：「I need every form to be able to do that」。回饋表、個人連結、內部表單都多「上傳檔案」。
+# 守的是誰讀得到：回饋表與個人連結的檔只有管紀錄的人；內部表單的檔只有改得動那一份的人；上傳的人自己讀不回來。
+UEM=supabase/migrations/2027-03-08-uploads-everywhere.sql
+UEC1=eeee0308-0000-4000-8000-0000000000c1; UEC2=eeee0308-0000-4000-8000-0000000000c2
+UEQF=eeee0308-0000-4000-8000-0000000000a1; UEQS=eeee0308-0000-4000-8000-0000000000a2; UEQG=eeee0308-0000-4000-8000-0000000000a3
+UEQP=eeee0308-0000-4000-8000-0000000000a4
+UEQP2=eeee0308-0000-4000-8000-0000000000a5
+UETQ=eeee0308-0000-4000-8000-0000000000a6
+UEDIR=eeee0308-1111-4111-8111-000000000001; UEDIR2=eeee0308-1111-4111-8111-000000000002
+ue1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${UEM}" 2>&1 || true)
+if echo "${ue1}" | grep -q "OVERALL.*PASS" && ! echo "${ue1}" | grep -q "|FAIL"; then echo "  ok   上傳到處都有那一支驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 上傳到處都有那一支驗收表："; echo "${ue1}" | head -20; fail=$((fail+1)); fi
+ue2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${UEM}" 2>&1 || true)
+if echo "${ue2}" | grep -q "OVERALL.*PASS" && ! echo "${ue2}" | grep -q "|FAIL"; then echo "  ok   重跑一次也全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後："; echo "${ue2}" | head -10; fail=$((fail+1)); fi
+# 用某個角色跑一句，看輸出裡有沒有某幾個字（被擋的錯誤訊息、或 inserted）。
+uerun() { psql -d "${DB}" -X -A -t -q -c "select set_config('test.uid','${2}',false);" -c "set role ${1}; ${3}" 2>&1 || true; }
+uehas() { # uehas 名稱 要看到的字 角色 使用者 SQL
+  local got; got=$(uerun "${3}" "${4}" "${5}")
+  if echo "${got}" | grep -qi -- "${2}"; then echo "  ok   ${1}"; pass=$((pass+1)); else echo "  FAIL ${1}（${got}）" | head -3; fail=$((fail+1)); fi
+}
+ueput() { echo "insert into storage.objects (bucket_id, name) values ('${1}', '${2}'); select 'inserted'"; }
+psql -d "$DB" -q -v ON_ERROR_STOP=1 <<SQL
+insert into auth.users (id,email) values ('${UEC1}','uec1@example.com'), ('${UEC2}','uec2@example.com');
+insert into public.profiles (id,name_zh,name_en,team,role,board_role) values
+  ('${UEC1}','上傳一','Ue One','Marketing Team','cadre','member'), ('${UEC2}','上傳二','Ue Two','Marketing Team','cadre','member');
+SQL
+chk "★ 回饋表的題目收得了 file" "1" "select count(*) from pg_constraint where conname = 'rc_questions_type_check' and pg_get_constraintdef(oid) like '%''file''%'"
+chk "★ 內部表單的題目收得了 file" "1" "select count(*) from pg_constraint where conname = 'tf_questions_type_check' and pg_get_constraintdef(oid) like '%''file''%'"
+
+# ── 回饋表 ──
+chkas "${PAUL}" "★ 回饋表存得進上傳題（整題的、好幾格裡一格是上傳的）" "t" "select public.rc_save_form(null, '{\"title\":\"Ue feedback (fake)\",\"kind\":\"other\"}'::jsonb, '[{\"id\":\"${UEQF}\",\"type\":\"file\",\"label\":\"Photo\",\"config\":{\"accept\":\"any\",\"max_mb\":10}},{\"id\":\"${UEQS}\",\"type\":\"short\",\"label\":\"Name\"},{\"id\":\"${UEQG}\",\"type\":\"long\",\"label\":\"Docs\",\"config\":{\"box\":{\"placeholder\":\"Title\"},\"extra\":[{\"kind\":\"file\",\"placeholder\":\"File\"}]}}]'::jsonb) is not null"
+UEF=$(psql -d "${DB}" -X -A -t -q -c "select form_id from public.rc_questions where id = '${UEQF}'" | head -1 | tr -d ' \n')
+psql -d "${DB}" -X -A -t -q -c "update public.rc_forms set status = 'open', anonymous = true where id = '${UEF}';" >/dev/null 2>&1 || true
+UETOK=$(psql -d "${DB}" -X -A -t -q -c "select token from public.rc_forms where id = '${UEF}'" | head -1 | tr -d ' \n')
+uehas "★ 沒登入的人傳得進回饋表（亂數資料夾、真的有上傳題）" "inserted" anon "" "$(ueput rc-uploads "${UEF}/${UEDIR}/${UEQF}-r1.pdf")"
+uehas "★ 好幾格的題裡有一格是上傳，也傳得進去" "inserted" anon "" "$(ueput rc-uploads "${UEF}/${UEDIR}/${UEQG}-r2.pdf")"
+uehas "★ 路徑指到不收檔案的題，傳不進去" "row-level security" anon "" "$(ueput rc-uploads "${UEF}/${UEDIR}/${UEQS}-r3.pdf")"
+uehas "★ 資料夾不是亂數（例如一個名字），傳不進去" "row-level security" anon "" "$(ueput rc-uploads "${UEF}/wang-xiaoming/${UEQF}-r4.pdf")"
+uehas "★ 路徑多一層，傳不進去" "row-level security" anon "" "$(ueput rc-uploads "${UEF}/${UEDIR}/x/${UEQF}-r5.pdf")"
+uehas "★ 路徑有 ..，傳不進去" "row-level security" anon "" "$(ueput rc-uploads "${UEF}/${UEDIR}/${UEQF}-..r6.pdf")"
+chkrole anon "" "★ 沒登入讀不到回饋表的檔" "0" "select count(*) from storage.objects where bucket_id='rc-uploads'"
+chkrole authenticated "${UEC1}" "★ 不管紀錄的幹部讀不到" "0" "select count(*) from storage.objects where bucket_id='rc-uploads'"
+chkrole authenticated "${PAUL}" "★ 管紀錄的人讀得到" "2" "select count(*) from storage.objects where bucket_id='rc-uploads'"
+chkrole authenticated "${UEC1}" "★ 改不了檔名（沒有改的政策）" "0" "with u as (update storage.objects set name = name || 'x' where bucket_id='rc-uploads' returning 1) select count(*) from u"
+chkrole authenticated "${PAUL}" "★ 連管紀錄的人也刪不了（沒有刪的政策）" "0" "with d as (delete from storage.objects where bucket_id='rc-uploads' returning 1) select count(*) from d"
+uehas "★ 沒登入叫不到讀的門" "permission denied" anon "" "select public.rc_upload_readable('${UEF}/${UEDIR}/${UEQF}-r1.pdf')"
+chkas "${UEC1}" "讀的門對不管紀錄的人是 false" "f" "select public.rc_upload_readable('${UEF}/${UEDIR}/${UEQF}-r1.pdf')"
+chkas "${PAUL}" "讀的門對管紀錄的人是 true" "t" "select public.rc_upload_readable('${UEF}/${UEDIR}/${UEQF}-r1.pdf')"
+uehas "★ 送出時，路徑在這份表單、亂數資料夾、這一題：收" "inserted" anon "" "select public.rc_public_submit('${UETOK}', jsonb_build_object('${UEQF}', '${UEF}/${UEDIR}/${UEQF}-r1.pdf'), '{}'::jsonb) is not null; select 'inserted'"
+chk "答案存的是那一條路徑" "1" "select count(*) from public.rc_answers where value = '${UEF}/${UEDIR}/${UEQF}-r1.pdf'"
+uehas "★ 送出時，路徑在別份表單：bad_answer" "bad_answer" anon "" "select public.rc_public_submit('${UETOK}', jsonb_build_object('${UEQF}', '${FEF}/${UEDIR}/${UEQF}-r1.pdf'), '{}'::jsonb)"
+uehas "★ 送出時，路徑是別一題的：bad_answer" "bad_answer" anon "" "select public.rc_public_submit('${UETOK}', jsonb_build_object('${UEQF}', '${UEF}/${UEDIR}/${UEQS}-r1.pdf'), '{}'::jsonb)"
+uehas "★ 送出時，資料夾不是亂數：bad_answer" "bad_answer" anon "" "select public.rc_public_submit('${UETOK}', jsonb_build_object('${UEQF}', '${UEF}/abc/${UEQF}-r1.pdf'), '{}'::jsonb)"
+uehas "★ 送出時，路徑有 ..：bad_answer" "bad_answer" anon "" "select public.rc_public_submit('${UETOK}', jsonb_build_object('${UEQF}', '${UEF}/${UEDIR}/${UEQF}-../../x.pdf'), '{}'::jsonb)"
+psql -d "${DB}" -X -A -t -q -c "update public.rc_forms set require_signin = true where id = '${UEF}';" >/dev/null 2>&1 || true
+uehas "★ 要登入才能填的回饋表：沒登入傳不進去" "row-level security" anon "" "$(ueput rc-uploads "${UEF}/${UEDIR2}/${UEQF}-s1.pdf")"
+uehas "★ 要登入才能填的回饋表：登入的人傳得進去" "inserted" authenticated "${UEC1}" "$(ueput rc-uploads "${UEF}/${UEDIR2}/${UEQF}-s2.pdf")"
+psql -d "${DB}" -X -A -t -q -c "update public.rc_forms set require_signin = false, status = 'closed' where id = '${UEF}';" >/dev/null 2>&1 || true
+uehas "★ 回饋表關了就傳不進去" "row-level security" anon "" "$(ueput rc-uploads "${UEF}/${UEDIR2}/${UEQF}-c1.pdf")"
+psql -d "${DB}" -X -A -t -q -c "update public.rc_forms set status = 'open' where id = '${UEF}'; insert into storage.objects (bucket_id, name) select 'rc-uploads', '${UEF}/${UEDIR2}/${UEQF}-n' || g || '.pdf' from generate_series(1, 19) g;" >/dev/null 2>&1 || true
+uehas "★ 同一個資料夾最多 20 個檔" "row-level security" anon "" "$(ueput rc-uploads "${UEF}/${UEDIR2}/${UEQF}-n21.pdf")"
+psql -d "${DB}" -X -A -t -q -c "insert into storage.objects (bucket_id, name) select 'rc-uploads', '${UEF}/' || gen_random_uuid() || '/${UEQF}-h' || g || '.pdf' from generate_series(1, 200) g;" >/dev/null 2>&1 || true
+uehas "★ 一份回饋表一小時最多 200 個檔（換一個新的亂數資料夾也一樣）" "row-level security" anon "" "$(ueput rc-uploads "${UEF}/eeee0308-1111-4111-8111-000000000009/${UEQF}-h1.pdf")"
+psql -d "${DB}" -X -A -t -q -c "delete from storage.objects where bucket_id = 'rc-uploads' and name like '%-h%' ;" >/dev/null 2>&1 || true
+
+# ── 個人連結 ──
+chkas "${PAUL}" "★ 個人連結的題目存得進上傳題" "t" "select public.rc_save_form(null, '{\"title\":\"Ue set (fake)\",\"kind\":\"profile\"}'::jsonb, '[{\"id\":\"${UEQP}\",\"type\":\"file\",\"label\":\"CV\"}]'::jsonb) is not null; select public.rc_save_form(null, '{\"title\":\"Ue set two (fake)\",\"kind\":\"profile\"}'::jsonb, '[{\"id\":\"${UEQP2}\",\"type\":\"file\",\"label\":\"CV two\"}]'::jsonb) is not null"
+UEP=$(psql -d "${DB}" -X -A -t -q -c "select form_id from public.rc_questions where id = '${UEQP}'" | head -1 | tr -d ' \n')
+UEP2=$(psql -d "${DB}" -X -A -t -q -c "select form_id from public.rc_questions where id = '${UEQP2}'" | head -1 | tr -d ' \n')
+psql -d "${DB}" -X -A -t -q -c "update public.rc_forms set status = 'open' where id in ('${UEP}', '${UEP2}');" >/dev/null 2>&1 || true
+UEPP=$(psql -d "${DB}" -X -A -t -q -c "insert into public.people (name_zh, kind) values ('上傳連結', 'guest') returning id" | head -1 | tr -d ' \n')
+chkas "${PAUL}" "開一條只勾第一套的連結" "true" "select (public.rc_profile_link_picks('${UEPP}', 'create', array['${UEP}']::uuid[]) ? 'token')::text"
+UETK=$(psql -d "${DB}" -X -A -t -q -c "select token from public.rc_profile_links where person_id = '${UEPP}' and revoked_at is null" | head -1 | tr -d ' \n')
+UEH=$(psql -d "${DB}" -X -A -t -q -c "select encode(sha256(convert_to('${UETK}', 'UTF8')), 'hex')" | head -1 | tr -d ' \n')
+uehas "★ 拿連結的人傳得進那一套（資料夾是連結的雜湊）" "inserted" anon "" "$(ueput rc-uploads "${UEP}/${UEH}/${UEQP}-p1.pdf")"
+uehas "★ 資料夾直接放連結本身（不是雜湊），傳不進去" "row-level security" anon "" "$(ueput rc-uploads "${UEP}/${UETK}/${UEQP}-p2.pdf")"
+uehas "★ 雜湊對不到任何一條連結，傳不進去" "row-level security" anon "" "$(ueput rc-uploads "${UEP}/$(printf 'a%.0s' {1..64})/${UEQP}-p3.pdf")"
+uehas "★ 連結沒勾的那一套，傳不進去" "row-level security" anon "" "$(ueput rc-uploads "${UEP2}/${UEH}/${UEQP2}-p4.pdf")"
+uehas "★ 存答案：檔案在這一條連結的資料夾，收" "true" anon "" "select (public.rc_public_profile_save('${UETK}', jsonb_build_object('adult', true, 'name_zh', '上傳連結', 'story', jsonb_build_object('${UEQP}', '${UEP}/${UEH}/${UEQP}-p1.pdf'))) ->> 'ok')"
+chk "答案存進他的故事" "${UEP}/${UEH}/${UEQP}-p1.pdf" "select story->>'${UEQP}' from public.rc_profiles where person_id = '${UEPP}'"
+uehas "★ 存答案：檔案在別人的資料夾（別的雜湊），bad_answer" "bad_answer" anon "" "select public.rc_public_profile_save('${UETK}', jsonb_build_object('adult', true, 'name_zh', '上傳連結', 'story', jsonb_build_object('${UEQP}', '${UEP}/$(printf 'b%.0s' {1..64})/${UEQP}-p9.pdf')))"
+uehas "★ 存答案：資料夾是亂數（回饋表的樣子），bad_answer" "bad_answer" anon "" "select public.rc_public_profile_save('${UETK}', jsonb_build_object('adult', true, 'name_zh', '上傳連結', 'story', jsonb_build_object('${UEQP}', '${UEP}/${UEDIR}/${UEQP}-p9.pdf')))"
+chkas "${PAUL}" "換一條新的連結（舊的作廢）" "true" "select (public.rc_profile_link_picks('${UEPP}', 'create', array['${UEP}']::uuid[]) ? 'token')::text"
+UETK2=$(psql -d "${DB}" -X -A -t -q -c "select token from public.rc_profile_links where person_id = '${UEPP}' and revoked_at is null" | head -1 | tr -d ' \n')
+uehas "★ 舊連結作廢之後，舊的雜湊傳不進去" "row-level security" anon "" "$(ueput rc-uploads "${UEP}/${UEH}/${UEQP}-p5.pdf")"
+uehas "★ 換了連結：舊連結時傳的那個檔原封不動再送一次，照樣存得進去" "true" anon "" "select (public.rc_public_profile_save('${UETK2}', jsonb_build_object('adult', true, 'name_zh', '上傳連結', 'story', jsonb_build_object('${UEQP}', '${UEP}/${UEH}/${UEQP}-p1.pdf'))) ->> 'ok')"
+uehas "★ 換了連結：舊雜湊底下別的檔（沒存過的）存不進去" "bad_answer" anon "" "select public.rc_public_profile_save('${UETK2}', jsonb_build_object('adult', true, 'name_zh', '上傳連結', 'story', jsonb_build_object('${UEQP}', '${UEP}/${UEH}/${UEQP}-p7.pdf')))"
+chkrole anon "" "★ 拿連結的人讀不回自己傳的檔" "0" "select count(*) from storage.objects where bucket_id='rc-uploads' and name like '${UEP}/%'"
+chkrole authenticated "${PAUL}" "★ 管紀錄的人讀得到個人連結傳的檔" "1" "select count(*) from storage.objects where bucket_id='rc-uploads' and name like '${UEP}/%'"
+
+# ── 內部表單 ──
+chkas "${PAUL}" "★ 內部表單存得進上傳題" "t" "select public.tf_save_form(null, '{\"title\":\"Ue team form (fake)\"}'::jsonb, '[{\"id\":\"${UETQ}\",\"type\":\"file\",\"label\":\"Receipt\"}]'::jsonb) is not null"
+UET=$(psql -d "${DB}" -X -A -t -q -c "select form_id from public.tf_questions where id = '${UETQ}'" | head -1 | tr -d ' \n')
+psql -d "${DB}" -X -A -t -q -c "update public.tf_forms set status = 'open' where id = '${UET}'; insert into public.tf_audience (form_id, role, kind, value) values ('${UET}', 'recipient', 'person', '${UEC1}'), ('${UET}', 'reader', 'person', '${UEC2}');" >/dev/null 2>&1 || true
+uehas "★ 填的名單上的人傳得進自己的資料夾" "inserted" authenticated "${UEC1}" "$(ueput team-form-uploads "${UET}/${UEC1}/${UETQ}-t1.pdf")"
+uehas "★ 傳不進別人的資料夾" "row-level security" authenticated "${UEC1}" "$(ueput team-form-uploads "${UET}/${UEC2}/${UETQ}-t2.pdf")"
+uehas "★ 不在填的名單上（只是讀者），傳不進去" "row-level security" authenticated "${UEC2}" "$(ueput team-form-uploads "${UET}/${UEC2}/${UETQ}-t3.pdf")"
+uehas "★ 沒登入傳不進內部表單" "row-level security\|permission denied" anon "" "$(ueput team-form-uploads "${UET}/${UEC1}/${UETQ}-t4.pdf")"
+chkrole authenticated "${UEC1}" "★ 上傳的人自己讀不回來" "0" "select count(*) from storage.objects where bucket_id='team-form-uploads'"
+chkrole authenticated "${UEC2}" "★ 讀者看得到結果，但打不開檔案" "0" "select count(*) from storage.objects where bucket_id='team-form-uploads'"
+chkrole authenticated "${PAUL}" "★ 改得動那一份的人讀得到" "1" "select count(*) from storage.objects where bucket_id='team-form-uploads'"
+chkrole authenticated "${PAUL}" "★ 內部表單的檔也刪不了" "0" "with d as (delete from storage.objects where bucket_id='team-form-uploads' returning 1) select count(*) from d"
+uehas "★ 沒登入叫不到內部表單傳的門" "permission denied" anon "" "select public.tf_upload_ok('${UET}/${UEC1}/${UETQ}-t9.pdf')"
+uehas "★ 送出時，路徑在別人的資料夾：bad_answer" "bad_answer" authenticated "${UEC1}" "select public.tf_submit('${UET}', jsonb_build_object('${UETQ}', '${UET}/${UEC2}/${UETQ}-t2.pdf'))"
+uehas "★ 送出時，路徑在自己的資料夾：收" "inserted" authenticated "${UEC1}" "select public.tf_submit('${UET}', jsonb_build_object('${UETQ}', '${UET}/${UEC1}/${UETQ}-t1.pdf')) is not null; select 'inserted'"
+uehas "★ 送出之後（這一份不能回去改）就不能再傳" "row-level security" authenticated "${UEC1}" "$(ueput team-form-uploads "${UET}/${UEC1}/${UETQ}-t5.pdf")"
+chkraise "★ 有上傳題的內部表單改不成匿名（anon_file_q）" "anon_file_q" "perform set_config('test.uid','${PAUL}',true); perform public.tf_save_form('${UET}', '{\"anonymous\":true}'::jsonb, null);"
+chk "改成匿名那一次整個退回（表單照舊具名）" "f" "select anonymous from public.tf_forms where id = '${UET}'"
+psql -d "${DB}" -X -A -t -q -c "update public.tf_forms set anonymous = true, allow_edit = true where id = '${UET}';" >/dev/null 2>&1 || true
+uehas "★ 匿名的內部表單傳不進去（路徑裡有帳號 id）" "row-level security" authenticated "${UEC1}" "$(ueput team-form-uploads "${UET}/${UEC1}/${UETQ}-t6.pdf")"
+psql -d "${DB}" -X -A -t -q -c "update public.tf_forms set anonymous = false, allow_edit = false where id = '${UET}';" >/dev/null 2>&1 || true
+
+# ── 破壞測試：拿掉讀的門裡「管紀錄的人」，驗收表要變紅 ──
+sed "s/  return public.rc_can_manage() and exists/  return true and exists/" "${UEM}" > "${BROKEN}"
+bk=$(psql -d "${DB}" -X -A -t -q -f "${BROKEN}" 2>&1 || true)
+if echo "${bk}" | grep -q "OVERALL.*FAIL"; then echo "  ok   ★ 破壞測試：讀的門拿掉「管紀錄的人」，驗收表變紅"; pass=$((pass+1)); else echo "  FAIL 拿掉讀的門驗收表沒變紅"; fail=$((fail+1)); fi
+sed "s/  if split_part(p_name, '\/', 2) <> v_uid::text or/  if/" "${UEM}" > "${BROKEN}"
+bk=$(psql -d "${DB}" -X -A -t -q -f "${BROKEN}" 2>&1 || true)
+if echo "${bk}" | grep -q "OVERALL.*FAIL"; then echo "  ok   ★ 破壞測試：內部表單傳的門拿掉「只能傳進自己的資料夾」，驗收表變紅"; pass=$((pass+1)); else echo "  FAIL 拿掉本人資料夾驗收表沒變紅"; fail=$((fail+1)); fi
+ue3=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${UEM}" 2>&1 || true)
+if echo "${ue3}" | grep -q "OVERALL.*PASS"; then echo "  ok   破壞測試之後裝回正確的那一版"; pass=$((pass+1)); else echo "  FAIL 裝回正確版沒過：${ue3}" | head -5; fail=$((fail+1)); fi
+psql -d "${DB}" -X -A -t -q -c "delete from storage.objects where bucket_id in ('rc-uploads', 'team-form-uploads');" >/dev/null 2>&1 || true
 echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi
 exit "$fail"

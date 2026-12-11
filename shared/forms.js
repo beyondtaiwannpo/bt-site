@@ -573,6 +573,15 @@ export function uploadPath(formId, userId, qid, fileName, rand) {
   const r = rand || Math.random().toString(36).slice(2, 10);
   return `${formId}/${userId}/${qid}-${r}.${ext}`;
 }
+// 2027-03-08：一條上傳檔案的路徑是不是落在 <表單>/<資料夾>/ 底下（剛好三段、沒有 ..）。dir 是那一個資料夾（字串），
+// 或是資料夾該長的樣子（RegExp）。結果頁用它決定要不要給「打開檔案」那顆鈕：好幾格的題資料庫只看得到一段文字，所以在畫面這裡再擋一次。
+export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+export const HASH_RE = /^[0-9a-f]{64}$/;
+export function fileIn(path, formId, dir) {
+  const s = String(path == null ? "" : path).trim(), p = s.split("/");
+  if (p.length !== 3 || s.includes("..") || !formId || p[0] !== String(formId) || !p[2]) return false;
+  return dir instanceof RegExp ? dir.test(p[1]) : !!dir && p[1] === String(dir);
+}
 
 // ── 5. 送出 ───────────────────────────────────────────────────────────
 // 存進資料庫一律是文字：多選用換行接起來（application_answers.value 的欄位註解）。

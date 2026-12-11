@@ -38,6 +38,14 @@ export async function loadMe(userId) {
 export const loadBootstrap = () => rpc("rc_bootstrap");
 export const loadEvent     = id => rpc("rc_event", { p_event: id });
 export const loadResults   = id => rpc("rc_results", { p_form: id });
+// 2027-03-08：上傳的檔案放在私人的 rc-uploads（2027-03-08-uploads-everywhere.sql），按「打開檔案」才要一個 60 秒的簽名網址。
+// 只有管紀錄的人要得到（storage 的政策擋），其他人會拿到錯誤。
+export async function fileUrl(path) {
+  need();
+  const { data, error } = await supabase.storage.from("rc-uploads").createSignedUrl(path, 60);
+  if (error) throw error;
+  return data.signedUrl;
+}
 // 2027-02-07：他帳號上的大頭照（設定頁放的那一張）跟這個人一起問，掛在 account_avatar。
 // 只拿來畫（他在紀錄裡沒有另外放照片的時候），不存進紀錄。那一支遷移檔還沒跑、或這一趟失敗，就是沒有，頁面照舊。
 // 2027-02-28：工作的結束年、學校是哪一種，另外問一支（rc_person_extra）再併進去：rc_person 很長，那一支遷移檔沒有重寫它。

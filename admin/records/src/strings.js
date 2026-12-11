@@ -160,6 +160,10 @@ export const COMMON = {
 };
 
 export const MINE = {
+  // 2027-03-08：上傳檔案的答案（2027-03-08-uploads-everywhere.sql）。
+  "file.open":        { zh: "打開檔案", en: "Open file" },
+  "file.locked":      { zh: "有上傳檔案（只有管紀錄的人打得開）", en: "File attached (only people who manage records can open it)" },
+  "err.file":         { zh: "打不開這個檔案：", en: "Could not open the file: " },
   "rc.title":         { zh: "BT 後台：紀錄", en: "BT Admin: Records" },
   "err.load":         { zh: "載不到：", en: "Could not load: " },
   "err.create":       { zh: "建不了：", en: "Could not create: " },

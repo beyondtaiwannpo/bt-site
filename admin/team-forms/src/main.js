@@ -227,6 +227,8 @@ function mountFill() {
   S.runner = UI.F.mount(host, d.questions, Object.assign(UI.runOpts(d, S.run), {
     busy: S.busy, draftKey: dk(),
     onChange: (a, p) => { S.run.answers = a; S.run.page = p; },
+    // 2027-03-08：上傳檔案的題。只有真的能送的人才傳（讀者預覽時傳了也只是白佔空間，資料庫也不讓不在名單上的人傳）。
+    onUpload: d.can_submit && S.user ? (q, file) => D.uploadFile(d.form.id, S.user.id, q, file) : null,
     // 不在填的名單上的讀者：看得到、點得過，按送出只說一句「預覽不會送出」。
     onSubmit: d.can_submit ? sendFill : async () => UI.toast(T("msg.previewSent")),
   }));
@@ -383,6 +385,13 @@ document.addEventListener("click", async e => {
 
   // ── 結果 ──
   if (act === "res-more") { S.more[b.dataset.id] = true; render(); return; }
+  // 2027-03-08：打開上傳的檔案。先開一個空分頁再填網址（等 await 回來才 window.open 會被瀏覽器擋掉）。讀不讀得到由資料庫決定（改得動這一份的人）。
+  if (act === "tf-file-open") {
+    const w = window.open("", "_blank");
+    try { const url = await D.fileUrl(b.dataset.path); if (w) w.location = url; else location.href = url; }
+    catch (err) { if (w) w.close(); S.msg = T("err.file") + D.says(err); render(); }
+    return;
+  }
   if (act === "res-csv") {
     const r = S.results; if (!r) return;
     const blob = new Blob([UI.resultsCSV(r.questions, r.responses, r.form.anonymous)], { type: "text/csv;charset=utf-8" });

@@ -160,6 +160,11 @@ export const COMMON = {
 };
 
 export const MINE = {
+  // 2027-03-08：上傳檔案的答案（2027-03-08-uploads-everywhere.sql）。
+  "file.open":        { zh: "打開檔案", en: "Open file" },
+  "file.locked":      { zh: "有上傳檔案（只有改得動這份表單的人打得開）", en: "File attached (only people who can edit this form can open it)" },
+  "err.file":         { zh: "打不開這個檔案：", en: "Could not open the file: " },
+  "err.upload":       { zh: "上傳失敗：", en: "Upload failed: " },
   // 所有表單（2026-11-27，#all）：三種表單一張清單，加「建一份」
   "all.title":        { zh: "所有表單", en: "All forms" },
   "all.k.signup":     { zh: "報名表", en: "Sign-up" },
@@ -385,6 +390,7 @@ export const MINE = {
   "says.badScaleDef": { zh: "量表要從 0 或 1 開始，最多到 10。", en: "A scale starts at 0 or 1 and goes up to at most 10." },
   "says.typeLocked":  { zh: "有人答過的題目不能換題型。要換就加一題新的。", en: "A question with answers can't change type. Add a new question instead." },
   "says.hasAnswers":  { zh: "有人答過的題目刪不掉。", en: "A question with answers can't be deleted." },
+  "says.anonFile":    { zh: "匿名的表單不能有上傳檔案的題：檔案的位置看得出是誰傳的。先把那一題拿掉，或不要匿名。", en: "An anonymous form cannot have file upload questions: where the file is stored shows who uploaded it. Remove that question first, or keep the form named." },
   "says.anonLocked":  { zh: "已經有人填了，不能從匿名改回具名。", en: "People have already answered, so it can't go back from anonymous to named." },
   "says.needQuestions": { zh: "至少要有一題才能打開。", en: "Add at least one question before opening." },
   "says.needRecipients":{ zh: "要先在「發給誰、誰看得到」選人才能打開。", en: "Choose who gets it first, under \"Who gets it, who reads it\"." },

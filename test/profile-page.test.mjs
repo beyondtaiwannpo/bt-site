@@ -349,8 +349,9 @@ test("★ token 不出現在畫面、草稿與送出去的那一份裡，只在�
   // main.js：token 只餵給兩支 rpc 與 langHref、草稿那三支；不印到 console、不碰 localStorage
   const main = readFileSync(new URL("../profile/src/main.js", import.meta.url), "utf8").replace(/^\s*\/\/.*$/gm, "");
   const uses = main.match(/token\(\)/g).length;
-  const okUses = (main.match(/p_token: token\(\)/g) || []).length + (main.match(/UI\.langHref\(token\(\)/g) || []).length + (main.match(/UI\.draft(Save|Load|Clear)\(token\(\)/g) || []).length + (main.match(/token\(\)\.length < 32/g) || []).length;
-  assert.equal(uses, okUses, "main.js 裡每一個 token() 都是 rpc、langHref、草稿或長度檢查");
+  const okUses = (main.match(/p_token: token\(\)/g) || []).length + (main.match(/UI\.langHref\(token\(\)/g) || []).length + (main.match(/UI\.draft(Save|Load|Clear)\(token\(\)/g) || []).length + (main.match(/token\(\)\.length < 32/g) || []).length
+    + (main.match(/UI\.linkHash\(token\(\)\)/g) || []).length;   // 2027-03-08：上傳檔案的資料夾是 token 的 sha256，token 本身不出去
+  assert.equal(uses, okUses, "main.js 裡每一個 token() 都是 rpc、langHref、草稿、長度檢查或算雜湊");
   // 七支，逐支點名：讀、存、存完開帳號（2027-01-25），加上 2026-12-11 學校與工作那兩題的讀與存、Facebook 那三種聯絡方式的讀與存。多一支、少一支、換一支都要回來改這裡。
   assert.deepEqual([...main.matchAll(/supabase\.rpc\("([a-z_]+)", \{ p_token: token\(\)/g)].map(m => m[1]),
     ["rc_public_profile", "rc_public_profile_rows", "rc_public_profile_contacts", "rc_public_profile_save", "rc_public_profile_rows_save", "rc_public_profile_contacts_save", "rc_public_profile_account"]);

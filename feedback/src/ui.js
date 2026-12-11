@@ -41,6 +41,16 @@ export function errorTarget(err, items) {
 
 // 資料庫回的題目變成引擎的形狀（分數題的兩端收進 config）。還沒跑 2026-12-24 的資料庫沒有 config、logic，normalize 補預設，照舊能填。
 // ord 留著：送出時資料庫的錯誤用題號指是哪一題（normalize 不帶 ord）。
+// 2027-03-08：上傳檔案的資料夾（main.js 每打開一次頁面叫一次）。瀏覽器有 crypto.randomUUID 就用它，沒有就用 getRandomValues 拼一個同樣形狀的。
+export function newFolder(cr) {
+  const c = cr || (typeof crypto !== "undefined" ? crypto : null);
+  if (c && c.randomUUID) return c.randomUUID();
+  const b = new Uint8Array(16);
+  if (c && c.getRandomValues) c.getRandomValues(b); else for (let i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256);
+  b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+  const h = [...b].map(x => x.toString(16).padStart(2, "0")).join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
 export const itemsOf = d => ((d && d.questions) || []).map(q => Object.assign(F.normalize(q), { ord: q.ord }));
 // 引擎交出來的答案（[{ q, v }]，v 是文字、多選用換行接起來）變成 rc_public_submit 要的 { 題目 id: 值 }。
 // 多選送陣列：新舊兩版的資料庫都收陣列（新版也收換行接起來的字，舊版不收）。

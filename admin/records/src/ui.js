@@ -629,9 +629,9 @@ export function noAccessHTML() {
 // 這一半：純函式（記分卡怎麼算、結果怎麼統計、名單怎麼算）加畫面。**少畫一顆按鈕不是安全機制。**
 // ═══════════════════════════════════════════════════════════════════════
 
-// 回饋表收得了的題型（2026-12-24-feedback-engine.sql）：引擎的十五種拿掉「上傳檔案」。
-// 回饋是不登入填的，檔案沒有地方放、也沒有人管得到誰讀得到，所以這一套不開。
-export const TYPES = F.ALL_TYPES.filter(t => t !== "file");
+// 回饋表與個人連結收得了的題型：引擎的十五種全部。2027-03-08 起「上傳檔案」也收（Paul：「I need every form to be able to do that」），
+// 檔案放在私人的 rc-uploads，只有管紀錄的人讀得到（supabase/migrations/2027-03-08-uploads-everywhere.sql）。
+export const TYPES = F.ALL_TYPES.slice();
 // 還沒跑那一支的資料庫只收這五種（題目讀回來沒有 config 那一欄就是還沒跑）。
 export const OLD_TYPES = ["short", "long", "single", "multi", "scale"];
 export const isOldDb = questions => (questions || []).length > 0 && !("config" in questions[0]);
@@ -1156,8 +1156,24 @@ export function audienceHTML(r, people, aud, saved, find, msg, busy) {
   };
   return msgHTML(msg) + ROLES.map(block).join("");
 }
-export function resultsHTML(r, msg, showAll) {
+// 2027-03-08：上傳檔案的答案（2027-03-08-uploads-everywhere.sql）是私人 bucket rc-uploads 裡的路徑。
+// 「打開檔案」那顆鈕按了才去要一個 60 秒的簽名網址（main.js 的 rc-file-open）。**只有管紀錄的人讀得到那個檔**（canOpen），
+// 其他看得到結果的人只看到「有檔案」。路徑要落在 <這份表單>/<資料夾>/ 底下才給鈕：回饋表的資料夾是一串亂數，個人連結的是連結的雜湊。
+// 不是檔案的題回 null（呼叫的人照原本的樣子印）；路徑不在對的資料夾就照文字印。
+export const rcFileOk = (path, formId, kind) => F.fileIn(path, formId, kind === "profile" ? F.HASH_RE : F.UUID_RE);
+export function fileAnsHTML(q, v, formId, kind, canOpen) {
+  const one = p => !rcFileOk(p, formId, kind) ? esc(p)
+    : canOpen ? `<button type="button" class="btn ghost sm" data-act="rc-file-open" data-path="${esc(p)}">${esc(T("file.open"))}</button>`
+    : `<span class="mini">${esc(T("file.locked"))}</span>`;
+  if (q && q.type === "file") return one(String(v == null ? "" : v).trim());
+  const rows = F.gridCells(q, v);
+  if (!rows || !rows.some(r => r.some(c => c.kind === "file"))) return null;
+  return rows.map(r => `<div class="ans-row">${r.map(c => `<div>${c.label ? `<span class="mini">${esc(c.label)}</span> ` : ""}${c.kind === "file" ? one(c.v) : esc(c.v).replace(/\n|↵/g, "<br>")}</div>`).join("")}</div>`).join("");
+}
+// canOpen：看的人是不是管紀錄的人（main.js 傳 S.boot.can_manage），只有他們打得開上傳的檔案。
+export function resultsHTML(r, msg, showAll, canOpen) {
   const f = r.form || {}, qs = r.questions || [], rs = r.responses || [], anon = !!f.anonymous;
+  const ansText = (q, v) => { const h = fileAnsHTML(q, v, f.id, f.kind, !!canOpen); return h == null ? esc(v).replace(/\n|↵/g, "<br>") : h; };
   const bands = ["under18", "18plus", "unknown"].map(b => [b, rs.filter(x => (x.age_band || "unknown") === b).length]);
   const kpis = `<div class="todo"><div class="kpi"><div class="kpi-n">${rs.length}</div><div class="kpi-l">${esc(T("res.answered"))}</div></div>
     <div class="kpi"><div class="kpi-n">${rs.filter(x => x.contact_ok).length}</div><div class="kpi-l">${esc(T("res.contactOk"))}</div></div>
@@ -1169,7 +1185,7 @@ export function resultsHTML(r, msg, showAll) {
     if (s.counts) { const of = Math.max(1, ...s.counts.map(c => c.n), ...s.other.map(c => c.n)); return `<div class="card tf-sum">${head}${s.counts.map(c => bar(c.option, c.n, of)).join("")}${s.other.map(c => bar(c.option + " " + T("res.other"), c.n, of)).join("")}</div>`; }
     if (s.dist) { const of = Math.max(1, ...s.dist.map(d => d.n)); return `<div class="card tf-sum">${head}<div class="tf-avg">${esc(T("res.avg", { avg: s.avg == null ? "–" : s.avg, n: s.n, min: s.q.scale_min, max: s.q.scale_max }))}</div>${s.dist.map(d => bar(String(d.v), d.n, of)).join("")}</div>`; }
     const list = showAll && showAll[s.q.id] ? s.texts : s.texts.slice(0, 6);
-    return `<div class="card tf-sum">${head}<div class="mini">${esc(T("res.nAnswers", { n: s.n }))}</div><ul class="tf-texts">${list.map(t => `<li><div>${esc(t.v).replace(/\n|↵/g, "<br>")}</div>${anon || !t.name ? "" : `<span class="mini">${esc(t.name)}</span>`}</li>`).join("")}</ul>
+    return `<div class="card tf-sum">${head}<div class="mini">${esc(T("res.nAnswers", { n: s.n }))}</div><ul class="tf-texts">${list.map(t => `<li><div>${ansText(s.q, t.v)}</div>${anon || !t.name ? "" : `<span class="mini">${esc(t.name)}</span>`}</li>`).join("")}</ul>
       ${s.texts.length > list.length ? `<button type="button" class="lnk" data-act="res-more" data-id="${esc(s.q.id)}">${esc(T("res.showAll", { n: s.texts.length }))}</button>` : ""}</div>`;
   }).join("");
   const each = `<table class="table tf-each"><thead><tr>${anon ? "" : `<th>${esc(T("res.who"))}</th>`}<th>${esc(T("res.when"))}</th><th>${esc(T("res.age"))}</th><th>${esc(T("res.contact"))}</th></tr></thead><tbody>${rs.map(x => `<tr>${anon ? "" : `<td class="t-main">${x.person_id ? `<a href="#people/${esc(x.person_id)}" data-act="open-person" data-id="${esc(x.person_id)}"><b>${esc(x.name || T("common.noName"))}</b></a>` : `<b>${esc(x.name || "")}</b>`}</td>`}<td>${esc(fmtWhen(x.submitted_at))}</td><td>${esc(T("age." + (x.age_band || "unknown")))}</td><td>${x.contact_ok ? "✓" : ""}</td></tr>`).join("")}</tbody></table>`;
@@ -2102,7 +2118,9 @@ export function answerSets(pf) {
     if (q[k].type === "consent") continue;
     const id = String(q[k].form_id || q[k].set || "");
     if (!by.has(id)) by.set(id, { id, title: String(q[k].set || ""), rows: [] });
-    by.get(id).rows.push({ key: k, label: String(q[k].label || k), answer: String(st[k]), ord: Number(q[k].ord) || 0 });
+    // 2027-03-08：上傳檔案的題多帶 type 與 form_id，畫的時候才知道要不要給「打開檔案」（其他題的樣子不變）。
+    by.get(id).rows.push(Object.assign({ key: k, label: String(q[k].label || k), answer: String(st[k]), ord: Number(q[k].ord) || 0 },
+      q[k].type === "file" ? { type: "file", form_id: String(q[k].form_id || "") } : {}));
   }
   const sets = [...by.values()].sort((a, b) => a.title.localeCompare(b.title));
   for (const s of sets) s.rows.sort((a, b) => a.ord - b.ord);
@@ -2110,9 +2128,11 @@ export function answerSets(pf) {
   return stray.length ? sets.concat([{ id: "", title: "", rows: stray }]) : sets;
 }
 // 只讀：那是他自己的話，資料庫也沒有給管的人改的路。
-export function personStoryHTML(d) {
+// 2027-03-08：上傳檔案的答案是一顆「打開檔案」，只有管紀錄的人（canOpen）打得開；路徑要在那一套、連結雜湊的資料夾底下（fileAnsHTML）。
+export function personStoryHTML(d, canOpen) {
   const pf = d.profile || {}, sets = answerSets(pf);
-  const one = s => s.rows.map(r => `<div class="rc-story"><div class="rc-q">${esc(r.label)}</div><p class="rc-a">${brText(r.answer)}</p></div>`).join("");
+  const ans = r => r.type === "file" ? fileAnsHTML({ type: "file" }, r.answer, r.form_id, "profile", !!canOpen) : brText(r.answer);
+  const one = s => s.rows.map(r => `<div class="rc-story"><div class="rc-q">${esc(r.label)}</div><p class="rc-a">${ans(r)}</p></div>`).join("");
   const body = !sets.length ? `<div class="mini">${esc(T("story.empty"))}</div>`
     : `<div class="note">${esc(T(pf.share_story ? "story.shareYes" : "story.shareNo"))}</div>
       ${RAIL.pageTabsHTML("rc-answers", sets.map((s, i) => ({ key: "a" + i, label: esc(s.title || T("story.other")), body: one(s), n: s.rows.length })), { aria: T("story.title") })}
@@ -2298,7 +2318,7 @@ export function personHTML(d, S) {
       // 看的人（改不了的人）的領域、所在地與介紹接在照片後面；管的人的那幾格在照片旁邊，這兩支回空字串。
       + (on ? personNowHTML(d, S, canEdit) + personBioHTML(d, S, canEdit) : "") + edit + (on ? personLabelsHTML(d, S, canEdit) : "") + ctHTML + schHTML + wkHTML + noteHTML },
     { key: "bt", label: T("ptab.bt"), body: posHTML + partHTML + pairHTML + outHTML, n: rows.length },
-    { key: "voice", label: T("ptab.voice"), body: (on ? personStoryHTML(d) + personConsentHTML(d, S, canEdit) + personLinkHTML(d, S, canEdit) : "") + respHTML },
+    { key: "voice", label: T("ptab.voice"), body: (on ? personStoryHTML(d, manage) + personConsentHTML(d, S, canEdit) + personLinkHTML(d, S, canEdit) : "") + respHTML },
     { key: "settings", label: T("ptab.settings"), body: hsHTML + forget },
   ], { aria: T("ptab.aria") }) + dirList;
 }

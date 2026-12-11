@@ -11,10 +11,10 @@ import * as F from "../shared/forms.js";
 
 RC.setLang("en");
 
-test("★ 回饋表收得了的題型：引擎全部減掉上傳檔案；還沒跑新遷移檔的資料庫只有舊的五種", () => {
-  assert.ok(!RC.TYPES.includes("file"));
+test("★ 回饋表收得了的題型：引擎全部（2027-03-08 起含上傳檔案）；還沒跑新遷移檔的資料庫只有舊的五種", () => {
+  assert.ok(RC.TYPES.includes("file"), "2027-03-08-uploads-everywhere.sql：每一種表單都收檔案");
   for (const t of ["short", "long", "email", "phone", "number", "date", "single", "multi", "dropdown", "scale", "consent", "heading", "text", "page"]) assert.ok(RC.TYPES.includes(t), t);
-  assert.equal(RC.TYPES.length, 14);
+  assert.equal(RC.TYPES.length, 15);
   assert.deepEqual(RC.OLD_TYPES, ["short", "long", "single", "multi", "scale"]);
   assert.equal(RC.isOldDb([{ id: "a", type: "short" }]), true);
   assert.equal(RC.isOldDb([{ id: "a", type: "short", config: {} }]), false);
@@ -49,13 +49,13 @@ test("新的一題：前端配 uuid、空題目先給一個字（資料庫不收
   assert.equal(RC.blockProblem({ type: "dropdown", label: "Pick", options: ["A", "B"] }), "");
 });
 
-test("★ 畫布：沒有上傳檔案；匿名的表單加不了 email 題、電話題；有人答過的題刪不掉；代號那一格在每一題上", () => {
+test("★ 畫布：有上傳檔案（2027-03-08）；匿名的表單加不了 email 題、電話題；有人答過的題刪不掉；代號那一格在每一題上", () => {
   const S = { questions: [RC.fromRow({ id: "q1", ord: 1, key: "recommend", type: "scale", label: "Recommend?", scale_min: 1, scale_max: 5, config: {}, answered: true }),
                           RC.fromRow({ id: "q2", ord: 2, type: "page", label: "", config: {} })], fx: { mode: "edit", menuAt: 2, filter: "", logicOpen: new Set() } };
   const base = { form: { id: "f1", kind: "post-event", lang: "en", anonymous: false }, can_edit: true, questions: [{ id: "q1", config: {} }] };
   const html = RC.questionsHTML(base, S);
   assert.match(html, /data-fx-canvas/);
-  assert.doesNotMatch(html, /data-type="file"/);
+  assert.match(html, /data-type="file"/);
   assert.match(html, /data-type="email"/);
   assert.match(html, /class="rc-key"[\s\S]*name="key" value="recommend"/);
   assert.doesNotMatch(html.split('data-fx-blk="q1"')[1].split('data-fx-blk="q2"')[0], /data-act="fx-del"/, "答過的那一題沒有「刪掉」");

@@ -50,7 +50,7 @@ function body() {
     if (!S.results) return UI.msgHTML(S.msg) + UI.skeletonHTML();
     const head = UI.formHeadHTML(S.results, S.sub);
     if (S.sub === "people") return head + UI.audienceHTML(S.results, people(), S.aud, S.audSaved, S.find, S.msg, S.busy);
-    if (S.sub === "results") return head + UI.resultsHTML(S.results, S.msg, S.more);
+    if (S.sub === "results") return head + UI.resultsHTML(S.results, S.msg, S.more, !!(S.boot && S.boot.can_manage));
     if (S.sub === "log") return head + UI.msgHTML(S.msg) + UI.logHTML(S.results);
     return head + UI.formEditHTML(S.results, S);
   }
@@ -489,6 +489,14 @@ document.addEventListener("click", async e => {
   if (act === "back-people") { go("people"); await loadBoot(); render(); return; }
   if (act === "sub") { e.preventDefault(); go(`forms/${S.id}/${b.dataset.t}`); return; }
   if (act === "res-more") { S.more[b.dataset.id] = true; render(); return; }
+  // 2027-03-08：上傳的檔案（回饋表與個人連結）。先開一個空分頁再填網址：等 await 回來才 window.open 會被瀏覽器當成彈出視窗擋掉。
+  // 簽名網址 60 秒就失效；讀不讀得到由資料庫決定（只有管紀錄的人），這裡只是去要。
+  if (act === "rc-file-open") {
+    const w = window.open("", "_blank");
+    try { const url = await D.fileUrl(b.dataset.path); if (w) w.location = url; else location.href = url; }
+    catch (err) { if (w) w.close(); S.msg = T("err.file") + D.says(err); render(); }
+    return;
+  }
 
   // ── 總覽：舊活動 ──
   if (act === "ev-new") { S.pastDraft = { kind: "bootcamp" }; render(); return; }
