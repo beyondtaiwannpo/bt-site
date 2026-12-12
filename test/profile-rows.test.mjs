@@ -205,8 +205,15 @@ test("★ 編輯器：新加的一題畫成空的格子（提示字在），空�
 test("★ 編輯器：結束年那一格下面可以關掉「現在還在念」那個勾、換一句話；填的畫面照著", () => {
   const q = JSON.parse(JSON.stringify(SCH));
   const ed = F.blockHTML(F.normalize(q), [q], { canEdit: true, en: false, links: F.PERSON_LINKS });
-  assert.equal((ed.match(/name="xnowon" checked/g) || []).length, 1, "只有結束年那一格有，預設開著");
-  assert.match(ed, /name="xnowl" class="fx-nowin" value="" placeholder="現在還在念"/);
+  // 2026-12-11 稍晚：搬進整題的六個點選單，排在「可以加好幾筆」下面；說明收在一顆 i 後面。
+  assert.equal((ed.match(/name="nowon" checked/g) || []).length, 1, "有結束年那一格的題才有，預設開著");
+  assert.ok(ed.indexOf('name="repeat"') < ed.indexOf('name="nowon"'), "排在可以加好幾筆下面");
+  assert.match(ed, /name="nowl" value="" placeholder="現在還在念"/);
+  assert.match(ed, /data-fx-local="info" data-k="now"/); assert.match(ed, /data-fx-note="now" hidden/);
+  assert.match(ed, /data-fx-note="repeat" hidden/, "可以加好幾筆的說明也收起來");
+  assert.doesNotMatch(ed, /xnowon/, "格子下面那一行拿掉了");
+  const plain = { id: "p1", type: "short", label: "名字", config: { repeat: true } };
+  assert.doesNotMatch(F.blockHTML(plain, [plain], { canEdit: true, en: false }), /name="nowon"/, "沒有結束年的題沒有這個勾");
   // 換一句話
   q.config.extra[2].nowl = "還在這裡念";
   assert.match(F.questionHTML(F.normalize(q), [["a", "high", "2008", ""]], {}), /<span>還在這裡念<\/span>/);
@@ -215,7 +222,7 @@ test("★ 編輯器：結束年那一格下面可以關掉「現在還在念」�
   const n = F.normalize(q);
   assert.equal(F.boxesOf(n)[3].nowoff, true); assert.equal(F.boxesOf(n)[3].nowl, undefined, "關掉了就不記那一句");
   assert.doesNotMatch(F.questionHTML(n, [["a", "high", "2008", ""]], {}), /data-fxnow/);
-  assert.match(F.blockHTML(n, [n], { canEdit: true, en: false, links: F.PERSON_LINKS }), /name="xnowon"(?! checked)/);
+  assert.match(F.blockHTML(n, [n], { canEdit: true, en: false, links: F.PERSON_LINKS }), /name="nowon"(?! checked)/);
   const d = Object.assign({}, SERVER, { sets: [Object.assign({}, SET, { questions: [NICK, n, WORK] })] });
   const s = P.fromServer(d, ROWS);
   assert.ok(s.answers[n.id].every(r => r[3] !== F.NOW), "學校那一題不勾");

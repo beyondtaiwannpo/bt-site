@@ -11,6 +11,23 @@
   ],
   "updates": [
     {
+      "id": "2026-12-11-menu-info",
+      "date": "2026-12-11",
+      "kind": "better",
+      "area": {
+        "zh": "表單",
+        "en": "Forms"
+      },
+      "title": {
+        "zh": "「現在還在」的勾搬進題目選單",
+        "en": "The “still here” tick moved into the question menu"
+      },
+      "body": {
+        "zh": "學校、工作那一題的「現在還在念／還在做」開關，現在在題目左邊六個點的選單裡，排在「可以加好幾筆」下面。選單裡的說明收起來了，按標題旁邊的 i 才打開。",
+        "en": "The “still studying / still working here” switch for school and job questions is now in the menu behind the six dots next to the question, under “Let them answer several times”. Explanations in that menu are folded; press the small i next to a setting to read one."
+      }
+    },
+    {
       "id": "2026-12-11-school-rows-layout",
       "date": "2026-12-11",
       "kind": "better",
