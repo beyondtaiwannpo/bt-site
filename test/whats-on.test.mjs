@@ -187,9 +187,10 @@ test("★ 首頁只剩兩個畫面（2026-12-08）：信念、從哪裡開始；
   assert.ok(at("</header>") < at('id="start"'), "第一屏之後是從哪裡開始");
   // 沒有藏起來的段落只有這兩個（宣傳影片那兩段沒填影片編號的時候是 hidden）
   const shown = [...body.matchAll(/<(?:header|section)\b[^>]*>/g)].map(m => m[0]).filter(t => !/\bhidden\b/.test(t));
-  // 2026-12-10 使用者加回「我們做什麼」兩種樣子（A 航線 .wwd-a、B 長條 .wwd-b），見 README「首頁加回我們做什麼」。
-  assert.equal(shown.length, 4, "首頁多了一段？加之前先看 README「首頁只剩標題與從哪裡開始」：" + shown.join(" "));
-  assert.deepEqual(shown.filter(t => /class="wwd /.test(t)).map(t => t.match(/wwd-[ab]/)[0]), ["wwd-a", "wwd-b"], "我們做什麼：先航線再長條");
+  // 2026-12-10 使用者加回「我們做什麼」，2026-12-11 只留 B 長條（.wwd-b），深藍的 A 航線拿掉。見 README「首頁加回我們做什麼」。
+  assert.equal(shown.length, 3, "首頁多了一段？加之前先看 README「首頁只剩標題與從哪裡開始」：" + shown.join(" "));
+  assert.deepEqual(shown.filter(t => /class="wwd /.test(t)).map(t => t.match(/wwd-[ab]/)[0]), ["wwd-b"], "我們做什麼只留長條");
+  for (const gone of ["wwd-a\"", "wwd-a ", "wwd-route", "wwd-plane", "wwd-steps"]) assert.ok(!h.includes(gone), "深藍的航線那一塊拿掉了，不該再有 " + gone);
   assert.ok(at('class="wwd wwd-b"') < at('id="unis"'), "在「BT 遍及」上面");
   for (const gone of ['id="what"', 'id="now"', 'id="numbers"', 'class="wrow"', 'class="fig"', "nums-src", "<picture"]) assert.ok(!body.includes(gone), "首頁不該再有 " + gone);
   // 從哪裡開始：三條路，第一條是高中生

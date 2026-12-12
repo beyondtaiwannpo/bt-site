@@ -2840,6 +2840,8 @@ Paul 2026-12-08：「可以改放一顆旋轉中的地球嗎」，貼了一張�
 
 ## 首頁加回「我們做什麼／What we do」，兩種樣子都放（2026-12-10）
 
+**2026-12-11 更新：只留 B 長條。** 使用者：「remove the blue background part from the home page and only leave the ones with bars」。深藍的 A 航線（白卡、虛線、飛機）連同它的樣式整個拿掉，地球讓開的那個上邊距搬到 `.wwd-b`。下面是兩種都放的時候的紀錄，留著當歷史。
+
 使用者給了三張設計圖（A 航線、B 長條、C 照片卡），說「add the first and the second onto the home page before where BT, mentors, and mentee study」，字照 B 長條那一張。
 - 位置：地球下面、「BT 成員、Mentor 及 Mentee 遍及」上面。先是 **A 航線**（深藍底、三張白卡往右上一階一階、一條橘色虛線與飛機），接著 **B 長條**（奶油色底、淺橘／主橘／深藍三根往右變矮的長條）。內容一樣：活動、Mentor 配對、實習。
 - 地球往下超出第一屏，原本由「BT 遍及」的上邊距讓開，現在改由 A 那一塊讓開（同一個算式）。只留 B 的話要把那個上邊距搬過去。

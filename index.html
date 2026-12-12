@@ -610,12 +610,11 @@ small{font-family:var(--display);font-weight:700;font-size:13px;letter-spacing:.
 .unis-row.rev{animation-direction:reverse}
 .unis-win + .unis-win{margin-top:clamp(8px,1.6vh,18px)}
 
-/* 我們做什麼／What we do（2026-12-10 使用者給的三張設計圖，選了前兩張都放：A 航線、B 長條）。字照 B 長條那一張。
-   放在地球下面、「BT 遍及」上面。地球往下超出第一屏，原本由 .unis 的上邊距讓開，現在改由 .wwd-a 讓開（同一個算式）。
+/* 我們做什麼／What we do（2026-12-10 使用者給的三張設計圖，先放了 A 航線與 B 長條兩種；2026-12-11 使用者說只留 B 長條）。字照 B 長條那一張。
+   放在地球下面、「BT 遍及」上面。地球往下超出第一屏，原本由 .unis 的上邊距讓開，現在改由 .wwd-b 讓開（同一個算式）。
    三個計畫的字與連結寫在下面的 HTML（中英各一份 span）。「報名中」「2027 年 2 月開放」是寫死的，狀態變了要回來改這裡。 */
 .wwd{position:relative;padding:clamp(64px,9vh,120px) var(--gut);color:var(--bt-navy)}
 .wwd h2{font-size:clamp(40px,5vw,72px);line-height:1;margin:0}
-.wwd-a{margin-top:max(calc(260px + clamp(36px,6vh,80px)), calc(var(--globe-d) / 2 - 46svh + 35px + clamp(56px,10vh,120px)));background:var(--bt-navy);color:var(--bt-cream);overflow:hidden}
 .wwd ~ .unis{margin-top:clamp(56px,9vh,110px)}
 .wwd-card{display:flex;flex-direction:column;box-sizing:border-box;border-radius:16px;background:rgba(255,255,255,.97);color:var(--bt-navy);padding:clamp(20px,2vw,28px)}
 .wwd-card h3{font-family:var(--display);font-weight:700;font-size:clamp(32px,3vw,44px);line-height:1;margin:0}
@@ -626,17 +625,8 @@ small{font-family:var(--display);font-weight:700;font-size:13px;letter-spacing:.
 .wwd-tag{display:inline-block;padding:5px 13px;border-radius:999px;border:1px solid currentColor;font-size:clamp(13.5px,1.05vw,15px);font-weight:600;color:inherit;text-decoration:none}
 .wwd-act a:not(.wwd-tag){color:inherit;font-size:clamp(14.5px,1.15vw,16.5px);font-weight:600;text-underline-offset:3px}
 .wwd-act a:hover{text-decoration-color:var(--bt-orange)}
-/* A 航線：三張白卡往右上一階一階，後面一條橘色虛線與一架飛機。 */
-.wwd-a .wwd-steps{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(18px,2.2vw,32px);align-items:start;margin-top:clamp(-60px,-4vw,0px);padding-bottom:clamp(40px,6vw,90px)}
-.wwd-a .wwd-card{position:relative;z-index:1}
-.wwd-a .wwd-card:nth-of-type(1){margin-top:clamp(170px,19vw,290px);box-shadow:0 0 0 3px var(--bt-orange)}
-.wwd-a .wwd-card:nth-of-type(2){margin-top:clamp(85px,9.5vw,145px)}
-.wwd-a .wwd-card:nth-of-type(1) .wwd-tag{background:var(--bt-orange);border-color:var(--bt-orange)}
-.wwd-route{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
-.wwd-route path{fill:none;stroke:var(--bt-orange);stroke-width:2.5;stroke-dasharray:9 9;vector-effect:non-scaling-stroke}
-.wwd-plane{position:absolute;top:clamp(16px,2.4vw,30px);right:clamp(12px,1.8vw,22px);width:32px;fill:var(--bt-orange);rotate:45deg}
 /* B 長條：三根往右變矮的長條，淺橘、主橘、深藍，貼著下緣。 */
-.wwd-b{background:var(--bt-cream);padding-bottom:0}
+.wwd-b{margin-top:max(calc(260px + clamp(36px,6vh,80px)), calc(var(--globe-d) / 2 - 46svh + 35px + clamp(56px,10vh,120px)));background:var(--bt-cream);padding-bottom:0}
 .wwd-b .wwd-bars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;margin-top:clamp(40px,6vw,90px)}
 .wwd-b .wwd-card{border-radius:18px 18px 0 0;background:var(--bt-sand);padding:clamp(24px,2.6vw,36px)}
 .wwd-b .wwd-card h3{font-size:clamp(38px,3.8vw,56px)}
@@ -645,9 +635,7 @@ small{font-family:var(--display);font-weight:700;font-size:13px;letter-spacing:.
 .wwd-b .wwd-card:nth-child(3){min-height:clamp(220px,20vw,280px);background:var(--bt-navy);color:var(--bt-cream)}
 .wwd-b .wwd-card:nth-child(1) .wwd-tag{background:var(--bt-navy);border-color:var(--bt-navy);color:var(--bt-cream)}
 @media (max-width:820px){
-  .wwd-a .wwd-steps,.wwd-b .wwd-bars{grid-template-columns:1fr;margin-top:28px}
-  .wwd-a .wwd-card:nth-of-type(1),.wwd-a .wwd-card:nth-of-type(2){margin-top:0}
-  .wwd-route{display:none}
+  .wwd-b .wwd-bars{grid-template-columns:1fr;margin-top:28px}
   .wwd-b .wwd-card:nth-child(n){min-height:0;border-radius:18px 18px 0 0}
   .wwd-b .wwd-card + .wwd-card{margin-top:-14px}
 }
@@ -827,20 +815,7 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
   </div>
 </section>
 </div>
-
-<!-- 我們做什麼／What we do（2026-12-10）：同一段內容兩種樣子，A 航線（深藍、往右上的三張卡）與 B 長條（奶油色、三根長條）。
-     使用者說兩張都先放上來。之後只留一種的話，刪掉另一個 section 與它那幾行樣式（.wwd-a 或 .wwd-b）就好；
-     刪掉 .wwd-a 的話，地球讓開的那個上邊距要搬到留下來的那一個。⚠ 首頁的對外文案照規矩要 Paul 點頭才上線。 -->
-<section class="wwd wwd-a" aria-labelledby="wwd-a-h">
-  <h2 id="wwd-a-h"><span class="zh">我們做什麼</span><span class="en">What we do</span></h2>
-  <div class="wwd-steps">
-    <svg class="wwd-route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M-12 108 C 2 104, 10 98, 14 90 L 30 66 C 36 60, 46 54, 52 46 L 66 30 C 74 18, 90 8, 112 -6"/></svg>
-    <article class="wwd-card"><h3><span class="zh">活動</span><span class="en">Events</span></h3><p><span class="zh">講座與營隊，告訴你申請國外大學實際上是怎麼一回事，以及在不同國家生活是什麼樣子。</span><span class="en">Bootcamps and talks on how applying abroad really works and what life is like in different countries.</span></p><span class="meta"><span class="zh">高一到高三，一到兩天，免費</span><span class="en">Grade 10–12, one or two days, free</span></span><div class="wwd-act"><a class="wwd-tag" href="./apply/"><span class="zh">報名中</span><span class="en">Sign-up open</span></a></div></article>
-    <article class="wwd-card"><h3><span class="zh">Mentor 配對</span><span class="en">Mentorship</span></h3><p><span class="zh">幫高中生配對有申請或留學經驗的 Mentor。</span><span class="en">Matches high school students with mentors who have experience applying or studying abroad.</span></p><span class="meta"><span class="zh">一學期，免費</span><span class="en">One semester, free</span></span><div class="wwd-act"><span class="wwd-tag"><span class="zh">2027 年 2 月開放</span><span class="en">Opens Feb 2027</span></span><a href="./team/#mentorship"><span class="zh">配對怎麼進行</span><span class="en">How matching works</span></a></div></article>
-    <article class="wwd-card"><h3><span class="zh">實習</span><span class="en">Internship</span></h3><p><span class="zh">給想在團隊合作、領導與溝通上累積經驗的高中生。</span><span class="en">For high school students who want to gain experience in team work, leadership and communication.</span></p><span class="meta"><span class="zh">一年，免費</span><span class="en">One year, free</span></span><div class="wwd-act"><span class="wwd-tag"><span class="zh">2027 年 2 月開放</span><span class="en">Opens Feb 2027</span></span><a href="./team/#internship"><span class="zh">認識實習</span><span class="en">About the internship</span></a></div></article>
-  </div>
-  <svg class="wwd-plane" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15.5v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V8.5l-8 5v2l8-2.5V18l-2 1.5V21l3.5-1 3.5 1v-1.5L13 18v-5z"/></svg>
-</section>
+<!-- 我們做什麼／What we do（2026-12-10 加回，2026-12-11 只留 B 長條：奶油色、三根往右變矮的長條）。⚠ 首頁的對外文案照規矩要 Paul 點頭才上線。 -->
 <section class="wwd wwd-b" aria-labelledby="wwd-b-h">
   <h2 id="wwd-b-h"><span class="zh">我們做什麼</span><span class="en">What we do</span></h2>
   <div class="wwd-bars">
