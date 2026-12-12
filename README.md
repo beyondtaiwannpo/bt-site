@@ -1904,8 +1904,8 @@ Meta 說這種連線（Instagram API with Unified login）**一定要掛在一�
 
 **檔案**
 - 資料庫：`supabase/migrations/2027-02-28-ig-series.sql`（表 `series_posts`、bucket `ig-series`、後台四支 `series_list`／`series_add`／`series_move`／`series_remove`、對外一支 `public_ig_series`）。
-  ⚠ **還沒在正式 Supabase 跑過**，也還沒在本機的 smoke 跑過（這台電腦沒有 Postgres 伺服器；smoke 裡已經寫好那一段）。要先跑過 `2026-11-27-college-posts.sql`。
-  ⚠ 它是新增資料表的遷移檔，照 GOALS.md 要 Paul 點頭才跑。**不需要** Instagram 連線。
+  **2026-12-11 已在正式 Supabase 跑過，驗收表全部 PASS。** 本機的 smoke 還沒跑過（這台電腦沒有 Postgres 伺服器；smoke 裡已經寫好那一段）。前提是 `2026-11-27-college-posts.sql` 跑過（跑之前確認 `mkt_can_edit()` 在）。
+  SQL Editor 會跳「Potential issue detected」：那是 `drop policy if exists`（重建自己的四條圖片權限）與 `revoke`，不刪任何資料，按 Run query。**不需要** Instagram 連線。
 - 誰能做什麼：看清單是看得到 Marketing 那幾頁的人（`mkt_can_view`）；加、換、拿掉是 Marketing「改」以上或 Co-President、Senior Adviser（`mkt_can_edit`）。
   連結只收 instagram.com 的一則貼文或 Reel（資料庫 `series_clean_link`），同一則不能加兩次。對外的 `public_ig_series()` 沒登入叫得動。
 - 後台：`admin/marketing/src/ui.js` 的 `seriesPageHTML`、`main.js` 的 `addSeries`，側欄那一格與導覽在 `shared/rail.js`。
