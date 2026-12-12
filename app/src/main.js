@@ -151,7 +151,9 @@ async function loadStudentBits() {
     // 表單只有一個 title（多半是中文）；英文畫面用那場活動的 title_en（public_events() 誰都叫得到）。沒有對到就照舊。
     const en = await englishTitles();
     S.apps = (ap.data || []).map(a => ({
-      id: a.id, form_id: a.form_id, status: a.status,
+      id: a.id, form_id: a.form_id,
+      // 被請補充、可是表單關了又過了七天：他已經讀不到那份表單（forms 是空的），也送不了了，就當一般的「已收到」，不要一直叫他去改。
+      status: a.status === "changes" && !a.forms ? "received" : a.status,
       title: en[a.form_id] || (a.forms && a.forms.title) || T("m.formGone"),
       notify_by: a.forms && a.forms.notify_by,
       // 只收 https:// 開頭的（2026-12-11 安全）：別的（例如 javascript:）放進連結，點了會在這一頁跑程式。資料庫那一邊也加了同一道檢查。

@@ -233,6 +233,8 @@ export function questionsHTML(questions, canEdit, ed, formEn) {
 // ═══════════════════════════════════════════════════════════════════════
 export const APP_STATUS = [
   { v: "received",  label: "app.received",  tag: "" },
+  // 2027-03-19：請他補充，等他改好再送一次（資料庫 ask_for_changes）。送回來就變回 received，revised_at 有值。
+  { v: "changes",   label: "app.changes",   tag: "warn" },
   { v: "interview", label: "app.interview", tag: "closed" },
   { v: "accepted",  label: "app.accepted",  tag: "open" },
   { v: "rejected",  label: "app.rejected",  tag: "draft" },
@@ -334,7 +336,8 @@ export function recruitTagHTML(a, rc, busy) {
   return tag + btn;
 }
 
-export function appsHTML(form, apps, questions, canDecide, sel, filter, pending, msg, busy, rc) {
+// ask：按了「請他補充」才有，{ note } 是寫到一半的那一段話。沒有就是 null，不畫那一塊。
+export function appsHTML(form, apps, questions, canDecide, sel, filter, pending, msg, busy, rc, ask) {
   const shown = filter === "all" ? apps : apps.filter(a => a.status === filter);
   const counts = {};
   for (const s of APP_STATUS) counts[s.v] = apps.filter(a => a.status === s.v).length;
@@ -350,13 +353,15 @@ export function appsHTML(form, apps, questions, canDecide, sel, filter, pending,
           <div class="fhead">
             <b>${esc(a.applicant_name)}</b>
             <span class="tag ${st.tag}">${esc(T(st.label))}</span>
+            ${a.revised_at ? `<span class="tag" data-revised>${T("apps.revised", { when: fmtWhen(a.revised_at) })}</span>` : ""}
             ${a.ticket ? `<span class="tag" data-ticket>${T("apps.ticket", { name: esc(evTicketName(a.ticket)) })}</span>` : ""}
             ${recruitTagHTML(a, rc, busy)}
           </div>
           <div class="fmeta">${[esc(a.applicant_school || T("apps.noSchool")), esc(a.applicant_grade || ""),
             esc(a.applicant_email), T("apps.submitted", { when: fmtWhen(a.submitted_at) })].filter(Boolean).join("・")}
             ${a.guardian_email ? "<br>" + T("apps.guardian") + esc(a.guardian_email) : ""}
-            ${a.meta && typeof a.meta === "object" && Object.keys(a.meta).length ? "<br>" + T("apps.meta") + Object.entries(a.meta).map(([k, v]) => esc(k) + " = " + esc(v)).join("、") : ""}</div>
+            ${a.meta && typeof a.meta === "object" && Object.keys(a.meta).length ? "<br>" + T("apps.meta") + Object.entries(a.meta).map(([k, v]) => esc(k) + " = " + esc(v)).join("、") : ""}
+            ${a.change_note ? "<br>" + T("apps.askedFor", { when: fmtWhen(a.change_asked_at) }) + esc(a.change_note).replace(/\n/g, "<br>") : ""}</div>
           <details class="ans">
             <summary>${T("apps.answers")}</summary>
             <dl>${questions.filter(q => F.isInput(q)).map(q => `<dt>${esc(q.label)}</dt><dd>${answerHTML(q, a.answers.get ? a.answers.get(q.id) : "", canDecide, a.user_id)}</dd>`).join("")}</dl>
@@ -374,7 +379,9 @@ export function appsHTML(form, apps, questions, canDecide, sel, filter, pending,
     <button class="btn sm" data-act="decide" data-s="interview" ${sel.size && !busy ? "" : "disabled"}>${T("app.interview")}</button>
     <button class="btn sm" data-act="decide" data-s="accepted"  ${sel.size && !busy ? "" : "disabled"}>${T("app.accepted")}</button>
     <button class="btn sm" data-act="decide" data-s="rejected"  ${sel.size && !busy ? "" : "disabled"}>${T("app.rejected")}</button>
-  </div>` : "";
+    <button class="btn ghost sm" data-act="ask-changes" aria-expanded="${!!ask}" ${sel.size && !busy ? "" : "disabled"}>${T("apps.askChanges")}</button>
+    <button class="btn quiet danger sm" data-act="apps-delete" ${sel.size && !busy ? "" : "disabled"}>${T("common.delete")}</button>
+  </div>${ask ? askChangesHTML(sel.size, ask.note, busy) : ""}` : "";
 
   return formHeadHTML(form, "apps", apps.length)
     + msgHTML(msg)
@@ -388,6 +395,16 @@ export function appsHTML(form, apps, questions, canDecide, sel, filter, pending,
     ${shown.length ? `<ul class="flist alist2">${rows}</ul>`
       : emptyHTML(apps.length ? T("apps.emptyFilter") : T("apps.empty"),
                   apps.length ? T("apps.emptyFilterHint") : T("apps.emptyHint"))}`);
+}
+
+// 請他補充（2026-12-12 Paul：婉拒之外，也要能請他把答案寫好一點再送回來）。寫的這一段會放進信裡，他在申請頁上也看得到。
+export const CHANGE_NOTE_MAX = 2000;
+function askChangesHTML(n, note, busy) {
+  return `<div class="exbox" id="ask-changes"><label><i>${T("apps.askLabel")}</i>
+      <textarea id="ap-note" data-noauto="1" maxlength="${CHANGE_NOTE_MAX}" placeholder="${esc(T("apps.askPh"))}"${busy ? " disabled" : ""}>${esc(note || "")}</textarea></label>
+    <div class="mini">${T("apps.askHelp")}</div>
+    <div class="row"><button class="btn sm" data-act="ask-changes-send" ${n && !busy ? "" : "disabled"}>${T("apps.askSend", { n })}</button>
+      <button class="btn ghost sm" data-act="ask-changes-close">${T("common.cancel")}</button></div></div>`;
 }
 
 // 還沒寄出去的信。**沒有待寄的信就完全不畫**，

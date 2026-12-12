@@ -122,6 +122,9 @@ export const MINE = {
   "cp.why":           { zh: "我們問學校與年級，是為了知道要把活動辦在哪裡、辦給誰。\n      <b>不會公開，也不會給任何第三方。</b>完整寫在<a href=\"../privacy/\">隱私政策</a>。", en: "We ask for your school and grade to know where to hold events and for whom. <b>They are never published or given to any third party.</b> The full text is in the <a href=\"../privacy/\">privacy policy</a>." },
   // 我的申請
   "st.interview":     { zh: "邀請你面試", en: "Invited to interview" },
+  "st.changes":       { zh: "想請你補充", en: "Asked you to add to it" },
+  "sd.revise":        { zh: "改我的申請", en: "Edit my application" },
+  "sd.nextRevise":    { zh: "「{title}」想請你再補充一下，改好再送出一次。", en: "Please add to your application for {title}, then submit again." },
   "st.accepted":      { zh: "錄取了", en: "Accepted" },
   "st.rejected":      { zh: "這次沒有錄取", en: "Not accepted this time" },
   "st.receivedBy":    { zh: "已收到，{by} 前會通知你", en: "Received. You will hear from us by {by}" },
@@ -160,6 +163,7 @@ export const MINE = {
   "sd.subscribed":    { zh: "有訂閱", en: "subscribed" },
   "sd.unsubscribed":  { zh: "沒有訂閱", en: "not subscribed" },
   "sd.edit":          { zh: "改我的資料", en: "Edit my details" },
+  "sd.profile":       { zh: "我的檔案", en: "My profile" },
   "sd.settings":      { zh: "設定", en: "Settings" },
   "sd.ig":            { zh: "下一場探索營、下一輪導生配對都會先公布在\n      <a href=\"https://www.instagram.com/beyondtaiwan/\">Instagram</a>，\n      也可以先看<a href=\"../apply/\">現在開放什麼</a>。", en: "The next camp and the next round of mentor matching are announced first on <a href=\"https://www.instagram.com/beyondtaiwan/\">Instagram</a>. You can also see <a href=\"../apply/\">what is open now</a>." },
   "sd.claim":         { zh: "我是幹部或校友，我有邀請碼", en: "I am a cadre or alumnus and I have an invite code" },

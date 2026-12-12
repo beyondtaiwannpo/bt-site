@@ -8333,6 +8333,64 @@ psql -d "${DB}" -X -q -c "update public.people set name_en = 'FAalumni2' where i
 chk "還在的人改名字，舊名字照舊記下來" "FAalumni" "select value from public.rc_identities where person_id = 'fb000000-0000-0000-0000-000000000003' and source = 'renamed'"
 chk "★ 被擋的三個人帳號與名字都還在" "3" "select count(*) from public.people pe join auth.users u on u.id = pe.profile_id where pe.id::text like 'fb000000-%' and pe.name_en is not null and pe.forgotten_at is null"
 
+echo "── 請申請人補充再送一次、刪掉一份申請（2027-03-19-ask-for-changes.sql）──"
+ACM=supabase/migrations/2027-03-19-ask-for-changes.sql
+for i in 1 2; do
+  js=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${ACM}" 2>&1 || true)
+  if echo "${js}" | grep -q "OVERALL|||PASS$" && ! echo "${js}" | grep -q "|FAIL"; then echo "  ok   那一支驗收表全 PASS（第 ${i} 次跑）"; pass=$((pass+1)); else echo "  FAIL 那一支第 ${i} 次跑："; echo "${js}" | head -12; fail=$((fail+1)); fi
+done
+ACF='ac000000-0000-0000-0000-000000000001'; ACQ1='ac100000-0000-0000-0000-000000000001'; ACQ2='ac100000-0000-0000-0000-000000000002'; ACQ3='ac100000-0000-0000-0000-000000000003'
+ACU1='ac200000-0000-0000-0000-000000000001'; ACU2='ac200000-0000-0000-0000-000000000002'; ACU3='ac200000-0000-0000-0000-000000000003'
+for i in 1 2 3; do
+  psql -d "${DB}" -X -q -v ON_ERROR_STOP=1 -c "insert into auth.users (id, email) values ('ac200000-0000-0000-0000-00000000000${i}', 'ac${i}@example.com') on conflict do nothing;" \
+    -c "insert into public.profiles (id, name_en, role, school, grade) values ('ac200000-0000-0000-0000-00000000000${i}', 'AC${i}', 'student', 'AC High', '高二') on conflict (id) do update set name_en = excluded.name_en, role = excluded.role, school = excluded.school, grade = excluded.grade;" >/dev/null
+done
+psql -d "${DB}" -X -q -v ON_ERROR_STOP=1 -c "insert into public.forms (id, kind, team, title, status, max_responses) values ('${ACF}', 'program', 'Curriculum', 'AC表單', 'open', 3);" \
+  -c "insert into public.form_questions (id, form_id, ord, label, type, required) values ('${ACQ1}', '${ACF}', 1, '為什麼', 'long', true), ('${ACQ2}', '${ACF}', 2, '還有嗎', 'short', false), ('${ACQ3}', '${ACF}', 3, '舊題', 'short', false);" >/dev/null
+for i in 1 2 3; do
+  chkas "ac200000-0000-0000-0000-00000000000${i}" "第 ${i} 個人送出申請" "t" "select public.submit_application('${ACF}', '[{\"q\":\"${ACQ1}\",\"v\":\"short answer\"},{\"q\":\"${ACQ2}\",\"v\":\"more\"},{\"q\":\"${ACQ3}\",\"v\":\"old answer\"}]'::jsonb) is not null"
+done
+psql -d "${DB}" -X -q -v ON_ERROR_STOP=1 -c "update public.form_questions set config = '{\"hidden\":true}' where id = '${ACQ3}';" >/dev/null
+ACA1=$(psql -d "${DB}" -X -A -t -q -c "select id from public.applications where user_id = '${ACU1}' and form_id = '${ACF}'" | tr -d ' \n')
+ACA2=$(psql -d "${DB}" -X -A -t -q -c "select id from public.applications where user_id = '${ACU2}' and form_id = '${ACF}'" | tr -d ' \n')
+ACA3=$(psql -d "${DB}" -X -A -t -q -c "select id from public.applications where user_id = '${ACU3}' and form_id = '${ACF}'" | tr -d ' \n')
+ACNEW="'[{\"q\":\"${ACQ1}\",\"v\":\"a much better answer\"}]'::jsonb"
+chkraise "★ 申請人自己叫不動" "not_director_of" "perform set_config('test.uid','${ACU1}',true); perform public.ask_for_changes(array['${ACA1}']::uuid[], 'x');"
+chkraise "★ 申請人刪不了別人的，也刪不了自己的" "not_director_of" "perform set_config('test.uid','${ACU1}',true); perform public.delete_applications(array['${ACA1}']::uuid[]);"
+chkraise "★ 沒登入的人叫不動" "permission denied" "set local role anon; perform public.ask_for_changes(array['${ACA1}']::uuid[], 'x');"
+chkraise "★ 沒登入的人刪不了" "permission denied" "set local role anon; perform public.delete_applications(array['${ACA1}']::uuid[]);"
+chkraise "沒寫要補充什麼就擋" "need_change_note" "perform set_config('test.uid','${PAUL}',true); perform public.ask_for_changes(array['${ACA1}']::uuid[], '  ');"
+chkas "${PAUL}" "先婉拒第一個人" "1" "select public.decide_applications(array['${ACA1}']::uuid[], 'rejected')"
+chkas "${ACU1}" "★ 婉拒之後自己再送一次，答案沒有變（跟以前一樣）" "rejected|shortanswer" "select public.submit_application('${ACF}', ${ACNEW}) is null; select a.status, x.value from public.applications a join public.application_answers x on x.application_id = a.id and x.question_id = '${ACQ1}' where a.id = '${ACA1}'" 
+chkas "${PAUL}" "錄取第三個人" "1" "select public.decide_applications(array['${ACA3}']::uuid[], 'accepted')"
+chkraise "★ 選到錄取的人，整批擋" "already_accepted" "perform set_config('test.uid','${PAUL}',true); perform public.ask_for_changes(array['${ACA1}','${ACA3}']::uuid[], 'x');"
+chk "★ 擋下來的那一次什麼都沒改" "rejected" "select status from public.applications where id = '${ACA1}'"
+chkas "${PAUL}" "★ 婉拒過的人請得了，按兩下只寄一封" "2|0" "select public.ask_for_changes(array['${ACA1}','${ACA2}']::uuid[], 'Tell us about {姓名}'), 0" 
+chkas "${PAUL}" "再按一次同一段話：不寄第二封" "0" "select public.ask_for_changes(array['${ACA1}','${ACA2}']::uuid[], 'Tell us about {姓名}')"
+chk "★ 一人一封，那段話中英兩邊都在，而且原樣（不被當成代換符號）" "2|2|t" "select count(*), min((length(body) - length(replace(body, 'Tell us about {姓名}', ''))) / length('Tell us about {姓名}')), bool_and(body not like '%{留言}%' and body like '%AC%') from public.mail_outbox where kind = 'changes' and form_id = '${ACF}'"
+chk "★ 還沒寄出去的婉拒信不寄了" "0" "select count(*) from public.mail_outbox where application_id = '${ACA1}' and kind = 'rejected' and sent_at is null"
+chk "★ 信的按鈕連到那一份申請" "https://beyondtaiwannpo.com/apply/?f=${ACF}" "select distinct public.mail_button_url(m) from public.mail_outbox m where kind = 'changes' and form_id = '${ACF}'"
+psql -d "${DB}" -X -q -v ON_ERROR_STOP=1 -c "update public.forms set status = 'closed' where id = '${ACF}';" >/dev/null
+chkrole authenticated "${ACU1}" "★ 表單關了，被請的人讀得到表單與題目" "1|3" "select (select count(*) from public.forms where id = '${ACF}'), (select count(*) from public.form_questions where form_id = '${ACF}')"
+chkrole authenticated "${ACU3}" "★ 沒被請的人讀不到關了的表單" "0|0" "select (select count(*) from public.forms where id = '${ACF}'), (select count(*) from public.form_questions where form_id = '${ACF}')"
+chkraise "改的時候必填照舊要填" "missing:" "perform set_config('test.uid','${ACU1}',true); perform public.submit_application('${ACF}', '[]'::jsonb);"
+chkas "${ACU1}" "★ 表單關了也額滿了，被請的人照樣送得了，還是原本那一份" "${ACA1}" "select public.submit_application('${ACF}', ${ACNEW})"
+chk "★ 回到還沒處理、記了改好的時間、答案換新的、沒再填的拿掉、藏起來的題留著" "received|t|amuchbetteranswer,oldanswer" "select a.status, a.revised_at is not null, (select string_agg(x.value, ',' order by x.value) from public.application_answers x where x.application_id = a.id) from public.applications a where a.id = '${ACA1}'"
+chkraise "★ 送完之後表單關著，就不能再改第二次" "form_closed" "perform set_config('test.uid','${ACU1}',true); perform public.submit_application('${ACF}', ${ACNEW});"
+psql -d "${DB}" -X -q -c "update public.applications set change_asked_at = now() - interval '8 days' where id = '${ACA2}';" >/dev/null
+chkraise "★ 過了七天，表單又關著：送不了" "form_closed" "perform set_config('test.uid','${ACU2}',true); perform public.submit_application('${ACF}', ${ACNEW});"
+chkrole authenticated "${ACU2}" "過了七天就讀不到關了的表單" "0" "select count(*) from public.forms where id = '${ACF}'"
+psql -d "${DB}" -X -q -c "update public.forms set status = 'open' where id = '${ACF}';" >/dev/null
+chkas "${PAUL}" "★ 刪掉一份申請" "1" "select public.delete_applications(array['${ACA2}']::uuid[])"
+chk "★ 申請、答案、還沒寄的信都不在了，別人的還在" "0|0|0|2" "select (select count(*) from public.applications where id = '${ACA2}'), (select count(*) from public.application_answers where application_id = '${ACA2}'), (select count(*) from public.mail_outbox where to_email = 'ac2@example.com'), (select count(*) from public.applications where form_id = '${ACF}')"
+chkas "${ACU2}" "★ 刪掉之後那個人可以重新申請" "t" "select public.submit_application('${ACF}', ${ACNEW}) <> '${ACA2}'"
+# 破壞測試：拿掉「改得動那份表單的人才行」，驗收表要變紅
+sed "s/if not public.form_can_edit(r.form_id) then raise/if false then raise/" "${ACM}" > "${BROKEN}"
+bk=$(psql -d "${DB}" -X -A -t -q -f "${BROKEN}" 2>&1 || true)
+if echo "${bk}" | grep -q "OVERALL.*FAIL"; then echo "  ok   ★ 破壞測試：權限那一道拿掉，驗收表變紅"; pass=$((pass+1)); else echo "  FAIL 權限那一道拿掉驗收表沒變紅：$(echo "${bk}" | head -5)"; fail=$((fail+1)); fi
+js=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${ACM}" 2>&1 || true)
+if echo "${js}" | grep -q "OVERALL|||PASS$"; then echo "  ok   破壞測試之後裝回正確的那一版"; pass=$((pass+1)); else echo "  FAIL 裝回正確版沒過：$(echo "${js}" | head -5)"; fail=$((fail+1)); fi
+
 echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi
 exit "$fail"

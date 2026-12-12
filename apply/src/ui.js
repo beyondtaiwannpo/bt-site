@@ -32,6 +32,13 @@ const DICT = {
              "You can see the status of this application on your account page."],
   toAcct:   ["去我的帳號", "Go to my account"],
   already:  ["你已經送出過這一份申請了。", "You have already submitted this one."],
+  // 請你補充（2027-03-19）：後台的人看過、請他把答案寫好一點再送一次。原本的答案都帶進來。
+  revTitle: ["我們看過你的申請了，想請你再補充一下：", "We read your application and would like you to add to it:"],
+  revHow:   ["你之前寫的答案都在下面，直接改，改好再送出一次。", "Your earlier answers are below. Edit them and submit again."],
+  revBy:    ["請在 {d} 前送出。", "Please submit by {d}."],
+  resubmit: ["送出改好的申請", "Submit again"],
+  revDone:  ["收到你改好的申請了。", "We got your new version."],
+  revIn:    ["收到信請你補充的人，先登入當初送出時用的帳號，就改得了。", "If we emailed you to add to your application, sign in with the account you used and you can still edit it."],
   guardian: ["家長或監護人的 email", "Parent or guardian email"],
   guardHelp:["未滿 18 歲請填。我們會寄一封信告訴他你申請了什麼、我們保存哪些資料。不是要簽名。",
              "If you are under 18. We send them one email saying what you applied for and what we keep. No signature needed."],
@@ -155,7 +162,8 @@ export function eventLine(ev, en) {
   const when = ev.starts_at ? fmtDate(ev.starts_at, en) : "";
   return [when, ev.place].filter(Boolean).join(en ? " · " : "・");
 }
-export function formHTML(form, questions, state, msg, busy, en, run, reason, tk, ev) {
+// rev：這個人被請補充（applications 自己那一筆，status 是 changes）。有的話上面印後台寫的那一段話，報名類型不再問一次。
+export function formHTML(form, questions, state, msg, busy, en, run, reason, tk, ev, rev) {
   const editable = state === "signedIn";
   const head = `<p><button class="quiet" data-act="back">${esc(T(ev ? "backEvent" : "back", en))}</button></p>
     <h3 style="font-family:var(--display);font-size:clamp(24px,2.8vw,34px);margin:14px 0 8px">${esc(form.title)}</h3>
@@ -164,6 +172,7 @@ export function formHTML(form, questions, state, msg, busy, en, run, reason, tk,
     ${form.notify_by ? `<p class="ap-ev">${esc(T("notify", en))}${fmtDate(form.notify_by, en)}${esc(T("notify2", en))}</p>` : ""}
     ${form.closes_at && state !== "closed" ? `<p class="ap-ev">${esc(T("closesAt", en))}${fmtDate(form.closes_at, en)}</p>` : ""}
     ${msg ? `<div class="warn" role="alert">${esc(msg)}</div>` : ""}`;
+  if (editable && rev) return head + reviseHTML(rev, en) + `<div id="fx-run">${run || ""}</div>`;
   const types = tk && state !== "already" && state !== "closed" ? ticketsHTML(tk.tickets, tk.picked, en) : "";
   if (types && !(tk.tickets || []).some(t => t.id === tk.picked)) return head + types;
   if (editable) return head + types + `<div id="fx-run">${run || ""}</div>`;
@@ -176,6 +185,16 @@ export function formHTML(form, questions, state, msg, busy, en, run, reason, tk,
       <p><button class="btn" data-act="signin">${esc(T("toProfile", en))}</button></p>` : "")
     // 還不能填的時候，底下的題目只是給他先看過（每一格都鎖著）。上面加一行字講清楚，不然看起來像一張壞掉的表。
     + (state === "already" || state === "closed" ? "" : `<p class="ap-pre">${esc(T(state === "needProfile" ? "preProfile" : "preIn", en))}</p>` + F.flatHTML(questions, en));
+}
+
+// 請你補充的那一塊。期限是被請的那天起七天（資料庫 application_revisable 算的那一個）；表單還開著的話照樣印，是請他早點送。
+export const REVISE_DAYS = 7;
+export const reviseBy = rev => rev && rev.change_asked_at ? new Date(new Date(rev.change_asked_at).getTime() + REVISE_DAYS * 864e5) : null;
+export function reviseHTML(rev, en) {
+  const by = reviseBy(rev);
+  return `<div class="warn" id="ap-rev"><b>${esc(T("revTitle", en))}</b>
+    <p style="margin:8px 0;white-space:pre-line">${esc(rev.change_note)}</p>
+    ${esc(T("revHow", en))}${by ? " " + esc(T("revBy", en).replace("{d}", fmtDate(by.toISOString(), en))) : ""}</div>`;
 }
 
 // 誰可以開始填（2026-12-03）。學員要姓名、學校、年級都有（審核的人要看）。
@@ -212,13 +231,23 @@ export function says(err, en) {
   return T("sendFail", en) + m;
 }
 
-export function doneHTML(en) {
-  return `<h3 style="font-family:var(--display);font-size:clamp(24px,2.8vw,34px);margin:0 0 8px">${esc(T("done", en))}</h3>
+export function doneHTML(en, revised) {
+  return `<h3 style="font-family:var(--display);font-size:clamp(24px,2.8vw,34px);margin:0 0 8px">${esc(T(revised ? "revDone" : "done", en))}</h3>
     <p class="note">${esc(T("doneSub", en))}</p>
     <p><a class="btn" href="../app/">${esc(T("toAcct", en))}</a></p>`;
 }
 
-export function errorHTML(text) {
+export const resubmitLabel = en => T("resubmit", en);
+export const reviseSignin = en => T("revIn", en);
+// 現在還改不改得了（跟資料庫 application_revisable 同一套：被請不到七天，或是表單還開著）。
+export function revisable(app, form, now) {
+  const by = reviseBy(app);
+  return !!(by && by.getTime() > now) || !F.closedReason({ ...form, is_full: false }, now);
+}
+
+// signin：沒登入的人打開一份關了的表單，多給一顆登入（從「請你補充」那封信來的人要先登入才看得到）。
+export function errorHTML(text, signin, en) {
   return `<div class="warn">${esc(text)}</div>
+    ${signin ? `<p><button class="btn" data-act="signin">${esc(T("signin", en))}</button></p>` : ""}
     <p><button class="quiet" data-act="back">← 回清單 / Back</button></p>`;
 }

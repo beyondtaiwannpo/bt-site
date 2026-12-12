@@ -321,6 +321,7 @@ export function statusLine(app) {
     case "interview": return T("st.interview");
     case "accepted":  return T("st.accepted");
     case "rejected":  return T("st.rejected");
+    case "changes":   return T("st.changes");
     default:          return by ? T("st.receivedBy", { by }) : T("st.received");
   }
 }
@@ -354,6 +355,9 @@ export function fmtDay(v) {
 // 只挑一件，照急的程度：約面試 → 填回饋 → 填 mentor check-in → 去看開放的申請。都沒有就回 null，不畫。
 // 錄取與沒上不算「下一步」：狀態已經寫在「我的申請」那一列，這裡再講一次只是重複。
 export function nextStep(apps, opens, pairs, feedback) {
+  // 請他補充的有期限（2027-03-19），排最前面。
+  const rv = (apps || []).find(a => a.status === "changes");
+  if (rv) return { text: T("sd.nextRevise", { title: rv.title }), href: `../apply/?f=${encodeURIComponent(rv.form_id)}&lang=${lang()}`, label: T("sd.revise") };
   const iv = (apps || []).find(a => a.status === "interview" && a.interview_url);
   if (iv) return { text: T("sd.nextBook", { title: iv.title }), href: iv.interview_url, label: T("sd.book") };
   const fb = (feedback || []).find(f => !f.done && f.token);
@@ -382,6 +386,7 @@ export function studentHTML(p, msg, apps, opens, pairs, feedback) {
       ${a.status === "interview" && a.interview_url
         ? `<div class="st-more"><a href="${esc(a.interview_url)}">${T("sd.book")}</a>
              <span class="empty-v">${T("sd.notBooked")}</span></div>` : ""}
+      ${a.status === "changes" ? `<div class="st-more"><a href="../apply/?f=${esc(encodeURIComponent(a.form_id))}&lang=${lang()}">${T("sd.revise")}</a></div>` : ""}
     </li>`).join("")}</ul>` : "";
 
   // 現在開放的。已經申請過的不再列出來（列出來他會以為可以再申請一次）。
@@ -433,6 +438,7 @@ export function studentHTML(p, msg, apps, opens, pairs, feedback) {
     </ul>
     <div class="row">
       <button class="btn ghost sm" data-act="edit-profile">${T("sd.edit")}</button>
+      <a class="btn ghost sm" href="../profile/?lang=${lang()}" style="text-decoration:none">${T("sd.profile")}</a>
       <a class="btn ghost sm" href="../settings/" style="text-decoration:none">${T("sd.settings")}</a>
     </div>
     ${mine || now ? "" : `<div class="note">${T("sd.ig")}</div>`}
