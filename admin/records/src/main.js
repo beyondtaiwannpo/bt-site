@@ -105,6 +105,8 @@ async function boot(retried) {
     // 資料庫自己守門（不是幹部拿到 not_cadre、讀不到名錄的人拿到空的），所以先問不會多給任何人東西；下面不是幹部就整包丟掉。
     const bootP = D.loadBootstrap(), dirP = S.view === "people" && !S.id ? D.loadDirectory() : null;
     bootP.catch(() => {}); if (dirP) dirP.catch(() => {});
+    if (S.view === "people" && S.id) { const person = D.loadPerson(S.id), terms = D.loadPersonTerms(S.id).catch(() => null); person.catch(() => {}); bootPersonP = { id: S.id, person, terms }; }
+    if (S.view === "overview" && S.id) { const p = loadEventFull(S.id); p.catch(() => {}); bootEvP = { id: S.id, p }; }
     S.me = await D.loadMe(S.user.id);
     if (!S.me || S.me.role !== "cadre") { render(); return; }
     paintShell(S.view);
@@ -133,6 +135,14 @@ function parseHash() {
 // 名錄整份拿回來。函式還不在（遷移檔沒跑）就在那一頁說一句，別的分頁照樣能用。
 // 背景先拿的那一趟（見 boot 最後）。只有它會放在這裡；改了名單（併人、移除、新增）之後的重拿不走這裡，一定是新問的。
 let dirFlight = null;
+// 名錄在背景拿，回來了再畫一次（人正在打字或正在存就不畫，下一次畫的時候就在了）。已經在拿的話等同一趟。
+function dirLater() {
+  if (Array.isArray(S.dir)) return;
+  if (!dirFlight) { const f = loadDir().finally(() => { if (dirFlight === f) dirFlight = null; }); dirFlight = f; }
+  dirFlight.then(() => { const a = document.activeElement; if (!S.busy && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) render(); });
+}
+// 開頁就是一個人或一場活動的話，那一個人／那一場跟 bootstrap 同一輪先問（2026-12-11）。資料庫自己守門，不是幹部拿到的是錯誤，下面丟掉。
+let bootPersonP = null, bootEvP = null;
 // bootstrap（數字、同名的卡）在背景重拿，回來了再畫一次；人正在打字或正在存就不畫，下一次畫的時候就是新的。
 function refreshBootQuietly() {
   loadBoot().then(() => { const a = document.activeElement; if (!S.busy && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) render(); });
@@ -146,12 +156,15 @@ async function loadDir(p) {
 // 一個人的頁面。管的人連名錄一起要：「團隊裡誰認識他」那一格要從名單挑人（已經在手上就不重拿）。
 // 兩趟一起問（2026-11-25）：以前是先等這個人回來才去拿名錄，名錄慢的時候每存一次就多等一輪。
 async function loadPerson() {
-  const needDir = S.boot && S.boot.can_manage && !Array.isArray(S.dir);
+  const manage = S.boot && S.boot.can_manage, needDir = manage && !Array.isArray(S.dir);
   // 在哪幾屆做過事（2026-11-26）跟這個人一起問；那一支遷移檔還沒跑、或這一趟失敗，就是 null，畫面只少那幾顆按鈕。
-  const [person, , terms] = await Promise.all([D.loadPerson(S.id), needDir ? (dirFlight || loadDir()) : null, D.loadPersonTerms(S.id).catch(() => null)]);
-  S.person = person; S.personTerms = terms;
   // 個人連結勾了哪幾套題目（2027-03-06）。只有管紀錄的人問；那一支還沒跑就是 null，那一格退回一次挑一套的下拉選單。
-  S.linkPicks = S.boot && S.boot.can_manage ? await D.profileLinkPicks(S.id, "get").catch(() => null) : null;
+  // 2026-12-11 速度：勾了哪幾套也在同一輪（以前排在最後一輪）；名錄（約 800 KB）不擋畫面，回來了再畫一次。
+  const pre = bootPersonP && bootPersonP.id === S.id ? bootPersonP : null; bootPersonP = null;
+  const [person, terms, picks] = await Promise.all([pre ? pre.person : D.loadPerson(S.id), pre ? pre.terms : D.loadPersonTerms(S.id).catch(() => null),
+    manage ? D.profileLinkPicks(S.id, "get").catch(() => null) : null]);
+  S.person = person; S.personTerms = terms; S.linkPicks = picks;
+  if (needDir) dirLater();
 }
 // 學校清單。函式還不在（2027-01-29-schools.sql 沒跑）就在那一頁說一句，別的分頁照樣能用。
 async function loadSchools() {
@@ -219,7 +232,8 @@ async function openRoute(keepMsg) {
   if (S.view !== "schools" || !S.id) { S.school = null; S.scEdit = ""; S.scDraft = {}; }
   render();
   try {
-    if (S.view === "overview" && S.id) { S.event = await loadEventFull(S.id); if (S.event && S.event.can_edit && !Array.isArray(S.dir)) { await loadDir(); } }
+    // 名錄（約 800 KB）只有「誰去了」挑人那一格用：不擋畫面，回來了再畫一次（2026-12-11）。
+    if (S.view === "overview" && S.id) { S.event = await (bootEvP && bootEvP.id === S.id ? bootEvP.p : loadEventFull(S.id)); bootEvP = null; if (S.event && S.event.can_edit && !Array.isArray(S.dir)) dirLater(); }
     else if (S.view === "forms" && S.id) { const other = !S.aud || S.aud._id !== S.id; setResults(await D.loadResults(S.id)); if (other) { resetAud(); S.fx = newFx(); } }
     else if (S.view === "people" && S.id) await loadPerson();
     else if (S.view === "schools" && S.id) await loadSchool();
@@ -257,12 +271,10 @@ function setResults(r) { S.results = r; S.questions = ((r && r.questions) || [])
 async function refreshForm() { setResults(await D.loadResults(S.id)); }
 // 一場活動，加上「對外顯示」那兩欄（2027-02-18-programme-pages.sql）。只有舊活動（source import）有那一塊；
 // 那一支還沒跑就讀不到，pub 是 null，畫面改印要先跑哪一支。
+// 2026-12-11 速度：三支同一輪問（以前一支等一支，三輪）。後兩支只有舊活動（source = import）用得到，不是的話丟掉；兩支都只讀。
 async function loadEventFull(id) {
-  const d = await D.loadEvent(id);
-  if (d && d.event && d.event.source === "import") {
-    d.pub = await D.eventPublic(id).catch(() => null);
-    d.programmes = d.pub ? await D.programmeOptions().catch(() => []) : [];
-  }
+  const [d, pub, progs] = await Promise.all([D.loadEvent(id), D.eventPublic(id).catch(() => null), D.programmeOptions().catch(() => [])]);
+  if (d && d.event && d.event.source === "import") { d.pub = pub; d.programmes = pub ? progs : []; }
   return d;
 }
 async function refreshEvent() { S.event = await loadEventFull(S.id); }

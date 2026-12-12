@@ -25,8 +25,9 @@ export async function loadHome() {
   need();
   let [m, a, n, p, e, f] = await Promise.all([
     supabase.from("meetings").select(MEET_COLS_M).gte("ends_at", since()).order("starts_at"),
-    supabase.from("meeting_attendees").select("meeting_id, user_id, status, replied_at"),
-    supabase.from("meeting_rsvp_notes").select("meeting_id, user_id, note"),
+    // 2026-12-11：出席與理由只拿這 180 天內的會（以前每一場會、從第一天起的都拿回來，會越開越慢）。
+    supabase.from("meeting_attendees").select("meeting_id, user_id, status, replied_at, meetings!inner(ends_at)").gte("meetings.ends_at", since()),
+    supabase.from("meeting_rsvp_notes").select("meeting_id, user_id, note, meetings!inner(ends_at)").gte("meetings.ends_at", since()),
     supabase.from("profiles").select("id, name_zh, name_en, team").eq("role", "cadre"),
     Promise.resolve(supabase.rpc("public_events")).catch(() => ({ data: [] })),
     // 還沒跑 2026-11-29-team-forms.sql 的資料庫沒有這支，當作沒有表單要填。

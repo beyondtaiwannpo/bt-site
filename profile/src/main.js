@@ -152,24 +152,18 @@ async function accountFor() {
   }
 }
 // 2027-02-10：登入的校友多一個分頁「校友頁」。只讀自己那一列的兩格（RLS 本來就只給自己的），這一頁不寫校友故事。
-// 不是校友、讀不到，都當成沒有這一頁（S.alumni 留 null）。
-async function alumniFor(uid) {
-  try {
-    const { data: me } = await supabase.from("profiles").select("role").eq("id", uid).maybeSingle();
-    if (!me || me.role !== "alumni") return;
-    const { data: row, error } = await supabase.from("alumni_stories").select("public_story, story_approved").eq("id", uid).maybeSingle();
-    if (error) return;
-    S.alumni = { state: UI.alumniState(row) };
-  } catch (e) { /* 沒有這一頁就是了 */ }
-}
 // 2027-02-12：登入的幹部多一個分頁「幹部」。只讀自己那一列的兩格（團隊頁現在的狀態），這一頁不寫 profiles（大頭照與 team 照舊在 /settings/ 改）。
-// 不是幹部、讀不到，都當成沒有這一頁（S.member 留 null）。
-async function memberFor(uid) {
+// 不是校友／幹部、讀不到，都當成沒有那一頁（S.alumni、S.member 留 null）。
+// 2026-12-11 速度：自己那一列只讀一次（以前校友、幹部各讀一次，加上校友故事，三輪），而且跟個人連結的資料同一輪問。
+async function selfTabs(uid) {
   try {
     const { data: me, error } = await supabase.from("profiles").select("role, public_profile, public_approved").eq("id", uid).maybeSingle();
-    if (error || !me || !(me.role === "cadre")) return;
-    S.member = { team: UI.memberState(me) };
-  } catch (e) { /* 沒有這一頁就是了 */ }
+    if (error || !me) return;
+    if (me.role === "cadre") S.member = { team: UI.memberState(me) };
+    if (me.role !== "alumni") return;
+    const { data: row, error: e2 } = await supabase.from("alumni_stories").select("public_story, story_approved").eq("id", uid).maybeSingle();
+    if (!e2) S.alumni = { state: UI.alumniState(row) };
+  } catch (e) { /* 沒有那一頁就是了 */ }
 }
 // 把校友頁、幹部那兩格放回表單的狀態（從資料庫或草稿重建之後都要放一次）。
 const withAlumni = f => Object.assign(f, S.alumni ? { alumni: S.alumni } : {}, S.member ? { member: S.member } : {});
@@ -195,9 +189,10 @@ async function boot() {
     }
     if (token().length < 32) { S.view = "wrong"; render(); return; }
     if (!supabase) throw new Error("no_client");
+    const selfP = S.self ? selfTabs(S.uid) : null;
     const d = await load();
     if (!d) { S.view = "wrong"; render(); return; }
-    if (S.self) { await alumniFor(S.uid); await memberFor(S.uid); }
+    if (selfP) await selfP;
     S.data = d; S.base = (d.profile && d.profile.updated_at) || ""; S.form = withAlumni(UI.fromServer(d, S.rows, S.more, S.about));
     const draft = UI.draftLoad(token(), S.base);
     // 草稿裡沒有題目（每次照資料庫那一份）；答案疊在資料庫那一份上面，草稿比較舊的那幾題不會把存過的蓋成空的。

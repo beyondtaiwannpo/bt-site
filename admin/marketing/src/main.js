@@ -91,7 +91,7 @@ async function loadPosts() {
   const [m, posts] = await Promise.all([D.loadMkt(), D.loadPosts()]);
   S.mkt = m; S.posts = posts;
   const p = S.posts.find(x => x.id === S.postId);
-  if (p) { await signPhotos(p); await loadResearch(p.id); }
+  if (p) await Promise.all([signPhotos(p), loadResearch(p.id)]);
 }
 // 研究的進度。資料表還不在（還沒跑 2026-11-28 那支）就當作沒有這個功能，不擋整頁。
 async function loadResearch(id) {
@@ -113,10 +113,11 @@ function schedulePoll() {
     if (S.view === "post" && S.postId === id) render();
   }, 10000);
 }
+// 2026-12-11 速度：一次簽全部（以前一張等一張，六格就是六輪）。看不到的那幾張就畫灰框。
 async function signPhotos(p) {
-  for (const ph of Object.values((p.data || {}).photos || {})) {
-    if (ph && ph.path && !S.urls[ph.path]) { try { S.urls[ph.path] = await D.photoUrl(ph.path); } catch (e) { /* 看不到就畫灰框 */ } }
-  }
+  const paths = Object.values((p.data || {}).photos || {}).map(ph => ph && ph.path).filter(x => x && !S.urls[x]);
+  if (!paths.length) return;
+  try { Object.assign(S.urls, await D.photoUrls(paths)); } catch (e) { /* 看不到就畫灰框 */ }
 }
 function setView(key) {
   key = String(key || "").split("=")[0];

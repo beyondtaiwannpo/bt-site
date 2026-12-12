@@ -96,9 +96,10 @@ test("★ 前幾屆的名單：拿到什麼畫什麼，只有名字與職位，L
 
 test("★ past.js 不自己過濾：誰出現由資料庫決定，問不到跟沒打開是同一句話", () => {
   const js = read("team/src/past.js");
-  assert.match(js, /supabase\.rpc\("public_past_team"\)/);
+  assert.match(js, /\brpc\("public_past_team"\)/);   // 2026-12-11 起直接 fetch，不載 supabase-js
   assert.doesNotMatch(js, /supabase\s*\.from\(/, "不直接讀任何一張表");
-  assert.equal((js.match(/supabase\.rpc\(/g) || []).length, 1, "只問那一支");
+  assert.equal((js.match(/\brpc\("/g) || []).length, 1, "只問那一支");
+  assert.doesNotMatch(js, /shared\/supabase\.js/, "對外頁只叫一支公開函式，不載整包 supabase-js");
   assert.match(js, /root\.innerHTML = groups\.length \? rosterHTML\(groups\) : emptyHTML\(\);/);
   assert.doesNotMatch(js.replace(/^\s*\/\/[^\n]*/gm, ""), /alert\(|遷移檔|not been run|Co-President/i, "不對讀者講內部的事（註解不算）");
 });

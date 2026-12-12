@@ -9,9 +9,14 @@
 // 誰會出現、誰不會，全部是資料庫那一支決定的；這支不做任何過濾，拿到什麼畫什麼。
 //
 // 問不到（遷移檔還沒跑、那一屆還沒打開、網路斷了）都是同一句「這一屆的名單還沒有放上來」，不對讀者講內部的事。
-import { supabase } from "../../shared/supabase.js";
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "../../shared/supabase-config.js";
 import { toPerson, byTeam, rankWeight, leadRank, presidentTitles, LEAD_KEY } from "./ui.js";
 
+// 2026-12-11 速度：只為了叫一支公開的函式，不載整包 supabase-js（約 222 KB），跟同一頁的 programmes.js、extras.js 一樣直接 fetch。
+// 回的形狀跟 supabase.rpc 一樣（{ data, error }），下面不用改。這支函式沒登入也叫得動（security definer），用公開的金鑰就夠。
+const rpc = (name, args) => fetch(SUPABASE_URL + "/rest/v1/rpc/" + name, { method: "POST", body: JSON.stringify(args || {}),
+  headers: { "Content-Type": "application/json", apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: "Bearer " + SUPABASE_PUBLISHABLE_KEY } })
+  .then(async r => (r.ok ? { data: await r.json(), error: null } : { data: null, error: new Error(name + " " + r.status) }));
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const both = (zh, en) => `<span class="zh">${zh}</span><span class="en">${en}</span>`;
 export const isTerm = s => /^\d{4}-\d{2}$/.test(String(s || ""));
@@ -56,7 +61,7 @@ if (typeof document !== "undefined") (async () => {
   document.title = `${longTerm(term)} / Beyond Taiwan`;
   let rows = [];
   try {
-    const { data, error } = await supabase.rpc("public_past_team");
+    const { data, error } = await rpc("public_past_team");
     if (error) throw error;
     rows = Array.isArray(data) ? data : [];
   } catch (e) {

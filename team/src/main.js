@@ -12,11 +12,17 @@
 // 所以**不屬於六個 team 的人這一頁不畫**：Founder、President 與 Senior Adviser、填了別的 team 的、沒填 team 的。
 // 一位 President 另外有一筆 team 裡的職位（例如兼 Sponsorship 的 Associate），那一筆照常出現在那個 team 底下。
 // 創辦人那一支（public_founders()）這一頁不再問：沒有地方畫了。前幾屆的名單（past.js）沒有動，那裡照舊有 Leadership 那一組。
-import { supabase } from "../../shared/supabase.js";
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "../../shared/supabase-config.js";
 import { splitGroups, crewHTML, teamSlug, toPerson, rankWeight } from "./ui.js";
 
 // 中英兩版**畫同一批人**，只有標題不一樣。
 // 2026-12-08 Paul 貼了名單下面那一句（「這裡列的是這一屆願意具名的幹部…」）：「拿掉」。中英兩版一起，所以名單下面不再有說明。
+// 2026-12-11 速度：只為了叫一支公開的函式，不載整包 supabase-js（約 222 KB），跟同一頁的 programmes.js、extras.js 一樣直接 fetch。
+// 回的形狀跟 supabase.rpc 一樣（{ data, error }），下面不用改。這支函式沒登入也叫得動（security definer），用公開的金鑰就夠。
+const rpc = (name, args) => fetch(SUPABASE_URL + "/rest/v1/rpc/" + name, { method: "POST", body: JSON.stringify(args || {}),
+  headers: { "Content-Type": "application/json", apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: "Bearer " + SUPABASE_PUBLISHABLE_KEY } })
+  .then(async r => (r.ok ? { data: await r.json(), error: null } : { data: null, error: new Error(name + " " + r.status) }));
+
 const T = {
   zh: { people: "當屆成員" },
   en: { people: "This year's team" },
@@ -29,7 +35,7 @@ const T = {
     // 只回「本人同意、Co-President 核可、而且這一屆有職位」的幹部，頭銜從職位算（title_en · term），
     // 分組用職位上的 team（空的退回 profiles.team 第一個）。換屆之後沒留下的人自動消失。
     // 它是 security definer，沒登入也叫得動；不再直接讀 profiles 那幾欄。
-    const { data, error } = await supabase.rpc("public_team");
+    const { data, error } = await rpc("public_team");
     if (error) throw error;
     // ⚠ **排序要是固定的，而且要看得懂為什麼。**
     // 拍照那天的姿勢是照這個順序配的（往右看的人，右邊那個比「噠噠」），

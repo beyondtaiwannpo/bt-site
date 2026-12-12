@@ -273,25 +273,33 @@ async function boot(retried) {
     // 正式站量到：十九趟一起發的時候活動那一趟要 1038 毫秒，自己一趟只要 308 毫秒（資料庫一次只接幾趟，其他的在排隊）。
     // 別的頁（#requests、#meetings、#teams…）照舊全部一起問：它們自己的內容就在那一輪裡。
     const hash0 = location.hash.slice(1);
-    const defer = !light && ((hash0 === "" && new URLSearchParams(location.search).get("tab") !== "forms") || /^events(\/|$)/.test(hash0));
+    // 2026-12-11：一份表單的審核頁（#forms/<id>）、會議也一樣，先問那一頁自己的，其他的畫完再補（以前審核頁要等總覽那一包十八趟回來才開始問報名）。
+    const defer = !light && ((hash0 === "" && new URLSearchParams(location.search).get("tab") !== "forms") || /^(events|meetings|projects)(\/|$)|^forms\/[0-9a-f-]{36}/.test(hash0));
     const pendingP = light || defer ? Promise.resolve([]) : D.loadPendingAll().catch(() => []);
     // 2026-11-25 速度：待辦那一包（loadTodo）裡有一趟要一秒多（公開團隊頁的名單連大頭照，正式站 494 KB），
     // 而它只有「各 team」那一頁的內容與側欄右邊的小數字在用。以前每一頁都等它回來才畫，活動那一頁因此每次多等一秒多。
     // 現在只有 #teams／#home 等它；其他頁先畫，它回來了再補側欄的數字（人正在打字就不重畫，下一次畫的時候數字就在了）。
     const todoP = defer ? null : D.loadTodo(S.me).catch(() => ({}));
     // 開頁就是活動那一頁的話，專案清單也一起問（以前是等上面全部回來才問第二輪）。
-    if (hash0 === "" || /^events(\/|$)/.test(hash0)) { const p = D.loadProjects(); p.catch(() => {}); bootProjects = { p, at: Date.now() }; }
+    if (hash0 === "" || /^(events|projects)(\/|$)/.test(hash0)) { const p = D.loadProjects(); p.catch(() => {}); bootProjects = { p, at: Date.now() }; }
+    // 2026-12-11 速度：開頁就是一份表單的審核頁的話，表單、報名、待寄的信也在這一輪問。
+    { const fm0 = /^forms\/([0-9a-f-]{36})/.exec(hash0); if (fm0) { const p = Promise.all([D.loadForm(fm0[1]), D.loadApplications(fm0[1]), D.loadPending(fm0[1])]); p.catch(() => {}); bootApps = { id: fm0[1], p, at: Date.now() }; } }
+    // 2026-12-11 速度：開頁就是一場活動（#events/<代號>）的話，場地與學期在這一輪一起問（以前等上面全部回來才問）。
+    if (/^events\/[a-z0-9-]+/.test(hash0)) { const venues = D.loadVenues(), terms = D.loadTerms(); venues.catch(() => {}); terms.catch(() => {}); bootEvExtra = { venues, terms, at: Date.now() }; }
+    // 2026-12-11 速度：開頁就是會議那一頁的話，範本與幹部名單也在這一輪一起問（以前等上面全部回來才問，多排兩輪）。
+    if (/^meetings(\/|$)/.test(hash0)) bootMtExtra = Promise.all([D.loadMeetingTemplates().catch(() => null), D.loadCadres().catch(() => [])]);
     const [forms, pendingAll, teams, workspaces, requests, events, meetings] = await Promise.all([
       formsP, pendingP,
       D.loadTeams().catch(() => []),
       light ? [] : D.loadWorkspaces().catch(() => []),
       light || defer ? null : D.loadRequests().catch(() => null),
       light ? null : D.loadEvents().catch(() => null),
-      light || defer ? null : D.loadMeetings().catch(() => null),
+      light || (defer && !/^meetings(\/|$)/.test(hash0)) ? null : D.loadMeetings().catch(() => null),
     ]);
     S.forms = forms; S.pendingAll = pendingAll; S.teams = teams; S.workspaces = workspaces;
     S.requests = requests; S.events = events; S.meetings = meetings;
     if (events) bootEventsAt = Date.now();
+    if (meetings) bootMeetingsAt = Date.now();
     const takeTodo = todo => { S.todo = todo || {}; S.todo.requests = S.requests; S.todo.events = S.events; S.todo.meetings = S.meetings; };
     // 補資料回來之後重畫一次；人正在打字（或正在存）就不畫，下一次畫的時候東西就在了。
     const quietRender = () => { const a = document.activeElement; if (!S.busy && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) render(); };
@@ -352,7 +360,7 @@ function evTeams() {
 // 開得了專案的工作區："" 是整個 BT（只有 senior），其他是 team 是「改」以上的（create_project 同一條）。
 function pjTeams() { return S.me && S.me.senior ? [""].concat(evTeams()) : evTeams(); }
 // 開頁那一趟已經問過的（三秒內）直接用，不問第二次（2026-11-25 速度）。
-let bootEventsAt = 0, bootProjects = null;
+let bootEventsAt = 0, bootProjects = null, bootMeetingsAt = 0, bootMtExtra = null, bootEvExtra = null, bootApps = null;
 async function reloadProjects() {
   const pre = bootProjects && Date.now() - bootProjects.at < 3000 ? bootProjects.p : null; bootProjects = null;
   try { S.projects = await (pre || D.loadProjects()); } catch (e) { S.projects = S.projects || []; S.msg = T("err.pjLoad") + D.says(e); }
@@ -644,8 +652,11 @@ async function saveEventMap(eventId, url) {
 }
 async function reloadMeetings() {
   try {
-    const [ms, tp] = await Promise.all([D.loadMeetings(), D.loadMeetingTemplates().catch(() => null)]);
-    S.meetings = ms; S.mtpl = tp; if (S.todo) S.todo.meetings = S.meetings; if (!S.cadres.length) S.cadres = await D.loadCadres().catch(() => []);
+    // 2026-12-11 速度：開頁那一輪剛拿過的會議（三秒內）直接用，不再問一次；範本與幹部名單跟會議同一輪問（以前幹部名單排在最後面）。
+    const reuse = S.meetings && Date.now() - bootMeetingsAt < 3000, extra = bootMtExtra; bootMeetingsAt = 0; bootMtExtra = null;
+    const [ms, [tp, cd]] = await Promise.all([reuse ? S.meetings : D.loadMeetings(),
+      extra || Promise.all([D.loadMeetingTemplates().catch(() => null), S.cadres.length ? S.cadres : D.loadCadres().catch(() => [])])]);
+    S.meetings = ms; S.mtpl = tp; if (S.todo) S.todo.meetings = S.meetings; if (!S.cadres.length) S.cadres = cd || [];
   }
   catch (e) { S.msg = T("err.mtLoad") + D.says(e); }
 }
@@ -729,29 +740,31 @@ async function openTab(t) {
   const ev = /^events(?:\/([a-z0-9-]+)(?:\/([a-z]+))?)?$/.exec(t || "");
   if (ev) {
     S.view = ev[1] ? "event" : "events"; S.evSel = ev[1] || null; S.msg = ""; S.evTab = (ev[1] && ev[2]) || null;
-    await Promise.all([reloadEvents(ev[1]), reloadProjects(), ev[1] ? D.loadVenues().then(r => { S.venues = r; }).catch(() => {}) : null,
-      ev[1] && !S.terms ? D.loadTerms().then(r => { S.terms = r; }).catch(() => { S.terms = []; }) : null]);
-    S.evLinks = null; S.evRc = undefined; S.evPhotos = undefined; S.evUp = null; S.evPhUp = null; S.vnOpen["ev-cover-link"] = false;
+    const pre = bootEvExtra && Date.now() - bootEvExtra.at < 5000 ? bootEvExtra : null; bootEvExtra = null;
+    await Promise.all([reloadEvents(ev[1]), reloadProjects(), ev[1] ? (pre ? pre.venues : D.loadVenues()).then(r => { S.venues = r; }).catch(() => {}) : null,
+      ev[1] && !S.terms ? (pre ? pre.terms : D.loadTerms()).then(r => { S.terms = r; }).catch(() => { S.terms = []; }) : null]);
+    S.evLinks = undefined; S.evRc = undefined; S.evPhotos = undefined; S.evUp = null; S.evPhUp = null; S.vnOpen["ev-cover-link"] = false;
     S.vnOpen["ev-bzh-fold"] = false; S.vnOpen["ev-ben-fold"] = false;   // 說明底下的預覽：每次打開一場活動都是收著的
     S.evLb = null; S.evSpOpenIds = {}; S.evSpLink = {}; S.evSpeakers = undefined; S.evTickets = undefined; S.evSpUp = null; S.evSpDraft = null; S.evTkDraft = null; S.evSpFound = undefined; S.evSpQ = ""; S.vnOpen["ev-sp-new"] = false; S.vnOpen["ev-tk-new"] = false;
     const one = ev[1] && (S.events || []).find(x => x.slug === ev[1]);
     // 2026-11-13：只在紀錄裡的舊活動沒有對外頁、報名、簽到，這裡是空的；直接去它在 Records 的記分卡。
     // 2026-12-09：勾了「對外顯示」的舊活動有對外頁，留在這裡放介紹、封面與照片（2027-02-18-programme-pages.sql）。沒勾的照舊去 Records。
     if (one && one.source === "import" && !one.show_public) { location.replace("/admin/records/#overview/" + encodeURIComponent(one.id)); return; }
-    if (one) S.evLinks = await D.loadEventLinks(one.id).catch(() => null);
-    render();
-    if (!one) return;
+    if (!one) { render(); return; }
+    // 2026-12-11 速度：先畫，下面四樣同一輪問、回來再補（以前是連結 → 照片講者報名類型 → Records 的數字，一樣等一樣，三輪）。
     // 活動照片（2026-11-23）：讀的門是這場活動「改」以上，改不動的人那一塊本來就不畫，不用問資料庫。
     // 講者與報名類型（2027-01-02）同一道門，一起讀。
-    if (UI.canEditWs(S.me, one.workspace_id)) {
-      await Promise.all([reloadEventPhotos(one.id), reloadEventSpeakers(one.id), reloadEventTickets(one.id)]);
-      if (S.view === "event" && S.evSel === one.slug) render();
-    }
-    else { S.evPhotos = []; S.evSpeakers = []; S.evTickets = []; }
+    const canEd = UI.canEditWs(S.me, one.workspace_id), same = () => S.view === "event" && S.evSel === one.slug;
+    if (!canEd) { S.evPhotos = []; S.evSpeakers = []; S.evTickets = []; }
+    render();
     // 活動結束之後打開，先把報名的人抄進 Records 一次（錄取的人結束後算到了），再讀 Records 的數字。失敗不吵。
-    if (one.form_id && new Date(one.ends_at || one.starts_at || 0) < new Date()) await D.syncEvent(one.id).catch(() => {});
-    S.evRc = await D.loadRecordsCard(one.id);
-    if (S.view === "event" && S.evSel === one.slug) render();
+    const ended = one.form_id && new Date(one.ends_at || one.starts_at || 0) < new Date();
+    await Promise.all([
+      D.loadEventLinks(one.id).catch(() => null).then(l => { S.evLinks = l; }),
+      canEd ? Promise.all([reloadEventPhotos(one.id), reloadEventSpeakers(one.id), reloadEventTickets(one.id)]) : null,
+      (ended ? D.syncEvent(one.id).catch(() => {}) : Promise.resolve()).then(() => D.loadRecordsCard(one.id)).then(c => { S.evRc = c; }),
+    ]);
+    if (same()) render();
     return;
   }
   // 專案（2026-12-26）：#projects 清單，#projects/<id> 一個（id 是 project:代號，網址裡編碼過）。
@@ -1003,10 +1016,10 @@ async function openForm(id) {
 async function openApps(id) {
   S.busy = true; S.msg = ""; render();
   try {
-    const { form, questions } = await D.loadForm(id);
-    S.form = form; S.questions = questions;
-    S.apps = await D.loadApplications(id);
-    S.pending = await D.loadPending(id);
+    // 2026-12-11 速度：表單、報名、待寄的信同一輪問（以前一個等一個，四到六輪）。招募那一塊要先知道是哪一種表單，排在後面。
+    const pre = bootApps && bootApps.id === id && Date.now() - bootApps.at < 5000 ? bootApps.p : null; bootApps = null;
+    const [{ form, questions }, apps, pending] = await (pre || Promise.all([D.loadForm(id), D.loadApplications(id), D.loadPending(id)]));
+    S.form = form; S.questions = questions; S.apps = apps; S.pending = pending;
     await loadRecruit();
     S.sel = new Set(); S.filter = "all"; S.view = "apps"; S.busy = false;
   } catch (e) { S.busy = false; S.msg = T("err.open") + D.says(e); }
@@ -1016,8 +1029,7 @@ async function openApps(id) {
 // 改完狀態之後重讀。**連 pending 一起重讀** ——
 // 不然「還有 N 封沒寄出去」那一塊會停在改之前的數字。
 async function refreshApps() {
-  S.apps = await D.loadApplications(S.form.id);
-  S.pending = await D.loadPending(S.form.id);
+  [S.apps, S.pending] = await Promise.all([D.loadApplications(S.form.id), D.loadPending(S.form.id)]);
   await loadRecruit();
 }
 
@@ -1034,9 +1046,10 @@ function recruitCtx() {
 }
 async function loadRecruit() {
   if (!isRecruit() || !S.me.senior) { S.rcStatus = undefined; return; }
-  if (!S.terms) S.terms = await D.loadTerms().catch(() => []) || [];
+  const [terms, st] = await Promise.all([S.terms || D.loadTerms().catch(() => []), D.recruitStatus(S.form.id).catch(() => ({}))]);
+  S.terms = terms || [];
   if (!S.rc || S.rcFor !== S.form.id) { S.rc = UI.recruitDefaults(S.form, S.terms); S.rcFor = S.form.id; }
-  S.rcStatus = await D.recruitStatus(S.form.id).catch(() => ({}));
+  S.rcStatus = st;
 }
 const recruitOn = () => isRecruit() && !!S.me.senior && S.rcStatus !== null && S.rcStatus !== undefined;
 

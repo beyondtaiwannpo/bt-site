@@ -75,7 +75,8 @@ test("草稿不帶「校友頁」那一格（每次照資料庫現在的狀態�
 test("★ /profile/ 只在登入的人身上問校友故事，而且只讀自己那一列", () => {
   const m = read("profile/src/main.js");
   assert.match(m, /from\("alumni_stories"\)\s*\.select\("public_story, story_approved"\)\s*\.eq\("id", /, "只拿兩格、只拿自己的");
-  assert.match(m, /if \(S\.self\) \{ await alumniFor\(/, "拿連結、沒登入的人不問");
+  assert.match(m, /const selfP = S\.self \? selfTabs\(S\.uid\) : null;/, "拿連結、沒登入的人不問");
+  assert.match(m, /if \(me\.role !== "alumni"\) return;/, "不是校友不問校友故事");
   assert.doesNotMatch(m, /from\("alumni_stories"\)[^;]*\.(insert|update|upsert|delete)\(/, "這一頁不寫校友故事");
 });
 

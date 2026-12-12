@@ -197,7 +197,8 @@ test("後台他的個人連結：題目用勾的，一條連結可以有好幾�
   // 那一支還沒跑（linkPicks 是 null）：照舊是下拉選單，上面那一條測試守著。
   assert.ok(R.personLinkHTML({ person: { id: "p", grad_year: 2015 }, link: live }, { busy: false, boot: { forms }, linkPicks: null }, true).includes('id="rc-linkset"'));
   const main = readFileSync(new URL("../admin/records/src/main.js", import.meta.url), "utf8"), data = readFileSync(new URL("../admin/records/src/data.js", import.meta.url), "utf8");
-  assert.match(main, /S\.linkPicks = S\.boot && S\.boot\.can_manage \? await D\.profileLinkPicks\(S\.id, "get"\)\.catch\(\(\) => null\) : null;/, "那一支沒跑就退回下拉選單");
+  assert.match(main, /manage \? D\.profileLinkPicks\(S\.id, "get"\)\.catch\(\(\) => null\) : null\]\);/, "那一支沒跑就退回下拉選單");
+  assert.match(main, /S\.linkPicks = picks;/);
   assert.match(main, /picks \? D\.profileLinkPicks\(S\.id, "create", picks\) : D\.profileLinkSet\(S\.id, "create", set\)/);
   assert.match(main, /t\.name !== "rc-linkpick" \|\| !S\.linkPicks \|\| !t\.closest\("\[data-live\]"\)\) return;\s+const r = await run\("err\.link", \(\) => D\.profileLinkPicks\(S\.id, "set", linkPicked\(\)\)\);/);
   assert.match(main, /input\[name="rc-linkpick"\]:checked:not\(:disabled\)/, "每個人都有的那幾套不用送");

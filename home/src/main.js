@@ -348,9 +348,11 @@ async function boot() {
     S.senior = ["president", "senior_adviser"].includes(row.board_role);
     S.board = row.board_role || "member"; S.rank = row.rank_real || S.board; S.team = row.team || ""; S.row = row;
     if (S.role === "cadre") {
-      await Promise.all([reload(), loadWaiting()]);
       // 我帶的 mentee（2026-12-07）：rc_my_pairs() 只回本人的配對；函式還不在（遷移檔沒跑）就當沒有。
-      try { [S.pairs, S.feedback] = await Promise.all([D.myPairs(), D.myFeedback()]); } catch (e) { S.pairs = S.pairs || []; S.feedback = S.feedback || []; }
+      // 2026-12-11 速度：跟首頁其他東西同一輪問（以前等它們全部回來才問，多一輪）。
+      const pairsP = Promise.all([D.myPairs(), D.myFeedback()]).catch(() => null);
+      const [, , pf] = await Promise.all([reload(), loadWaiting(), pairsP]);
+      if (pf) [S.pairs, S.feedback] = pf; else { S.pairs = S.pairs || []; S.feedback = S.feedback || []; }
       let mid = qMeeting;
       if (!mid) try { mid = sessionStorage.getItem(LINK_KEY); sessionStorage.removeItem(LINK_KEY); } catch (e) { /* 隱私模式 */ }
       if (mid) { if (S.items.some(i => i.id === mid)) S.linked = mid; else S.linkedMsg = T("home.gone"); }

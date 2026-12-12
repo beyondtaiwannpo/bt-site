@@ -42,6 +42,9 @@ export async function loadAll() {
   const user = await currentUser();
   if (!user) return { role: null, staff: false, term: null, profile: null, tasks: [], stamps: {}, entries: {} };
 
+  // 2026-12-11 速度：分類與指派不用等誰，跟第一批一起問（以前排在最後兩輪）。
+  const groupsP = Promise.resolve(supabase.from("intern_groups").select("*").order("seq")).then(g => (g.error ? [] : g.data || []), () => []);
+  const accessP = Promise.resolve(supabase.rpc("my_access")).then(r => r.data, () => null);
   let [te, pf, pa, st, en] = await fetchAll(user);
   let firstErr = firstError([te, pf, pa, st, en]);
   // PGRST303（剛註冊那一瞬間的時鐘誤差）只重試這一種、只重試一次。
@@ -83,14 +86,11 @@ export async function loadAll() {
   // 真正決定他讀得到什麼的是 RLS。my_access() 叫不到（遷移檔還沒跑）就當成沒有指派。
   let staff = me.role === "cadre" && (me.board_role === "president" || me.board_role === "senior_adviser");
   if (me.role === "cadre" && !staff) {
-    try {
-      const { data: a } = await supabase.rpc("my_access");
-      staff = !!(a && Array.isArray(a.workspaces) && a.workspaces.some(w => w.id === "intern-passport"));
-    } catch (e) { /* 沒有指派 */ }
+    const a = await accessP;
+    staff = !!(a && Array.isArray(a.workspaces) && a.workspaces.some(w => w.id === "intern-passport"));
   }
   // 分類（2026-11-14，intern_groups）。載不到就是空的，畫面用程式裡那三個（遷移檔還沒跑的時候）。
-  let groups = [];
-  try { const g = await supabase.from("intern_groups").select("*").order("seq"); if (!g.error) groups = g.data || []; } catch (e) { /* 表還不在 */ }
+  const groups = await groupsP;
   return {
     groups,
     role: me.role ?? null,

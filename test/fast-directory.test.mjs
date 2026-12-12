@@ -67,7 +67,9 @@ test("★ 紀錄那一頁：要等的一起等，存一個人的東西不重拿�
   assert.ok(boot.indexOf("parseHash();") < boot.indexOf("D.loadBootstrap()"), "要先知道開的是哪一頁");
   assert.match(boot, /if \(!S\.me \|\| S\.me\.role !== "cadre"\) \{ render\(\); return; \}/, "不是幹部照舊擋在這裡");
   // 一個人的頁面：兩趟一起
-  assert.match(m, /const \[person, , terms\] = await Promise\.all\(\[D\.loadPerson\(S\.id\), needDir \? \(dirFlight \|\| loadDir\(\)\) : null, D\.loadPersonTerms\(S\.id\)\.catch\(\(\) => null\)\]\);/, "這個人、名錄、他在哪幾屆，三趟一起");
+  // 2026-12-11：這個人、他在哪幾屆、勾了哪幾套同一輪；名錄不擋畫面（dirLater 回來再畫）。
+  assert.match(m, /const \[person, terms, picks\] = await Promise\.all\(\[pre \? pre\.person : D\.loadPerson\(S\.id\), pre \? pre\.terms : D\.loadPersonTerms\(S\.id\)\.catch\(\(\) => null\),\s*manage \? D\.profileLinkPicks\(S\.id, "get"\)\.catch\(\(\) => null\) : null\]\);/, "三趟一起");
+  assert.match(m, /if \(needDir\) dirLater\(\);/, "名錄在背景拿");
   // 存：不再有「先等這個人、再等 bootstrap」的排隊
   assert.doesNotMatch(m, /await loadPerson\(\); await loadBoot\(\)/, "兩趟要一起等");
   assert.doesNotMatch(m, /await loadBoot\(\); (if \(act === "dup-merge"\) )?await loadDir\(\)/, "兩趟要一起等");
@@ -92,8 +94,8 @@ test("★ 後台活動那一頁：不等待辦那一包，開頁問過的不問�
   assert.doesNotMatch(boot, /takeTodo\(await todoP\)/, "2026-11-26：「各 team」那一頁拿掉了，沒有任何一頁等它");
   assert.match(boot, /else \{ takeTodo\(\{\}\); todoP\.then\(todo => \{ takeTodo\(todo\); quietRender\(\); \}\); \}/, "其他頁先畫，回來再補");
   // 第二輪（2026-11-26）：開頁就是活動那一頁，先問它自己要的，畫完才問其他的
-  assert.match(boot, /const defer = !light && \(\(hash0 === "" && new URLSearchParams\(location\.search\)\.get\("tab"\) !== "forms"\) \|\| \/\^events\(\\\/\|\$\)\/\.test\(hash0\)\);/);
-  assert.match(all, /light \|\| defer \? null : D\.loadRequests\(\)/); assert.match(all, /light \|\| defer \? null : D\.loadMeetings\(\)/);
+  assert.match(boot, /const defer = !light && \(\(hash0 === "" && new URLSearchParams\(location\.search\)\.get\("tab"\) !== "forms"\) \|\| \/\^\(events\|meetings\|projects\)\(\\\/\|\$\)\|\^forms\\\/\[0-9a-f-\]\{36\}\/\.test\(hash0\)\);/, "2026-12-11：開會、專案、一份表單的報名也先畫自己");
+  assert.match(all, /light \|\| defer \? null : D\.loadRequests\(\)/); assert.match(all, /light \|\| \(defer && !\/\^meetings\(\\\/\|\$\)\/\.test\(hash0\)\) \? null : D\.loadMeetings\(\)/, "開的是會議那一頁，會議自己在第一輪");
   assert.match(all, /light \? null : D\.loadEvents\(\)/, "活動自己在第一輪");
   assert.match(boot, /const pendingP = light \|\| defer \? Promise\.resolve\(\[\]\) : D\.loadPendingAll\(\)/);
   assert.equal((boot.match(/if \(defer\) secondWave\(\); return; \}/g) || []).length, 2, "兩條開活動的路畫完都跑第二輪");
@@ -103,7 +105,7 @@ test("★ 後台活動那一頁：不等待辦那一包，開頁問過的不問�
   assert.match(boot, /INPUT\|TEXTAREA\|SELECT/, "人正在打字就不重畫");
   assert.match(boot, /S\.todo\.requests = S\.requests; S\.todo\.events = S\.events; S\.todo\.meetings = S\.meetings;/, "待辦要的三樣照舊掛上去");
   // 專案清單跟第一輪一起問；三秒內不問第二次
-  assert.match(boot, /if \(hash0 === "" \|\| \/\^events\(\\\/\|\$\)\/\.test\(hash0\)\) \{ const p = D\.loadProjects\(\);/);
+  assert.match(boot, /if \(hash0 === "" \|\| \/\^\(events\|projects\)\(\\\/\|\$\)\/\.test\(hash0\)\) \{ const p = D\.loadProjects\(\);/);
   assert.match(m, /const pre = bootProjects && Date\.now\(\) - bootProjects\.at < 3000 \? bootProjects\.p : null; bootProjects = null;/);
   assert.match(m, /if \(!\(S\.events && Date\.now\(\) - bootEventsAt < 3000\)\) S\.events = await D\.loadEvents\(\);\s*bootEventsAt = 0;/, "之後每一次都照舊重問");
 });

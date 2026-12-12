@@ -74,6 +74,17 @@ export async function photoUrl(path) {
   urlCache.set(path, { url: data.signedUrl, until: Date.now() + 50 * 60 * 1000 });
   return data.signedUrl;
 }
+// 好幾張一次簽（2026-12-11）：Storage 一趟回全部，回 { path: url }。簽不到的那幾張不在裡面。
+export async function photoUrls(paths) {
+  need();
+  const out = {}, todo = [];
+  for (const p of paths) { const hit = urlCache.get(p); if (hit && hit.until > Date.now()) out[p] = hit.url; else todo.push(p); }
+  if (!todo.length) return out;
+  const { data, error } = await supabase.storage.from(BUCKET).createSignedUrls(todo, 3600);
+  if (error) throw error;
+  for (const r of data || []) if (r && r.signedUrl && !r.error) { out[r.path] = r.signedUrl; urlCache.set(r.path, { url: r.signedUrl, until: Date.now() + 50 * 60 * 1000 }); }
+  return out;
+}
 export const igCheckNow = () => rpc("ig_check_now");
 
 // 資料庫回的代碼翻成人話。先命中先贏。

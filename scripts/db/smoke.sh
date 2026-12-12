@@ -8129,6 +8129,33 @@ if echo "${bk}" | grep -q "OVERALL.*FAIL"; then echo "  ok   ★ 破壞測試：
 ni3=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${NIM}" 2>&1 || true)
 if echo "${ni3}" | grep -q "OVERALL.*PASS"; then echo "  ok   破壞測試之後裝回正確的那一版"; pass=$((pass+1)); else echo "  FAIL 裝回正確版沒過：${ni3}" | head -5; fail=$((fail+1)); fi
 
+echo "── 資料庫的速度：規則包成 (select …)、我看得到的表單、同名分組、索引（2027-03-11-speed-policies-indexes.sql）──"
+# 2026-12-11 全站速度那一輪。只改怎麼算、不改誰看得到什麼：驗收表第 1 行把每一條規則拆掉包裝跟跑之前逐字比。
+SPM=supabase/migrations/2027-03-11-speed-policies-indexes.sql
+SPA=$(psql -d "${DB}" -X -A -t -q -c "select count(*) from public.applications" | tr -d ' \n')
+sp1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${SPM}" 2>&1 || true)
+if echo "${sp1}" | grep -q "OVERALL|||PASS$" && ! echo "${sp1}" | grep -q "|FAIL"; then echo "  ok   速度那一支驗收表全 PASS（第一次跑）"; pass=$((pass+1)); else echo "  FAIL 速度那一支第一次跑："; echo "${sp1}" | grep -v "|PASS$\||INFO$" | head -8; fail=$((fail+1)); fi
+sp2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${SPM}" 2>&1 || true)
+if echo "${sp2}" | grep -q "OVERALL|||PASS$" && ! echo "${sp2}" | grep -q "|FAIL"; then echo "  ok   重跑一次也全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後："; echo "${sp2}" | head -8; fail=$((fail+1)); fi
+chk "申請總數沒變（超級使用者看）" "${SPA}" "select count(*) from public.applications"
+chk "★ 申請的讀取規則用「我看得到的表單」" "1" "select count(*) from pg_policies where policyname = 'apps_read' and qual like '%form_ids_i_can_view%'"
+chk "★ 沒有包到的 auth.uid() 是零" "0" "select count(*) from pg_policies where schemaname = 'public' and (coalesce(qual, '') || coalesce(with_check, '')) ~ '(?<!SELECT )auth\.uid\(\)'"
+chk "rc_duplicates 換成 window function" "t" "select strpos(prosrc, 'over (partition by a.kz)') > 0 from pg_proc where proname = 'rc_duplicates'"
+chkrole anon "" "anon 叫 form_ids_i_can_view 拿到的是空的" "0" "select count(*) from public.form_ids_i_can_view()"
+
+echo "── 三個安全上的洞：people 檔案區列不出來、面試連結只收 https、intern_groups 只能讀（2027-03-12-security-tightening.sql）──"
+SEM=supabase/migrations/2027-03-12-security-tightening.sql
+if psql -d "${DB}" -X -A -t -q -c "select to_regclass('storage.objects') is not null" | grep -q t; then
+  se1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${SEM}" 2>&1 || true)
+  if echo "${se1}" | grep -q "OVERALL|||PASS$" && ! echo "${se1}" | grep -q "|FAIL"; then echo "  ok   安全那一支驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 安全那一支："; echo "${se1}" | head -8; fail=$((fail+1)); fi
+  se2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${SEM}" 2>&1 || true)
+  if echo "${se2}" | grep -q "OVERALL|||PASS$"; then echo "  ok   重跑一次也全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後："; echo "${se2}" | head -8; fail=$((fail+1)); fi
+  chkraise "★ 面試連結填 javascript: 存不進去" "forms_interview_url_https" "update public.forms set interview_url = 'javascript:alert(1)' where id = '${FORM}';"
+  chk "https 的面試連結照存" "1" "update public.forms set interview_url = 'https://cal.com/bt' where id = '${FORM}' returning 1"
+else
+  echo "  skip 這個測試資料庫沒有 storage.objects（安全那一支只在真的 Supabase 上跑）"
+fi
+
 echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi
 exit "$fail"

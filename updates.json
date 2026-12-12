@@ -11,6 +11,23 @@
   ],
   "updates": [
     {
+      "id": "2026-12-11-speed",
+      "date": "2026-12-11",
+      "kind": "better",
+      "area": {
+        "zh": "整個網站",
+        "en": "Whole site"
+      },
+      "title": {
+        "zh": "後台與報名頁打開變快了",
+        "en": "Admin pages and the apply page open faster"
+      },
+      "body": {
+        "zh": "一場活動、報名審核、開會、專案、紀錄裡的一個人與一場記分卡、個人連結、報名頁，打開等的時間大約少一半，多數在一秒內。看到的內容沒有變。",
+        "en": "Opening an event, reviewing a form's applications, meetings, projects, a person or a scorecard in Records, your profile link and the apply page now takes about half as long, mostly under a second. What you see has not changed."
+      }
+    },
+    {
       "id": "2026-12-11-other-write-in",
       "date": "2026-12-11",
       "kind": "new",

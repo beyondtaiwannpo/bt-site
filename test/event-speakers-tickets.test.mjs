@@ -365,7 +365,9 @@ test("★ /apply/ 的 main.js：有選才帶 p_ticket；選了寫進網址；換
   assert.match(m, /if \(S\.ticket\) args\.p_ticket = S\.ticket;/, "活動沒有分類型的時候不帶，舊的資料庫也收得到");
   assert.match(m, /supabase\.rpc\("public_form_tickets", \{ p_form: id \}\)/);
   assert.match(m, /return !error && Array\.isArray\(data\) \? data : \[\];\s*\} catch \(e\) \{ return \[\]; \}/, "問不到就是沒有類型，照原本直接填表");
-  assert.match(m, /S\.tickets = await loadTickets\(id\);\s*S\.ticket = UI\.ticketFromUrl\(S\.tickets, ticketId\(\)\);/);
+  // 2026-12-11 速度：題目、類型、有沒有報過同一輪問（網址上那一張開頁就先問了）。
+  assert.match(m, /p \? p\.tickets : loadTickets\(id\)/);
+  assert.match(m, /S\.tickets = tickets;\s*S\.ticket = UI\.ticketFromUrl\(S\.tickets, ticketId\(\)\);/);
   assert.match(m, /if \(id\) u\.searchParams\.set\("ticket", id\); else u\.searchParams\.delete\("ticket"\);\s*u\.searchParams\.set\("lang", isEn\(\) \? "en" : "zh"\);\s*history\.pushState\(\{\}, "", u\.pathname \+ u\.search\);/, "只動 ticket 與 lang，f 留著");
   assert.match(m, /if \(u\.searchParams\.get\("lang"\) !== l\) \{ u\.searchParams\.set\("lang", l\); history\.replaceState\(history\.state, "", u\.pathname \+ u\.search \+ u\.hash\); \}/, "換語言：網址只改 lang");
   assert.match(m, /if \(\/ticket_full\|bad_ticket\|ticket_required\/\.test\(String\(err && err\.message\)\)\) \{/);
@@ -449,7 +451,8 @@ test("★ 資料層與 main.js：叫的函式名字與參數跟遷移檔一樣�
   assert.match(d, /rpcV\("rc_find_people", \{ p_q: q \|\| "" \}\)/, "找人叫的是 Records 原本那一支，沒有新的讀取函式");
   assert.doesNotMatch(sql.replace(/--[^\n]*/g, ""), /function public\.rc_(find_people|directory|can_view)\(/, "這一支沒有重建 Records 讀名錄的函式");
   assert.match(d, /let r = await q\(APP_COLS \+ ", meta, ticket_id"\);\s*if \(r\.error && r\.error\.code === "42703"\) r = await q\(APP_COLS \+ ", meta"\);/, "還沒跑這一支的資料庫少讀那一欄，名單照樣打得開");
-  assert.match(d, /if \(\(ap\.data \|\| \[\]\)\.some\(a => a\.ticket_id\)\) for \(const t of await loadTicketNames\(formId\)\) names\.set\(t\.id, t\);/, "有人帶著類型才問名字");
+  assert.match(d, /appRows\(formId\),[\s\S]{0,200}loadTicketNames\(formId\),\s*\]\);/, "2026-12-11：類型的名字跟報名同一輪問，不再等報名回來");
+  assert.match(d, /applications!inner\(form_id\)"\)\.eq\("applications\.form_id", formId\)/, "答案只拿這一份表單的");
   for (const k of ["speaker_no_name", "too_many_speakers", "no_such_speaker", "no_such_person", "ticket_no_name", "bad_capacity", "too_many_tickets", "no_such_ticket", "ticket_in_use", "ticket_full", "event_speakers_list", "event_tickets_list"])
     assert.match(d, new RegExp(`\\["${k}", "`), `says() 沒有 ${k}`);
   assert.ok(d.indexOf('["ticket_full"') < d.indexOf('["full", "額滿了。"'), "ticket_full 要排在 full 前面，不然會被那一句蓋掉");
@@ -465,7 +468,8 @@ test("★ 資料層與 main.js：叫的函式名字與參數跟遷移檔一樣�
   assert.match(m, /url = await D\.uploadEventImage\(ev\.id, blob\);[\s\S]{0,200}await D\.saveEventSpeaker\(ev\.id, speakerId, \{ photo_url: url \}\);/, "講者的照片用原本那一支上傳（同一個 bucket）");
   assert.match(m, /else if \(act === "ev-sp-del"\) await D\.removeEventFile\(UI\.evStoragePath\(await D\.deleteEventSpeaker\(id\)\)\);/, "拿掉講者，Storage 的檔也刪");
   assert.match(m, /function keepEventTyped\(\) \{\s*keepPanelsTyped\(\);/, "每一條會重畫的路都先把講者與報名類型打到一半的字收起來");
-  assert.match(m, /await Promise\.all\(\[reloadEventPhotos\(one\.id\), reloadEventSpeakers\(one\.id\), reloadEventTickets\(one\.id\)\]\);/);
+  // 2026-12-11 速度：照片、講者、類型跟連結、同步狀態同一輪問（先畫活動本身）。
+  assert.match(m, /canEd \? Promise\.all\(\[reloadEventPhotos\(one\.id\), reloadEventSpeakers\(one\.id\), reloadEventTickets\(one\.id\)\]\) : null,/);
 });
 
 test("★ smoke.sh 有跑這一支，反向的斷言都在", () => {

@@ -17,7 +17,8 @@ import { yearHTML } from "./year.js";
 (async () => {
   if (!document.getElementById("upcoming")) return;
   try {
-    const { data, error } = await supabase.rpc("public_events");
+    // 同一頁的 main.js 也要這一份：兩邊共用同一趟（window.__btPubEv，2026-12-11），不問兩次。
+    const { data, error } = await (window.__btPubEv = window.__btPubEv || Promise.resolve(supabase.rpc("public_events")));
     if (error) throw error;
     let any = false;
     for (const l of ["zh", "en"]) {

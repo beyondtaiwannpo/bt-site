@@ -59,14 +59,16 @@ async function boot(retried) {
     UI.checkVersion("../../");
     // 人（2026-12-01）：側欄看得到「紀錄」的人，名錄在背景拿（正式站一趟一秒多），不擋搜尋。回來了再畫一次，對得上的人就出現在最上面。
     // 讀不到紀錄的人不問；就算問了，資料庫回的也是空的（rc_directory 的門）。
-    if (UI.wsLevel(S.me, "records")) D.loadPeople().then(list => { S.people = list; if (S.loaded) render(); });
-    await loadOptions();
+    // 2026-12-11 速度：網址帶著字的話，搜尋跟設定同一輪問（以前等設定回來才搜）；名錄（約 800 KB）等搜尋回來才拿，不跟它搶。
+    const optP = loadOptions(), searchP = S.q ? runSearch() : null;
+    await optP;
     S.loaded = true;
     render();
     // 沒有 pg_cron 的時候，背景那一條（把可以給 AI 讀的切成小段送去 Voyage）靠每次開這一頁跑一次。不等它。
     D.tick();
-    if (S.q) await runSearch();
-    else focusBox();
+    const people = () => { if (UI.wsLevel(S.me, "records")) D.loadPeople().then(list => { S.people = list; if (S.loaded) render(); }); };
+    if (searchP) { await searchP; people(); }
+    else { people(); focusBox(); }
   } catch (e) {
     if (AUTH.sessionGone(e)) { await AUTH.signOut(); location.replace("../../app/?next=admin-search"); return; }
     console.error(HERE + " 載入失敗：", e);

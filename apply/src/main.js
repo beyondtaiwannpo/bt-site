@@ -79,8 +79,38 @@ function ticketToUrl(id) {
   history.pushState({}, "", u.pathname + u.search);
 }
 
+// 2026-12-11 速度：開頁要的東西同一輪發出去（以前表單 → 收滿了沒 → 活動 → 我的資料 → 題目 → 報名類型 → 送過了沒，一個等一個，登入的人七輪）。
+// 表單的 id 在網址上，所以題目、報名類型、送過了沒不用等表單清單回來就能問。收滿了沒要先知道哪幾張有設上限，排第二輪。
+const pubEvents = () => (window.__btPubEv = window.__btPubEv || Promise.resolve(supabase.rpc("public_events")));
+const QC = "id, label, help, type, required, options, ord";
+function questionsOf(id) {
+  const load = cols => supabase.from("form_questions").select(cols).eq("form_id", id).order("ord").order("id");
+  return Promise.resolve(load(QC + ", config, logic, key")).then(r => (r.error && String(r.error.code) === "42703") ? load(QC) : r);
+}
+// 登入狀態是**加分項**，拿不到就當沒登入，不要讓整頁掛掉。
+async function whoP() {
+  try {
+    const who = await AUTH.currentUserDetailed();
+    const user = who.offline ? null : who.user;
+    if (!user) return { user: null };
+    const { data: p } = await supabase.from("profiles").select("role, name_zh, name_en, school, grade").eq("id", user.id).maybeSingle();
+    return { user, ok: UI.profileOk(p) };
+  } catch (e) { console.warn("讀不到登入狀態，當成沒登入。", e); return { user: null }; }
+}
+let pre = null;   // 網址上那一張表單先問的那幾樣（openForm 用一次就清掉）
+
 async function boot() {
   try {
+    const id0 = formId(), meP = whoP(), evP = pubEvents();
+    if (id0) {
+      const qs = questionsOf(id0), tickets = loadTickets(id0);
+      // 已經送過了嗎。RLS 讓他只讀得到自己那一筆，所以這一句對別人是空的。currentUserDetailed 是本機的，不多一輪。
+      const applied = AUTH.currentUserDetailed().then(w => (w.user && !w.offline)
+        ? Promise.resolve(supabase.from("applications").select("id").eq("form_id", id0).eq("user_id", w.user.id).maybeSingle()).then(r => !!(r && r.data), () => false)
+        : false, () => false);
+      qs.catch(() => {});
+      pre = { id: id0, qs, tickets, applied };
+    }
     // 誰進來都讀得到開放中的表單（RLS 只放行 status = 'open'）。
     // 這一句不需要登入，也不該因為沒登入而失敗。
     // 2026-12-20-form-engine.sql 多了收滿與隱藏欄位兩欄；還沒跑那一支的資料庫退回舊的欄位（42703 = 沒有這一欄）。
@@ -104,7 +134,7 @@ async function boot() {
     // 2026-11-24 起中文的清單也要問：要知道哪幾張表單已經掛在上面「近期活動」的卡片上（S.upcoming），那幾張不再列一次。
     {
       try {
-        const { data: evs } = await supabase.rpc("public_events");
+        const { data: evs } = await evP;
         const byForm = {}; for (const e of evs || []) if (e.form_id) byForm[e.form_id] = e;
         S.byForm = byForm;
         S.upcoming = split(evs || []).upcoming;
@@ -112,16 +142,7 @@ async function boot() {
       } catch (e) { /* 對不到就用表單自己的標題 */ }
     }
 
-    // 登入狀態是**加分項**，拿不到就當沒登入，不要讓整頁掛掉。
-    try {
-      const who = await AUTH.currentUserDetailed();
-      S.user = who.offline ? null : who.user;
-      if (S.user) {
-        const { data: p } = await supabase.from("profiles")
-          .select("role, name_zh, name_en, school, grade").eq("id", S.user.id).maybeSingle();
-        S.profileOk = UI.profileOk(p);
-      }
-    } catch (e) { console.warn("讀不到登入狀態，當成沒登入。", e); }
+    { const me = await meP; S.user = me.user; if (me.user) S.profileOk = me.ok; }
 
     const id = formId();
     if (id) await openForm(id);
@@ -146,25 +167,17 @@ async function openForm(id) {
                    : "這一份申請已經不開放了。";
     return;
   }
-  const QC = "id, label, help, type, required, options, ord";
-  const load = cols => supabase.from("form_questions").select(cols).eq("form_id", id).order("ord").order("id");
-  let { data: qs, error } = await load(QC + ", config, logic, key");
-  if (error && String(error.code) === "42703") ({ data: qs, error } = await load(QC));
+  const p = pre && pre.id === id ? pre : null; pre = null;
+  const [{ data: qs, error }, tickets, applied] = await Promise.all([p ? p.qs : questionsOf(id), p ? p.tickets : loadTickets(id),
+    p ? p.applied : (S.user ? Promise.resolve(supabase.from("applications").select("id").eq("form_id", id).eq("user_id", S.user.id).maybeSingle()).then(r => !!(r && r.data), () => false) : false)]);
   if (error) throw error;
   S.form = f; S.questions = (qs || []).map(F.normalize); S.view = "form"; S.msg = "";
   S.event = (S.byForm && S.byForm[id]) || null;
   S.reason = F.closedReason(f, Date.now());
   // 活動有分報名類型：網址上帶的那一種對得上、還沒滿就用它；沒帶或對不上，畫面先請他選一種。
-  S.tickets = await loadTickets(id);
+  S.tickets = tickets;
   S.ticket = UI.ticketFromUrl(S.tickets, ticketId());
-
-  // 已經送過了嗎。RLS 讓他只讀得到自己那一筆，所以這一句對別人是空的。
-  S.applied = false;
-  if (S.user) {
-    const { data: a } = await supabase.from("applications")
-      .select("id").eq("form_id", id).eq("user_id", S.user.id).maybeSingle();
-    S.applied = !!a;
-  }
+  S.applied = !!(S.user && applied);
   restoreDraft();
 }
 

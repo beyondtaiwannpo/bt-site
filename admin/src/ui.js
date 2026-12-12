@@ -2299,6 +2299,8 @@ export function evTabOf(e, want, canEdit) {
 }
 // 行銷與錢（2026-11-10）：掛在這場的需求單、這場的收支加總（links.money 是 null 就是這個人看不到財務，那一行不畫）。
 export function eventLinksHTML(e, links, busy) {
+  // undefined = 還在問（2026-12-11 起這一塊不擋整頁先畫），null = 問不到，照舊當沒有。
+  if (links === undefined) return sectionHTML(T("ev.links"), evPanel("", `<p class="ev-line">${T("loading")}…</p>`));
   const l = links || {}, reqs = l.requests || [];
   const rq = reqs.length ? `<ul class="flist">${reqs.map(r => { const st = rqStatus(r.status); return `<li><div class="fhead">${rqKindTag(r)}<b>${esc(r.title)}</b> <span class="tag${rqTagCls(st)}">${esc(T("rq.st." + st))}</span>${r.publish_on ? ` <span class="mini">${esc(T("rq.pubOn", { d: rqDate(r.publish_on) }))}</span>` : ""}</div></li>`; }).join("")}</ul>`
     : `<p class="ev-line">${T("ev.noReq")}</p>`;

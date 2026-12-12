@@ -475,5 +475,7 @@ test("★ 誰可以開始填：學員要姓名、學校、年級；幹部與實�
   assert.equal(ok(null), false); assert.equal(ok(undefined), false);
   const { readFileSync } = await import("node:fs");
   const main = readFileSync("apply/src/main.js", "utf8");
-  assert.match(main, /\.select\("role, name_zh, name_en, school, grade"\)\.eq\("id", S\.user\.id\)\.maybeSingle\(\);\s*\n\s*S\.profileOk = UI\.profileOk\(p\);/);
+  // 2026-12-11 速度：「我是誰」跟表單清單同一輪問（whoP），問完的結果放進 S.profileOk。
+  assert.match(main, /\.select\("role, name_zh, name_en, school, grade"\)\.eq\("id", user\.id\)\.maybeSingle\(\);\s*\n\s*return \{ user, ok: UI\.profileOk\(p\) \};/);
+  assert.match(main, /S\.profileOk = /);
 });

@@ -77,15 +77,20 @@ async function boot(retried) {
     if (who.offline) { if (!retried) return retryBoot(); S.down = true; render(); return; }
     S.user = who.user;
     if (!S.user) { render(); return; }
+    // 2026-12-11 速度：清單（bootstrap）與網址指的那一份表單跟「我是誰」同一輪問（以前一個等一個，三到四輪）。
+    // 資料庫自己守門（不是幹部讀不到），先問不會多給任何人東西；不是幹部的話下面整包丟掉。
+    parseHash();
+    const bootP = D.loadBootstrap(); bootP.catch(() => {});
+    if (S.view === "build" && S.id) { const admin = D.loadAdmin(S.id), results = S.sub === "results" ? D.loadResults(S.id) : null;
+      admin.catch(() => {}); if (results) results.catch(() => {}); preRoute = { id: S.id, admin, results }; }
     S.me = await D.loadMe(S.user.id);
     if (!S.me || S.me.role !== "cadre") { render(); return; }
-    parseHash();
     paintShell(UI.railTabOf(S.view, S.pick.filter, S.me));
     UI.bindAutosave(root(), onAutosave);
     // 引擎的樣式與拖曳排序（shared/forms.js）。拖曳掛在 #bt-root 上一次，它不會被換掉。
     UI.F.ensureStyle();
     UI.F.bindDrag(root(), (from, to) => { if (onQuestions() && S.admin.can_edit) restructure(qs => { const ids = UI.F.moveId(qs.map(q => q.id), from, to); return ids.map(id => qs.find(q => q.id === id)); }); });
-    await loadBoot();
+    await loadBoot(bootP);
     await openRoute();
   } catch (e) {
     if (AUTH.sessionGone(e)) { await AUTH.signOut(); location.replace("../../app/?next=admin-team-forms"); return; }
@@ -102,8 +107,9 @@ function parseHash() {
   S.pick = Object.assign({}, S.pick, { filter: S.view === "all" ? UI.allFilterOf(parts[1]) : "" });
   S.sub = UI.SUBS.includes(parts[2]) ? parts[2] : "questions";
 }
-async function loadBoot() {
-  try { S.boot = await D.loadBootstrap(); }
+let preRoute = null;   // 開頁就先問的那一份表單（openRoute 用一次就清掉）
+async function loadBoot(p) {
+  try { S.boot = await (p || D.loadBootstrap()); }
   catch (e) { S.boot = { todo: [], mine: [], manage: [], people: [], can_create: false }; S.msg = T("err.load") + D.says(e); }
   S.loaded = true;
 }
@@ -117,9 +123,12 @@ async function openRoute(keepMsg) {
     if (S.view === "fill" && S.id) { S.fill = await D.loadFill(S.id); initRun(); }
     else if (S.view === "all") { S.all = null; render(); S.all = await D.loadMyForms().catch(e => { S.msg = T("err.load") + D.says(e); return { signup: [], feedback: [], internal: [], events: [] }; }); }
     else if (S.view === "build" && S.id) {
-      S.admin = await D.loadAdmin(S.id);
+      // 2026-12-11 速度：結果那一頁的結果跟表單同一輪問（以前等表單回來才問）。
+      const pr = preRoute && preRoute.id === S.id ? preRoute : null; preRoute = null;
+      const [admin, results] = await Promise.all([pr ? pr.admin : D.loadAdmin(S.id), S.sub === "results" ? ((pr && pr.results) || D.loadResults(S.id)) : null]);
+      S.admin = admin;
       if (!S.aud || S.aud._id !== S.id) resetAud();
-      if (S.sub === "results") S.results = await D.loadResults(S.id);
+      if (S.sub === "results") S.results = results;
     }
   } catch (e) { S.msg = T("err.load") + D.says(e); }
   S.busy = false;

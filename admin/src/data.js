@@ -210,9 +210,12 @@ export async function fileUrl(path) {
 }
 export async function loadApplications(formId) {
   need();
-  const [ap, an] = await Promise.all([
+  // 2026-12-11：答案只拿這一份表單的（以前沒有篩，RLS 放行的每一份表單的答案整包拿回來，Co-President 拿到的是全部）。
+  // 報名類型的名字跟著同一輪問（以前等報名回來才問）。
+  const [ap, an, tk] = await Promise.all([
     appRows(formId),
-    supabase.from("application_answers").select("application_id, question_id, value"),
+    supabase.from("application_answers").select("application_id, question_id, value, applications!inner(form_id)").eq("applications.form_id", formId),
+    loadTicketNames(formId),
   ]);
   if (ap.error) throw ap.error;
   if (an.error) throw an.error;
@@ -223,7 +226,7 @@ export async function loadApplications(formId) {
   }
   // 報名類型的名字（2027-01-02）：有人帶著 ticket_id 才問。看得到這份報名的人才拿得到（form_ticket_names 的門是 form_can_view）；問不到就不印那個標籤。
   const names = new Map();
-  if ((ap.data || []).some(a => a.ticket_id)) for (const t of await loadTicketNames(formId)) names.set(t.id, t);
+  for (const t of tk) names.set(t.id, t);
   return (ap.data || []).map(a => ({ ...a, answers: byApp.get(a.id) || new Map(), ticket: (a.ticket_id && names.get(a.ticket_id)) || null }));
 }
 export const loadTicketNames = formId => supabase.rpc("form_ticket_names", { p_form: formId }).then(r => (r.error || !Array.isArray(r.data) ? [] : r.data), () => []);

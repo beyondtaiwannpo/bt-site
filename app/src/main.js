@@ -154,7 +154,8 @@ async function loadStudentBits() {
       id: a.id, form_id: a.form_id, status: a.status,
       title: en[a.form_id] || (a.forms && a.forms.title) || T("m.formGone"),
       notify_by: a.forms && a.forms.notify_by,
-      interview_url: a.forms && a.forms.interview_url,
+      // 只收 https:// 開頭的（2026-12-11 安全）：別的（例如 javascript:）放進連結，點了會在這一頁跑程式。資料庫那一邊也加了同一道檢查。
+      interview_url: a.forms && /^https:\/\//i.test(String(a.forms.interview_url || "")) ? a.forms.interview_url : null,
     }));
     const now = Date.now();
     S.opens = (op.data || []).filter(f =>

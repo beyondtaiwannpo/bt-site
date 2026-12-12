@@ -288,7 +288,8 @@ test("★ Records 一場舊活動：「對外顯示」預設沒勾、勾了才�
   assert.match(RC.eventPublicHTML({ event: { id: "o1", source: "import" }, pub: null }, S), /2027-02-18-programme-pages\.sql/, "遷移檔還沒跑：講要跑哪一支");
   const main = read("admin/records/src/main.js");
   assert.match(main, /what === "show" \? D\.setEventPublic\(S\.id, el\.checked\) : D\.setEventProgramme\(S\.id, el\.value\)/);
-  assert.match(main, /d\.event\.source === "import"\) \{\s*d\.pub = await D\.eventPublic\(id\)\.catch\(\(\) => null\);/);
+  assert.match(main, /D\.eventPublic\(id\)\.catch\(\(\) => null\)/);
+  assert.match(main, /if \(d && d\.event && d\.event\.source === "import"\) \{ d\.pub = pub; d\.programmes = pub \? progs : \[\]; \}/, "只有舊活動才放上去");
 });
 
 test("★ 遷移檔：舊活動要勾了才對外、只回活動本身與勾了同意的照片；原本的 public_event_extras 沒有動", () => {
