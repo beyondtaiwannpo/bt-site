@@ -258,7 +258,8 @@ function go(hash) { history.pushState(null, "", "#" + hash); parseHash(); openRo
 // 2027-03-07 公開連結與自己加進來的人。只有管紀錄的人拿得到；那一支還沒跑就記一句要先跑哪一支（只在「公開連結」分頁印），名單照常。
 async function loadOpen() {
   if (!(S.boot && S.boot.can_manage)) { S.open = null; return; }
-  try { S.open = await D.openLinks(); S.openErr = ""; }
+  // 等著看的答案另外一支（2027-03-13）；還沒跑的話當成沒有，公開連結那一頁照舊。
+  try { [S.open, S.held] = await Promise.all([D.openLinks(), D.heldList().catch(() => [])]); S.openErr = ""; }
   catch (e) { S.open = null; S.openErr = D.says(e); }
 }
 async function run(label, fn) {
@@ -925,6 +926,13 @@ document.addEventListener("click", async e => {
     const r = await run("err.seen", () => D.joinSeen(b.dataset.id, b.dataset.seen !== "0"));
     if (r === undefined) return;
     await loadOpen(); render(); return;
+  }
+  if (act === "held-apply" || act === "held-drop") {
+    const yes = act === "held-apply";
+    if (!yes && UI.needAsk(S, b, T("held.dropAsk"))) return;
+    const r = await run("err.held", () => D.heldDone(b.dataset.id, yes));
+    if (r === undefined) return;
+    await loadOpen(); S.msg = T(yes ? "msg.heldApplied" : "msg.heldDropped"); render(); return;
   }
   if (act === "dir-clear") { S.df = {}; S.pq = ""; S.people = []; S.dirN = 0; render(); return; }
   // 篩選收在搜尋框右邊那一顆裡（2026-11-25）：按一下開、再按一下收；搜尋框底下那排 chip 按一下拿掉那一個篩選。

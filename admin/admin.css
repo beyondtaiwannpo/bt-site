@@ -1277,6 +1277,10 @@ input[type=file]:active::file-selector-button{background:rgba(255,196,108,.6)}
 #rc-qr:empty{display:none}
 /* 2027-03-07 公開連結（名單頁的「公開連結」分頁、一個人那一頁最上面的那一句）。 */
 .rc-openhint{margin:0 0 18px;line-height:1.7;max-width:68ch}
+.rc-held{list-style:none;margin:10px 0 4px;padding:0;display:grid;gap:6px}
+.rc-heldrow{display:grid;grid-template-columns:minmax(90px,150px) minmax(0,1fr);gap:2px 12px;line-height:1.6;overflow-wrap:anywhere}
+.rc-heldrow>.mini{grid-column:2}
+@media (max-width:560px){.rc-heldrow{grid-template-columns:minmax(0,1fr)}.rc-heldrow>.mini{grid-column:1}}
 .rc-olink input[readonly]{font-size:13px}
 .rc-olink [id^="rc-oqr-"]{margin-top:12px}
 .rc-olink [id^="rc-oqr-"]:empty{display:none}

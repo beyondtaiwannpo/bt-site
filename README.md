@@ -3112,6 +3112,27 @@ Paul 的原話：「their story is no longer there… should be replaced with th
 - **資料庫那一半**：`2027-03-07-consent-set.sql` 只加資料（一套題目加五題），沒有改任何函式、表、RLS 政策。存的那一支 `rc_public_profile_save` 本來就收那五個值。還沒跑的時候連結上沒有地方勾，每個人的五格停在現在的值。
 - **要知道的一件事**：對外活動頁上講者的職稱看 `share_profile`、講者題目的答案看 `share_story`（`2027-02-08-speaker-account-avatar.sql`）。這兩格以前第一次存就自動是 true，現在要講者自己勾了才有。
 
+## 公開連結跟個人連結同一頁，一次填完（2026-12-11 晚上，遷移檔 `2027-03-13-join-one-page.sql`）
+
+Paul 打開公開連結，看到的是另外一頁「留下你的資料」，問「can we not just make this page the … pages we make in the personal links?」。接著定了兩題：「add one more question into about you, which is their age… are you 18 or more? For that purpose, we're not collecting your age for anything else. And then their email, which is used to sign in」，而且「the email you made will be recorded as email in the databases」。
+
+**順序：先跑遷移檔，再把網站推上去。** 反過來的話，公開連結會顯示「這條連結現在不能用」，直到跑完為止（個人連結不受影響）。
+
+- **拿連結的人（公開連結與個人連結都是）第一頁最上面多兩題**：「你滿 18 歲了嗎？」與「登入用的 email」。原本最下面那一格「我已滿 18 歲」拿掉了，不問兩次。已經登入、改自己資料的人不問這兩題（最下面那一格照舊）。
+  - **這兩題是固定的，後台的表單編輯器裡看不到、也刪不掉**：沒有它們，公開連結收不了人。程式在 `profile/src/ui.js` 的 `askHTML`，字在同一支的 `TX`。
+  - email 就是名單上那個人的 email。題目裡本來就有一格連到 email 的，畫面上自動不再問一次，值跟著上面那一格走，所以那一格要不要刪都可以。
+  - 有問名字的那一套題目排第一頁（`setOrder`）。只換畫面的順序，後台的順序沒有動。
+- **公開連結**：同一張深藍卡、同樣的分頁、開連結時勾的那幾套題目。前面幾頁按「接著填」只往下走，不存；最後一頁勾同意、按一次「送出」，答案就全部進他的紀錄。照片與檔案等他登入之後再放（還沒有這個人，檔案沒有地方放），那幾格不畫。
+- **選「還沒滿 18 歲」**：公開連結收起題目，只問名字、email、學校、畢業年，別的答案資料庫也不收。個人連結的話，原本就要滿 18 歲的那幾種人（學員、mentee）擋下來；其他人照樣能填，但兩個「可以公開」的勾一律不算。
+- **email 已經在名單上**：答案**不寫進去**，放在後台等管紀錄的人看（不然知道別人 email 的人，就改得了別人的資料）。填的人看到的跟新的人一模一樣，分不出來。
+  - 後台「紀錄 → 人 → 公開連結」最上面多一塊「等你看過的答案」：他填了什麼、原本是什麼。按「寫進紀錄」只補有填的格子，空的不會洗掉原本的，同意公開的勾也不會跟著改；按「丟掉」就刪掉。分頁上的數字把這些也算進去。
+  - 新的人的答案萬一存不進去（例如字太長），人照建，答案一樣放在這裡。
+- **資料庫那一半**：一張新表 `rc_join_held`（開著 RLS、沒有政策、不發權限；那個人被「忘記」的時候一起刪；同一個 email 最多留五份）。沒登入的人多兩支：`rc_public_join_form`（讀題目）、`rc_public_join_full`（送）。管紀錄的人兩支：`rc_join_held_list`、`rc_join_held_done`。滿 18 歲、同意、一小時 40 次這些門還是在原本的 `rc_public_join`，一個字都沒改；`rc_join_mail` 只換了信的字。重跑 `2027-03-07-open-links.sql` 的話，信會變回舊的字，要再跑一次這一支。
+- **順手修的一個洞**：好幾格的題（名字、聯絡方式那種）填到一半重新整理，那幾格會變空的。個人連結也有，一起修了（`draftLoad`）。
+- **要記得的一件事**：畫面上跟他們說「這個 email 只用來登入 BT 網站」，所以不要拿從這裡收來的 email 去寄活動通知或電子報，要寄的話先改那一句。
+
+下面那一節是同一天稍早的第一版。怎麼開、防亂用、未滿 18 歲的規矩都照舊，「拿到連結的人看到什麼」與「送出之後」以這一節為準。
+
 ## 公開連結：名單上還沒有的人自己加進名單（2026-12-11，遷移檔 `2027-03-07-open-links.sql`）
 
 個人連結一定要 BT 先在名單上有這個人才開得出來。Paul 要一種完全陌生的人也能用的連結，原話：「I'm building the link for entire stranger that can build a new person in the databases. So yeah, build that.」
@@ -3130,7 +3151,7 @@ Paul 的原話：「their story is no longer there… should be replaced with th
 - **防亂用**：一條連結一小時最多收 40 次；收滿、過期、撤銷之後一律顯示「這條連結現在不能用」，分不出是哪一種；一個人一天最多寄三封開帳號的信，手上有一封還有效的就不再寄。
 - **信的字**：寫在遷移檔裡的 `rc_join_mail`（中英各一段），**不讀後台「信件文案」那一份**，因為那一份寫的是「謝謝你填了 BT 的個人檔案」，這裡他還沒填。要改字要改那一支再跑一次。
 - **資料庫那一半**：兩張新表。`rc_open_links`（連結）與 `rc_joins`（誰是從哪一條連結自己加進來的、他勾同意的時間、看過了沒）。兩張都開著 RLS、沒有任何政策、不發讀寫權限，只有函式碰得到。沒登入的人叫得動的只有兩支：`rc_public_join_info`（只回開著沒有與語言）、`rc_public_join`（加進名單）。管紀錄的人用的三支：`rc_open_link_save`、`rc_open_links`、`rc_join_seen`。**沒有動任何一條既有的 RLS 政策，沒有重寫任何一支既有的函式**，smoke 逐條守著（含：沒登入的人只多這兩支叫得動、email 在不在名單上回的都一樣、已經在名單上的那一列一個字都沒改、未滿 18 歲的不開連結不寄信）。
-- **程式在哪**：那一頁在 `profile/src/join.js`（`profile/src/main.js` 看到 `?j=` 就把路讓給它）；後台在 `admin/records/src/ui.js` 的 `openLinksHTML`。
+- **程式在哪**：表單在 `profile/src/ui.js`（`joinState`、`joinPayload`），載入與送出在 `profile/src/main.js`（`bootJoin`、`sendJoin`），送出之後的畫面在 `profile/src/join.js`；後台在 `admin/records/src/ui.js` 的 `openLinksHTML`。
 - **遷移檔還沒跑的時候**：後台那個分頁印一句要先跑這一支；`/profile/?j=…` 顯示「這條連結現在不能用」。別的都照舊。
 - **要知道的兩件事**：(1) 滿不滿 18 歲是他自己選的，沒有辦法驗（個人連結上那一格「我已滿 18 歲」也是一樣）。(2) 隱私政策還沒有寫到「陌生人自己留資料」與「未滿 18 歲自己留資料」這兩件事，那一頁的字要 Paul 看過才能改；改好之前不建議把公開連結貼到未成年人會看到的地方。
 

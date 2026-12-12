@@ -137,6 +137,17 @@ export const TX = {
   saveNext: ["儲存，接著填「{next}」", "Save and continue to {next}"],
   saved: ["存好了。", "Saved."], savedNext: ["存好了。接著是「{next}」。", "Saved. Next: {next}."],
   // 2026-12-11 Paul 給的開頭（原本那段「你好、BT 是誰、為什麼問、要多久、每一頁都有儲存、上次什麼時候存的、你會在哪一場分享」整段換掉）。
+  // 2026-12-11 晚上（Paul：「add one more question into about you… are you 18 or more? …we're not collecting your age for anything else. And then their email, which is used to sign in」）。
+  ageQ: ["你滿 18 歲了嗎？", "Are you 18 or older?"], ageYes: ["滿 18 歲了", "Yes, I am 18 or older"], ageNo: ["還沒滿 18 歲", "No, I am under 18"],
+  ageHelp: ["只是要確認你滿 18 歲了沒，不會拿去做別的事。", "We only ask to confirm whether you are 18. It is not used for anything else."],
+  mailQ: ["登入用的 email", "Sign-in email"],
+  mailHelp: ["這個 email 只用來登入 BT 網站，請填你自己收得到的。", "This email is only for signing in to the BT website. Use one you can open yourself."],
+  minorNote: ["還沒滿 18 歲的話，我們只留你的名字、email、學校與畢業年，不會放在任何對外的頁面。", "If you are under 18, we only keep your name, email, school and graduation year. None of it goes on any public page."],
+  minorSchool: ["學校", "School"], minorYear: ["高中哪一年畢業（西元）", "High school graduation year"],
+  minorYearHelp: ["還沒畢業就填預計的那一年，例如 {y}。", "If you have not graduated yet, give the year you expect to, for example {y}."],
+  agree: ["我同意 Beyond Taiwan 保存我填的這些資料。", "I agree that Beyond Taiwan may keep what I filled in here."],
+  photoLater: ["照片與檔案等你登入之後再放。", "You can add photos and files after you sign in."],
+  nextTab: ["接著填「{next}」", "Continue to {next}"], send: ["送出", "Send"], sending: ["送出中…", "Sending…"],
   intro1: ["以下是一份簡短的問卷，目的是讓 BT 的成員更認識您。我們越了解您走過的歷程，越能為學生媒合走過相同道路的前輩。",
            "This is a short questionnaire to help the BT team get to know you. The more we know about the path you have taken, the better we can match students with people who have walked the same road."],
   intro2: ["此連結還包含了一份登入功能，以後可以透過此 email 來 BT 網站進行登入，可以隨時更改您的答案與查看我們的最新活動喔。",
@@ -229,6 +240,12 @@ const lab = (key, en) => (LABEL[key] || ["", ""])[en ? 1 : 0];
 export const ERR = {
   bad_link: ["這條連結已經失效，所以沒有存進去。先把你寫的內容複製起來，再寫信到 main@beyondtaiwannpo.com 跟 BT 要一條新的。",
              "This link is no longer valid, so nothing was saved. Copy what you wrote somewhere safe, then write to main@beyondtaiwannpo.com for a new link."],
+  need_age: ["請選一個。", "Please choose one."],
+  under_18: ["這條連結只給滿 18 歲的人填。有問題的話寫信到 main@beyondtaiwannpo.com。", "This link is only for people who are 18 or older. If you have a question, write to main@beyondtaiwannpo.com."],
+  need_email: ["請填登入用的 email。", "Please fill in your sign-in email."],
+  need_school: ["請填你的學校。", "Please fill in your school."],
+  bad_grad_year: ["請填西元年，{a} 到 {b} 之間。", "Please give a year between {a} and {b}."],
+  need_agree: ["要勾了才送得出去。", "Please tick this before sending."],
   adult_only: ["要先勾「我已滿 18 歲」才能儲存。", "Please confirm that you are 18 or older before saving."],
   need_name: ["中文名字或英文名字至少填一個。", "Please fill in at least one name, English or Chinese."],
   bad_email: ["email 的格式不對，再看一下。", "That email does not look right. Please check it."],
@@ -258,7 +275,7 @@ export function parseError(err) {
   const tl = m.match(/too_long:([a-z0-9_.]+)/);
   if (tl) return { code: "too_long", field: tl[1] };
   // too_many_rows 要排在 too_many 前面：後者是前者的開頭。
-  for (const c of ["bad_link", "adult_only", "need_name", "bad_email", "too_many_rows", "too_many", "bad_list", "bad_year", "years_backwards", "row_need_school", "row_need_org", "bad_photo"]) if (m.includes(c)) return { code: c, field: "" };
+  for (const c of ["bad_link", "adult_only", "need_name", "bad_email", "too_many_rows", "too_many", "bad_list", "bad_year", "years_backwards", "row_need_school", "row_need_org", "bad_photo", "need_age", "under_18", "need_email", "need_school", "bad_grad_year", "need_agree"]) if (m.includes(c)) return { code: c, field: "" };
   if (m.includes("too_long")) return { code: "too_long", field: "" };
   if (/failed to fetch|networkerror|load failed|network request failed|fetch failed|no_client/i.test(m)) return { code: "network", field: "" };
   return { code: "unknown", field: "" };
@@ -296,8 +313,9 @@ export function errorText(err, en) {
     const label = g.key.startsWith("story.") ? STORY[g.key.slice(6)][i] : lab(g.key, en);
     return fill(ERR.too_long[i], { label, n: g.n });
   }
-  return (ERR[e.code] || ERR.unknown)[i];
+  return fill((ERR[e.code] || ERR.unknown)[i], { a: thisYear(), b: thisYear() + 7 });
 }
+const thisYear = () => new Date().getFullYear();
 
 // ── 狀態 ────────────────────────────────────────────────────────────────
 const str = v => (v == null ? "" : String(v));
@@ -318,12 +336,29 @@ export const showsStory = () => false;
 // 這個人的檔案有哪幾個分頁：一套題目一個。「關於我」那一頁 2026-12-11 拿掉了（Paul：「Delete that」，名字、聯絡方式這些要問就放進題目裡、寫回名單）。
 // 一套題目都沒有、也不是校友或幹部的人，剩一頁說「現在沒有要填的」。
 export function tabsOf(state) {
-  const sets = (state && state.sets) || [];
-  const tabs = sets.map(x => ({ k: "set", set: x }))
+  const tabs = setOrder(state).map(x => ({ k: "set", set: x }))
     .concat(state && state.alumni ? [{ k: "alumni" }] : [])    // 2027-02-10：校友多一頁，排最後（main.js 在登入的校友身上才放 state.alumni）
     .concat(state && state.member ? [{ k: "member" }] : []);   // 2027-02-12：幹部多一頁（main.js 在登入的幹部身上才放 state.member）
-  return tabs.length ? tabs : [{ k: "empty" }];
+  return tabs.length ? tabs : [{ k: state && state.join ? "about" : "empty" }];
 }
+// ── 滿 18 歲了沒、登入用的 email（2026-12-11 晚上）────────────────────────
+// 拿連結的人（state.ask，main.js 放的）在第一個分頁最上面多兩題。它們是固定的，不在後台的表單編輯器裡：
+// 公開連結沒有這兩題就收不了人，所以不能被誰不小心刪掉。email 就是名單上的 email（contacts.email）。
+// 題目裡本來就有一格連到 email 的，畫面上不再問一次（setHTML 的 hideBox），值跟著上面那一格走（pushLinked）。
+// state.join 是公開連結（/profile/?j=…）：還沒有這個人，最後一頁才一次送出；未滿 18 歲的只問名字、email、學校、畢業年。
+export const isMinor = s => !!(s && s.join && s.age === "no");
+// 這兩題要在第一個分頁，所以「關於你」那一套排最前面：有問名字的那一套，沒有的話是每個人都有、不是同意勾選的那一套。只換畫面的順序，s.sets 不動。
+function setOrder(state) {
+  const sets = (state && state.sets) || [];
+  if (!(state && state.ask) || sets.length < 2) return sets;
+  const nameL = linkedBoxes(state).find(l => l.path === "name_zh" || l.path === "name_en");
+  const first = (nameL && sets.find(x => inputsOf(x).some(q => q.id === nameL.q.id))) || sets.find(x => isEveryone(x) && !hasFlags(x)) || sets.find(x => !hasFlags(x)) || sets[0];
+  return [first].concat(sets.filter(x => x !== first));
+}
+// 現在由固定的格子管的那幾格：題目裡連到同一格的不准蓋過來。
+const fixedPaths = s => (s && s.ask ? ["contacts.email"] : []).concat(isMinor(s) ? ["name_zh", "name_en"] : []);
+// 公開連結沒有題目問名字（或未滿 18 歲、題目收起來了）的時候，名字也由固定的格子問。
+const asksName = s => !!(s && s.join) && (isMinor(s) || !(isLinked(s, "name_zh") || isLinked(s, "name_en")));
 // 這幾種分頁只講狀態、給一條路，沒有東西可以存（沒有儲存那一顆，也不會是「接著是哪一頁」的那一頁）。
 const READ_ONLY = ["alumni", "member", "empty"];
 // ── 同意與意願那五個勾（2026-12-11 稍晚）────────────────────────────────
@@ -340,7 +375,9 @@ const hasFlags = set => ((set && set.questions) || []).some(q => q.type === "con
 // 這一次要送的五個值。
 export function flagsOut(state) {
   const s = state || {}, fq = flagQs(s);
-  return Object.fromEntries(FLAGS.map(k => [k, fq[k] ? (!setEval(s, fq[k].set).hidden.has(fq[k].q.id) && (s.answers || {})[fq[k].q.id] === "yes") : s[k] === true]));
+  // 說了還沒滿 18 歲的（不用滿 18 歲也能填的那幾種人）：公開的那兩個勾一律不算。
+  const kid = s.ask && s.age === "no";
+  return Object.fromEntries(FLAGS.map(k => [k, kid && k.startsWith("share_") ? false : fq[k] ? (!setEval(s, fq[k].set).hidden.has(fq[k].q.id) && (s.answers || {})[fq[k].q.id] === "yes") : s[k] === true]));
 }
 // 幹部在團隊頁上的狀態（profiles 的 public_profile、public_approved）：沒放、等核可、已經在頁面上。跟設定頁的 pubNote 同一個判斷。
 export function memberState(row) {
@@ -529,6 +566,7 @@ const PHOTO_EXT = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp
 export const PHOTO_PATH_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/self-[0-9a-f]{32,64}\.(jpg|jpeg|png|webp)$/;
 // 連到照片的那一格：{ q, box }（整題的 box 是 null）。沒有、或資料庫還沒有那幾支就回 null。
 export function photoBox(state) {
+  if (state && state.join) return null;   // 公開連結還沒有這個人，照片等他登入之後再放
   const l = linkedBoxes(state).find(x => x.path === F.PHOTO_LINK.v);
   return l ? { q: l.q, box: F.isGrid(l.q) ? l.box : null } : null;
 }
@@ -579,7 +617,15 @@ function pullLinked(s) {
   return s;
 }
 // 題目的格子 → 名單那一格（setField 只認得它認得的路徑，回新的一份）。
-function pushLinked(state) { let s = state; for (const l of linkedBoxes(state)) s = setField(s, l.path, boxGet(s, l.q, l.box).trim()); return s; }
+// 由固定的格子管的那幾格反過來：題目裡的那一格跟著名單的值走。
+function pushLinked(state) {
+  let s = state; const fixed = fixedPaths(state);
+  for (const l of linkedBoxes(state)) {
+    if (fixed.includes(l.path)) { s = clone(s); boxSet(s, l.q, l.box, pathGet(s, l.path)); }
+    else s = setField(s, l.path, boxGet(s, l.q, l.box).trim());
+  }
+  return s;
+}
 // ── 一套故事題（2027-01-26）────────────────────────────────────────────
 // 存在 story 裡的鍵：題目代號，沒有代號用題目 id（跟 rc_public_profile_save 同一條規矩）。
 export const storyKey = q => str(q && q.key) || str(q && q.id);
@@ -661,7 +707,10 @@ export const ensureFx = doc => F.ensureStyle(doc);
 export function setField(state, path, value) {
   const s = clone(state), p = String(path || "").split(".");
   if (p.length === 1) {
-    if (FLAGS.includes(p[0]) || p[0] === "adult") s[p[0]] = value === true;
+    if (p[0] === "age") { s.age = value === "yes" || value === "no" ? value : ""; s.adult = s.age === "yes"; }
+    else if (p[0] === "agree") s.agree = value === true;
+    else if (p[0] === "kid_school" || p[0] === "kid_year") s[p[0]] = str(value);
+    else if (FLAGS.includes(p[0]) || p[0] === "adult") s[p[0]] = value === true;
     else if (TEXT_KEYS.includes(p[0])) s[p[0]] = str(value);
   } else if (p.length === 2 && p[0] === "story" && STORY_KEYS.includes(p[1])) s.story[p[1]] = str(value);
   else if (p.length === 2 && p[0] === "contacts" && ALL_CONTACTS.includes(p[1])) s.contacts[p[1]] = str(value);
@@ -672,7 +721,7 @@ export function setField(state, path, value) {
 export function readForm(fields, state) {
   let s = state;
   for (const f of Array.from(fields || [])) {
-    if (!f || !f.name) continue;
+    if (!f || !f.name || (f.type === "radio" && !f.checked)) continue;
     s = setField(s, f.name, f.type === "checkbox" ? f.checked === true : f.value);
   }
   return s;
@@ -728,9 +777,10 @@ const yearOk = v => { const y = str(v).trim(); return y === "" || (/^\d{4}$/.tes
 export function stepOf(path, state) {
   const p = String(path || "").split(".");
   if (p[0] === "adult") return 0;
+  if (p[0] === "agree") return tabsOf(state).length;   // 公開連結：同意那一格在最後一頁
   // 內建的六題那一頁排在每一套題目後面（沒有題目的人就是第 2 頁）。
   if (p[0] === "ans") {
-    const id = p.slice(1).join("."), i = ((state && state.sets) || []).findIndex(x => inputsOf(x).some(q => String(q.id) === id));
+    const id = p.slice(1).join("."), i = setOrder(state).findIndex(x => inputsOf(x).some(q => String(q.id) === id));
     return 1 + Math.max(i, 0);
   }
   return 1;
@@ -740,26 +790,67 @@ export function stepOf(path, state) {
 // 拿連結的人是一頁一頁往下存的，後面那一套還沒看到的必填題不該擋住前面這一頁。
 export function validate(state, step, en) {
   const s = state || blank(), errors = {};
+  if (isMinor(s)) return kidCheck(s);
   // 名字只在有題目連到名單上的名字那一格的時候才查（「關於我」拿掉之後，沒有那一題的人改不了名字，擋了他也沒地方填）。
-  if (len(s.name_en) === 0 && len(s.name_zh) === 0 && (isLinked(s, "name_en") || isLinked(s, "name_zh"))) errors.name_en = "need_name";
+  if (len(s.name_en) === 0 && len(s.name_zh) === 0 && (asksName(s) || isLinked(s, "name_en") || isLinked(s, "name_zh"))) errors.name_en = "need_name";
   for (const k of TEXT_KEYS) if (len(s[k]) > LIMITS[k]) errors[k] = "too_long:" + k;
   for (const k of ALL_CONTACTS) if (len(s.contacts[k]) > LIMITS.contact) errors["contacts." + k] = "too_long:contacts." + k;
   if (len(s.contacts.email) > 0 && !isEmail(s.contacts.email)) errors["contacts.email"] = "bad_email";
   if (hasSets(s)) for (const set of s.sets) { const fx = F.validateAll(setEval(s, set), s.answers || {}, !!en, null); for (const id of Object.keys(fx)) errors["ans." + id] = "fx:" + fx[id]; }
   // 2026-12-11：原本那四串（國中、高中、學歷、經歷）畫面上沒有了，不再檢查（查出來他也看不到、改不了）。換成「學校」「工作」那兩題。
   { const re = rowErrors(s, en); for (const k of Object.keys(re)) if (!errors[k]) errors[k] = re[k]; }
-  if (s.needAdult !== false && s.adult !== true) errors.adult = "adult_only";
+  if (s.ask) {
+    if (!s.age) errors.age = "need_age";
+    else if (s.age === "no" && s.needAdult !== false) errors.age = "under_18";
+    if (!str(s.contacts.email).trim()) errors["contacts.email"] = "need_email";
+    // 公開連結：同意那一格在最後一頁，送出的時候（沒有給 step，或就在最後一頁）才看。
+    if (s.join && !s.agree && (step == null || Number(step) === tabsOf(s).length)) errors.agree = "need_agree";
+  } else if (s.needAdult !== false && s.adult !== true) errors.adult = "adult_only";
   // 名單那一格搬進題目之後（「關於我」不再畫那一格），它的錯要掛在那一題上，不然他看不到是哪裡不對。
   // 名字至少要一個：中英兩格只要有一格連出去，就掛在那一題。
   const lk = linkedBoxes(s), nameQ = lk.find(l => l.path === "name_en") || lk.find(l => l.path === "name_zh");
   for (const l of lk.concat(nameQ && errors.name_en === "need_name" ? [Object.assign({}, nameQ, { path: "name_en" })] : [])) {
-    if (!errors[l.path]) continue;
+    if (!errors[l.path] || fixedPaths(s).includes(l.path)) continue;
     if (!errors["ans." + l.q.id]) errors["ans." + l.q.id] = "fx:" + errorText(errors[l.path], !!en);
     delete errors[l.path];
   }
   const kept = step == null ? errors : Object.fromEntries(Object.entries(errors).filter(([p]) => !p.startsWith("ans.") || stepOf(p, s) === Number(step)));
   const steps = Object.keys(kept).map(p => stepOf(p, s)).filter(Boolean).sort((a, b) => a - b);
   return { ok: Object.keys(kept).length === 0, errors: kept, step: steps.length ? steps[0] : 0 };
+}
+
+// 公開連結上未滿 18 歲的人：只看畫面上的那幾格（規則跟資料庫的 rc_public_join 同一套）。
+function kidCheck(s) {
+  const e = {}, y = str(s.kid_year).trim(), mail = str((s.contacts || {}).email).trim();
+  if (!len(s.name_zh) && !len(s.name_en)) e.name_en = "need_name";
+  for (const k of ["name_zh", "name_en"]) if (len(s[k]) > LIMITS[k]) e[k] = "too_long:" + k;
+  if (!mail) e["contacts.email"] = "need_email"; else if (!isEmail(mail) || mail.length > LIMITS.contact) e["contacts.email"] = "bad_email";
+  if (!len(s.kid_school) || len(s.kid_school) > LIMITS.school) e.kid_school = "need_school";
+  if (!/^\d{4}$/.test(y) || Number(y) < thisYear() || Number(y) > thisYear() + 7) e.kid_year = "bad_grad_year";
+  if (!s.agree) e.agree = "need_agree";
+  return { ok: !Object.keys(e).length, errors: e, step: Object.keys(e).length ? 1 : 0 };
+}
+// ── 公開連結（2027-03-13-join-one-page.sql）──────────────────────────────
+// 這條連結的題目（rc_public_join_form 回的）→ 一份空白的表單。上傳檔案的題與格子拿掉：還沒有這個人，檔案沒有地方放。
+export function joinState(d) {
+  const noFile = q => {
+    if (q.type === "file") return null;
+    const c = clone(q.config || {}), fix = b => { if (b && F.cellKind(b) === "file") delete b.need; };
+    fix(c.box); (c.extra || []).forEach(fix);
+    const out = Object.assign({}, q, { config: c });
+    // 每一格都是上傳的題，整題拿掉。
+    return F.isGrid(out) && F.boxesOf(out).every(b => F.cellKind(b) === "file") ? null : out;
+  };
+  const sets = ((d && d.sets) || []).map(x => Object.assign({}, x, { questions: (x.questions || []).map(noFile).filter(Boolean) }));
+  const s = fromServer({ person: {}, profile: { more_v: 2 }, contacts: {}, sets }, { v: 1 }, { v: 1 }, { v: 1 });
+  return Object.assign(s, { join: true, ask: true, age: "", agree: false, kid_school: "", kid_year: "",
+    files: ((d && d.sets) || []).some(x => (x.questions || []).some(q => q.type === "file" || (F.isGrid(q) && F.boxesOf(q).some(b => F.cellKind(b) === "file")))) });
+}
+// 送給 rc_public_join_full 的那一包。未滿 18 歲的不帶任何答案。
+export function joinPayload(s, en) {
+  const tr = v => str(v).trim(), p = { name_zh: tr(s.name_zh), name_en: tr(s.name_en), email: tr(s.contacts.email), adult: s.age === "yes", agree: s.agree === true, lang: en ? "en" : "zh" };
+  if (isMinor(s)) return Object.assign(p, { school: tr(s.kid_school), grad_year: tr(s.kid_year) });
+  return Object.assign(p, { answers: { profile: toPayload(s), rows: rowsPayload(s), contacts: contactsPayload(s), about: aboutPayload(s) } });
 }
 
 // ── 日期（台灣時間）─────────────────────────────────────────────────────
@@ -812,7 +903,7 @@ const ss = store => store || (typeof sessionStorage !== "undefined" ? sessionSto
 export function draftSave(token, state, step, base, store) {
   try {
     // 題目、校友頁與幹部那一頁的狀態、要不要勾滿 18 歲，都不進草稿，每次都照資料庫那一份
-    const s = clone(state || blank()); delete s.adult; delete s.needAdult; delete s.sets; delete s.alumni; delete s.member; delete s.hasMore;
+    const s = clone(state || blank()); for (const k of ["ask", "join", "age", "agree", "files"]) delete s[k]; delete s.adult; delete s.needAdult; delete s.sets; delete s.alumni; delete s.member; delete s.hasMore;
     if (ss(store)) ss(store).setItem(draftKey(token), JSON.stringify({ state: s, step: Number(step) || 1, base: str(base) }));
   } catch (e) { /* 存不了就算了 */ }
 }
@@ -824,6 +915,7 @@ export function draftLoad(token, base, store) {
     // 用 readForm 那一套白名單把草稿倒回一份乾淨的狀態：儲存空間裡多出來的鍵不會進來，adult 一定是 false。
     const s = blank();
     for (const k of TEXT_KEYS) s[k] = str(d.state[k]);
+    for (const k of ["kid_school", "kid_year"]) if (d.state[k]) s[k] = str(d.state[k]);
     for (const k of STORY_KEYS) s.story[k] = str((d.state.story || {})[k]);
     for (const k of ALL_CONTACTS) s.contacts[k] = str((d.state.contacts || {})[k]);
     for (const k of FLAGS) s[k] = d.state[k] === true;
@@ -831,9 +923,9 @@ export function draftLoad(token, base, store) {
     for (const list of SCHOOL_LISTS) { if (Array.isArray(d.state[list])) s[list] = d.state[list].slice(0, LIMITS.rows).map(r => ({ name: str(r && r.name), year: str(r && r.year) })); else delete s[list]; }
     s.education = (Array.isArray(d.state.education) ? d.state.education : []).slice(0, LIMITS.rows).map(r => ({ id: str(r && r.id), institution: str(r && r.institution), country: str(r && r.country), title: str(r && r.title), major: str(r && r.major), year: str(r && r.year), enrolled: !!(r && r.enrolled === true) }));
     s.career = (Array.isArray(d.state.career) ? d.state.career : []).slice(0, LIMITS.rows).map(r => ({ id: str(r && r.id), institution: str(r && r.institution), title: str(r && r.title), year: str(r && r.year) }));
-    // 一套故事題的答案：只收字或一串字（main.js 再對回這一條連結現在那一套的題目，對不到的不用）。題目本身不從草稿拿。
+    // 一套故事題的答案：只收字、一串字、好幾格的一列一列（main.js 再對回這一條連結現在那一套的題目，對不到的不用）。題目本身不從草稿拿。
     const a = d.state.answers && typeof d.state.answers === "object" ? d.state.answers : {};
-    for (const [k, v] of Object.entries(a).slice(0, 200)) if (typeof v === "string" || (Array.isArray(v) && v.every(x => typeof x === "string"))) s.answers[k] = v;
+    for (const [k, v] of Object.entries(a).slice(0, 200)) if (typeof v === "string" || (Array.isArray(v) && v.every(x => typeof x === "string" || (Array.isArray(x) && x.every(y => typeof y === "string"))))) s.answers[k] = v;   // 好幾格的題是「一筆一列、一列好幾格」（2026-12-11 以前漏收，重新整理那幾格就空了）
     const step = Number(d.step);
     // 有幾個分頁要看這個人有幾套題目，這裡不知道；main.js 載進來的時候再照實際的分頁數收。
     return { state: s, step: step >= 1 && step <= 40 ? Math.floor(step) : 1 };
@@ -868,6 +960,22 @@ function tick(path, on, errors, en, o) {
   return `<div class="pf-f${code ? " pf-bad" : ""}" data-f="${esc(path)}"><label class="pf-opt" for="${id}"><input type="checkbox" id="${id}" name="${esc(path)}"${on ? " checked" : ""}${o.required ? ' aria-required="true"' : ""}${code ? ' aria-invalid="true"' : ""}${describedBy(path, !!o.help, code)}><span><b>${esc(o.title)}</b>${o.help ? `<span class="pf-oh" id="${id}-h">${esc(o.help)}</span>` : ""}</span></label>${errLine(path, code, en)}</div>`;
 }
 
+// 滿 18 歲了沒、登入用的 email（第一個分頁最上面）。公開連結選了還沒滿 18 歲，下面只剩名字、學校、畢業年。
+function askHTML(s, v) {
+  const en = v.en, er = v.errors || {}, code = er.age, kid = isMinor(s), y = thisYear();
+  const radio = (val, label) => `<label class="pf-opt" for="pf-age-${val}"><input type="radio" id="pf-age-${val}" name="age" value="${val}"${s.age === val ? " checked" : ""}${code ? ' aria-invalid="true"' : ""}><span><b>${esc(label)}</b></span></label>`;
+  const name = k => field(k, s[k], er, en, { label: lab(k, en), max: LIMITS[k], lang: k === "name_zh" ? "zh-Hant" : "en" });
+  return `<div class="pf-ask">
+      <fieldset class="pf-f${code ? " pf-bad" : ""}" aria-describedby="pf-age-h"><legend class="pf-l">${esc(t("ageQ", en))}</legend>
+        <p class="pf-h" id="pf-age-h">${esc(t("ageHelp", en))}</p>
+        <div class="pj-opts">${radio("yes", t("ageYes", en))}${radio("no", t("ageNo", en))}</div>${errLine("age", code, en)}</fieldset>
+      ${kid ? `<p class="pf-note">${esc(t("minorNote", en))}</p>` : ""}
+      ${field("contacts.email", s.contacts.email, er, en, { label: t("mailQ", en), hint: t("mailHelp", en), type: "email", mode: "email", max: LIMITS.contact, auto: "email", plain: true, required: true })}
+      ${asksName(s) ? `<div class="pf-grid">${name("name_zh")}${name("name_en")}</div>` : ""}
+      ${kid ? `${field("kid_school", s.kid_school, er, en, { label: t("minorSchool", en), max: LIMITS.school, required: true })}
+      ${field("kid_year", s.kid_year, er, en, { label: t("minorYear", en), hint: t("minorYearHelp", en, { y: y + 2 }), max: 4, mode: "numeric", required: true })}` : ""}
+    </div>`;
+}
 // 每一個分頁最上面那一行：這一頁填的東西會出現在哪裡（Paul：「Even I don't know… what's going to show up where」）。
 const showsHTML = (key, en) => `<p class="pf-shows" data-shows="${key}"><b>${esc(t("showsH", en))}</b> ${esc(t(key, en))}</p>`;
 // 最上面那一塊（2026-12-11 晚上 Paul 換掉）：標題、三段開頭、一顆登入。原本的「你好、BT 是誰、為什麼問、要多久、
@@ -902,10 +1010,13 @@ function setHTML(set, s, v) {
     const a = str((s.answers || {})[it.id]);
     return a ? { thumb: thumbs[a] || "", thumbAlt: t("photoNew", en) } : { thumb: nowPhoto, thumbAlt: t("photoNow", en) };
   };
-  const items = e.items.filter(it => it.type !== "page").map(it => {
+  // 登入用的 email 已經在最上面問了，題目裡連到同一格的不再畫；公開連結不收檔案，上傳的格子也不畫。整題都不畫的話那一題就不印。
+  const mailL = s.ask ? linkedBoxes(s).find(l => l.path === "contacts.email") : null;
+  const hideOf = it => (F.isGrid(it) ? F.boxesOf(it) : [{}]).map((b, i) => ((mailL && mailL.q.id === it.id && mailL.box === i) || (s.join && F.isGrid(it) && F.cellKind(b) === "file") ? i : -1)).filter(i => i >= 0);
+  const items = e.items.filter(it => it.type !== "page" && !(F.isInput(it) && hideOf(it).length >= F.boxesOf(it).length)).map(it => {
     const code = (v.errors || {})["ans." + it.id];
     const h = F.questionHTML(it, (s.answers || {})[it.id], Object.assign({ en, err: code ? errorText(code, en) : "", required: e.required.has(it.id),
-      uploading: !!up[it.id], fileName: names[it.id] || "", upMap: up, nameMap: names }, photoOpts(it)));
+      uploading: !!up[it.id], fileName: names[it.id] || "", hideBox: hideOf(it), upMap: up, nameMap: names }, photoOpts(it)));
     return e.hidden.has(it.id) ? h.replace(/^<div class="fx-q/, '<div hidden class="fx-q') : h;
   }).join("");
   // 2026-12-11 晚上：一般那一句「只有 BT 內部看得到…」拿掉（Paul：「全部刪掉」）。給講者的那幾套照舊有，那一句講的是答案會公開在活動頁上。
@@ -929,16 +1040,22 @@ function memberHTML(s, v) {
     <p class="pf-h">${esc(t("memberNote", en))}</p>
     <div class="pf-nav"><a class="btn" href="../settings/">${esc(t("memberGo", en))}</a> <a class="btn ghost" href="../settings/#story">${esc(t("memberStory", en))}</a></div>`;
 }
-const tabHTML = (tab, s, v) => (tab.k === "set" ? setHTML(tab.set, s, v)
+const tabHTML = (tab, s, v) => (tab.k === "about" ? "" : tab.k === "set" ? setHTML(tab.set, s, v)
   : tab.k === "alumni" ? alumniHTML(s, v) : tab.k === "member" ? memberHTML(s, v) : `<p class="pf-lead">${mail(t("emptyNote", v.en))}</p>`);
 // 每一個分頁最下面：滿 18 歲那個勾、之後怎麼改、隱私政策、儲存。
 // 拿連結的人一頁一頁往下存（那顆鈕寫著接著是哪一頁，最後一頁才是單純的「儲存」）；登入的人改哪一頁存哪一頁，留在原地。
 function saveBarHTML(s, v, nextLabel) {
   const en = v.en, m = v.meta || {};
+  // 公開連結：還沒有這個人，前面幾頁只往下一頁走（不存），最後一頁勾同意、一次送出。
+  if (s.join) return `<div class="pf-adult">
+      ${nextLabel ? "" : `${s.files && !isMinor(s) ? `<p class="pf-h">${esc(t("photoLater", en))}</p>` : ""}${tick("agree", s.agree === true, v.errors, en, { title: t("agree", en), required: true })}`}
+      <p class="pf-h">${esc(t("privacyPre", en))}<a href="../privacy/" target="_blank" rel="noopener">${esc(t("privacy", en))}</a>${esc(t("privacyPost", en))}</p>
+    </div>
+    <div class="pf-nav"><button type="button" class="btn" data-nav="${nextLabel ? "next" : "send"}"${v.busy ? " disabled" : ""}>${esc(v.busy ? t("sending", en) : nextLabel ? t("nextTab", en, { next: nextLabel }) : t("send", en))}</button></div>`;
   const label = v.busy ? t("saving", en) : nextLabel ? t("saveNext", en, { next: nextLabel }) : t("save", en);
   // 2027-02-12：那個勾只有學員要（s.needAdult，資料庫講的）。幹部、BT 的朋友、校友不畫。
   return `<div class="pf-adult">
-      ${s.needAdult !== false ? tick("adult", s.adult === true, v.errors, en, { title: t("adult", en), help: t("adultHelp", en), required: true }) : ""}
+      ${s.needAdult !== false && !s.ask ? tick("adult", s.adult === true, v.errors, en, { title: t("adult", en), help: t("adultHelp", en), required: true }) : ""}
       <p class="pf-h">${mail(t(m.self ? "laterSelf" : "later", en))}</p>
       <p class="pf-h">${esc(t("privacyPre", en))}<a href="../privacy/" target="_blank" rel="noopener">${esc(t("privacy", en))}</a>${esc(t("privacyPost", en))}</p>
     </div>
@@ -953,16 +1070,16 @@ export function stepsHTML(step, en, state) {
 // 整張表單（現在這一個分頁）。v：{ step, en, errors, msg, ok, busy, meta: { events, photo_url, expires_at, done_at, now, self } }
 export function formHTML(state, view) {
   const v = Object.assign({ step: 1, en: false, errors: {}, msg: "", ok: "", busy: false, meta: {} }, view || {});
-  const s = state || blank(), tabs = tabsOf(s), step = Math.min(Math.max(Number(v.step) || 1, 1), tabs.length), en = v.en;
+  const s = state || blank(), tabs = isMinor(s) ? [{ k: "about" }] : tabsOf(s), step = Math.min(Math.max(Number(v.step) || 1, 1), tabs.length), en = v.en;
   const tab = tabs[step - 1], next = !(v.meta && v.meta.self) && tabs[step] && !READ_ONLY.includes(tabs[step].k) ? tabLabel(tabs[step], en) : "";
-  const noSave = READ_ONLY.includes(tab.k);
+  const noSave = READ_ONLY.includes(tab.k), ask = s.ask && step === 1 && !noSave;
   return `${selfBarHTML(v.meta, en)}
     ${heroHTML(v)}
-    ${stepsHTML(step, en, s)}
+    ${isMinor(s) ? "" : stepsHTML(step, en, s)}
     <div id="pf-msg">${v.msg ? `<div class="warn" role="alert">${mail(v.msg)}</div>` : v.ok ? `<div class="pf-ok" role="status">${esc(v.ok)}</div>` : ""}</div>
     <form id="pf-form" class="pf-card" novalidate>
       <h2 id="pf-h" tabindex="-1">${esc(tabLabel(tab, en))}</h2>
-      ${tabHTML(tab, s, v)}
+      ${ask ? askHTML(s, v) : ""}${tabHTML(tab, s, v)}
       ${noSave ? "" : saveBarHTML(s, v, next)}
     </form>
     ${noSave ? "" : `<p class="mini pf-keep">${esc(t("keep", en))}</p>`}`;

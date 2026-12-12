@@ -27,15 +27,19 @@ const tabCount = () => UI.tabsOf(S.form).length;
 const root = () => document.getElementById("pf-root");
 const isEn = () => document.documentElement.getAttribute("data-lang") === "en";
 const urlToken = () => new URLSearchParams(location.search).get("t") || "";
+// 公開連結（S.join）借同一個位子記草稿的鑰匙；它打不開任何人的資料，叫資料庫的時候走另外兩支（rc_public_join_form、rc_public_join_full）。
 const token = () => urlToken() || S.tok;
-// 2026-12-11 公開連結（?j=…）：名單上還沒有的人自己加進名單。那一步整個在 ./join.js，這一支只負責把路讓給它（最下面）。
+// 2026-12-11 公開連結（?j=…）：名單上還沒有的人自己加進名單。跟個人連結同一個畫面，差別是還沒有這個人：
+// 前面幾頁不存，最後一頁一次送出（bootJoin、sendJoin）。送出之後的那兩張畫面在 ./join.js。
 // 網址上同時有 ?t= 的時候照個人連結走。
 const joinToken = () => (urlToken() ? "" : new URLSearchParams(location.search).get("j") || "");
 const meta = () => { const d = S.data || {}, pf = d.profile || {}; return { events: d.events, photo_url: pf.photo_url, expires_at: d.expires_at, done_at: pf.done_at, self: S.self, account: S.account }; };
 
 function render() {
   const el = root(); if (!el) return;
-  if (S.view === "wrong") el.innerHTML = UI.wrongLinkHTML(isEn());
+  if (S.view === "closed") el.innerHTML = Join.closedHTML(isEn());
+  else if (S.view === "sent") el.innerHTML = Join.sentHTML(S.form.age === "yes", S.form.contacts.email, isEn());
+  else if (S.view === "wrong") el.innerHTML = UI.wrongLinkHTML(isEn());
   else if (S.view === "nomine") el.innerHTML = UI.noMineHTML(isEn(), S.mine);
   else if (S.view === "fail") el.innerHTML = UI.loadFailHTML(isEn(), S.offline);
   else if (S.view === "done") el.innerHTML = UI.doneHTML(S.form, meta(), isEn());
@@ -114,7 +118,7 @@ async function save() {
     // 讀不回來不算失敗（已經存進去了），留著畫面上那一份，照樣說存好了。
     try {
       const d = await load();
-      if (d) { S.data = d; S.base = (d.profile && d.profile.updated_at) || ""; S.form = withAlumni(Object.assign(UI.fromServer(d, S.rows, S.more, S.about), { adult: S.form.adult })); }
+      if (d) { S.data = d; S.base = (d.profile && d.profile.updated_at) || ""; S.form = withAlumni(Object.assign(UI.fromServer(d, S.rows, S.more, S.about), { adult: S.form.adult, age: S.form.age })); }
     } catch (e) { /* 留著原本那一份 */ }
     // 開帳號：登入的人本來就有帳號，不用問。這一步失敗不算沒存（檔案已經存進去了），那一塊講一句就好。
     // 2027-02-09：拿連結的人第一次存（不用等到最後一頁）就開；問過、有結果了就不再問（不然每存一頁寄一次）。
@@ -166,7 +170,8 @@ async function selfTabs(uid) {
   } catch (e) { /* 沒有那一頁就是了 */ }
 }
 // 把校友頁、幹部那兩格放回表單的狀態（從資料庫或草稿重建之後都要放一次）。
-const withAlumni = f => Object.assign(f, S.alumni ? { alumni: S.alumni } : {}, S.member ? { member: S.member } : {});
+// ask：拿連結的人（沒有登入）第一頁多問滿 18 歲了沒、登入用的 email；登入的人已經有帳號，不問。
+const withAlumni = f => Object.assign(f, S.self ? {} : { ask: true }, S.alumni ? { alumni: S.alumni } : {}, S.member ? { member: S.member } : {});
 // 登入的人：跟資料庫要他自己的那一條。沒登入、名單上沒有他、他是幹部，都回空字串（S.mine 記為什麼）。
 async function mine() {
   let session = null;
@@ -206,6 +211,55 @@ async function boot() {
     S.view = "fail"; S.offline = navigator.onLine === false; render();
   }
 }
+
+// ── 公開連結 ────────────────────────────────────────────────────────────
+async function bootJoin() {
+  joinLang();
+  try {
+    if (!Join.looksLikeToken(joinToken())) { S.view = "closed"; render(); return; }
+    if (!supabase) throw new Error("no_client");
+    const { data, error } = await supabase.rpc("rc_public_join_form", { p_token: joinToken() });
+    if (error) throw error;
+    if (!data || data.state !== "open") { S.view = "closed"; render(); return; }
+    S.tok = "join:" + joinToken();
+    S.form = UI.joinState(data);
+    const draft = UI.draftLoad(token(), "");
+    // 草稿只拿他打過的字；題目、資料庫認得哪幾格，照這一次問到的。
+    if (draft) { const b = S.form; S.form = Object.assign({}, b, draft.state, { adult: false, needAdult: b.needAdult, hasMore: b.hasMore, rowsV: b.rowsV, ctV: b.ctV, aboutV: b.aboutV, sets: b.sets, answers: Object.assign({}, b.answers, draft.state.answers), middle: [], high: [] }); S.step = Math.min(draft.step, tabCount()); }
+    S.view = "form";
+  } catch (e) {
+    console.error("/profile/ 公開連結載入失敗：", UI.parseError(e).code);
+    S.view = navigator.onLine === false || UI.parseError(e).code === "network" ? "fail" : "closed"; S.offline = navigator.onLine === false;
+  }
+  render();
+}
+// 往下一頁：只看這一頁，不存。
+function nextJoin() {
+  sync();
+  const v = UI.validate(S.form, S.step, isEn());
+  if (!v.ok) { S.errors = v.errors; if (v.step) S.step = v.step; S.msg = UI.t("fix", isEn()); keep(); render(); land(); return; }
+  S.errors = {}; go(S.step + 1);
+}
+async function sendJoin() {
+  if (S.busy) return;
+  sync();
+  const v = UI.validate(S.form, null, isEn());   // 送出的時候每一頁都看
+  if (!v.ok) { S.errors = v.errors; if (v.step) S.step = v.step; S.msg = UI.t("fix", isEn()); keep(); render(); land(); return; }
+  S.errors = {}; S.msg = ""; S.busy = true; keep(); render();
+  try {
+    const { error } = await supabase.rpc("rc_public_join_full", { p_token: joinToken(), p: UI.joinPayload(S.form, isEn()) });
+    if (error) throw error;
+    UI.draftClear(token()); S.view = "sent";
+  } catch (err) {
+    const pe = Join.parseError(err);
+    if (pe.code === "closed_link") S.view = "closed";
+    else if (pe.field) { S.errors = { [pe.field]: pe.error }; S.step = pe.field === "agree" ? S.step : 1; S.msg = UI.t("fix", isEn()); }
+    else S.msg = Join.t("e_" + (navigator.onLine === false ? "network" : pe.code), isEn());
+    console.error("/profile/ 公開連結沒送出去：", pe.code);
+  }
+  S.busy = false; render(); land();
+}
+function joinLang() { const a = document.getElementById("lang"); if (a) a.setAttribute("href", Join.langHref(joinToken(), isEn() ? "zh" : "en")); }
 
 // ── 事件 ────────────────────────────────────────────────────────────────
 // 把一格底下的錯誤收起來（他正在改那一格）。
@@ -277,6 +331,13 @@ function onInput(e) {
   }
   if (!el.name) return;
   S.form = UI.setField(S.form, el.name, el.type === "checkbox" ? el.checked : el.value);
+  // 滿 18 歲了沒：公開連結選了「還沒」要換成短的那一張，所以重畫一次，焦點留在他剛選的那一個。
+  if (el.name === "age") {
+    if (e.type !== "change") return;
+    const id = el.id; sync(); delete S.errors.age; S.msg = ""; keep();
+    if (!S.form.join) { const box = el.closest(".pf-f"), er = document.getElementById("pf-age-e"); if (box) box.classList.remove("pf-bad"); if (er) { er.hidden = true; er.textContent = ""; } return; }
+    render(); const r = document.getElementById(id); if (r) r.focus({ preventScroll: true }); return;
+  }
   // 「名字至少填一個」標在英文名字那一格，填了中文名字也要把它收掉。
   for (const name of el.name === "name_zh" ? ["name_zh", "name_en"] : [el.name]) clearError(name);
   const count = document.getElementById(UI.fieldId(el.name) + "-c");
@@ -289,6 +350,8 @@ document.addEventListener("click", e => {
   const b = e.target && e.target.closest && e.target.closest("#pf-root [data-nav],#pf-root [data-go]");
   if (!b || b.disabled) return;
   if (b.dataset.nav === "save") save();
+  else if (b.dataset.nav === "next") nextJoin();
+  else if (b.dataset.nav === "send") sendJoin();
   // 回去改：回到他剛才那一頁（最後一頁存完才會到「存好了」，所以是最後一頁）。
   else if (b.dataset.nav === "edit") { S.view = "form"; S.step = Math.min(S.step, tabCount()); S.errors = {}; S.msg = ""; S.ok = ""; render(); land(); }
   else if (b.dataset.go) go(Number(b.dataset.go));
@@ -306,12 +369,17 @@ function langLink() {
   a.setAttribute("href", UI.langHref(urlToken(), isEn() ? "zh" : "en"));
 }
 document.addEventListener("bt-lang", () => {
-  if (joinToken()) return; // 公開連結那一步自己聽這一聲（join.js）
+  if (joinToken()) {
+    sync(); S.msg = "";
+    try { history.replaceState(null, "", Join.langHref(joinToken(), isEn() ? "en" : "zh")); } catch (e) { /* 換不了網址不影響填寫 */ }
+    joinLang(); render(); return;
+  }
   sync();
   if (S.msg) S.msg = "";
   S.ok = "";
   try { history.replaceState(null, "", UI.langHref(urlToken(), isEn() ? "en" : "zh")); } catch (e) { /* 換不了網址不影響填寫 */ }
   langLink(); render();
 });
-if (joinToken()) Join.start({ supabase, root, isEn, token: joinToken() });
-else { langLink(); UI.ensureFx(document); boot(); }
+UI.ensureFx(document);
+if (joinToken()) bootJoin();
+else { langLink(); boot(); }

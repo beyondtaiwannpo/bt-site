@@ -1514,7 +1514,7 @@ export function peopleHTML(boot, S) {
   const tab = S.ptab === "dups" || S.ptab === "add" || (S.ptab === "open" && b.can_manage) ? S.ptab : "dir";
   const n = Array.isArray(S.dir) ? S.dir.length : ((b.counts || {}).people || 0);
   // 2027-03-07：管紀錄的人多一個「公開連結」分頁（名單上還沒有的人自己加進名單）。有還沒看過的就把人數印在分頁上。
-  const unseen = unseenJoins(S).size;
+  const unseen = unseenJoins(S).size + heldList(S).length;
   const tabs = [["dir", T("dir.tab", { n })], ["dups", T("dir.dupTab", { n: dups.filter(d => (Array.isArray(d.members) ? d.members.length >= 2 : !!d.a)).length })]].concat(b.can_manage ? [["add", T("dir.addTab")], ["open", unseen ? T("open.tabN", { n: unseen }) : T("open.tab")]] : []);
   const tabHTML = `<nav class="subtabs ptabs" aria-label="${esc(T("pp.title"))}">${tabs.map(([k, l]) => `<button type="button" class="subtab${k === tab ? " on" : ""}"${k === tab ? ' aria-current="page"' : ""} data-act="ptab" data-t="${k}">${esc(l)}</button>`).join("")}</nav>`;
   const cards = dups.filter(d => (Array.isArray(d.members) ? d.members.length >= 2 : !!d.a));   // 只剩 set_aside 的群不算一張卡
@@ -1534,6 +1534,26 @@ export const openURL = (token, lang) => `${typeof location === "undefined" ? "ht
 export const OPEN_LABELS = ["speaker", "mentor", "mentee", "volunteer", "professor", "admission_officer", "connection"];
 // 自己加進來、還沒有人看過的那幾位（id 的集合）。名單的每一列、一個人的那一頁都拿它來標記號。
 export function unseenJoins(S) { return new Set((((S && S.open) || {}).joined || []).filter(j => !j.seen).map(j => j.person)); }
+// 等著看的答案（2027-03-13-join-one-page.sql）：從公開連結送來、email 已經在名單上的，沒有直接寫進紀錄。那一支沒跑就是空的。
+export const heldList = S => (S && Array.isArray(S.held) ? S.held : []);
+const HELD_LABEL = { name_zh: "person.nameZh", name_en: "person.nameEn", city: "held.city", country: "held.country", job_title: "held.jobTitle", job_org: "held.jobOrg", field: "held.field", bio: "held.bio", nickname: "held.nickname", how_known: "held.heard", school: "person.school", work: "held.work" };
+export function heldLabel(l) {
+  if (l.label) return l.label;
+  const k = String(l.k || "");
+  if (k.startsWith("contacts.")) return CONTACT_KINDS.includes(k.slice(9)) ? T("ckind." + k.slice(9)) : k.slice(9);
+  return HELD_LABEL[k] ? T(HELD_LABEL[k]) : k;
+}
+export function heldHTML(S) {
+  const dis = S.busy ? " disabled" : "", list = heldList(S);
+  if (!list.length) return "";
+  const line = l => `<li class="rc-heldrow"><b>${esc(heldLabel(l))}</b><span>${esc(l.v)}</span>${l.old && l.old !== l.v ? `<span class="mini">${esc(T("held.old", { v: l.old }))}</span>` : ""}</li>`;
+  const one = h => { const diff = (h.lines || []).filter(l => l.v !== l.old), n = (h.lines || []).length - diff.length;
+    return `<li><div><div class="fhead">${h.person ? `<a href="#people/${esc(h.person)}" data-act="open-person" data-id="${esc(h.person)}"><b>${esc(h.name || T("common.noName"))}</b></a>` : `<b>${esc(h.email)}</b>`} <span class="tag closed">${esc(T("held.why." + (["existing", "account", "error"].includes(h.why) ? h.why : "existing")))}</span></div>
+      <div class="fmeta">${esc(T("held.from", { day: fmtDay(h.at), email: h.email, link: h.link_title || T("open.untitled") }))}</div>
+      <ul class="rc-held">${diff.map(line).join("") || `<li class="mini">${esc(T("held.same"))}</li>`}</ul>${diff.length && n ? `<div class="mini">${esc(T("held.sameN", { n }))}</div>` : ""}
+      <div class="form-foot">${h.person ? `<button type="button" class="btn sm" data-act="held-apply" data-id="${esc(h.id)}"${dis}>${esc(T("held.apply"))}</button>` : `<span class="mini">${esc(T("held.noPerson"))}</span>`}<button type="button" class="btn quiet sm" data-act="held-drop" data-id="${esc(h.id)}"${dis}>${esc(T("held.drop"))}</button></div></div></li>`; };
+  return sectionHTML(T("held.title", { n: list.length }), `<div class="mini">${esc(T("held.hint"))}</div><ul class="flist">${list.map(one).join("")}</ul>`);
+}
 // 一條連結現在是哪一種：live 開著、revoked 撤銷了、expired 過期了、full 收滿了。now 給測試用。
 export function openState(l, now) {
   if (!l) return "closed";
@@ -1574,6 +1594,7 @@ export function openLinksHTML(S) {
       <div class="two"><label><i>${esc(T("open.fDays"))}</i><input name="days" type="number" min="1" max="90" value="30" data-noauto="1"></label><label><i>${esc(T("open.fMax"))}</i><input name="max_uses" type="number" min="1" max="500" value="100" data-noauto="1"></label></div>
       <div class="form-foot"><button type="button" class="btn sm" data-act="open-create"${dis}>${esc(T("open.create"))}</button></div></div>`;
   return `<div class="mini rc-openhint">${esc(T("open.hint"))}</div>`
+    + heldHTML(S)
     + sectionHTML(T("open.joined", { n: joined.length }), joined.length ? `<div class="mini">${esc(T("open.joinedHint"))}</div><ul class="flist">${joined.map(who).join("")}</ul>` : `<div class="mini">${esc(T("open.noJoined"))}</div>`)
     + sectionHTML(T("open.links", { n: links.length }), links.length ? `<ul class="flist">${links.map(one).join("")}</ul>` : `<div class="mini">${esc(T("open.noLinks"))}</div>`)
     + sectionHTML(T("open.new"), form);

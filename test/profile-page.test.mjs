@@ -496,7 +496,8 @@ test("分頁：一套題目一頁，每一頁都有儲存，沒有上一步下�
   assert.match(P.formHTML(s, { step: -3, en: false }), /data-go="1" data-tab="set" aria-current="page"/); assert.match(P.formHTML(none, { step: 99 }), /data-go="1" data-tab="empty" aria-current="page"/);
   // main.js：沒有上一步下一步了；換分頁不檢查也不存。那四串的按鈕與高中名冊也不在了
   const main = readFileSync(new URL("../profile/src/main.js", import.meta.url), "utf8");
-  assert.doesNotMatch(main, /function next\(|dataset\.nav === "(back|next)"/);
+  assert.doesNotMatch(main, /function next\(|dataset\.nav === "back"/);
+  assert.match(main, /dataset\.nav === "next"\) nextJoin\(\)/, "只有公開連結那一張有「往下一頁」（還沒有這個人，前面幾頁不存）");
   assert.doesNotMatch(main.replace(/^\s*\/\/.*$/gm, ""), /dataset\.add|dataset\.del|data-add|data-del|UI\.addRow|UI\.removeRow|schools\.json|pf-schools/);
   // 樣式也跟著拿掉了（留著的那一句是註解）
   assert.doesNotMatch(readFileSync(new URL("../profile/index.html", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, ""), /\.pf-rows?\b|\.pf-del\b|\.pf-empty\b/);

@@ -779,7 +779,9 @@ function gridHTML(q, value, o, id, errId) {
   // 第一個年份格前面放一個看不到的斷點（fx-brk）：位子不夠的時候從這裡折成兩行，名字一行、兩個年份一行（樣式用 container query 決定要不要折）。
   // 必填的格子（2026-12-11 稍晚）：提示字後面一個「*」，讀螢幕的人聽到「必填」。他自己多加的那幾筆照樣標（開始填了就要填完）。
   const star = bi => bs[bi].need ? " *" : "", reqA = bi => bs[bi].need ? ' aria-required="true"' : "";
-  const row = (r, ri) => `<div class="fx-grow${blocky ? " fx-gblk" : ""}" data-fxrow>${bs.map((b, bi) => { const k = kinds[bi], lab = (b.placeholder || say("boxN", en, { n: bi + 1 })) + (b.need ? (en ? " (required)" : "（必填）") : ""), brk = bi === firstYr && bi > 0 ? '<i class="fx-brk" aria-hidden="true"></i>' : "";
+  // o.hideBox（2026-12-11）：這幾格不畫，值照舊帶著（個人連結那一頁：登入用的 email 搬到最上面，題目裡連到同一格的就不再問一次）。
+  const off = o.hideBox || [];
+  const row = (r, ri) => `<div class="fx-grow${blocky ? " fx-gblk" : ""}" data-fxrow>${bs.map((b, bi) => { if (off.includes(bi)) return `<input type="hidden" data-fxbox="${bi}" value="${esc(r[bi])}">`; const k = kinds[bi], lab = (b.placeholder || say("boxN", en, { n: bi + 1 })) + (b.need ? (en ? " (required)" : "（必填）") : ""), brk = bi === firstYr && bi > 0 ? '<i class="fx-brk" aria-hidden="true"></i>' : "";
     const idAt = (ri === 0 && bi === 0 ? ` id="${id}"` : "") + reqA(bi), bx = ` data-fxbox="${bi}"`, phs = esc((b.placeholder || "") + (b.placeholder ? star(bi) : ""));
     // 連到「學校：哪一種」的那一格是下拉（值是 middle、high、university、other，名單上存的就是這個）；連到年份的是四位數的窄格。
     // 選「其他」的人多一格自己寫（「其他」那一種沒關掉才有）。
@@ -802,7 +804,7 @@ function gridHTML(q, value, o, id, errId) {
       uploading: !!(o.upMap && o.upMap[q.id + "~" + ri + "~" + bi]), fileName: (o.nameMap && r[bi] && o.nameMap[r[bi]]) || "", thumb: (o.thumbMap && r[bi] && o.thumbMap[r[bi]]) || "" }, cid, errId, "");
     return `<div class="fx-cell fx-cell-${k}" data-fxcell="${bi}">${b.placeholder && k !== "consent" ? `<span class="fx-clab" id="${esc(cid)}-l">${esc(b.placeholder)}${b.need ? ' <span class="fx-bstar" aria-hidden="true">*</span>' : ""}</span>` : ""}${inner}${k === "file" ? `<input type="hidden"${bx} value="${esc(r[bi])}">` : ""}</div>`; }).join("")}${
     rep ? `<button type="button" class="fx-delrow" data-fxdelrow aria-label="${esc(say("delRow", en))}" title="${esc(say("delRow", en))}"${dis}${rows.length < 2 ? " hidden" : ""}>×</button>` : ""}</div>`;
-  return `<div class="fx-grid fx-g${bs.length}" data-fxgrid="${esc(q.id)}" data-max="${ROW_MAX}">${rows.map(row).join("")}${
+  return `<div class="fx-grid fx-g${Math.max(1, bs.length - off.length)}" data-fxgrid="${esc(q.id)}" data-max="${ROW_MAX}">${rows.map(row).join("")}${
     rep ? `<button type="button" class="fx-addrow" data-fxaddrow${dis}${rows.length >= ROW_MAX ? " hidden" : ""}>＋ ${esc(say("addRow", en))}</button>` : ""}</div>`;
 }
 

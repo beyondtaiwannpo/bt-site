@@ -8156,6 +8156,56 @@ else
   echo "  skip 這個測試資料庫沒有 storage.objects（安全那一支只在真的 Supabase 上跑）"
 fi
 
+echo "── 公開連結跟個人連結同一頁，一次填完（2027-03-13-join-one-page.sql）──"
+# 守的是：email 在不在名單上回的都一樣；已經在名單上的答案不寫進去、等管的人看；寫進去只補有填的、同意的勾不跟著改；未滿 18 歲的答案不收。
+JPM=supabase/migrations/2027-03-13-join-one-page.sql
+JPPOL=$(psql -d "${DB}" -X -A -t -q -c "select count(*) from pg_policies where schemaname = 'public'" | tr -d ' \n')
+for i in 1 2; do
+  jp=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${JPM}" 2>&1 || true)
+  if echo "${jp}" | grep -q "OVERALL|||PASS$" && ! echo "${jp}" | grep -q "|FAIL"; then echo "  ok   那一支驗收表全 PASS（第 ${i} 次跑）"; pass=$((pass+1)); else echo "  FAIL 那一支第 ${i} 次跑："; echo "${jp}" | head -12; fail=$((fail+1)); fi
+done
+chk "沒有任何一條 RLS 政策多出來或少掉" "${JPPOL}" "select count(*) from pg_policies where schemaname = 'public'"
+JPF=$(psql -d "${DB}" -X -A -t -q -c "insert into public.rc_forms (kind, title, status, for_labels) values ('profile', 'jp-set', 'open', '{}') returning id" | head -1 | tr -d ' \n')
+psql -d "${DB}" -X -A -t -q -c "insert into public.rc_questions (form_id, ord, key, label, type) values ('${JPF}', 1, 'jp_q', 'jp 的問題', 'long');" >/dev/null
+JPT=$(psql -d "${DB}" -X -A -t -q -c "insert into public.rc_open_links (token, title, set_ids, expires_at) values (replace(gen_random_uuid()::text, '-', ''), 'jp-link', array['${JPF}']::uuid[], now() + interval '5 days') returning token" | head -1 | tr -d ' \n')
+chkrole anon "" "★ 沒登入的人看得到題目，看不到連結的名字" "open|true|false" "select (r->>'state') || '|' || (r::text like '%jp_q%')::text || '|' || (r::text like '%jp-link%')::text from (select public.rc_public_join_form('${JPT}') r) x"
+chkrole anon "" "不對的連結：關著、沒有題目" '{"state":"closed"}' "select public.rc_public_join_form('nope')"
+jpsend() { echo "select public.rc_public_join_full('${JPT}', '{\"name_zh\":\"$1\",\"name_en\":\"$2\",\"email\":\"$3\",\"adult\":$4,\"agree\":true,\"school\":\"jp 高中\",\"grad_year\":\"$(($(date +%Y)+1))\",\"answers\":{\"profile\":{\"profile\":{\"city\":\"JPCity\",\"bio\":\"\"},\"story\":{\"jp_q\":\"$5\"},\"contacts\":{\"email\":\"evil@example.com\",\"line\":\"$6\"},\"share_profile\":true},\"rows\":{\"schools\":[{\"name\":\"JPSchool\",\"level\":\"high\",\"from\":\"\",\"to\":\"2020\"}],\"work\":[]},\"contacts\":{\"contacts\":{\"wechat\":\"$6-wc\"}},\"about\":{\"nickname\":\"JPNick\"}}}'::jsonb)"; }
+JPOK='{"ok":true,"adult":true}'
+chkrole anon "" "★ 新的人：回 ok" "${JPOK}" "$(jpsend 甲新人 JPNew jp-new@example.com true JPAnswer jp-line)"
+JPP=$(psql -d "${DB}" -X -A -t -q -c "select person_id from public.rc_identities where kind = 'email' and value = 'jp-new@example.com'" | head -1 | tr -d ' \n')
+chk "★ 答案一次就進紀錄：中英名字、城市、故事、暱稱、同意" "甲新人|JPNew|JPCity|JPAnswer|JPNick|true" "select pe.name_zh || '|' || pe.name_en || '|' || pf.city || '|' || (pf.story->>'jp_q') || '|' || pf.nickname || '|' || pf.share_profile from public.people pe join public.rc_profiles pf on pf.person_id = pe.id where pe.id = '${JPP}'"
+chk "★ 聯絡方式與學校也進去；答案裡夾帶的別的 email 不收" "jp-line|jp-line-wc|JPSchool|0" "select (select value from public.rc_identities where person_id = '${JPP}' and kind = 'line') || '|' || (select value from public.rc_identities where person_id = '${JPP}' and kind = 'wechat') || '|' || (select school from public.rc_schools where person_id = '${JPP}') || '|' || (select count(*) from public.rc_identities where value = 'evil@example.com')"
+chk "新的人沒有等著看的答案" "0" "select count(*) from public.rc_join_held"
+JPE=$(psql -d "${DB}" -X -A -t -q -c "insert into public.people (name_zh, kind, email) values ('jp舊人', 'guest', 'jp-old@example.com') returning id" | head -1 | tr -d ' \n')
+psql -d "${DB}" -X -A -t -q -c "insert into public.rc_identities (person_id, kind, value, source) values ('${JPE}', 'email', 'jp-old@example.com', 'admin'); insert into public.rc_profiles (person_id, bio, city) values ('${JPE}', 'KeepBio', 'OldCity');" >/dev/null
+JPROW=$(psql -d "${DB}" -X -A -t -q -c "select md5(to_jsonb(pe)::text || (select to_jsonb(pf)::text from public.rc_profiles pf where pf.person_id = pe.id)) from public.people pe where id = '${JPE}'" | tr -d ' \n')
+chkrole anon "" "★ email 已經在名單上：回的一模一樣" "${JPOK}" "$(jpsend "" JPOther jp-old@example.com true HeldAnswer jp-line2)"
+chk "★ 他的紀錄一個字都沒改，答案放著等人看" "${JPROW}|1|existing" "select md5(to_jsonb(pe)::text || (select to_jsonb(pf)::text from public.rc_profiles pf where pf.person_id = pe.id)) || '|' || (select count(*) from public.rc_join_held where person_id = '${JPE}') || '|' || (select why from public.rc_join_held where person_id = '${JPE}') from public.people pe where id = '${JPE}'"
+chkraise "★ 沒登入的人看不到等著看的答案" "permission denied" "set local role anon; perform public.rc_join_held_list();"
+chkraise "★ 不是管紀錄的人看不到" "not_records_manager" "perform set_config('test.uid','${STU}',true); perform public.rc_join_held_list();"
+chkraise "★ 不是管紀錄的人處理不了" "not_records_manager" "perform set_config('test.uid','${STU}',true); perform public.rc_join_held_done((select id from public.rc_join_held limit 1), true);"
+chkraise "★ 沒登入的人直接讀那張表被擋" "permission denied" "set local role anon; perform count(*) from public.rc_join_held;"
+chkas "${PAUL}" "管的人看得到：題目的字、他填的、原本的" "true|true|true" "select (r::text like '%jp 的問題%')::text || '|' || (r::text like '%HeldAnswer%')::text || '|' || (r::text like '%OldCity%')::text from (select public.rc_join_held_list() r) x"
+chkas "${PAUL}" "★ 寫進去" "t" "select public.rc_join_held_done((select id from public.rc_join_held where person_id = '${JPE}'), true)"
+chk "★ 有填的補上、空的沒有洗掉原本的、中文名字還在、同意的勾沒有跟著改" "jp舊人|JPOther|JPCity|KeepBio|HeldAnswer|false|jp-line2|JPSchool" "select pe.name_zh || '|' || pe.name_en || '|' || pf.city || '|' || pf.bio || '|' || (pf.story->>'jp_q') || '|' || pf.share_profile || '|' || (select value from public.rc_identities where person_id = pe.id and kind = 'line') || '|' || (select school from public.rc_schools where person_id = pe.id) from public.people pe join public.rc_profiles pf on pf.person_id = pe.id where pe.id = '${JPE}'"
+chk "★ 借來用的連結刪掉了，等著看的那一列也刪掉了" "0|0" "select (select count(*) from public.rc_profile_links where person_id = '${JPE}') || '|' || (select count(*) from public.rc_join_held)"
+# 已經有個人連結的人：用完還原
+JPLK=$(psql -d "${DB}" -X -A -t -q -c "select md5(to_jsonb(l)::text) from public.rc_profile_links l where person_id = '${JPP}'" | tr -d ' \n')
+chkrole anon "" "同一個人再送一次：回的一樣" "${JPOK}" "$(jpsend "" "" jp-new@example.com true Second jp-line | sed 's/"name_zh":""/"name_zh":"乙"/')"
+chkas "${PAUL}" "寫進去（已經有個人連結的人）" "t" "select public.rc_join_held_done((select id from public.rc_join_held where person_id = '${JPP}'), true)"
+chk "★ 他原本的個人連結一個字都沒變，答案換成新的" "${JPLK}|Second" "select (select md5(to_jsonb(l)::text) from public.rc_profile_links l where person_id = '${JPP}') || '|' || (select story->>'jp_q' from public.rc_profiles where person_id = '${JPP}')"
+chkrole anon "" "★ 未滿 18 歲：回 ok" '{"ok":true,"adult":false}' "$(jpsend 丙小孩 JPKid jp-kid@example.com false KidAnswer jp-kline)"
+JPK=$(psql -d "${DB}" -X -A -t -q -c "select person_id from public.rc_identities where kind = 'email' and value = 'jp-kid@example.com'" | head -1 | tr -d ' \n')
+chk "★ 未滿 18 歲只留名字、學校、畢業年：沒有個人檔案、沒有別的聯絡方式、沒有連結、沒有等著看的" "student|丙小孩|JPKid|jp高中|0|1|0|0" "select kind || '|' || name_zh || '|' || name_en || '|' || school || '|' || (select count(*) from public.rc_profiles where person_id = pe.id) || '|' || (select count(*) from public.rc_identities where person_id = pe.id and kind not like 'name%') || '|' || (select count(*) from public.rc_profile_links where person_id = pe.id) || '|' || (select count(*) from public.rc_join_held) from public.people pe where id = '${JPK}'"
+chkrole anon "" "★ 新的人的答案存不進去（字太長）：回的還是一樣" "${JPOK}" "select public.rc_public_join_full('${JPT}', jsonb_build_object('name_en', 'JPErr', 'email', 'jp-err@example.com', 'adult', true, 'agree', true, 'answers', jsonb_build_object('profile', jsonb_build_object('profile', jsonb_build_object('bio', repeat('x', 700))))))"
+chk "人照建，答案放著等人看" "1|error" "select count(*) || '|' || min(h.why) from public.rc_join_held h join public.people pe on pe.id = h.person_id where pe.name_en = 'JPErr'"
+psql -d "${DB}" -X -A -t -q -c "update public.people set forgotten_at = now() where name_en = 'JPErr';" >/dev/null
+chk "★ 這個人被忘記：等著看的答案一起刪" "0" "select count(*) from public.rc_join_held"
+chkraise "沒勾同意照舊被擋" "need_agree" "set local role anon; perform public.rc_public_join_full('${JPT}', '{\"name_en\":\"X\",\"email\":\"jp-x@example.com\",\"adult\":true}'::jsonb);"
+psql -d "${DB}" -X -A -t -q -c "update public.rc_open_links set revoked_at = now() where token = '${JPT}';" >/dev/null
+chkraise "★ 撤銷之後送不進來" "closed_link" "set local role anon; perform public.rc_public_join_full('${JPT}', '{\"name_en\":\"X\",\"email\":\"jp-x@example.com\",\"adult\":true,\"agree\":true}'::jsonb);"
+
 echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi
 exit "$fail"
