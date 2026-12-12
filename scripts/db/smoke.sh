@@ -8423,5 +8423,63 @@ js=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${ACM}" 2>&1 || true)
 if echo "${js}" | grep -q "OVERALL|||PASS$"; then echo "  ok   破壞測試之後裝回正確的那一版"; pass=$((pass+1)); else echo "  FAIL 裝回正確版沒過：$(echo "${js}" | head -5)"; fail=$((fail+1)); fi
 
 echo
+echo "── 團隊頁「我們的系列」放真的貼文：後台一則一則加，對外只回加好的（2027-02-28-ig-series.sql）──"
+# 這一段在守：那張表誰都直接讀不到、對外那一支沒登入叫得動、加／換／拿掉只有 Marketing「改」以上、連結只收 instagram.com 的一則貼文、圖的路徑只收 <id>.webp／.jpg。
+IGM=supabase/migrations/2027-02-28-ig-series.sql
+SA=11111111-1111-4111-8111-111111111111
+SB=22222222-2222-4222-8222-222222222222
+ig1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${IGM}" 2>&1 || true)
+if echo "${ig1}" | grep -q "OVERALL.*PASS" && ! echo "${ig1}" | grep -q "|FAIL"; then echo "  ok   我們的系列那一支驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 我們的系列那一支驗收表：${ig1}" | head -20; fail=$((fail+1)); fi
+chkraise "★ 沒登入直接讀那張表被擋" "permission denied" "set local role anon; perform 1 from public.series_posts;"
+chkraise "★ 登入的 Co-President 直接讀那張表也被擋（只能透過函式）" "permission denied" "perform set_config('test.uid','${PAUL}',true); set local role authenticated; perform 1 from public.series_posts;"
+chkrole anon "" "★ 沒登入叫得動對外那一支，一開始一則都沒有" "0" "select count(*) from public.public_ig_series()"
+chkraise "★ 沒登入叫不到後台的清單" "permission denied" "set local role anon; perform public.series_list();"
+chkraise "★ 學員叫不到後台的清單（not_marketing）" "not_marketing" "perform set_config('test.uid','${STU}',true); set local role authenticated; perform public.series_list();"
+chkraise "★ 學員加不了（not_marketing_editor）" "not_marketing_editor" "perform set_config('test.uid','${STU}',true); set local role authenticated; perform public.series_add('${SA}', 'https://www.instagram.com/p/AAAAA/', 'tips', '${SA}.webp');"
+chkraise "★ 不是 instagram.com 的連結被擋（bad_link）" "bad_link" "perform set_config('test.uid','${PAUL}',true); set local role authenticated; perform public.series_add('${SA}', 'https://evil.example/p/AAAAA/', 'tips', '${SA}.webp');"
+chkraise "★ 帳號首頁不是一則貼文，被擋（bad_link）" "bad_link" "perform set_config('test.uid','${PAUL}',true); set local role authenticated; perform public.series_add('${SA}', 'https://www.instagram.com/beyondtaiwan/', 'tips', '${SA}.webp');"
+chkraise "★ 圖的路徑不是這一則的被擋（need_image）" "need_image" "perform set_config('test.uid','${PAUL}',true); set local role authenticated; perform public.series_add('${SA}', 'https://www.instagram.com/p/AAAAA/', 'tips', '${SB}.webp');"
+chkraise "★ 系列代號長得不對被擋（bad_series）" "bad_series" "perform set_config('test.uid','${PAUL}',true); set local role authenticated; perform public.series_add('${SA}', 'https://www.instagram.com/p/AAAAA/', 'Tips!', '${SA}.webp');"
+chkas "${PAUL}" "Co-President 加得了（連結帶帳號名與追蹤參數）" "" "select public.series_add('${SA}', 'https://www.instagram.com/beyondtaiwan/p/AAAAA/?igsh=xyz', 'tips', '${SA}.webp')::text"
+chk "連結收乾淨了" "https://www.instagram.com/p/AAAAA/" "select permalink from public.series_posts where id = '${SA}'"
+chkraise "★ 同一則加第二次被擋（already_added）" "already_added" "perform set_config('test.uid','${PAUL}',true); set local role authenticated; perform public.series_add('${SB}', 'https://www.instagram.com/p/AAAAA/', 'college', '${SB}.webp');"
+chkas "${PAUL}" "Safari 存的 jpg 也收、Reel 也收" "" "select public.series_add('${SB}', 'https://www.instagram.com/reels/BBBBB/', 'college', '${SB}.jpg')::text"
+chkrole anon "" "★ 對外那一支回加好的兩則" "college|${SB}.jpg|https://www.instagram.com/reel/BBBBB/,tips|${SA}.webp|https://www.instagram.com/p/AAAAA/" "select string_agg(series || '|' || image_path || '|' || permalink, ',' order by series) from public.public_ig_series()"
+chkraise "★ 學員換不了系列（not_marketing_editor）" "not_marketing_editor" "perform set_config('test.uid','${STU}',true); set local role authenticated; perform public.series_move('${SA}', 'recaps');"
+chkas "${PAUL}" "換系列" "" "select public.series_move('${SA}', 'recaps')::text"
+chkraise "★ 學員拿不掉（not_marketing_editor）" "not_marketing_editor" "perform set_config('test.uid','${STU}',true); set local role authenticated; perform public.series_remove('${SA}');"
+chkas "${PAUL}" "拿掉，回圖的路徑（後台拿去刪圖）" "${SA}.webp" "select public.series_remove('${SA}')"
+chkrole anon "" "★ 拿掉的那一則對外就不見了" "college" "select string_agg(series, ',') from public.public_ig_series()"
+ig2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${IGM}" 2>&1 || true)
+if echo "${ig2}" | grep -q "OVERALL.*PASS" && ! echo "${ig2}" | grep -q "|FAIL"; then echo "  ok   重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後：${ig2}" | head -20; fail=$((fail+1)); fi
+chk "重跑之後那一則還在" "college" "select string_agg(series, ',') from public.series_posts"
+echo
+echo "── 我們的系列照發文日期排（2027-03-01-series-posted-on.sql）──"
+# 這一段在守：改日期也只有 Marketing「改」以上、日期打錯年份被擋、對外照發文日期排（不是照加進來的時間）、舊的四參數 series_add 拿掉。
+IGD=supabase/migrations/2027-03-01-series-posted-on.sql
+SC=33333333-3333-4333-8333-333333333333
+SD=44444444-4444-4444-8444-444444444444
+id1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${IGD}" 2>&1 || true)
+if echo "${id1}" | grep -q "OVERALL.*PASS" && ! echo "${id1}" | grep -q "|FAIL"; then echo "  ok   發文日期那一支驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 發文日期那一支驗收表：${id1}" | head -20; fail=$((fail+1)); fi
+chk "之前加的那一則沒有日期，用加進來那天" "true" "select public.series_day(p) = (p.added_at at time zone 'Asia/Taipei')::date from public.series_posts p where id = '${SB}'"
+chkraise "★ 舊的四個參數那一支不在了" "does not exist" "perform set_config('test.uid','${PAUL}',true); set local role authenticated; perform public.series_add('${SC}', 'https://www.instagram.com/p/CCCCC/', 'tips', '${SC}.webp');"
+chkraise "★ 學員加不了（not_marketing_editor）" "not_marketing_editor" "perform set_config('test.uid','${STU}',true); set local role authenticated; perform public.series_add('${SC}', 'https://www.instagram.com/p/CCCCC/', 'tips', '${SC}.webp', date '2026-01-01');"
+chkraise "★ 沒填日期被擋（bad_date）" "bad_date" "perform set_config('test.uid','${PAUL}',true); set local role authenticated; perform public.series_add('${SC}', 'https://www.instagram.com/p/CCCCC/', 'tips', '${SC}.webp', null);"
+chkraise "★ 日期在 Instagram 之前被擋（bad_date）" "bad_date" "perform set_config('test.uid','${PAUL}',true); set local role authenticated; perform public.series_add('${SC}', 'https://www.instagram.com/p/CCCCC/', 'tips', '${SC}.webp', date '2009-12-31');"
+chkraise "★ 未來的日期被擋（bad_date）" "bad_date" "perform set_config('test.uid','${PAUL}',true); set local role authenticated; perform public.series_add('${SC}', 'https://www.instagram.com/p/CCCCC/', 'tips', '${SC}.webp', current_date + 30);"
+chkas "${PAUL}" "先加新的貼文（2026-11-20 發的）" "" "select public.series_add('${SC}', 'https://www.instagram.com/p/CCCCC/', 'tips', '${SC}.webp', date '2026-11-20')::text"
+chkas "${PAUL}" "再補加舊的貼文（2025-03-01 發的）" "" "select public.series_add('${SD}', 'https://www.instagram.com/p/DDDDD/', 'tips', '${SD}.webp', date '2025-03-01')::text"
+chkrole anon "" "★ 對外照發文日期排：後加的舊貼文排在後面" "${SC}.webp,${SD}.webp" "select string_agg(image_path, ',') from public.public_ig_series() where series = 'tips'"
+chkas "${PAUL}" "後台清單也是" "${SC}.webp,${SD}.webp" "select string_agg(x->>'image_path', ',') from jsonb_array_elements(public.series_list()->'posts') x where x->>'series' = 'tips'"
+chkraise "★ 學員改不了日期（not_marketing_editor）" "not_marketing_editor" "perform set_config('test.uid','${STU}',true); set local role authenticated; perform public.series_set_date('${SD}', date '2026-12-01');"
+chkraise "★ 沒登入改不了日期" "permission denied" "set local role anon; perform public.series_set_date('${SD}', date '2026-12-01');"
+chkraise "★ 改成怪日期被擋（bad_date）" "bad_date" "perform set_config('test.uid','${PAUL}',true); set local role authenticated; perform public.series_set_date('${SD}', date '1999-01-01');"
+chkas "${PAUL}" "把舊的那一則改成 2026-12-01" "" "select public.series_set_date('${SD}', date '2026-12-01')::text"
+chkrole anon "" "★ 改了日期，順序跟著變" "${SD}.webp,${SC}.webp" "select string_agg(image_path, ',') from public.public_ig_series() where series = 'tips'"
+chkraise "★ 改一則不在的（no_such_series_post）" "no_such_series_post" "perform set_config('test.uid','${PAUL}',true); set local role authenticated; perform public.series_set_date('${SA}', date '2026-12-01');"
+id2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${IGD}" 2>&1 || true)
+if echo "${id2}" | grep -q "OVERALL.*PASS" && ! echo "${id2}" | grep -q "|FAIL"; then echo "  ok   重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後：${id2}" | head -20; fail=$((fail+1)); fi
+chk "重跑之後日期還在" "2026-12-01" "select posted_on::text from public.series_posts where id = '${SD}'"
+echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi
 exit "$fail"

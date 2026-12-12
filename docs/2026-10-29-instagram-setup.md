@@ -12,6 +12,8 @@ You only do this once. The site renews the access token by itself every 10 days 
 
 Time: about 45 minutes. Do it on a computer, not a phone.
 
+> ⚠ **2026-12-11: Meta now requires a business portfolio.** On the app's "API setup with Unified login" page (Meta renamed "API setup with Instagram login"), Meta says "Business portfolio selection is mandatory". So step 1.4's "I don't want to connect a business portfolio yet" no longer works for this connection. Whoever does this setup must first be an admin of the **Beyond Taiwan** business portfolio (ask whoever owns BT's Facebook Page / portfolio to add you), then attach the app to it. Do not create a new portfolio without asking the Co-President. A Meta app called "BT Site" was already created on 2026-12-11 and is waiting at this step; continue from it instead of making a new one.
+
 ## 0. Check the Instagram account
 
 1. In the Instagram app, signed in as @beyondtaiwan: Settings → "Account type and tools". It must say **Professional account** (Business is best; Creator also works). If it says Personal, switch to Professional → Business.

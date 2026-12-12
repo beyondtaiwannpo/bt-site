@@ -432,13 +432,13 @@ test("★ /apply/：活動卡片上已經有的表單不再列一次；沒掛在
   assert.match(page, /\.flow\{--c:clamp\(68px,9vw,112px\);[^}]*max-width:680px\}/, "2026-12-08 Paul：「這個是不是要小一點」，圓最大 112");
   // 開放時程：一排五張扁的白卡，各有一條橘色的帶子，沒有日曆圖示（同一天 Paul：「Caldender icon 拿掉 扁一點 然後一排可以放五個」）。
   const when = page.slice(page.indexOf('<ul class="when">'), page.indexOf("</ul>", page.indexOf('<ul class="when">')));
-  assert.deepEqual([...when.matchAll(/<li[^>]*><span class="tag" lang="en">([^<]+)<\/span><small>/g)].map(m => m[1]), ["bootcamp", "mentorship", "mentorship", "mentorship", "internship", "community relations", "recruitment"],
-    "2026-12-09 晚：Mentorship 的三個計畫各一張（Paul：「三個各一頁」），五張變七張");
-  assert.match(page, /\.when\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\);/, "寬螢幕一排四張（四張加三張）");
-  assert.deepEqual([...when.matchAll(/<li data-team="mentorship" data-name="([^"]+)">/g)].map(m => m[1]), ["配對", "coffee", "essay"]);
+  assert.deepEqual([...when.matchAll(/<li[^>]*><span class="tag" lang="en">([^<]+)<\/span><small>/g)].map(m => m[1]), ["bootcamp", "mentorship", "internship", "community relations", "recruitment"],
+    "2026-12-10：Coffee chat 與 Essay ecosystem 拿掉（「take out coffee chat and essay ecosystem」），七張變五張");
+  assert.match(page, /\.when\{grid-template-columns:repeat\(5,minmax\(0,1fr\)\);/, "寬螢幕一排五張");
+  assert.deepEqual([...when.matchAll(/<li data-team="mentorship" data-name="([^"]+)">/g)].map(m => m[1]), ["配對"]);
   // 2026-12-09 Paul：「可以點進去有介紹嗎？這跟 team pages 固定在做的應該是要 Link 出一樣的」。HTML 裡不是連結，卡片上寫的是「哪個 team、名字裡有哪幾個字」，
   // upcoming.js 問到後台的固定計畫才包成連結（判斷是 team/src/logic.js 的 programmeFor，test/whats-on.test.mjs 守著）。幹部招募不是活動，沒有。
-  assert.deepEqual([...when.matchAll(/<li( data-team="([a-z]+)" data-name="([^"]+)")?>/g)].map(m => m[1] ? m[2] + ":" + m[3] : ""), ["curriculum:探索營", "mentorship:配對", "mentorship:coffee", "mentorship:essay", "internship:實習", "cr:講座", ""]);
+  assert.deepEqual([...when.matchAll(/<li( data-team="([a-z]+)" data-name="([^"]+)")?>/g)].map(m => m[1] ? m[2] + ":" + m[3] : ""), ["curriculum:探索營", "mentorship:配對", "internship:實習", "cr:講座", ""]);
   assert.doesNotMatch(when, /<a /, "HTML 裡的卡片不是連結，連到哪裡由後台的資料決定");
   const upSrc = readFileSync("apply/src/upcoming.js", "utf8");
   assert.match(upSrc, /programmeFor\(data \|\| \[\], new Date\(\), li\.dataset\.team, li\.dataset\.name\)/);
@@ -453,10 +453,17 @@ test("★ /apply/：活動卡片上已經有的表單不再列一次；沒掛在
   assert.match(page, /\.when li\.is-open\{box-shadow:inset 0 0 0 2px var\(--bt-orange\)/, "開放報名中的那一張外面一圈橘色");
   // 同一天：最上面那一句「探索營、導生配對…每學期開始的時候開新的一輪」拿掉；免費資源在這一頁只剩「更多資源」那一格。
   assert.doesNotMatch(page.replace(/<!--[\s\S]*?-->/g, ""), /now-note|每學期開始的時候開新的一輪|還沒開放？先看免費資源|now-more/, "註解以外不該再有這幾樣");
-  assert.equal((page.slice(page.indexOf("<main"), page.indexOf("</main>")).match(/href="\.\.\/resources\/"/g) || []).length, 1, "主要內容裡連到免費資源的只有一處");
+  // 2026-12-10：「更多資源」（Explore more）整段拿掉，常見問題下面改放「追蹤我們」（社群媒體）。
+  assert.doesNotMatch(page, /id="ap-any"|Explore more|更多資源<\/span>/, "更多資源那一段拿掉了");
+  assert.ok(page.indexOf('id="ap-faq"') < page.indexOf('id="ap-social"') && page.indexOf('id="ap-social"') < page.indexOf("</main>"), "社群媒體在常見問題下面");
+  const social = page.slice(page.indexOf('id="ap-social"'), page.indexOf("</main>"));
+  assert.equal((social.match(/<a class="soc" href=[^>]+><span class="soc-i"><svg viewBox="0 0 24 24" aria-hidden="true">/g) || []).length, 3, "三張卡各一個圖示（2026-12-10「add icons」）");
+  assert.match(social, /<a class="soc" href="https:\/\/www\.instagram\.com\/beyondtaiwan\/" target="_blank" rel="noopener">/);
+  assert.match(social, /<a class="soc" href="mailto:main@beyondtaiwannpo\.com">/);
+  assert.match(social, /<a class="soc" href="https:\/\/line\.me\/ti\/g2\/D2K2Bwzi2rU1GpPf9LVndlP8fdlivzkbV6UOCQ" target="_blank" rel="noopener">/, "LINE 社群，網址後面的 utm 追蹤參數拿掉了");
   assert.doesNotMatch(when, /<svg/, "日曆圖示拿掉了");
-  for (const t of ["探索營", "寒假、暑假", "導生配對計畫", "高中生實習", "每學期一次", "講座", "不定期", "幹部招募", "八月、二月"]) assert.ok(when.includes(`<span class="zh">${t}</span>`), "開放時程少了 " + t);
-  assert.match(page, /\.when\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/, "寬螢幕一排四張（2026-12-09 晚從五張改的，卡片變七張）");
+  for (const t of ["探索營", "寒假、暑假", "導生配對計畫", "高中生實習", "每學期一次", "職涯圓桌", "不定期", "幹部招募", "八月、二月"]) assert.ok(when.includes(`<span class="zh">${t}</span>`), "開放時程少了 " + t);
+  assert.match(page, /\.when\{grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/, "寬螢幕一排五張（2026-12-10 拿掉兩張，卡片變五張）");
 });
 
 // 2026-12-03：Paul 開了一張表、用自己的帳號（幹部）點進去，看到「現在還不能填」加一顆「填我的資料」，按了又回到同一頁。

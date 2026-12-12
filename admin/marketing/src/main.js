@@ -11,11 +11,11 @@ import * as SL from "./slides.js";
 import { T, lang, setLang, pickLang, STORE_KEY } from "./strings.js";
 
 const HERE = "/admin/marketing/";
-const VIEWS = ["ig", "posts", "post"];
+const VIEWS = ["ig", "series", "posts", "post"];
 
 let S = {
   user: null, me: null, down: false, busy: false, msg: "",
-  view: "ig",
+  view: "series",    // 2026-12-11 上面那一排只剩「我們的系列」，一進來就是它
   ig: null,          // ig_status() 回的那一包
   loaded: false,
   // 大學介紹貼文（2026-11-27）
@@ -24,6 +24,11 @@ let S = {
   ui: {},            // { returning, posting }：送審區那一行打開了哪一個
   urls: {},          // 照片路徑 → 簽名網址
   rs: {},            // 貼文 id → mkt_research_status() 回的那一包（研究按鈕，2026-11-28）
+  // 我們的系列（2026-12-11）
+  sr: null,          // series_list() 回的那一包，加上 pub（圖的路徑 → 公開網址）
+  srF: "all",        // 篩選
+  srAdding: false,
+  srDraft: {},       // 「加一則」表單裡打到一半的連結、系列、日期（重畫的時候不要不見）
 };
 
 const root = () => document.getElementById("bt-root");
@@ -39,6 +44,8 @@ function render() {
   let body;
   const post = S.view === "post" ? S.posts.find(p => p.id === S.postId) : null;
   if (!S.loaded) body = UI.skeletonHTML();
+  // 清單讀不到（例如資料表還不在）：只畫標題與錯誤，不畫「你只能看」與空的清單，那兩句在這時候是錯的。
+  else if (S.view === "series") body = S.sr ? UI.seriesPageHTML(S.sr, { f: S.srF, busy: S.busy, adding: S.srAdding, draft: S.srDraft }, S.msg) : UI.pageHead(T("sr.title"), "") + UI.msgHTML(S.msg);
   else if (S.view === "posts") body = S.mkt ? UI.postsListHTML(S.posts, S.mkt, S.msg, S.busy, S.showArchived) : UI.pageHead(T("cp.title"), "") + UI.msgHTML(S.msg);
   else if (S.view === "post") body = post && S.mkt ? UI.postEditorHTML(post, S.mkt, S.msg, S.busy, S.ui, S.urls, S.rs[post.id]) : UI.pageHead(T("cp.title"), "") + UI.msgHTML(S.msg || T("says.noPost"));
   else body = UI.igPageHTML(S.ig, S.msg, S.busy);
@@ -65,7 +72,7 @@ async function boot(retried) {
     if (!S.user) { render(); return; }
     S.me = await D.loadMe(S.user.id);
     if (!S.me || S.me.role !== "cadre" || !UI.canViewMkt(S.me)) { render(); return; }
-    setView(location.hash.slice(1) || "ig");
+    setView(location.hash.slice(1) || "series");
     paintShell(S.view === "post" ? "posts" : S.view);
     UI.bindAutosave(root(), onAutosave);
     await load();
@@ -81,10 +88,72 @@ async function load(keepMsg) {
   if (!keepMsg) S.msg = "";
   try {
     if (S.view === "ig") S.ig = await D.loadIgStatus();
+    else if (S.view === "series") await loadSeries();
     else await loadPosts();
-  } catch (e) { S.msg = T(S.view === "ig" ? "err.load" : "err.loadPosts") + D.says(e); }
+  } catch (e) { S.msg = T(S.view === "ig" ? "err.load" : S.view === "series" ? "err.srLoad" : "err.loadPosts") + D.says(e); }
   S.loaded = true; S.busy = false;
   render();
+}
+// ── 我們的系列 ─────────────────────────────────────────────────────────
+async function loadSeries() {
+  const r = await D.loadSeries();
+  r.pub = {};
+  for (const p of r.posts || []) if (p.image_path) r.pub[p.image_path] = D.seriesPublicUrl(p.image_path);
+  S.sr = r;
+}
+// 加一則：先縮圖、傳進 ig-series（檔名是新的 id），再叫資料庫記下來。資料庫說不行（連結不對、加過了）就把剛傳的圖刪掉。
+async function addSeries() {
+  const el = root(); if (!el || S.srAdding) return;
+  const link = ((el.querySelector("#sr-link") || {}).value || "").trim();
+  const series = (el.querySelector("#sr-series") || {}).value || "";
+  const day = (el.querySelector("#sr-date") || {}).value || "";
+  const file = ((el.querySelector("#sr-pic") || {}).files || [])[0];
+  S.srDraft = { link, series, day };
+  if (!UI.looksLikeIgPost(link)) { S.msg = T("err.srSave") + T("says.srBadLink"); render(); return; }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) { S.msg = T("err.srSave") + T("says.srNoDate"); render(); return; }
+  if (!file) { S.msg = T("err.srSave") + T("says.srNoPic"); render(); return; }
+  S.srAdding = true; S.msg = ""; render();
+  const id = crypto.randomUUID();
+  let path = "";
+  try {
+    const small = await shrink(file);
+    path = id + (small.type === "image/webp" ? ".webp" : ".jpg");
+    await D.seriesUpload(path, small);
+    await D.seriesAdd(id, link, series, path, day);
+    S.srDraft = { series };
+    await loadSeries();
+    UI.toast(T("msg.srSaved"));
+  } catch (e) {
+    if (path) await D.seriesDropFile(path);
+    S.msg = T("err.srSave") + D.says(e);
+  }
+  S.srAdding = false; render();
+}
+async function seriesAct(label, fn, okMsg) {
+  S.busy = true; S.msg = ""; render();
+  try { await fn(); await loadSeries(); UI.toast(okMsg); }
+  catch (e) { S.msg = T(label) + D.says(e); try { await loadSeries(); } catch (x) { /* 照舊畫 */ } }
+  S.busy = false; render();
+}
+// 重畫之前把「加一則」表單裡打到一半的連結、系列、日期記下來（選的檔案記不住，瀏覽器不讓程式放回去）。
+function keepDraft() {
+  const el = root(); if (!el || S.view !== "series") return;
+  const l = el.querySelector("#sr-link"), se = el.querySelector("#sr-series"), dt = el.querySelector("#sr-date");
+  if (l) S.srDraft = { link: l.value, series: se ? se.value : S.srDraft.series, day: dt ? dt.value : S.srDraft.day };
+}
+// 縮圖：最寬 720。先試 webp（小），瀏覽器存不了 webp（Safari）就存 jpg。
+async function shrink(blob) {
+  const bmp = await createImageBitmap(blob);
+  const { w, h } = UI.fitWidth(bmp.width, bmp.height, 720);
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  c.getContext("2d").drawImage(bmp, 0, 0, w, h);
+  if (bmp.close) bmp.close();
+  const out = (type, q) => new Promise(res => c.toBlob(res, type, q));
+  const webp = await out("image/webp", 0.82);
+  if (webp && webp.type === "image/webp") return webp;
+  const jpg = await out("image/jpeg", 0.85);
+  if (!jpg) throw new Error("could not shrink the picture");
+  return jpg;
 }
 // 貼文清單與 bootstrap 一起拿；在編輯的那一篇順便把照片的簽名網址拿好（縮圖與預覽要用）。
 async function loadPosts() {
@@ -122,14 +191,15 @@ async function signPhotos(p) {
 function setView(key) {
   key = String(key || "").split("=")[0];
   if (key.startsWith("post/")) { S.view = "post"; S.postId = key.slice(5); }
-  else { S.view = VIEWS.includes(key) && key !== "post" ? key : "ig"; S.postId = null; }
+  else { S.view = VIEWS.includes(key) && key !== "post" ? key : "series"; S.postId = null; }
 }
 function openTab(key) {
   const before = S.view;
   setView(key);
   S.ask = null; S.ui = {};
   if (S.view === "ig" && !S.ig) { S.loaded = false; render(); load(); return; }
-  if (S.view !== "ig" && (before === "ig" || !S.mkt)) { S.loaded = false; render(); load(); return; }
+  if (S.view === "series") { if (!S.sr) { S.loaded = false; render(); load(); return; } render(); return; }
+  if (S.view !== "ig" && (before === "ig" || before === "series" || !S.mkt)) { S.loaded = false; render(); load(); return; }
   if (S.view === "post") { const p = S.posts.find(x => x.id === S.postId); if (p) Promise.all([signPhotos(p), loadResearch(p.id)]).then(render); }
   render();
 }
@@ -276,6 +346,14 @@ document.addEventListener("click", async e => {
   if (act === "lang") { switchLang(b.dataset.lang); return; }
   if (act === "signout") { await AUTH.signOut(); location.replace("../../app/"); return; }
   if (act === "tab") { e.preventDefault(); S.msg = ""; history.pushState(null, "", "#" + b.dataset.t); openTab(b.dataset.t); return; }
+  if (act === "sr-f") { S.srF = b.dataset.f || "all"; S.msg = ""; keepDraft(); render(); return; }
+  if (act === "sr-add") { await addSeries(); return; }
+  if (act === "sr-remove") {
+    if (UI.needAsk(S, b, T("sr.removeAsk"))) return;
+    keepDraft();
+    await seriesAct("err.srRemove", async () => D.seriesDropFile(await D.seriesRemove(b.dataset.id)), T("msg.srRemoved"));
+    return;
+  }
   if (act === "cp-to-actions") { const el = document.getElementById("cp-actions"); if (el) el.scrollIntoView({ block: "start" }); return; }
   if (act === "cp-back") { history.pushState(null, "", "#posts"); openTab("posts"); return; }
   if (act === "cp-archived") { S.showArchived = !S.showArchived; render(); return; }
@@ -344,6 +422,11 @@ document.addEventListener("click", async e => {
 
 document.addEventListener("change", async e => {
   const t = e.target; if (!t || !t.dataset) return;
+  if (t.dataset.act === "sr-date") {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(t.value)) return;   // 清空或打到一半，不送
+    keepDraft(); await seriesAct("err.srDate", () => D.seriesSetDate(t.dataset.id, t.value), T("msg.srDated")); return;
+  }
+  if (t.dataset.act === "sr-move") { keepDraft(); await seriesAct("err.srMove", () => D.seriesMove(t.dataset.id, t.value), T("msg.srMoved")); return; }
   if (t.dataset.act === "cp-check") {
     // 先把畫面上還沒存的存掉，勾的才會是現在這個數字。
     const key = t.dataset.key, on = t.checked;

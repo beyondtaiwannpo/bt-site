@@ -1895,6 +1895,112 @@ Paul 2026-12-06 看著「所有表單」那一頁問：「Why is internal form f
 - 現在放了 109 所、16 個國家（records 那一天有人讀的大學是 150 所）。哪幾所、怎麼挑的、每一張 logo 從哪裡來、還缺哪 6 所，都寫在 `universities/README.md`。
 - 這些是各大學的商標，沒有逐一問過對方（Paul 決定放）。哪一所要求拿掉，刪掉 `list.json` 那一行。
 
+## /apply/ 開放時程拿掉 Coffee chat 與 Essay ecosystem（2026-12-10）
+
+- 「開放時程」那一排卡片從七張變五張：探索營、導生配對計畫、高中生實習、講座、幹部招募。寬螢幕回到一排五張（`apply/index.html` 樣式裡 `.when` 的 `repeat(5,…)`）。
+- **只拿掉這一排卡片。** 後台那兩筆固定計畫、它們自己的介紹頁、`/team/` 上的那兩行都還在。同一頁下面的「這一屆的年曆」是從後台資料畫的，**那兩筆還會出現在年曆上**；要連年曆一起拿掉，是到後台改那兩筆，不是改這一頁。
+- 要放回來：從 git 歷史抄回那兩個 `<li>`（`data-name="coffee"`、`data-name="essay"`），再把 `repeat(5,…)` 改回 `repeat(4,…)`。
+- 同一天「講座／Talks」那一張改名「職涯圓桌／Career Roundtable」（「change talks to career roundtable」）。只改卡片上的字；`data-name="講座"` 沒改，那是拿來找後台對應專案的關鍵字。後台專案的名字如果也改了、名字裡不再有「講座」，這張卡就不會連到介紹頁，要把 `data-name` 改成新名字裡有的字。
+- 同一天英文卡片名也改：「High school internship」→「High School Internship」、「Team recruitment」→「Team Recruitment」。中文（高中生實習、幹部招募）沒動。
+- 同一天「更多資源／Explore more」那一段整個拿掉（原本兩張卡：免費資源、認識團隊），常見問題下面改放「追蹤我們／Follow us」（`id="ap-social"`）：一個帳號一張卡，現在是 Instagram（@beyondtaiwan）、LINE 社群（「Beyond Taiwan 留學生交流群」，網址後面的 utm 追蹤參數拿掉了）與 Email，外部連結開新分頁。每張卡左邊一個線條圖示（深藍色，不用各平台自己的顏色，色盤守門照樣過），同一天加的（「add icons」）。樣子跟原本的連結卡一樣（`.tiles`），多一行小字寫帳號。要加 LinkedIn 之類的：照抄一個 `<li>`，換網址與字。免費資源與團隊頁還是在頂欄與頁尾連得到。
+
+## 團隊頁 CR：「現有服務」改成「我們為校友辦的活動／What we run for alumni」（2026-12-10）
+
+使用者給了設計圖（深藍底、五張斜放的便利貼、上面一條膠帶），說「make that section look like this」「each post-its should be the same size」。
+問過三件事：五項是不是真的、細節對不對（回「real」）；原本兩項（學長姐回公立高中演講、校園大使）要不要留（回「drop」）；中文由 Claude 翻（回「yes」）。
+- 五張：校友電子報（每月一次・Email）、線下聚會（目前辦過台北、紐約、洛杉磯與芝加哥）、職涯圓桌（每季一次・線上）、快速交流（六位校友各十分鐘，一年兩次・線上）、咖啡聊聊（一對一 30 分鐘，隨時）。英文照設計圖的字。
+- **五張一樣大**：六欄格子、每張佔兩欄，第二排兩張往右挪一欄置中；`grid-auto-rows:1fr` 讓兩排一樣高。手機上一欄一張，也一樣大。
+- 接著說「can all the post-its fit on one row」，看過預覽說「Yes, make it」：**寬螢幕（1100px 以上）五張排一排**，每張窄一點、變成直的長方形；窄過 1100 回到上面那個三加二，手機一欄一張。
+- 顏色淺橘、主橘、白輪著；深藍拉到整個畫面寬（box-shadow 往兩邊鋪、clip-path 只切上下，不會多出橫向捲軸）。品牌色檢查不准黑色陰影，所以便利貼沒有陰影。
+- 寫死在 `team/index.html` 的 `<div class="tm-serv">`（中英各一份）。改字、加一張就改那裡兩處；加第六張要順便看第二排的置中（`li:nth-child(4)`、`(5)`）。
+- CR 介紹那一段裡的「校園大使」那句是 Paul 定的介紹文字（「字都不要改」），沒有動。
+
+## 團隊頁 Marketing：右邊「在這裡找到我們／Check us out on」（2026-12-10）
+
+使用者指著 Marketing 介紹右邊那一片空白：「can you add a section like check us out on and link to our instagram account, facebook page, line open group chat, threads account」。
+- 介紹右邊一欄（其他 team 那裡放的是這一屆的計畫，Marketing 沒有），四行，每一行一個線條圖示、平台名、帳號，新分頁打開：
+  Instagram `instagram.com/beyondtaiwan`、Facebook `facebook.com/beyondtaiwan2020`、LINE 社群（跟 `/apply/` 同一條邀請連結，utm 拿掉了）、Threads `threads.com/@beyondtaiwan`。
+- 寫死在 `team/index.html`（中英各一份，`<aside class="tm-social">`），換帳號就改那裡兩處。小標的樣子跟 `.tm-live` 一樣，圖示跟 `/apply/` 的「追蹤我們」同一套。
+- 手機上排在介紹下面、名單上面。
+
+## 團隊頁 Marketing：「我們的系列／Our series」，先只有版面（2026-12-10）
+
+使用者給了設計圖：Marketing 那一塊最下面一排圓圈，點一個，下面換成那個系列，最新一篇放大在左邊、右邊兩排各四格。
+說「design only for now with placeholders」，給的四個圓圈是 **College intro、App Timeline、Tips、Event Recaps**（中文：大學介紹、申請時程、小撇步、活動回顧），選了「everyone」：對外看得到。
+（2026-12-11：英文的 App Timeline 改成 **Application Timeline**，使用者要的。代號 `timeline` 沒變，資料庫不用動。）
+（2026-12-11：圓圈裡不放貼文的圖，改放跟系列有關的線條圖示：大學介紹是學士帽、申請時程是月曆、小撇步是燈泡、活動回顧是相機。圖示在 `team/src/extras.js` 的 `SR_ICONS`，`SERIES` 每一行的 `icon` 指到它。名字排兩行（英文第一個字一行、其餘一行），每一格一樣寬，所以圓圈之間的距離一樣。下面那一塊的貼文圖照舊。）
+（2026-12-11：大學介紹那一個系列名下面的「一所學校一篇／One university each.」拿掉了。下面那一塊的貼文每一格一樣大（原本第一則是大的），佔滿整個寬度：寬螢幕一排五格、中等四格、手機三格。**活動回顧與小撇步先拿掉了**（小撇步是同一天稍晚，使用者：「remove tips series」），現在只剩大學介紹與申請時程：`team/src/extras.js` 與 `admin/marketing/src/ui.js` 的 `SERIES` 那一行註解掉，要加回來兩邊各把 `//` 拿掉。資料庫沒動，之前放進活動回顧的貼文還在，加回來就會出現；後台「全部」裡看得到它們，系列那一格會顯示 `recaps`。）
+
+- **現在只有版面**：圓圈與九個格子都是灰底加一個圖片圖示，沒有接任何貼文。點圓圈會換下面的系列名。「到 Instagram 看全部」連到 @beyondtaiwan。
+- **不寫「幾篇」**：沒有真的數字就不寫（設計圖上的「24 posts」拿掉了）。系列名下面那一句（例如「One university each.」）可以有可以沒有。
+- **改名字、加系列、換順序**：`team/src/extras.js` 的 `SERIES`。版面在 `team/index.html` 的 `.tm-sr-*`。手機上圓圈一排左右滑、最新那一格放在最上面。
+- ~~之後要放真的貼文，要先決定資料從哪裡來。~~ 2026-12-11 做了，見下一節「我們的系列放真的貼文」。
+
+## 團隊頁「我們的系列」放真的貼文（2026-12-11）
+
+幹部給的三個條件：有圖、可以一張一張看、點了開那一則 Instagram；手動的事越少越好；只要圖，不要 Instagram 的框。
+
+**怎麼用（Marketing 的人）**
+1. 後台側欄 Marketing → 貼文與 IG，一進去就是「貼文系列／Post Series」（2026-12-11 使用者要從「我們的系列／Our series」改名，後台這一頁與團隊頁那一塊的標題都改了）。（2026-12-11 使用者：「just leave the Our series tab」。上方那一排原本還有「大學介紹貼文」與「Instagram」，先收起來了：`shared/rail.js` 的 ITEMS 那兩行與它們的導覽註解掉，程式與資料都還在，直接打 `/admin/marketing/#posts` 還進得去。要放回來照 `shared/rail.js` 那裡的註解做。）
+2. 「加一則」：貼上那一則 Instagram 的連結（貼文或 Reel 都可以，網址後面的追蹤參數會自己去掉）、選那一則的封面圖、選系列、填**發文日期**（一開始是今天，改成那一則在 Instagram 發出去的那天），按「加進系列」。
+3. 團隊頁 Marketing 的「我們的系列」每個系列**照發文日期排**，放最新的 9 則，點圖開那一則 Instagram。圓圈裡是那個系列的圖示（不是貼文的圖）。一個系列還沒有貼文就是九個灰格子。同一天發的，後加的在前面。
+4. 下面的清單可以改日期、換系列，「拿掉」會從團隊頁拿掉、圖也刪掉。補加舊貼文不用照順序加，日期填對就好。
+
+**為什麼要自己傳圖**
+Instagram 給的圖片網址大約 4 天就失效（2026-12-11 量過：網址裡的 `oe=` 是到期時間），嵌入框又一定帶著 Instagram 的框與字。
+所以圖存一份在網站這邊：後台把傳的圖縮成 720 寬（約 60 到 80 KB，Safari 存成 jpg），放進公開的 `ig-series` bucket。50 則大約 4 MB，免費方案 1 GB。
+
+**為什麼不是自動從 Instagram 拉（試過，卡住了）**
+先做的是「Instagram 的貼文每天自己進來，後台只要選系列」。那要一個接上 Meta 的 app。
+2026-12-11 幹部用自己的 Facebook 開了一個叫「BT Site」的 Meta app（還沒發布，不收費，留著沒關係），走到連 Instagram 那一步，
+Meta 說這種連線（Instagram API with Unified login）**一定要掛在一個 business portfolio 底下**。BT 的 Facebook 粉專與 business portfolio 在別人手上，這一屆的幹部進不去。
+自己開一個新的 portfolio 會讓 BT 的 Meta 帳號分在兩個人手上，那是 Co-President 的決定，不是網站的決定。所以改成現在這樣手動加（幹部：「let's do three」），自動那一套沒有留下來。
+之後要改回自動：先請擁有 Beyond Taiwan business portfolio 的人把負責的幹部加成 admin，再把那個 app 掛上去，照 `docs/2026-10-29-instagram-setup.md` 走。
+另一個不用 portfolio 的做法是 Behold（現成的 Instagram feed 服務，只要登入一次 @beyondtaiwan，一個月 10 美元、最多 50 則），沒選，因為多一個要每年交接的付費帳號。
+⚠ 自動那一套就算接上了，也只能自動「拿貼文」，系列還是要人選：我們這種連線拿不到 caption（Meta 文件寫 caption 只給 Facebook Login），沒辦法看 hashtag 自動分。
+
+**檔案**
+- 資料庫：`supabase/migrations/2027-02-28-ig-series.sql`（表 `series_posts`、bucket `ig-series`、後台四支 `series_list`／`series_add`／`series_move`／`series_remove`、對外一支 `public_ig_series`）。
+  **2026-12-11 已在正式 Supabase 跑過，驗收表全部 PASS。** 本機的 smoke 還沒跑過（這台電腦沒有 Postgres 伺服器；smoke 裡已經寫好那一段）。前提是 `2026-11-27-college-posts.sql` 跑過（跑之前確認 `mkt_can_edit()` 在）。
+  SQL Editor 會跳「Potential issue detected」：那是 `drop policy if exists`（重建自己的四條圖片權限）與 `revoke`，不刪任何資料，按 Run query。**不需要** Instagram 連線。
+- 發文日期（2026-12-11 加，幹部：「add the posted on date field」）：`supabase/migrations/2027-03-01-series-posted-on.sql`。原本照「加進後台的時間」排，一次補加好幾則舊貼文順序就反過來。
+  表多一欄 `posted_on`；`series_add` 多一個必填的日期（舊的四參數那一支拿掉）；新的 `series_set_date` 改日期；清單與對外那一支照 `series_day()`（有填用填的，沒填用加進來那天，台北時間）排。日期只收 2010-10-06 到明天，打錯年份會擋（`bad_date`）。
+  **2026-12-11 已在正式 Supabase 跑過，驗收表全部 PASS。** 前提是 2027-02-28 那一支跑過。SQL Editor 會跳「Potential issue detected」，那是 `drop function`（換掉兩支函式的舊版本），按 Run query。跑之前後台「加一則」會說發文日期那一欄還不在；團隊頁照舊照加進來的時間排，不會壞。
+  ⚠ 跑過這一支之後**不要再重跑 2027-02-28 那一支**（它會把 `public_ig_series` 換回舊版而失敗）。要重跑就只重跑 2027-03-01。
+  排序的規則前端也各寫一次（`team/src/extras.js` 的 `groupSeries`、`admin/marketing/src/ui.js` 的 `seriesSort`），`test/team-extras.test.mjs` 比對兩邊。
+- 誰能做什麼：看清單是看得到 Marketing 那幾頁的人（`mkt_can_view`）；加、換、拿掉是 Marketing「改」以上或 Co-President、Senior Adviser（`mkt_can_edit`）。
+  連結只收 instagram.com 的一則貼文或 Reel（資料庫 `series_clean_link`），同一則不能加兩次。對外的 `public_ig_series()` 沒登入叫得動。
+- 後台：`admin/marketing/src/ui.js` 的 `seriesPageHTML`、`main.js` 的 `addSeries`，側欄那一格與導覽在 `shared/rail.js`。
+- 團隊頁：`team/src/extras.js` 的 `groupSeries`、`seriesPanelHTML`、`seriesHTML`。有圖就只放真的，不補灰格子。問不到資料庫（四秒）就留灰格子。
+- **加一個系列**：`team/src/extras.js` 的 `SERIES` 與 `admin/marketing/src/ui.js` 的 `SERIES` 各加一行（代號、中文、英文要一樣，`test/team-extras.test.mjs` 會比對），資料庫不用改。
+
+
+## 團隊頁 Curriculum：「過往活動」改成「我們辦過的活動」（2026-12-10）
+
+幹部貼了一張「Events we've run」的圖：「on the bottom instead of past event, i want it to look like this」。
+
+- **以前一張卡是一場，現在一張卡是一個計畫。** 同一個專案底下辦過的幾場疊成一疊拍立得（辦過幾次疊幾張，最多三張），最前面那張是最近一次的封面，左下角寫哪一個月；沒有封面是一個相機圖案。
+- **還沒辦過的計畫也有一張卡**（同一天：「can you try adding to the curriculum page now」）：這個 team 勾了對外顯示的專案，底下還沒有任何一場辦過的，也放一張卡，排在最後，只有名字與「了解更多」，不寫次數那一行（後台還沒登記辦過的場次就不數）。一開始寫過「新計畫」，使用者說「but is not new」：它不一定是新的，只是還沒登記，所以拿掉。有專案照片就用它當封面，沒有就是相機圖案。之後在它底下掛一場辦過的，它就變成一般的卡。第一張是 Study Abroad 101。
+- **照片可以按著翻**（同一天：「how can i click through the photos」）：那一疊有兩張以上照片的時候是一顆按鈕，按一下最前面那張往右下翻一下、換成下一張，左下角的月份跟著換成那一張是哪一場；最後一張之後回到第一張。能翻的照片是：每一場有封面的各一張（最近的在前），再加計畫自己的封面（重複的不算）。只有一張或沒有照片的時候，照片就連到介紹頁。
+  能翻的照片有三種，重複的只算一次：每一場的封面、**每一場的「活動照片」**（後台 活動 → 那一場 → 內容 → 活動照片，同一天加的：「can upload to event photo」）、專案自己的照片（後台 專案 → 照片）。
+  左下角的月份：第一張寫卡片的月份（最近一次辦的那個月）；之後每一張寫它自己那一場的月份；只屬於專案、不屬於哪一場的照片那一行空著，不寫錯的月份。
+  照片是畫卡片之前另外問的（每一場問 `public_event_extras`，專案問 `public_project_extras`，跟介紹頁的相簿同一份），最多等 2.5 秒，問不到卡片照樣畫、只是不能翻。
+  **要多幾張可以翻**：到後台那一場活動的「活動照片」加照片。正式站現在探索營那張卡已經有 8 張。
+- 卡片下面：計畫的名字、簡介（簡介只是把名字再寫一次就不印）、「辦過幾次、從哪一年開始」、一條連結到計畫的介紹頁。
+- 計畫之後還有一場有日期的，右上角一個橘色的圓「下一場 2027 年 1 月」。最下面那條連結：有照片寫「See photos and learn more／看照片與了解更多」，沒有照片寫「Learn more／了解更多」（同一天：「on the bottom say see photos and learn more」）。
+- **次數只數後台發布、日期已經過了的那幾場，不估、不補。** 圖上那幾個例子（Study Abroad 101、SAT 101、College Fair）是示意，後台沒有那些活動，所以頁面上不會有。要出現：到後台把那一場發布、填對 team 與日期、掛在對的專案底下，日期一過自己算進來。
+- 寬螢幕一排五張，越窄越少。程式在 `team/src/programmes.js` 的 `runGroups`、`runCardHTML`，樣式在 `team/index.html` 的 `.tm-runs`。只有 Curriculum 有（`HISTORY_TEAMS`）。
+- ⚠ 正式站現在只有一張卡「College Bootcamp，辦過 2 次」：因為後台把 College Application Clinics 2026 也掛在探索營那個專案底下。Clinics 要自己一張卡，到後台把它從探索營拿出來（或掛到自己的專案）。
+
+- 照片是橫的（4:3），使用者說「make the photo landscape instead of squared」。比例在 `team/index.html` 的 `.tm-run-front img,.tm-run-ph`。
+- 接著說「make the pictures bigger the frame smaller」：寬螢幕一排從五張改四張（照片變大），照片四周的白框從 7% 縮成 3.5%，下面那行月份的空間也縮小。一排幾張在 `.tm-runs`，白框在 `.tm-run-front`。
+
+## 活動頁的地圖嵌入撤回，回到「Google 地圖」按鈕（2026-12-12）
+
+2026-12-10 把地圖嵌回卡片裡（`36b94f20`，之後 `9d4fa6e6`、`06ea3029`、`f4ec9738` 三個跟著修），2026-12-12 使用者要整組撤回：
+嵌入的地圖一打開就向 Google 載入，跟頁尾「不使用任何追蹤」對不上，那一則 README 本來就寫「上線前要 Paul 決定」。
+現在活動頁照 12-09 的樣子，卡片上是一顆「Google 地圖」按鈕，點了才去 Google。要加回嵌入：revert 撤回的那一個 commit（`revert(events): 活動頁的地圖回到…`）。
+
 ## 活動頁的卡片：地圖改成一顆按鈕，四個小圖案變彩色（2026-12-09）
 
 - **嵌在卡片裡的地圖拿掉了**（Paul：「地圖拿掉 然後就 這個 icon 然後 Button google 地圖」）。前一天做的「顯示地圖」與地點後面那一條「在 Google 地圖上看」的字都沒有了，合成地點下面一顆「Google 地圖」按鈕，前面是四色圖釘，點了在新分頁打開 Google 地圖。
@@ -2679,6 +2785,20 @@ Paul 2026-12-08：「可以改放一顆旋轉中的地球嗎」，貼了一張�
 測試在 `test/home-globe.test.mjs`：資料檔讀得懂、每一條路線都從台灣出發而且填的站都存在、開了減少動態效果不會動。
 
 要拿掉地球：刪掉 `index.html` 裡的三塊（樣式最後面那一段、第一屏裡的 `<div class="hero-globe">`、最下面那一段程式），再刪 `globe/` 資料夾、`test/home-globe.test.mjs`，以及 `check.sh` 裡 `GLOBE` 開頭的那幾段。
+
+## 首頁加回「我們做什麼／What we do」，兩種樣子都放（2026-12-10）
+
+**2026-12-11 更新：只留 B 長條。** 使用者：「remove the blue background part from the home page and only leave the ones with bars」。深藍的 A 航線（白卡、虛線、飛機）連同它的樣式整個拿掉，地球讓開的那個上邊距搬到 `.wwd-b`。下面是兩種都放的時候的紀錄，留著當歷史。
+
+使用者給了三張設計圖（A 航線、B 長條、C 照片卡），說「add the first and the second onto the home page before where BT, mentors, and mentee study」，字照 B 長條那一張。
+- 位置：地球下面、「BT 成員、Mentor 及 Mentee 遍及」上面。先是 **A 航線**（深藍底、三張白卡往右上一階一階、一條橘色虛線與飛機），接著 **B 長條**（奶油色底、淺橘／主橘／深藍三根往右變矮的長條）。內容一樣：活動、Mentor 配對、實習。
+- 地球往下超出第一屏，原本由「BT 遍及」的上邊距讓開，現在改由 A 那一塊讓開（同一個算式）。只留 B 的話要把那個上邊距搬過去。
+- 寫死的狀態：活動「報名中」連到 `/apply/`；Mentor 配對與實習「2027 年 2 月開放」，連結到 `/team/#mentorship`、`/team/#internship`。狀態變了要回 `index.html` 改。
+- 中文是 Claude 翻的。英文照設計圖，兩處改了：「mentorss」改成 mentors，「how life is like」改成「what life is like」（使用者說「fix the wording」）。
+- 手機上兩種都變成一欄，虛線拿掉。
+- 實習是「一年，免費／One year, free」（使用者：「internship should be one year」；設計圖寫的是一學期）。Mentor 配對照舊一學期。
+- 卡片裡的字（說明、時間、狀態、連結）放大，標題不動（使用者：「make the words bigger not the title」）。大小在 `.wwd-card p`、`.meta`、`.wwd-tag`、`.wwd-act a`。
+- ⚠ 這跟 2026-12-08 Paul「活動與計畫都刪掉」相反。使用者看過提醒之後說「fix the wording and then add to home page」。`test/whats-on.test.mjs`「首頁只剩兩個畫面」那一條改成四個（多了 .wwd-a、.wwd-b），其他守的東西沒動。上線（合併進 main）前 Paul 要看過。
 
 ## 首頁只剩標題與從哪裡開始（2026-12-08）
 

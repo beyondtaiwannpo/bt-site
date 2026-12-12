@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import * as L from "../team/src/logic.js";
-import { rowHTML, teamHistory, historyDate, historyCardHTML, historyHTML, HISTORY_TEAMS } from "../team/src/programmes.js";
+import { rowHTML, teamHistory, historyDate, runGroups, runCardHTML, runsHTML, runPhotos, flipRun, photoUrls, monthYear, HISTORY_TEAMS } from "../team/src/programmes.js";
 import { split, fmtWhen, names, whenText, cardHTML, detailHTML } from "../events/src/ui.js";
 import * as AP from "../apply/src/ui.js";
 
@@ -187,7 +187,11 @@ test("★ 首頁只剩兩個畫面（2026-12-08）：信念、從哪裡開始；
   assert.ok(at("</header>") < at('id="start"'), "第一屏之後是從哪裡開始");
   // 沒有藏起來的段落只有這兩個（宣傳影片那兩段沒填影片編號的時候是 hidden）
   const shown = [...body.matchAll(/<(?:header|section)\b[^>]*>/g)].map(m => m[0]).filter(t => !/\bhidden\b/.test(t));
-  assert.equal(shown.length, 2, "首頁多了一段？加之前先看 README「首頁只剩標題與從哪裡開始」：" + shown.join(" "));
+  // 2026-12-10 使用者加回「我們做什麼」，2026-12-11 只留 B 長條（.wwd-b），深藍的 A 航線拿掉。見 README「首頁加回我們做什麼」。
+  assert.equal(shown.length, 3, "首頁多了一段？加之前先看 README「首頁只剩標題與從哪裡開始」：" + shown.join(" "));
+  assert.deepEqual(shown.filter(t => /class="wwd /.test(t)).map(t => t.match(/wwd-[ab]/)[0]), ["wwd-b"], "我們做什麼只留長條");
+  for (const gone of ["wwd-a\"", "wwd-a ", "wwd-route", "wwd-plane", "wwd-steps"]) assert.ok(!h.includes(gone), "深藍的航線那一塊拿掉了，不該再有 " + gone);
+  assert.ok(at('class="wwd wwd-b"') < at('id="unis"'), "在「BT 遍及」上面");
   for (const gone of ['id="what"', 'id="now"', 'id="numbers"', 'class="wrow"', 'class="fig"', "nums-src", "<picture"]) assert.ok(!body.includes(gone), "首頁不該再有 " + gone);
   // 從哪裡開始：三條路，第一條是高中生
   assert.deepEqual([...body.matchAll(/<a class="pcard(?: main)?" href="([^"]+)">/g)].map(m => m[1]), ["./apply/", "./team/", "./partner/"]);
@@ -262,16 +266,69 @@ test("★ /team/ 的活動歷史：只收已經結束、有日期的活動，照
   assert.deepEqual(by.curriculum.map(e => e.slug), ["b", "a"], "最近的排前面；還沒辦的不算");
   assert.deepEqual(by.mentorship, [], "沒有日期的不算"); assert.deepEqual(teamHistory(null).cr, []);
   assert.equal(historyDate(by.curriculum[1], "zh"), "2025 年 7 月 5 日"); assert.equal(historyDate(by.curriculum[1], "en"), "5 Jul 2025"); assert.equal(historyDate({}, "zh"), "");
-  assert.equal(historyCardHTML(by.curriculum[1], "zh"), '<li><a href="../events/?lang=zh#a"><img src="https://x.test/a.jpg" alt="" loading="lazy"><span class="tm-h-t"><small>2025 年 7 月 5 日</small><b>夏季探索營</b><span>Taipei</span></span></a></li>');
-  const b = historyCardHTML(by.curriculum[0], "en");
-  assert.doesNotMatch(b, /<img|javascript:/, "封面只認 https"); assert.match(b, /<b>&lt;b&gt;講座&lt;\/b&gt;<\/b><\/span><\/a>/, "名稱逃脫；英文沒填退回中文；空白的地點不印");
-  assert.match(historyHTML(by.curriculum, "zh"), /^<h4>過往活動<\/h4><ul class="tm-h-list"><li>/); assert.match(historyHTML(by.curriculum, "en"), /^<h4>Past events<\/h4>/);
-  assert.equal(historyHTML([], "zh"), ""); assert.equal(historyHTML(null, "en"), "");
+  const page0 = readFileSync("team/src/programmes.js", "utf8");
+  assert.match(page0, /if \(hist && hh && HISTORY_TEAMS\.includes\(k\)\) \{ hist\.innerHTML = hh; hist\.hidden = false; \}/);
   const page = readFileSync("team/index.html", "utf8");
   assert.equal((page.match(/<div class="tm-people" hidden><\/div>\n    <div class="tm-history" hidden><\/div>/g) || []).length, 12, "六個 team 中英各一格，在名單下面，預設收著");
   assert.match(page, /html\[data-tm\] \.tm-history\{grid-column:1\/-1\}/);
-  assert.match(readFileSync("team/src/programmes.js", "utf8"), /if \(hist && hh && HISTORY_TEAMS\.includes\(k\)\) \{ hist\.innerHTML = hh; hist\.hidden = false; \}/);
   assert.deepEqual(HISTORY_TEAMS, ["curriculum"], "2026-12-09：名單下面那一塊六個 team 各一種，過往活動只有 Curriculum 有");
+});
+
+// ── 「我們辦過的活動」（2026-12-10，照幹部給的圖「Events we've run」：一張卡是一個計畫，不是一場）──
+test("★ /team/ 辦過的活動：同一個計畫的幾場疊成一張卡，數辦過幾次、從哪一年；之後有一場就有「下一場」", () => {
+  const ev = [
+    { slug: "bootcamp", team: "Curriculum Team", title_zh: "探索營", title_en: "College Bootcamp", summary_en: "Two days. Free.", recurring: true, starts_at: null, is_past: false, cover_url: "https://x.test/p.jpg" },
+    { slug: "s26", team: "Curriculum Team", title_en: "Summer Bootcamp 2026", programme: "bootcamp", starts_at: "2026-06-06T01:00:00+00:00", is_past: true, cover_url: "javascript:x" },
+    { slug: "s24", team: "Curriculum Team", title_en: "Summer Bootcamp 2024", programme: "bootcamp", starts_at: "2024-06-08T01:00:00+00:00", is_past: true, cover_url: "https://x.test/s24.jpg" },
+    { slug: "w27", team: "Curriculum Team", title_en: "Overseas Unpacked", programme: "bootcamp", starts_at: "2027-01-03T01:00:00+00:00", is_past: false, signup_open: true },
+    { slug: "clinic", team: "Curriculum Team", title_zh: "申請診間", title_en: "<i>Clinics</i>", starts_at: "2026-10-01T01:00:00+00:00", is_past: true },
+    { slug: "m", team: "Mentorship Team", title_en: "Other team", starts_at: "2026-01-01T01:00:00+00:00", is_past: true },
+  ];
+  const g = runGroups(ev, "curriculum");
+  assert.deepEqual(g.map(x => [x.slug, x.runs.map(r => r.slug)]), [["clinic", ["clinic"]], ["bootcamp", ["s26", "s24"]]], "最近辦過的在前；同一個計畫的幾場合成一張；別的 team 不算");
+  assert.equal(g[1].cover, "https://x.test/s24.jpg", "封面只認 https：最近那一場的不能用，就用下一場有的");
+  assert.equal(g[1].next.slug, "w27"); assert.equal(g[0].next, null);
+  const en = runCardHTML(g[1], "en");
+  assert.match(en, /<a class="tm-run-t" href="\.\.\/events\/\?lang=en#bootcamp">/, "名字與連結連到計畫的介紹頁");
+  // 2026-12-10「how can i click through the photos」：兩張以上照片，那一疊是按鈕，一次換一張，月份跟著換。
+  assert.deepEqual(runPhotos(g[1], "en"), [{ src: "https://x.test/s24.jpg", when: "Jun 2024" }, { src: "https://x.test/p.jpg", when: "" }], "每一場有封面的各一張，再加計畫的封面");
+  assert.match(en, /^<li><button type="button" class="tm-run-pic" data-photos="[^"]+" data-first="Jun 2024" data-i="0" aria-label="College Bootcamp: 2 photos, press for the next one">/);
+  assert.match(en, /<small>Jun 2024<\/small>/, "最前面那張寫它自己是哪一場的月份");
+  assert.equal((en.match(/class="tm-run-back/g) || []).length, 1, "辦過兩次：後面疊一張");
+  assert.match(en, /<span class="tm-run-next"><small>Next one<\/small>Jan 2027<\/span>/);
+  assert.match(en, /<b>College Bootcamp<\/b><span class="tm-run-sum">Two days\. Free\.<\/span><span class="tm-run-n">Run 2 times since 2024<\/span><u>See photos and learn more<\/u>/, "2026-12-10：「on the bottom say see photos and learn more」");
+  const one = runCardHTML(g[0], "en");
+  assert.match(one, /^<li><a class="tm-run-pic" href="\.\.\/events\/\?lang=en#clinic" tabindex="-1" aria-hidden="true">/, "一張或沒有照片：照片也連到介紹頁，不是按鈕");
+  assert.match(one, /<small>Oct 2026<\/small>/, "沒有照片的寫最近一次的月份");
+  assert.match(one, /Run once, in 2026/); assert.match(one, /<b>&lt;i&gt;Clinics&lt;\/i&gt;<\/b>/); assert.match(one, /class="tm-run-ph"/); assert.match(one, /<u>Learn more<\/u>/, "沒有照片不說「看照片」");
+  assert.doesNotMatch(one, /tm-run-back|tm-run-next|javascript:/);
+  assert.match(runCardHTML(g[1], "zh"), /辦過 2 次，從 2024 年開始/); assert.match(runCardHTML(g[0], "zh"), /辦過一次，2026 年/);
+  assert.equal(monthYear("2026-06-06T01:00:00+00:00", "zh"), "2026 年 6 月");
+  const many = runGroups([...ev, ...[1, 2, 3].map(i => ({ slug: "x" + i, team: "Curriculum Team", programme: "bootcamp", starts_at: `201${i}-06-01T01:00:00+00:00`, is_past: true }))], "curriculum");
+  assert.equal((runCardHTML(many[1], "en").match(/class="tm-run-back/g) || []).length, 2, "最多疊三張");
+  // 後台傳的活動照片也翻得到（2026-12-10「can upload to event photo」）：接在封面後面，重複的不算、只認 https。
+  const withGallery = runPhotos({ ...g[1], photos: [{ src: "https://x.test/p.jpg", at: null }, { src: "https://x.test/e1.jpg", at: "2026-06-06T01:00:00+00:00" },
+    { src: "http://x.test/no.jpg", at: null }, { src: "https://x.test/e1.jpg", at: null }, { src: "https://x.test/proj.jpg", at: null }] }, "en");
+  assert.deepEqual(withGallery.map(p => [p.src, p.when]), [["https://x.test/s24.jpg", "Jun 2024"], ["https://x.test/p.jpg", ""], ["https://x.test/e1.jpg", "Jun 2026"], ["https://x.test/proj.jpg", ""]],
+    "每一場的照片帶那一場的月份；只屬於專案的沒有月份");
+  assert.deepEqual(photoUrls({ photos: [{ url: "https://a" }, null, {}] }), ["https://a"]); assert.deepEqual(photoUrls(null), []);
+  const src = readFileSync("team/src/programmes.js", "utf8");
+  assert.match(src, /g\.runs\.map\(r => one\(r\.records \? "public_past_event_extras" : "public_event_extras", r\.slug, r\.starts_at\)\)/, "每一場各問一次，照片才知道是哪一場的");
+  assert.match(src, /one\("public_project_extras", g\.slug, null\)/, "專案自己的照片");
+  // 2026-12-10「can you try adding to the curriculum page now」：對外顯示、還沒辦過的專案也一張卡，排最後、不寫次數那一行。
+  const fresh = runGroups([{ slug: "sa101", recurring: true, team: "Curriculum Team", title_en: "Study Abroad 101" }, { slug: "other", recurring: true, team: "Mentorship Team" }], "curriculum");
+  assert.deepEqual(fresh.map(x => [x.slug, x.runs.length]), [["sa101", 0]]);
+  const fh = runCardHTML(fresh[0], "en");
+  assert.doesNotMatch(fh, /tm-run-n|New programme/, "不寫次數也不寫「新計畫」（「but is not new」）"); assert.match(fh, /<u>Learn more<\/u>/); assert.doesNotMatch(fh, /Run \d|Run once/);
+  // 按一下：換下一張、月份跟著換、最後一張之後回到第一張。
+  const img = { src: "a" }, when = { textContent: "Jun 2024" }, attrs = { "data-photos": JSON.stringify(runPhotos(g[1], "en")), "data-first": "Jun 2024", "data-i": "0" };
+  const btn = { getAttribute: k => attrs[k], setAttribute: (k, v) => { attrs[k] = v; }, querySelector: q => (q.endsWith("img") ? img : when), classList: { remove() {}, add() {} }, offsetWidth: 0 };
+  flipRun(btn); assert.deepEqual([img.src, when.textContent, attrs["data-i"]], ["https://x.test/p.jpg", "", "1"], "沒有月份的照片那一行空著，不留上一張的月份");
+  flipRun(btn); assert.deepEqual([img.src, when.textContent, attrs["data-i"]], ["https://x.test/s24.jpg", "Jun 2024", "0"]);
+  assert.match(runsHTML(g, "en"), /^<h4>Events we've run<\/h4><ul class="tm-runs"><li>/); assert.match(runsHTML(g, "zh"), /^<h4>我們辦過的活動<\/h4>/);
+  assert.equal(runsHTML([], "zh"), ""); assert.deepEqual(runGroups(null, "curriculum"), []);
+  assert.doesNotMatch(runCardHTML({ ...g[1], item: { ...g[1].item, summary_en: " College Bootcamp " } }, "en"), /tm-run-sum/, "簡介跟名字一樣就不印（正式站的探索營就是這樣）");
+  assert.match(readFileSync("team/index.html", "utf8"), /\.tm-runs\{[^}]*grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/, "寬螢幕一排四張（2026-12-10「make the pictures bigger」）");
 });
 
 // ── 大數字跑動（2026-12-08 Paul：「這個數字可以跑動嗎 就是跑跑跑跑 然後停在這裡」）──

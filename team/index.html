@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="bt-version" content="2026-12-12-0112">
+<meta name="bt-version" content="2026-12-12-0113">
 <!-- 版本號與 importmap（2026-11-24）：這一段由 scripts/bump-version.sh 整段改寫，不要手改。
      這一頁的 HTML 跟 team/src/ 的程式是成對的。GitHub Pages 把每個檔案快取 10 分鐘，
      沒有版本號的話，剛改版的那十分鐘有人會拿到新的 HTML 配舊的程式，每個 team 的人就全部疊在一起。
      所以這一頁載的每一個自己的檔案、與這張 importmap，都帶同一個版本號，版本一換整組一起換。見 README「後台速度」。 -->
 <!-- bt-importmap -->
-<script type="importmap">{ "imports": { "/team/src/extras.js": "/team/src/extras.js?v=2026-12-12-0112", "/team/src/logic.js": "/team/src/logic.js?v=2026-12-12-0112", "/team/src/main.js": "/team/src/main.js?v=2026-12-12-0112", "/team/src/past.js": "/team/src/past.js?v=2026-12-12-0112", "/team/src/programmes.js": "/team/src/programmes.js?v=2026-12-12-0112", "/team/src/reel.js": "/team/src/reel.js?v=2026-12-12-0112", "/team/src/ui.js": "/team/src/ui.js?v=2026-12-12-0112", "/events/src/ui.js": "/events/src/ui.js?v=2026-12-12-0112", "/shared/auth.js": "/shared/auth.js?v=2026-12-12-0112", "/shared/supabase.js": "/shared/supabase.js?v=2026-12-12-0112", "/shared/supabase-config.js": "/shared/supabase-config.js?v=2026-12-12-0112", "/shared/nav.js": "/shared/nav.js?v=2026-12-12-0112", "/shared/rail.js": "/shared/rail.js?v=2026-12-12-0112", "/vendor/supabase-js.js": "/vendor/supabase-js.js?v=2026-12-12-0112" } }</script>
+<script type="importmap">{ "imports": { "/team/src/extras.js": "/team/src/extras.js?v=2026-12-12-0113", "/team/src/logic.js": "/team/src/logic.js?v=2026-12-12-0113", "/team/src/main.js": "/team/src/main.js?v=2026-12-12-0113", "/team/src/past.js": "/team/src/past.js?v=2026-12-12-0113", "/team/src/programmes.js": "/team/src/programmes.js?v=2026-12-12-0113", "/team/src/reel.js": "/team/src/reel.js?v=2026-12-12-0113", "/team/src/ui.js": "/team/src/ui.js?v=2026-12-12-0113", "/events/src/ui.js": "/events/src/ui.js?v=2026-12-12-0113", "/shared/auth.js": "/shared/auth.js?v=2026-12-12-0113", "/shared/supabase.js": "/shared/supabase.js?v=2026-12-12-0113", "/shared/supabase-config.js": "/shared/supabase-config.js?v=2026-12-12-0113", "/shared/nav.js": "/shared/nav.js?v=2026-12-12-0113", "/shared/rail.js": "/shared/rail.js?v=2026-12-12-0113", "/vendor/supabase-js.js": "/vendor/supabase-js.js?v=2026-12-12-0113" } }</script>
 <!-- /bt-importmap -->
 <title>團隊 / Beyond Taiwan</title>
 
@@ -55,7 +55,7 @@
       href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Inter:wght@400;500;600&family=Noto+Sans+TC:wght@900&family=Iansui&display=swap">
 <noscript><link rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Inter:wght@400;500;600&family=Noto+Sans+TC:wght@900&family=Iansui&display=swap"></noscript>
-<link rel="stylesheet" href="../shared/brand.css?v=2026-12-12-0112">
+<link rel="stylesheet" href="../shared/brand.css?v=2026-12-12-0113">
 
 <!-- 語言的判斷要在這裡，不能等到頁尾。中英兩版都在 HTML 裡，
      在瀏覽器套上 data-lang 之前畫面上是兩版接在一起；
@@ -524,6 +524,21 @@ html[data-lang="zh"] .tm-live small{font-family:var(--body);font-weight:600;lett
 .tm-live .tm-evs li{border-top:0}
 .tm-live .tm-evs a{padding:7px 0}
 .tm-live .tm-evs b{font-size:15.5px}
+/* Marketing 右邊那一欄：在這裡找到我們／Check us out on（2026-12-10，使用者：「on the side of the blank page… link to our instagram account, facebook page, line open group chat, threads account」）。
+   四個連結寫在這個檔（中英各一份），換帳號就改這裡。小標的樣子跟 .tm-live 一樣，圖示跟 /apply/ 的「追蹤我們」同一套。 */
+.tm-social small{display:block;font-family:var(--display);font-weight:700;font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:rgba(16,42,134,.7);margin-bottom:4px}
+html[data-lang="zh"] .tm-social small{font-family:var(--body);font-weight:600;letter-spacing:.04em}
+.tm-social ul{list-style:none;margin:0;padding:0}
+.tm-social li{border-top:1px solid rgba(16,42,134,.14)}
+.tm-social li:last-child{border-bottom:1px solid rgba(16,42,134,.14)}
+.tm-social a{display:flex;align-items:center;gap:14px;padding:12px 0;text-decoration:none;color:var(--ink)}
+.tm-social a:hover b{text-decoration:underline;text-decoration-color:var(--bt-orange);text-underline-offset:4px}
+.tm-social a:focus-visible{outline:var(--ring);outline-offset:4px;border-radius:6px}
+.tm-social b{display:block;font-weight:600;font-size:16px}
+.tm-social a>span:last-child>span{display:block;font-size:14.5px;color:rgba(16,42,134,.8)}
+.tm-soc-i{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:rgba(16,42,134,.08);color:var(--bt-navy)}
+.tm-soc-i svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tm-soc-i svg .dot{fill:currentColor;stroke:none}
 .tm-people{margin-top:clamp(28px,4.5vh,54px);border-top:1px solid rgba(16,42,134,.15);padding-top:clamp(18px,3vh,30px)}
 .tm-people h4{font-family:var(--han);font-weight:900;font-size:clamp(22px,2.8vw,40px);line-height:1.1;letter-spacing:-.01em;margin:0}
 .en .tm-people h4{font-family:var(--display);font-weight:700;letter-spacing:0}
@@ -544,6 +559,40 @@ html[data-lang="zh"] .tm-live small{font-family:var(--body);font-weight:600;lett
 .tm-h-t span{display:block;margin-top:6px;font-size:14px;line-height:1.5;color:rgba(16,42,134,.86)}
 @media (max-width:900px){.tm-h-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:560px){.tm-h-list{grid-template-columns:1fr}}
+/* Curriculum 的「我們辦過的活動」（2026-12-10，照幹部給的圖「Events we've run」）：一張卡是一個計畫，src/programmes.js 的 runCardHTML。
+   上面是一疊拍立得：辦過幾次疊幾張（最多三張，後面那幾張歪一點），最前面那張是最近一次的封面，左下角是哪一個月；
+   沒有封面就是一個相機圖案。兩張以上照片的那一疊可以按，一次換一張（src/programmes.js 的 flipRun）。之後還有一場的，右上角一個橘色的圓「下一場」。下面是名字、簡介、辦過幾次、一條連結。
+   寬螢幕一排五張，越窄越少。 */
+.tm-runs{list-style:none;margin:0;padding:clamp(28px,4vh,48px) 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(18px,2.4vw,40px) clamp(40px,5vw,76px);align-items:start}
+.tm-runs a{display:block;color:var(--ink);text-decoration:none}
+.tm-runs a:focus-visible,.tm-run-pic:focus-visible{outline:var(--ring);outline-offset:6px;border-radius:8px}
+.tm-run-pic{position:relative;display:block;width:calc(100% - 6px);margin:0 6px 22px 0;padding:0;border:0;background:none;font:inherit;text-align:left;color:inherit}
+/* 兩張以上照片的那一疊是按鈕：滑過的時候游標是手指，按下去最前面那張往右下翻一下再回來（換成下一張）。 */
+button.tm-run-pic{cursor:pointer}
+button.tm-run-pic.flip .tm-run-front{animation:tm-flip var(--dur-3,420ms) var(--ease)}
+@keyframes tm-flip{0%{transform:none}45%{transform:translate(14%,6%) rotate(7deg);opacity:.35}100%{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){button.tm-run-pic.flip .tm-run-front{animation:none}}
+.tm-run-front,.tm-run-back{display:block;background:rgba(255,255,255,1);border-radius:4px;box-shadow:0 2px 10px rgba(16,42,134,.12)}
+.tm-run-front{position:relative;z-index:2;padding:3.5% 3.5% 0}
+.tm-run-back{position:absolute;inset:0;z-index:1}
+.tm-run-back.b1{transform:rotate(-3deg) translate(-3%,-3%)}
+.tm-run-back.b2{transform:rotate(2.5deg) translate(3%,-4%)}
+.tm-run-front img,.tm-run-ph{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:2px;background:rgba(16,42,134,.10)}
+.tm-run-ph{display:grid;place-items:center}
+.tm-run-ph svg{width:22%;fill:none;stroke:rgba(16,42,134,.55);stroke-width:1.5;stroke-linejoin:round}
+.tm-run-front small{display:block;min-height:2.4em;padding:7px 2px 8px;font-size:13px;font-weight:500;color:var(--bt-navy)}
+.tm-run-next{position:absolute;z-index:3;top:-14%;right:-10%;width:clamp(70px,7.4vw,96px);aspect-ratio:1/1;border-radius:50%;background:var(--bt-orange);color:var(--bt-navy);
+  display:grid;place-content:center;text-align:center;transform:rotate(-8deg);font-family:var(--display);font-weight:700;font-size:clamp(15px,1.5vw,20px);line-height:1.05;box-shadow:0 4px 14px rgba(16,42,134,.16)}
+.tm-run-next small{display:block;font-family:var(--body);font-weight:500;font-size:11px;margin-bottom:2px}
+.tm-runs b{display:block;font-family:var(--display);font-weight:700;font-size:clamp(24px,2.3vw,34px);line-height:1.05;color:var(--bt-navy);overflow-wrap:anywhere}
+.zh .tm-runs b{font-family:var(--han);font-weight:900}
+.tm-run-sum{display:block;margin-top:8px;font-size:14px;line-height:1.55;color:rgba(16,42,134,.78)}
+.tm-run-n{display:block;margin-top:8px;font-size:14px;font-weight:700;color:var(--bt-navy)}
+.tm-runs u{display:inline-block;margin-top:6px;font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:3px;color:var(--bt-navy)}
+.tm-runs a:hover u{text-decoration-color:var(--bt-orange)}
+.tm-run-pic:hover .tm-run-front{transform:translateY(-3px);transition:transform var(--dur-2) var(--ease)}
+@media (max-width:1100px){.tm-runs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){.tm-runs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 html[data-tm] .tm{display:none;border-top:0;padding-top:0;margin-top:0}
 html[data-tm="curriculum"] .tm[data-team="curriculum"],html[data-tm="mentorship"] .tm[data-team="mentorship"],
@@ -556,15 +605,54 @@ html[data-tm="sponsorship"] .tm[data-team="sponsorship"],html[data-tm="marketing
 html[data-tm] .tm>h3{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 html[data-tm] .tm-about{grid-column:1}
 html[data-tm] .tm-live{grid-column:2;margin-top:0}
+html[data-tm] .tm-social{grid-column:2;margin-top:0}
 html[data-tm] .tm-people{grid-column:1/-1}
 html[data-tm] .tm-history{grid-column:1/-1}
+html[data-tm] .tm-series{grid-column:1/-1}
 /* 每個 team 名單下面、頁尾上面的那一塊（2026-12-09 Paul：「每一個 team 在 team people 下面 footer 上面 都要有不同區域功能」）。
    Curriculum 是上面的 .tm-history（過往活動）。Mentorship 與 Internship 是 .tm-posts（後台資源裡的文章，src/extras.js，卡片跟過往活動同一套 .tm-h-list）。
    Marketing 是 .tm-ig（Instagram 最新三則，打開 Marketing 才載入）。CR 是 .tm-serv（現有服務，字寫在這個檔）。Sponsorship 是 .tm-partners（合作過誰，logo 是 /partner/logos/ 那四張）。
    五塊的框線、間距、標題跟 .tm-history 一樣，所以換 team 的時候那一塊的位置不會跳。 */
 .tm-posts,.tm-ig,.tm-serv,.tm-partners{margin-top:clamp(28px,4.5vh,54px);border-top:1px solid rgba(16,42,134,.15);padding-top:clamp(18px,3vh,30px)}
 .tm-posts h4,.tm-ig h4,.tm-serv h4,.tm-partners h4{font-family:var(--han);font-weight:900;font-size:clamp(22px,2.8vw,40px);line-height:1.1;letter-spacing:-.01em;margin:0}
-.en .tm-posts h4,.en .tm-ig h4,.en .tm-serv h4,.en .tm-partners h4{font-family:var(--display);font-weight:700;letter-spacing:0}
+.en .tm-posts h4,.en .tm-series h4,.en .tm-series h5,.en .tm-ig h4,.en .tm-serv h4,.en .tm-partners h4{font-family:var(--display);font-weight:700;letter-spacing:0}
+/* 我們的系列／Our series（2026-12-10）：一排圓圈，點一個下面換成那個系列；最新一篇放大在左邊，右邊兩排各四格。
+   圖是後台「我們的系列」加的那幾則（.tm-sr-pic）；一個系列還沒有圖就是灰底加一個圖片圖示（.tm-sr-ph）。圓圈裡是那個系列的圖示（.tm-sr-ic，不放貼文的圖），名字排兩行、每一格一樣寬。系列名與圖示在 src/extras.js 的 SERIES、SR_ICONS。 */
+.tm-series{margin-top:clamp(40px,6vw,80px)}
+.tm-series h4,.tm-series h5{font-family:var(--han);font-weight:900;line-height:1.1;margin:0}
+.tm-series h4{font-size:clamp(22px,2.8vw,40px)}
+.tm-series h5{font-size:clamp(20px,2.2vw,32px)}
+.tm-sr-hint,.tm-sr-top p{margin:6px 0 0;color:var(--ink);opacity:.8}
+.tm-sr-dots{list-style:none;margin:clamp(20px,3vw,32px) 0 0;padding:0 0 clamp(24px,3vw,36px);display:flex;flex-wrap:wrap;align-items:flex-start;gap:clamp(16px,2.4vw,32px);border-bottom:1px solid rgba(16,42,134,.14)}
+.tm-sr-dots>li{flex:none;width:clamp(104px,11vw,132px)}
+.tm-sr-dot{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;padding:0;border:0;background:none;font:inherit;color:var(--ink);cursor:pointer}
+.tm-sr-name{text-align:center;line-height:1.3}
+.tm-sr-ring{display:block;flex:none;box-sizing:border-box;width:clamp(72px,8vw,104px);height:clamp(72px,8vw,104px);border-radius:50%;padding:5px;border:2px solid rgba(16,42,134,.12);transition:border-color var(--dur-1) var(--ease)}
+.tm-sr-ic{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:rgba(16,42,134,.07);transition:background-color var(--dur-1) var(--ease)}
+.tm-sr-ic svg{width:48%;height:48%;fill:none;stroke:var(--bt-navy);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.tm-sr-dot[aria-pressed="true"] .tm-sr-ic{background:rgba(255,196,108,.35)}
+.tm-sr-dot[aria-pressed="true"] .tm-sr-ring{border:4px solid var(--bt-orange);padding:3px}
+.tm-sr-dot[aria-pressed="true"] .tm-sr-name{font-weight:700}
+.tm-sr-dot:hover .tm-sr-ring{border-color:var(--bt-orange)}
+.tm-sr-dot:focus-visible{outline:var(--ring);outline-offset:6px;border-radius:8px}
+.tm-sr-panel{padding-top:clamp(24px,3vw,36px)}
+.tm-sr-top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.tm-sr-all{color:var(--ink);text-underline-offset:4px}
+.tm-sr-all:hover{text-decoration-color:var(--bt-orange)}
+.tm-sr-grid{list-style:none;margin:clamp(20px,3vw,32px) 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(8px,1.2vw,16px)}
+/* 每一格一樣大、佔滿整個寬度：寬螢幕一排五格，中等四格，手機三格（2026-12-11 原本三格加最寬 780px，寬螢幕右邊空一大塊）。 */
+@media (max-width:1100px){.tm-sr-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:640px){.tm-sr-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.tm-sr-grid li{aspect-ratio:4/5}
+.tm-sr-ph{position:relative;display:grid;place-items:center;width:100%;height:100%;border-radius:14px;background:rgba(16,42,134,.10)}
+.tm-sr-ph svg{width:clamp(18px,1.8vw,26px);fill:none;stroke:var(--bt-navy);stroke-width:1.5;opacity:.6}
+.tm-sr-pic{position:relative;display:block;width:100%;height:100%;border-radius:14px;overflow:hidden;background:rgba(16,42,134,.10)}
+.tm-sr-pic img{display:block;width:100%;height:100%;object-fit:cover;transition:transform var(--dur-2) var(--ease)}
+.tm-sr-pic:hover img{transform:scale(1.03)}
+.tm-sr-pic:focus-visible{outline:var(--ring);outline-offset:3px}
+.tm-sr-new{position:absolute;top:10px;left:10px;padding:4px 10px;border-radius:999px;background:var(--bt-orange);color:var(--bt-navy);font-size:13px;font-weight:700}
+@media (max-width:640px){.tm-sr-dots{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:12px}.tm-sr-dots::-webkit-scrollbar{display:none}.tm-sr-dots>li{width:84px}.tm-sr-name{font-size:14px}}
+@media (prefers-reduced-motion:reduce){.tm-sr-ring,.tm-sr-ic,.tm-sr-pic img{transition:none}.tm-sr-pic:hover img{transform:none}}
 html[data-tm] .tm-posts,html[data-tm] .tm-ig,html[data-tm] .tm-serv,html[data-tm] .tm-partners{grid-column:1/-1}
 /* Instagram：最新三則，一則一格（2026-12-09 Paul：「不能是三則貼文分開嗎 現在這樣很醜」，下面那條連結與那句說明也是他說拿掉的）。
    東西還是 Instagram 自己的嵌入框（一個 iframe，裡面是「帳號的頭 + 最新六則」，不用有人去換貼文），這裡只是決定露出哪一塊：
@@ -584,11 +672,38 @@ html[data-tm] .tm-posts,html[data-tm] .tm-ig,html[data-tm] .tm-serv,html[data-tm
 /* 嵌入框窄的時候 Instagram 把帳號的頭排得矮一點（2026-12-09 量到：寬 335 與 432 是 147px，寬 540 是 158px）。 */
 @container (max-width:480px){.tm-ig-clip iframe{--ig-head:147px}}
 /* 現有服務：一項一張淡橘色的卡，跟人物卡同一個底色。要加一項：照抄一個 <li>（中英兩版各一次）。 */
-.tm-serv ul{list-style:none;margin:0;padding:clamp(16px,2.2vw,28px) 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,1.8vw,26px)}
-.tm-serv li{border-radius:18px;background:rgba(255,196,108,.32);padding:clamp(18px,2vw,28px) clamp(18px,2.2vw,30px)}
-.tm-serv b{display:block;font-family:var(--body);font-weight:600;font-size:clamp(18px,1.7vw,23px);line-height:1.3}
-.tm-serv span{display:block;margin-top:8px;font-size:15.5px;line-height:1.65;color:rgba(16,42,134,.9)}
-@media (max-width:640px){.tm-serv ul{grid-template-columns:1fr}}
+/* CR 最下面：我們為校友辦的活動（2026-12-10 使用者給的設計圖）。一整條深藍，五張斜放的便利貼，上面一條膠帶。
+   五張一樣大（使用者：「each post-its should be the same size」），第一排三張、第二排兩張置中；顏色淺橘、主橘、白輪著。
+   深藍拉到整個畫面寬：box-shadow 往兩邊鋪、clip-path 只切上下，不會多出橫向捲軸。內容寫在這個檔（中英各一份）。 */
+html[data-tm] .tm-serv{border-top:0;margin-top:clamp(36px,6vw,72px);padding:clamp(48px,7vw,96px) 0 clamp(56px,8vw,110px);
+  background:var(--bt-navy);box-shadow:0 0 0 100vmax var(--bt-navy);clip-path:inset(0 -100vmax);color:var(--bt-cream)}
+.tm-serv h4{color:var(--bt-cream)}
+.tm-serv-hint{margin:10px 0 0;font-size:clamp(15px,1.2vw,17px);color:rgba(237,229,216,.85)}
+.tm-serv ul{--w:clamp(220px,22vw,290px);--g:clamp(28px,5vw,80px);list-style:none;margin:clamp(36px,5vw,64px) auto 0;padding:0;
+  width:calc(3 * var(--w) + 2 * var(--g));max-width:100%;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:1fr;gap:clamp(32px,4vw,56px) var(--g)}
+/* 一排三張、第二排兩張置中：六欄，每張佔兩欄，第四、五張往右挪一欄。grid-auto-rows:1fr 讓兩排一樣高，五張就一樣大。 */
+.tm-serv li:nth-child(4){grid-column:2/span 2}
+.tm-serv li:nth-child(5){grid-column:4/span 2}
+.tm-serv li{grid-column:span 2;position:relative;box-sizing:border-box;min-height:calc(var(--w) * 1.05);display:flex;flex-direction:column;
+  padding:clamp(20px,2vw,26px);color:var(--bt-navy);background:var(--bt-sand);transform:rotate(var(--r,0deg))}
+.tm-serv li::before{content:"";position:absolute;top:-12px;left:50%;width:34%;height:24px;translate:-50% 0;rotate:var(--t,2deg);background:rgba(255,255,255,.75)}
+.tm-serv li:nth-child(1){--r:2deg;--t:3deg}
+.tm-serv li:nth-child(2){--r:-2.5deg;--t:-2deg;background:var(--bt-orange)}
+.tm-serv li:nth-child(3){--r:1.5deg;--t:2deg;background:rgba(255,255,255,.93)}
+.tm-serv li:nth-child(4){--r:-1deg;--t:-3deg}
+.tm-serv li:nth-child(5){--r:2deg;--t:2deg;background:var(--bt-orange)}
+.tm-note-i{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:rgba(255,255,255,.6);margin-bottom:auto}
+.tm-serv li:nth-child(3) .tm-note-i{background:var(--bt-sand)}
+.tm-note-i svg{width:29px;height:29px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.tm-serv small{display:block;margin-top:18px;font-size:12.5px;font-weight:600}
+.tm-serv b{display:block;margin-top:4px;font-family:var(--han);font-weight:900;font-size:clamp(22px,2vw,28px);line-height:1.1}
+.en .tm-serv b{font-family:var(--display);font-weight:700}
+.tm-serv li>span:not(.tm-note-i){display:block;margin-top:8px;font-size:14.5px;line-height:1.55;color:var(--bt-navy)}
+.tm-serv em{display:block;margin-top:auto;padding-top:14px;font-style:normal;font-size:13px}
+.tm-serv li>span:not(.tm-note-i){flex:none}
+/* 寬螢幕五張排一排（2026-12-10 使用者：「can all the post-its fit on one row」→「Yes, make it」）。窄過 1100 回到三加二，手機一欄一張。 */
+@media (min-width:1100px){.tm-serv ul{width:100%;grid-template-columns:repeat(5,minmax(0,1fr));column-gap:clamp(16px,1.8vw,28px)}.tm-serv li,.tm-serv li:nth-child(4),.tm-serv li:nth-child(5){grid-column:auto}.tm-serv li{min-height:0}}
+@media (max-width:760px){.tm-serv ul{width:min(100%,340px);grid-template-columns:1fr}.tm-serv li,.tm-serv li:nth-child(4),.tm-serv li:nth-child(5){grid-column:1}}
 /* 合作過誰：跟 /partner/ 那一排同一個樣子（logo 在上、小字在下），底色換成淡橘色，因為這一頁的底是米色不是那一頁的色塊。
    ⚠ 這些是別人的商標。/partner/ 那一排拿掉哪一家，這裡也要一起拿掉（中英兩版）。 */
 .tm-partners ul{list-style:none;margin:0;padding:clamp(16px,2.2vw,28px) 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,1.4vw,20px)}
@@ -604,6 +719,7 @@ html[data-tm] .tm-posts,html[data-tm] .tm-ig,html[data-tm] .tm-serv,html[data-tm
 @media (max-width:820px){
   html[data-tm] .tm[data-team]{grid-template-columns:minmax(0,1fr)}
   html[data-tm] .tm-live{grid-column:1;margin-top:18px}
+  html[data-tm] .tm-social{grid-column:1;margin-top:18px}
 }
 /* 前幾屆的團隊（/team/?term=2025-26，2026-11-25）。平常這一塊不存在；<html data-past> 有值的時候反過來，這一屆的東西全部收起來。
    名單只有名字與職位（資料庫那一支不回照片），所以是一排一排的字，不是上面那種有臉的卡片。 */
@@ -772,6 +888,15 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
       <p>全年維持穩定的曝光與社群互動，並針對重點活動（如寒期/暑期探索營）進行階段性強化宣傳。活動前一個月以集客與報名宣傳為主，活動後一個月則聚焦於成果展示與內容回顧，確保宣傳節奏連貫、資訊傳遞有效，持續提升社群關注度與參與度。</p>
       <p>Instagram、大學介紹系列、官網的照片與影片。活動公告以 Instagram 為第一管道。</p>
     </div>
+    <aside class="tm-social" aria-label="在這裡找到我們">
+      <small>在這裡找到我們</small>
+      <ul>
+        <li><a href="https://www.instagram.com/beyondtaiwan/" target="_blank" rel="noopener"><span class="tm-soc-i"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" class="dot"/></svg></span><span><b>Instagram</b><span>@beyondtaiwan</span></span></a></li>
+        <li><a href="https://www.facebook.com/beyondtaiwan2020" target="_blank" rel="noopener"><span class="tm-soc-i"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M13.4 20.4v-6.9h2.3l.4-2.7h-2.7V9.3c0-.8.3-1.3 1.4-1.3h1.4V5.6c-.3 0-1.1-.1-2-.1-2 0-3.3 1.2-3.3 3.4v1.9H8.6v2.7h2.3v6.9"/></svg></span><span><b>Facebook</b><span>Beyond Taiwan</span></span></a></li>
+        <li><a href="https://line.me/ti/g2/D2K2Bwzi2rU1GpPf9LVndlP8fdlivzkbV6UOCQ" target="_blank" rel="noopener"><span class="tm-soc-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4C6.8 4 3 7.3 3 11.2c0 3.5 3 6.3 7.1 6.9.4.1.5.4.4.8l-.3 1.6c-.1.4.3.7.7.5 2.9-1.6 9.1-5.4 9.1-9.8C20.9 7.3 17.2 4 12 4z"/><path d="M7.5 9.6v3.6h1.9M11.1 9.6v3.6M13.1 13.2V9.6l2.5 3.6V9.6M18.1 9.6h-1.6v3.6h1.6M16.5 11.4h1.4"/></svg></span><span><b>LINE 社群</b><span>Beyond Taiwan 留學生交流群</span></span></a></li>
+        <li><a href="https://www.threads.com/@beyondtaiwan" target="_blank" rel="noopener"><span class="tm-soc-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 11.2c-.3-2.4-1.9-3.7-4.3-3.7-1.6 0-2.9.7-3.6 1.9M17 11.4c1.6.7 2.6 2 2.6 3.6 0 2.8-2.8 5-7.3 5-4.9 0-7.8-3.2-7.8-8s2.9-8 7.8-8c3.6 0 6.1 1.7 7.1 4.6"/><path d="M16.8 12.1c-.9-.5-2.2-.8-3.6-.8-2.3 0-3.7 1-3.7 2.5 0 1.3 1.1 2.2 2.8 2.2 2.6 0 4.2-1.6 4.5-3.9"/></svg></span><span><b>Threads</b><span>@beyondtaiwan</span></span></a></li>
+      </ul>
+    </aside>
     <div class="tm-live" hidden></div>
     <div class="tm-people" hidden></div>
     <div class="tm-history" hidden></div>
@@ -779,6 +904,7 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
       <h4>Instagram 最新貼文</h4>
       <div class="tm-ig-box" data-ig="beyondtaiwan"></div>
     </div>
+    <div class="tm-series" hidden></div>
   </article>
   <article class="tm" data-team="internship">
     <h3>Internship</h3>
@@ -804,10 +930,14 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
     <div class="tm-people" hidden></div>
     <div class="tm-history" hidden></div>
     <div class="tm-serv">
-      <h4>現有服務</h4>
+      <h4>我們為校友辦的活動</h4>
+      <p class="tm-serv-hint">加入我們，一起享受這些。Beyond Taiwan 校友全部免費。</p>
       <ul>
-        <li><b>學長姐回公立高中演講</b><span>安排學長姐回公立高中演講，讓資訊到達本來到不了的地方。</span></li>
-        <li><b>校園大使</b><span>校園大使把消息帶進自己的學校。2021 年十月第一批校園大使 18 位。</span></li>
+        <li><span class="tm-note-i"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="m3.6 6.4 8.4 6.6 8.4-6.6"/></svg></span><small>每一位校友</small><b>校友電子報</b><span>每個月一封信：校友近況、工作機會，還有 BT 最近在做什麼。</span><em>每月一次・Email</em></li>
+        <li><span class="tm-note-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6.1-6.5-11a6.5 6.5 0 0 1 13 0c0 4.9-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg></span><small>我們在哪裡就在哪裡</small><b>線下聚會</b><span>在世界各地的城市一起吃飯喝一杯。目前辦過台北、紐約、洛杉磯與芝加哥。</span><em>世界各地・實體</em></li>
+        <li><span class="tm-note-i"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="4.5" r="1.6"/><circle cx="18.5" cy="8.2" r="1.6"/><circle cx="18.5" cy="15.8" r="1.6"/><circle cx="12" cy="19.5" r="1.6"/><circle cx="5.5" cy="15.8" r="1.6"/><circle cx="5.5" cy="8.2" r="1.6"/></svg></span><small>業界來賓</small><b>職涯圓桌</b><span>邀請一位在業界工作的來賓，跟一小群人坐下來聊。帶著你的問題來，比較像聊天，不像上課。</span><em>每季一次・線上</em></li>
+        <li><span class="tm-note-i"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7"/><path d="M12 13.5V10M10 3.5h4M18 7.5l1.3-1.3"/></svg></span><small>六個人，一個一個聊</small><b>快速交流</b><span>跟六位不同領域的校友各聊十分鐘，時間到就換下一位。</span><em>一年兩次・線上</em></li>
+        <li><span class="tm-note-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 10h12v4.5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5z"/><path d="M16.5 11.5h1.5a2.5 2.5 0 0 1 0 5h-1.8M8.5 3.8c-.6.8.6 1.6 0 2.5M12 3.8c-.6.8.6 1.6 0 2.5"/></svg></span><small>一對一</small><b>咖啡聊聊</b><span>告訴我們你想聊什麼，我們幫你配一位校友，通話 30 分鐘。</span><em>隨時・線上或實體</em></li>
       </ul>
     </div>
   </article>
@@ -920,6 +1050,15 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
       <p>We keep a steady level of exposure and community interaction through the year, and step up promotion in phases around key events such as the winter and summer bootcamps. The month before an event focuses on reach and sign-ups. The month after focuses on showing results and looking back at the content. This keeps the rhythm of our promotion consistent and the information clear, and keeps raising attention and participation in the community.</p>
       <p>Instagram, the college introduction series, the photos and video on this site. Instagram is the first channel for every announcement.</p>
     </div>
+    <aside class="tm-social" aria-label="Check us out on">
+      <small>Check us out on</small>
+      <ul>
+        <li><a href="https://www.instagram.com/beyondtaiwan/" target="_blank" rel="noopener"><span class="tm-soc-i"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" class="dot"/></svg></span><span><b>Instagram</b><span>@beyondtaiwan</span></span></a></li>
+        <li><a href="https://www.facebook.com/beyondtaiwan2020" target="_blank" rel="noopener"><span class="tm-soc-i"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M13.4 20.4v-6.9h2.3l.4-2.7h-2.7V9.3c0-.8.3-1.3 1.4-1.3h1.4V5.6c-.3 0-1.1-.1-2-.1-2 0-3.3 1.2-3.3 3.4v1.9H8.6v2.7h2.3v6.9"/></svg></span><span><b>Facebook</b><span>Beyond Taiwan</span></span></a></li>
+        <li><a href="https://line.me/ti/g2/D2K2Bwzi2rU1GpPf9LVndlP8fdlivzkbV6UOCQ" target="_blank" rel="noopener"><span class="tm-soc-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4C6.8 4 3 7.3 3 11.2c0 3.5 3 6.3 7.1 6.9.4.1.5.4.4.8l-.3 1.6c-.1.4.3.7.7.5 2.9-1.6 9.1-5.4 9.1-9.8C20.9 7.3 17.2 4 12 4z"/><path d="M7.5 9.6v3.6h1.9M11.1 9.6v3.6M13.1 13.2V9.6l2.5 3.6V9.6M18.1 9.6h-1.6v3.6h1.6M16.5 11.4h1.4"/></svg></span><span><b>LINE OpenChat</b><span>Beyond Taiwan 留學生交流群</span></span></a></li>
+        <li><a href="https://www.threads.com/@beyondtaiwan" target="_blank" rel="noopener"><span class="tm-soc-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 11.2c-.3-2.4-1.9-3.7-4.3-3.7-1.6 0-2.9.7-3.6 1.9M17 11.4c1.6.7 2.6 2 2.6 3.6 0 2.8-2.8 5-7.3 5-4.9 0-7.8-3.2-7.8-8s2.9-8 7.8-8c3.6 0 6.1 1.7 7.1 4.6"/><path d="M16.8 12.1c-.9-.5-2.2-.8-3.6-.8-2.3 0-3.7 1-3.7 2.5 0 1.3 1.1 2.2 2.8 2.2 2.6 0 4.2-1.6 4.5-3.9"/></svg></span><span><b>Threads</b><span>@beyondtaiwan</span></span></a></li>
+      </ul>
+    </aside>
     <div class="tm-live" hidden></div>
     <div class="tm-people" hidden></div>
     <div class="tm-history" hidden></div>
@@ -927,6 +1066,7 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
       <h4>Latest on Instagram</h4>
       <div class="tm-ig-box" data-ig="beyondtaiwan"></div>
     </div>
+    <div class="tm-series" hidden></div>
   </article>
   <article class="tm" data-team="internship">
     <h3>Internship</h3>
@@ -951,10 +1091,14 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
     <div class="tm-people" hidden></div>
     <div class="tm-history" hidden></div>
     <div class="tm-serv">
-      <h4>Current services</h4>
+      <h4>What we run for alumni</h4>
+      <p class="tm-serv-hint">Join us and enjoy these perks. All free for Beyond Taiwan alumni.</p>
       <ul>
-        <li><b>Alumni talks at public high schools</b><span>We arrange alumni talks at public high schools so the information reaches places it never did.</span></li>
-        <li><b>Campus ambassadors</b><span>Campus ambassadors carry the news into their own schools. The first 18 ambassadors started in October 2021.</span></li>
+        <li><span class="tm-note-i"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="m3.6 6.4 8.4 6.6 8.4-6.6"/></svg></span><small>Every alumnus</small><b>Alumni newsletter</b><span>A monthly email with alumni news, job leads and what BT is up to.</span><em>Monthly. Email.</em></li>
+        <li><span class="tm-note-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6.1-6.5-11a6.5 6.5 0 0 1 13 0c0 4.9-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg></span><small>Wherever we are</small><b>In-person meetups</b><span>Dinners and drinks in cities across the world. So far Taipei, New York, Los Angeles, and Chicago.</span><em>Around the world. In person.</em></li>
+        <li><span class="tm-note-i"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="4.5" r="1.6"/><circle cx="18.5" cy="8.2" r="1.6"/><circle cx="18.5" cy="15.8" r="1.6"/><circle cx="12" cy="19.5" r="1.6"/><circle cx="5.5" cy="15.8" r="1.6"/><circle cx="5.5" cy="8.2" r="1.6"/></svg></span><small>Industry guests</small><b>Career roundtable</b><span>We invite a guest who works in the industry to sit down with a small group. Bring your questions. It's more conversation than lecture.</span><em>Every quarter. Online.</em></li>
+        <li><span class="tm-note-i"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7"/><path d="M12 13.5V10M10 3.5h4M18 7.5l1.3-1.3"/></svg></span><small>Six people, one by one</small><b>Speed networking</b><span>Ten minutes each with six alumni from different fields. Then switch.</span><em>Twice a year. Online.</em></li>
+        <li><span class="tm-note-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 10h12v4.5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5z"/><path d="M16.5 11.5h1.5a2.5 2.5 0 0 1 0 5h-1.8M8.5 3.8c-.6.8.6 1.6 0 2.5M12 3.8c-.6.8.6 1.6 0 2.5"/></svg></span><small>One-on-one</small><b>Coffee chats</b><span>Tell us what you want to talk about. We pair you with one alumnus for a 30-minute call.</span><em>Any time. Online or in person.</em></li>
       </ul>
     </div>
   </article>
@@ -1080,12 +1224,12 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
 })();
 </script>
 
-<script type="module" src="./src/reel.js?v=2026-12-12-0112"></script>
-<script type="module" src="./src/main.js?v=2026-12-12-0112"></script>
-<script type="module" src="./src/programmes.js?v=2026-12-12-0112"></script>
-<script type="module" src="./src/extras.js?v=2026-12-12-0112"></script>
-<script type="module" src="./src/past.js?v=2026-12-12-0112"></script>
+<script type="module" src="./src/reel.js?v=2026-12-12-0113"></script>
+<script type="module" src="./src/main.js?v=2026-12-12-0113"></script>
+<script type="module" src="./src/programmes.js?v=2026-12-12-0113"></script>
+<script type="module" src="./src/extras.js?v=2026-12-12-0113"></script>
+<script type="module" src="./src/past.js?v=2026-12-12-0113"></script>
 <!-- 捲動效果與募資橫條：每一個對外頁都載同一支，說明在那個檔的檔頭。沒載到也不影響這一頁的任何內容。 -->
-<script src="../shared/public.js?v=2026-12-12-0112" defer></script>
+<script src="../shared/public.js?v=2026-12-12-0113" defer></script>
 </body>
 </html>

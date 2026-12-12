@@ -222,7 +222,7 @@ p{margin:0 0 17px;max-width:34em}
 .body a.flow-s:hover .flow-c{transform:scale(1.05)}
 .body a.flow-s:hover .flow-t{text-decoration:underline;text-decoration-color:var(--bt-orange);text-underline-offset:5px}
 /* 2026-12-03 Paul：「現在看起來還是一堆字 很難專心」。清單下面那幾段不再是一列一列的字：
-   開放時程是三張小卡（計畫名稱小、什麼時候大）加兩顆按鈕；更多資源是只有標題與箭頭的連結卡；常見問題預設收著，點了才看到答案。 */
+   開放時程是三張小卡（計畫名稱小、什麼時候大）加兩顆按鈕；追蹤我們是只有標題與箭頭的連結卡（一個帳號一張）；常見問題預設收著，點了才看到答案。 */
 .when,.tiles{list-style:none;margin:0;padding:0;display:grid;gap:12px}
 .when{grid-template-columns:repeat(auto-fit,minmax(168px,1fr))}
 .tiles{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
@@ -233,8 +233,9 @@ p{margin:0 0 17px;max-width:34em}
    2026-12-09 晚：Mentorship 的三個計畫各有自己的介紹頁（Paul：「三個各一頁」），所以卡片從五張變七張，寬螢幕改成一排四張（四張加三張）。
    中等寬度三張，手機兩張。要再加：寬螢幕那一排幾張，改下面 repeat(4,…) 的 4。
    每張卡連到那個計畫的介紹頁（src/upcoming.js 照 data-team 與 data-name 去後台的固定計畫裡找；找不到那張卡就不是連結）。
-   Coffee chat 與 Essay ecosystem 的「日期還沒定」跟年曆上那兩筆寫的是同一句；確定多久一次之後直接改這裡的字。 */
-.when{grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,1.4vw,20px)}
+   2026-12-10：Coffee chat 與 Essay ecosystem 兩張拿掉（「take out coffee chat and essay ecosystem」），七張變五張，寬螢幕回到一排五張。
+   只拿掉這一頁的卡片；後台那兩筆固定計畫、它們的介紹頁、/team/ 上的那兩行都沒有動。要放回來，從 git 歷史抄回那兩個 <li>，再把 repeat(5,…) 改回 4。 */
+.when{grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(10px,1.4vw,20px)}
 /* 2026-12-09 再改（Paul：「can you make these boxes look better? Maybe with better information」）。原本最顯眼的是橘色帶子上的英文 team 名，
    最大的字是「日期還沒定」，計畫名稱反而最小。現在：
    - .tag    左上角一行小字（哪一種），前面一顆橘色的點；右邊可以有一顆狀態（.when-st，upcoming.js 照後台的資料加的）。
@@ -351,7 +352,14 @@ html[data-lang="zh"] .yr-months span{font-family:var(--body);font-weight:600;let
 .body .tiles a{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 20px;text-decoration:none;font-weight:700;
   transition:border-color var(--dur-2) var(--ease),background var(--dur-2) var(--ease)}
 .tiles a::after{content:"\2192";flex:none;font-size:20px;line-height:1;color:var(--bt-orange)}
+.tiles a small{display:block;margin-top:4px;font-size:13px;font-weight:500;color:rgba(16,42,134,.7);overflow-wrap:anywhere}
 .body .tiles a:hover{border-color:var(--bt-navy);background:rgba(255,255,255,.85)}
+/* 追蹤我們的三張卡：左邊一個圖示（一筆畫的線條，顏色跟字一樣是深藍，不用各平台自己的顏色），中間名字與帳號，右邊箭頭。 */
+.body .tiles a.soc{justify-content:flex-start}
+.soc-t{flex:1;min-width:0}
+.soc-i{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:rgba(16,42,134,.08);color:var(--bt-navy)}
+.soc-i svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.soc-i svg .dot{fill:currentColor;stroke:none}
 .faq details{border-top:1px solid rgba(16,42,134,.14)}
 .faq details:first-child{border-top:0}
 .faq summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:17px 0;font-weight:700;font-size:17px}
@@ -699,26 +707,13 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
       <ul class="when">
         <li data-team="curriculum" data-name="探索營"><span class="tag" lang="en">bootcamp</span><small><span class="zh">探索營</span><span class="en">College Bootcamp</span></small><b><span class="zh">寒假、暑假</span><span class="en">Winter and summer</span></b></li>
         <li data-team="mentorship" data-name="配對"><span class="tag" lang="en">mentorship</span><small><span class="zh">導生配對計畫</span><span class="en">Mentorship Program</span></small><b><span class="zh">每學期一次</span><span class="en">Every semester</span></b></li>
-        <li data-team="mentorship" data-name="coffee"><span class="tag" lang="en">mentorship</span><small>Coffee chat</small><b><span class="zh">日期還沒定</span><span class="en">Date to be confirmed</span></b></li>
-        <li data-team="mentorship" data-name="essay"><span class="tag" lang="en">mentorship</span><small>Essay ecosystem</small><b><span class="zh">日期還沒定</span><span class="en">Date to be confirmed</span></b></li>
-        <li data-team="internship" data-name="實習"><span class="tag" lang="en">internship</span><small><span class="zh">高中生實習</span><span class="en">High school internship</span></small><b><span class="zh">每學期一次</span><span class="en">Every semester</span></b></li>
-        <li data-team="cr" data-name="講座"><span class="tag" lang="en">community relations</span><small><span class="zh">講座</span><span class="en">Talks</span></small><b><span class="zh">不定期</span><span class="en">From time to time</span></b></li>
-        <li><span class="tag" lang="en">recruitment</span><small><span class="zh">幹部招募</span><span class="en">Team recruitment</span></small><b><span class="zh">八月、二月</span><span class="en">August and February</span></b></li>
+        <li data-team="internship" data-name="實習"><span class="tag" lang="en">internship</span><small><span class="zh">高中生實習</span><span class="en">High School Internship</span></small><b><span class="zh">每學期一次</span><span class="en">Every semester</span></b></li>
+        <li data-team="cr" data-name="講座"><span class="tag" lang="en">community relations</span><small><span class="zh">職涯圓桌</span><span class="en">Career Roundtable</span></small><b><span class="zh">不定期</span><span class="en">From time to time</span></b></li>
+        <li><span class="tag" lang="en">recruitment</span><small><span class="zh">幹部招募</span><span class="en">Team Recruitment</span></small><b><span class="zh">八月、二月</span><span class="en">August and February</span></b></li>
       </ul>
       <!-- 這一屆的年曆：src/year.js 畫的，upcoming.js 問到資料之後放進來。說明在樣式裡「開放時程下面的年曆」那一段。 -->
       <div class="zh yr-box" id="yr-zh"></div><div class="en yr-box" id="yr-en"></div>
       <p class="acts2"><a class="cta" href="../app/"><span class="zh">開放時通知我</span><span class="en">Notify me when it opens</span></a><a class="cta ghost" href="https://www.instagram.com/beyondtaiwan/"><span class="zh">追蹤 Instagram</span><span class="en">Follow on Instagram</span></a></p>
-    </div>
-  </div>
-</section>
-<section class="sec ap-more" id="ap-any">
-  <div class="sec-in">
-    <h2><span class="zh">更多資源</span><span class="en">Explore more</span></h2>
-    <div class="body">
-      <ul class="tiles">
-        <li><a href="../resources/"><span class="zh">免費資源</span><span class="en">Free resources</span></a></li>
-        <li><a href="../team/"><span class="zh">認識團隊</span><span class="en">Meet the teams</span></a></li>
-      </ul>
     </div>
   </div>
 </section>
@@ -741,6 +736,20 @@ document.addEventListener("click",shut);document.addEventListener("keydown",func
       <details><summary><span class="zh">怎麼在開放報名時收到通知？</span><span class="en">How do I hear when sign-ups open?</span></summary><p><span class="zh"><a href="../app/">註冊免費的 BT 帳號</a>，並勾選「我願意收 BT 的活動通知與資源更新」，下一輪開放時我們會寄信通知你。</span><span class="en"><a href="../app/?lang=en">Create a free Beyond Taiwan account</a> and tick "I would like BT's event notices and resource updates". We will email you when the next round opens.</span></p></details>
       <details><summary><span class="zh">下一場活動會在哪裡公布？</span><span class="en">Where is the next event announced?</span></summary><p><span class="zh">下一場探索營、下一輪導生配對，都會先在 Instagram 公布。追蹤 <a href="https://www.instagram.com/beyondtaiwan/">@beyondtaiwan</a>，或直接私訊問我們，看到都會回。</span><span class="en">The next College Bootcamp and the next mentorship round are announced on Instagram first. Follow <a href="https://www.instagram.com/beyondtaiwan/">@beyondtaiwan</a>, or message us directly. We read everything.</span></p></details>
       <details><summary><span class="zh">還有其他問題？</span><span class="en">Something else?</span></summary><p><span class="zh">歡迎來信 <a href="mailto:main@beyondtaiwannpo.com">main@beyondtaiwannpo.com</a>。</span><span class="en">Email <a href="mailto:main@beyondtaiwannpo.com">main@beyondtaiwannpo.com</a>.</span></p></details>
+    </div>
+  </div>
+</section>
+<!-- 社群媒體（2026-12-10：「更多資源」那一格拿掉，常見問題下面改放這一段）。一個帳號一張卡，樣子跟原本的連結卡（.tiles）一樣，左邊多一個線條圖示（同一天加的：「add icons」）。
+     要加一個平台：照抄一個 <li>，換 href、圖示的 <svg> 與兩種語言的字。外部連結一律開新分頁。 -->
+<section class="sec ap-more" id="ap-social">
+  <div class="sec-in">
+    <h2><span class="zh">追蹤我們</span><span class="en">Follow us</span></h2>
+    <div class="body">
+      <ul class="tiles">
+        <li><a class="soc" href="https://www.instagram.com/beyondtaiwan/" target="_blank" rel="noopener"><span class="soc-i"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" class="dot"/></svg></span><span class="soc-t"><span class="zh">Instagram</span><span class="en">Instagram</span><small>@beyondtaiwan</small></span></a></li>
+        <li><a class="soc" href="https://line.me/ti/g2/D2K2Bwzi2rU1GpPf9LVndlP8fdlivzkbV6UOCQ" target="_blank" rel="noopener"><span class="soc-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4C6.8 4 3 7.3 3 11.2c0 3.5 3 6.3 7.1 6.9.4.1.5.4.4.8l-.3 1.6c-.1.4.3.7.7.5 2.9-1.6 9.1-5.4 9.1-9.8C20.9 7.3 17.2 4 12 4z"/><path d="M7.5 9.6v3.6h1.9M11.1 9.6v3.6M13.1 13.2V9.6l2.5 3.6V9.6M18.1 9.6h-1.6v3.6h1.6M16.5 11.4h1.4"/></svg></span><span class="soc-t"><span class="zh">LINE 社群</span><span class="en">LINE OpenChat</span><small>Beyond Taiwan 留學生交流群</small></span></a></li>
+        <li><a class="soc" href="mailto:main@beyondtaiwannpo.com"><span class="soc-i"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="m3.6 6.4 8.4 6.6 8.4-6.6"/></svg></span><span class="soc-t"><span class="zh">Email</span><span class="en">Email</span><small>main@beyondtaiwannpo.com</small></span></a></li>
+      </ul>
     </div>
   </div>
 </section>

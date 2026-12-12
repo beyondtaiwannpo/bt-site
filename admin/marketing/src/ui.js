@@ -961,3 +961,74 @@ export function readEditor(values) {
   for (const slot of Object.keys(data.photos || {})) if (!data.photos[slot].path) delete data.photos[slot];
   return { data, sources, caption };
 }
+
+// ═══════════════════════════════════════════════════════════════════════
+// 我們的系列（2026-12-11）。團隊頁 Marketing「我們的系列」那一塊的圖從這裡來：
+// 每一則 Instagram 貼文一格，選它屬於哪個系列。資料庫在 supabase/migrations/2027-02-28-ig-series.sql。
+// 系列的代號與名字跟 team/src/extras.js 的 SERIES 是同一份（資料夾之間不互相 import，test/team-extras.test.mjs 比對兩份）。
+// 加一個系列：兩邊各加一行，資料庫不用改。
+// ═══════════════════════════════════════════════════════════════════════
+export const SERIES = [
+  { key: "college",  zh: "大學介紹", en: "College intro" },
+  { key: "timeline", zh: "申請時程", en: "Application Timeline" },
+  // 小撇步先拿掉（2026-12-11），跟 team/src/extras.js 一起。
+  // { key: "tips",     zh: "小撇步",   en: "Tips" },
+  // 活動回顧先拿掉（2026-12-11），跟 team/src/extras.js 一起。要加回來兩邊各把 // 拿掉。
+  // { key: "recaps",   zh: "活動回顧", en: "Event Recaps" },
+];
+const seriesName = k => { const x = SERIES.find(v => v.key === k); return x ? (lang() === "zh" ? x.zh : x.en) : k; };
+// 排序：發文日期新的在前面；同一天的，後加的在前面。資料庫已經這樣排，這裡再排一次是保險（跟團隊頁 groupSeries 同一個規則）。
+// posted_on 是 "YYYY-MM-DD"；資料庫對還沒填的那幾則已經補上「加進來那天」，萬一沒有就用 added_at 的前十個字。
+export const seriesDay = p => String((p && (p.posted_on || p.added_at)) || "").slice(0, 10);
+export function seriesSort(posts) {
+  return [...(posts || [])].sort((a, b) => seriesDay(b).localeCompare(seriesDay(a)) || String(b.added_at || "").localeCompare(String(a.added_at || "")));
+}
+// 篩選：全部、各系列。回來的已經照發文日期排好。
+export function seriesFilter(posts, f) {
+  const list = seriesSort(posts);
+  if (!f || f === "all") return list;
+  return list.filter(p => p.series === f);
+}
+// 今天（這台電腦的時區），「加一則」的日期一開始放這個。
+export function todayISO(now = new Date()) {
+  const z = n => String(n).padStart(2, "0");
+  return now.getFullYear() + "-" + z(now.getMonth() + 1) + "-" + z(now.getDate());
+}
+// 縮圖：最寬 720，等比例。比 720 小的不放大。
+export function fitWidth(w, h, max = 720) {
+  if (!(w > 0 && h > 0)) return { w: 0, h: 0 };
+  if (w <= max) return { w: Math.round(w), h: Math.round(h) };
+  return { w: max, h: Math.round(h * max / w) };
+}
+// 連結像不像一則 Instagram 貼文（真正的檢查在資料庫 series_clean_link，這裡只是先擋明顯打錯的）。
+export const looksLikeIgPost = u => /^https?:\/\/(www\.)?instagram\.com\/([A-Za-z0-9._]+\/)?(p|reel|reels|tv)\/[A-Za-z0-9_-]{5,40}\/?([?#].*)?$/.test(String(u || "").trim());
+// st：series_list() 回的那一包加上 pub（圖的路徑 → 公開網址）。o：{ f（篩選）, busy, adding, draft（表單裡打到一半的連結、系列、日期）, today（測試用） }
+export function seriesPageHTML(st, o, msg) {
+  const s = st || {}, opt = o || {}, d = opt.draft || {};
+  const posts = s.posts || [], f = opt.f || "all", edit = !!s.can_edit, dis = opt.busy || opt.adding ? " disabled" : "";
+  const nameOf = x => lang() === "zh" ? x.zh : x.en, today = opt.today || todayISO();
+  // 一則貼文的系列不在 SERIES 裡（例如先拿掉的活動回顧），也列出它自己的代號，不要讓選單假裝它在第一個系列。
+  const options = cur => (cur && !SERIES.some(x => x.key === cur) ? `<option value="${esc(cur)}" selected>${esc(cur)}</option>` : "")
+    + SERIES.map(x => `<option value="${esc(x.key)}"${cur === x.key ? " selected" : ""}>${esc(nameOf(x))}</option>`).join("");
+  const form = edit ? sectionHTML(T("sr.add.title"), `<div class="sr-add">
+      <label><i>${esc(T("sr.add.link"))}</i><input id="sr-link" type="url" inputmode="url" autocomplete="off" placeholder="${esc(T("sr.add.linkPh"))}" value="${esc(d.link || "")}"${dis}></label>
+      <label><i>${esc(T("sr.add.pic"))}</i><input id="sr-pic" type="file" accept="image/*"${dis}><small class="mini">${esc(T("sr.add.picHint"))}</small></label>
+      <label><i>${esc(T("sr.add.series"))}</i><select id="sr-series"${dis}>${options(d.series || SERIES[0].key)}</select></label>
+      <label><i>${esc(T("sr.add.date"))}</i><input id="sr-date" type="date" min="2010-10-06" max="${esc(today)}" value="${esc(d.day || today)}"${dis}><small class="mini">${esc(T("sr.add.dateHint"))}</small></label>
+      <div class="row"><button type="button" class="btn" data-act="sr-add"${dis}>${esc(opt.adding ? T("sr.add.going") : T("sr.add.go"))}</button></div></div>`) : `<p class="mini">${esc(T("sr.viewOnly"))}</p>`;
+  const n = k => seriesFilter(posts, k).length;
+  const chips = ["all", ...SERIES.map(x => x.key)].map(k => {
+    const label = k === "all" ? T("sr.f.all") : seriesName(k);
+    return `<button type="button" class="chip${f === k ? " on" : ""}" data-act="sr-f" data-f="${esc(k)}" aria-pressed="${f === k}">${esc(label)} · ${n(k)}</button>`;
+  }).join("");
+  const shown = seriesFilter(posts, f);
+  const tile = p => `<li class="sr-tile">
+      <a class="sr-pic" href="${esc(p.permalink)}" target="_blank" rel="noopener" aria-label="${esc(T("sr.open"))}"><img src="${esc((s.pub || {})[p.image_path] || "")}" alt="" loading="lazy"></a>
+      ${edit ? `<input type="date" data-act="sr-date" data-id="${esc(p.id)}" min="2010-10-06" max="${esc(today)}" value="${esc(seriesDay(p))}" aria-label="${esc(T("sr.add.date"))}"${dis}>
+      <select data-act="sr-move" data-id="${esc(p.id)}" aria-label="${esc(T("sr.add.series"))}"${dis}>${options(p.series)}</select>
+      <button type="button" class="lnk" data-act="sr-remove" data-id="${esc(p.id)}"${dis}>${esc(T("sr.remove"))}</button>`
+      : `<div class="sr-meta mini">${esc(seriesDay(p))}</div><span class="tag">${esc(seriesName(p.series))}</span>`}</li>`;
+  const grid = shown.length ? `<ul class="sr-grid">${shown.map(tile).join("")}</ul>` : emptyHTML(T("sr.empty.title"), edit ? T("sr.empty.hint") : "");
+  return pageHead(esc(T("sr.title")), esc(T("sr.lede"))) + msgHTML(msg) + form
+    + `<div class="chips sr-chips">${chips}</div>` + grid;
+}
