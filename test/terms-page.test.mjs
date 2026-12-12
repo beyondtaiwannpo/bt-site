@@ -22,8 +22,9 @@ test("★ 回報由 Co-President 處理，牽涉到自己的那一位不參與�
   assert.match(sec("zh"), /110/); assert.match(sec("zh"), /113 保護專線/);
 });
 
-test("★ 標題底下要嘛是草稿那一行、要嘛是生效日期，不會兩個都沒有或都有", () => {
-  assert.notEqual(h.includes('class="draft">'), /<p class="meta">生效日期 \/ Effective date: \d{4}-\d\d-\d\d<\/p>/.test(h));
+test("★ 標題底下有生效日期，沒有草稿的字", () => {
+  assert.match(h, /<p class="meta">生效日期 \/ Effective date: \d{4}-\d\d-\d\d<\/p>/);
+  assert.doesNotMatch(h, /草稿|Draft/);
 });
 
 test("★ 登入與註冊那張卡片、隱私頁、回饋表、個人連結、校友頁都連得到", () => {

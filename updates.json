@@ -11,6 +11,34 @@
   ],
   "updates": [
     {
+      "id": "2026-12-12-terms",
+      "date": "2026-12-12",
+      "kind": "new",
+      "area": {
+        "zh": "使用者規範",
+        "en": "Terms of Use"
+      },
+      "title": {
+        "zh": "網站有使用者規範了",
+        "en": "The site now has Terms of Use"
+      },
+      "body": {
+        "zh": "寫清楚使用網站與參加活動要遵守的事。幹部和 mentor 請先讀第 4 條：不向學員收費，不要私密照片，跟未滿 18 歲的學員一對一聯繫前先讓負責的幹部知道。有問題寫信到 main@beyondtaiwannpo.com，由 Co-President 處理。",
+        "en": "It sets out the rules for using the site and joining events. Organisers and mentors should read Section 4 first: never charge students or ask for private photos, and tell the organiser in charge before any one-to-one contact with a student under 18. Reports go to main@beyondtaiwannpo.com and Co-Presidents handle them."
+      },
+      "steps": {
+        "zh": [
+          "打開網站最下面的「使用者規範」",
+          "往下看第 4 條「與學員往來的規範」"
+        ],
+        "en": [
+          "Open Terms of Use from the link at the bottom of the site",
+          "Scroll to Section 4, Rules for contact with students"
+        ]
+      },
+      "link": "terms/"
+    },
+    {
       "id": "2026-12-11-open-link-student",
       "date": "2026-12-11",
       "kind": "better",
