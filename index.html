@@ -591,12 +591,13 @@ small{font-family:var(--display);font-weight:700;font-size:13px;letter-spacing:.
    第一條（高中生）的連結是橘色實心的，另外兩條是底線：三條路不一樣重，這一頁最想讓人按的是第一條。 */
 /* 第一屏以下的標題只有兩級，大小都寫在這裡（2026-12-12 Paul：「我們做什麼」「BT 成員、Mentor 及 Mentee 遍及」「讓下一步，現在開始」一樣大；
    活動、Mentor 配對、實習、我是高中生、我想加入團隊、我想合作或贊助是第二級，也一樣大；「然後內文也要一樣」）。
-   要改大小改這四個數字，三個大標與六張卡會一起變：大標、卡片標題、卡片內文、卡片裡的小字與連結。 */
-main{--h-sec:clamp(34px,4.8vw,68px);--h-card:clamp(30px,3vw,44px);--p-card:clamp(16px,1.35vw,19px);--s-card:clamp(14.5px,1.15vw,16.5px)}
+   要改大小改這四個數字，三個大標與六張卡會一起變：大標、卡片標題、卡片內文、卡片裡的小字與連結。
+   同一天 Paul：「內文、第二 heading、第一 heading 不太明顯」：大標放大、卡片標題縮小、內文淡一點。每一級至少差一半，調的時候三級要一起看。 */
+main{--h-sec:clamp(34px,calc(3.6vw + 22px),80px);--h-card:clamp(26px,calc(.9vw + 22.5px),38px);--p-card:clamp(15.5px,1.2vw,18px);--s-card:clamp(14.5px,1.15vw,16.5px)}
 .wwd h2,.unis h2,.paths h2{font-size:var(--h-sec);line-height:1.05}
 .wwd-card h3,.pcard h3{font-family:var(--display);font-weight:700;font-size:var(--h-card);line-height:1.1;margin:0}
 .wwd-card h3 .zh,.pcard h3 .zh{font-family:var(--han);font-weight:900;font-size:.84em;line-height:1.25}
-.wwd-card p,.pcard p{font-size:var(--p-card);line-height:1.55}
+.wwd-card p,.pcard p{font-size:var(--p-card);line-height:1.55;font-weight:400;opacity:.84}
 /* BT 遍及（2026-12-09 Paul：「我要在 home 做一個像這樣的校友行列」，標題他定的「BT遍及」）：一排大學的 logo 慢慢往左跑。
    名單在 universities/list.json，圖在 universities/logos/。**加一所大學 = 在那個 JSON 加一行、放一張圖**，這裡不用改。
    名單是空的、載不到、沒有 JavaScript：這一整段不出現（HTML 上寫著 hidden，下面那段 script 放好圖才拿掉）。
