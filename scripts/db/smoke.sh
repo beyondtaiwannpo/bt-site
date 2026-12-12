@@ -8268,6 +8268,24 @@ if echo "${bk}" | grep -q "OVERALL.*FAIL"; then echo "  ok   ★ 破壞測試：
 js=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${JSM}" 2>&1 || true)
 if echo "${js}" | grep -q "OVERALL|||PASS$"; then echo "  ok   破壞測試之後裝回正確的那一版"; pass=$((pass+1)); else echo "  FAIL 裝回正確版沒過：$(echo "${js}" | head -5)"; fail=$((fail+1)); fi
 
+echo "── 公開連結的標籤多一種學員（2027-03-15-open-link-student.sql）──"
+OSM=supabase/migrations/2027-03-15-open-link-student.sql
+OSPOL=$(psql -d "${DB}" -X -A -t -q -c "select count(*) from pg_policies where schemaname = 'public'" | tr -d ' \n')
+for i in 1 2; do
+  js=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${OSM}" 2>&1 || true)
+  if echo "${js}" | grep -q "OVERALL|||PASS$" && ! echo "${js}" | grep -q "|FAIL"; then echo "  ok   那一支驗收表全 PASS（第 ${i} 次跑）"; pass=$((pass+1)); else echo "  FAIL 那一支第 ${i} 次跑："; echo "${js}" | head -12; fail=$((fail+1)); fi
+done
+chk "沒有任何一條 RLS 政策多出來或少掉" "${OSPOL}" "select count(*) from pg_policies where schemaname = 'public'"
+chkas "${PAUL}" "開得了掛學員的公開連結" "student" "select public.rc_open_link_save(null, '{\"title\":\"os-student\",\"label\":\"student\"}'::jsonb) ->> 'label'"
+chkas "${PAUL}" "掛講者的照舊開得了" "speaker" "select public.rc_open_link_save(null, '{\"title\":\"os-speaker\",\"label\":\"speaker\"}'::jsonb) ->> 'label'"
+chkraise "不認得的標籤照舊擋" "bad_label" "perform set_config('test.uid', '${PAUL}', true); perform public.rc_open_link_save(null, '{\"label\":\"member\"}'::jsonb);"
+for k in student speaker; do
+  OST=$(psql -d "${DB}" -X -A -t -q -c "select token from public.rc_open_links where title = 'os-${k}'" | head -1 | tr -d ' \n')
+  chkrole anon "" "沒登入的人填掛 ${k} 的連結" "true" "select public.rc_public_join_step('${OST}', '', '{\"name_en\":\"OS${k}\",\"email\":\"os-${k}@example.com\",\"over18\":true}'::jsonb) ->> 'ok'"
+done
+chk "★ 掛學員的是學員，掛講者的照舊是來賓" "OSspeaker:guest,OSstudent:student" "select string_agg(name_en || ':' || kind, ',' order by name_en) from public.people where name_en in ('OSstudent', 'OSspeaker')"
+chk "★ 名單上看到的標籤是現在的學員，只有一個" "student:true" "select string_agg((l->>'label') || ':' || (l->>'current'), ',') from public.people pe, jsonb_array_elements(public.rc_labels_of(pe.id)) l where pe.name_en = 'OSstudent'"
+
 echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi
 exit "$fail"

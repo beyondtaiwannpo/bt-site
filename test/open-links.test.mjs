@@ -153,14 +153,15 @@ test("★ 公開連結的網址是 /profile/?j=…，帶著語言；跟個人連
   assert.ok(!R.openURL(TOK).includes("?t="));
 });
 
-test("★ 開一條新的要送的那一包：標籤只收那七種，一套都沒勾就照標籤", () => {
+test("★ 開一條新的要送的那一包：標籤只收那八種，一套都沒勾就照標籤", () => {
   assert.deepEqual(R.openPayload({ title: "  假的  ", label: "speaker", lang: "en", days: "14", max_uses: "20", sets: [] }),
     { title: "假的", label: "speaker", lang: "en", days: 14, max_uses: 20, set_ids: null });
   const p = R.openPayload({ title: "", label: "member", lang: "", days: "", max_uses: "abc", sets: ["x"] });
   assert.equal(p.label, "", "成員不從公開連結來"); assert.equal(p.lang, "zh"); assert.equal(p.days, 30); assert.equal(p.max_uses, 100); assert.deepEqual(p.set_ids, ["x"]);
-  assert.deepEqual(R.OPEN_LABELS, ["speaker", "mentor", "mentee", "volunteer", "professor", "admission_officer", "connection"]);
-  const sql = readFileSync(new URL("../supabase/migrations/2027-03-07-open-links.sql", import.meta.url), "utf8");
-  assert.ok(sql.includes("('speaker', 'mentor', 'mentee', 'volunteer', 'professor', 'admission_officer', 'connection')"), "跟資料庫那一份同一串");
+  assert.equal(R.openPayload({ label: "student" }).label, "student");
+  assert.deepEqual(R.OPEN_LABELS, ["student", "speaker", "mentor", "mentee", "volunteer", "professor", "admission_officer", "connection"]);
+  const sql = readFileSync(new URL("../supabase/migrations/2027-03-15-open-link-student.sql", import.meta.url), "utf8");
+  assert.ok(sql.includes("('student', 'speaker', 'mentor', 'mentee', 'volunteer', 'professor', 'admission_officer', 'connection')"), "跟資料庫那一份同一串");
 });
 
 test("★「公開連結」分頁：自己加進來的人、連結、開一條新的", () => {

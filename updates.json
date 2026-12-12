@@ -11,6 +11,23 @@
   ],
   "updates": [
     {
+      "id": "2026-12-11-open-link-student",
+      "date": "2026-12-11",
+      "kind": "better",
+      "area": {
+        "zh": "紀錄：公開連結",
+        "en": "Records: open links"
+      },
+      "title": {
+        "zh": "公開連結可以選「學員」了",
+        "en": "Open links can now be for students"
+      },
+      "body": {
+        "zh": "到「紀錄」的「人」，打開「公開連結」，開一條新的，標籤選「學員」。從那條連結加進來的新人就會是學員。給學生和給講者的請各開一條。管紀錄的人看得到。",
+        "en": "In Records, go to People, then Open links, and create a link with the Student label. New people who join through it are saved as students. Use separate links for students and speakers. Only people who manage records see this."
+      }
+    },
+    {
       "id": "2026-12-11-privacy-bar",
       "date": "2026-12-11",
       "kind": "fixed",

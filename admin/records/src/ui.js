@@ -1531,7 +1531,7 @@ export function peopleHTML(boot, S) {
 // S.open 是 rc_open_links() 回的 { links, joined }；還沒拿到是 null；那一支沒跑的時候 S.openErr 是一句要先跑哪一支。
 export const openURL = (token, lang) => `${typeof location === "undefined" ? "https://beyondtaiwannpo.com" : location.origin}/profile/?j=${encodeURIComponent(token || "")}&lang=${lang === "en" ? "en" : "zh"}`;
 // 公開連結上可以掛的標籤：給外面的人的那七種（成員、實習生、學員、工作人員不從這裡來）。跟資料庫那一份同一串。
-export const OPEN_LABELS = ["speaker", "mentor", "mentee", "volunteer", "professor", "admission_officer", "connection"];
+export const OPEN_LABELS = ["student", "speaker", "mentor", "mentee", "volunteer", "professor", "admission_officer", "connection"];
 // 自己加進來、還沒有人看過的那幾位（id 的集合）。名單的每一列、一個人的那一頁都拿它來標記號。
 export function unseenJoins(S) { return new Set((((S && S.open) || {}).joined || []).filter(j => !j.seen).map(j => j.person)); }
 // 等著看的答案（2027-03-13-join-one-page.sql）：從公開連結送來、email 已經在名單上的，沒有直接寫進紀錄。那一支沒跑就是空的。
