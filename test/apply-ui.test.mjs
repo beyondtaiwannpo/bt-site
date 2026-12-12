@@ -486,3 +486,20 @@ test("★ 誰可以開始填：學員要姓名、學校、年級；幹部與實�
   assert.match(main, /\.select\("role, name_zh, name_en, school, grade"\)\.eq\("id", user\.id\)\.maybeSingle\(\);\s*\n\s*return \{ user, ok: UI\.profileOk\(p\) \};/);
   assert.match(main, /S\.profileOk = /);
 });
+
+test("★ 開放時程與追蹤我們在小螢幕不會剩一張落單（2026-12-12）", async () => {
+  const { readFileSync } = await import("node:fs");
+  const page = readFileSync("apply/index.html", "utf8");
+  // 開放時程：寬螢幕一排五張；1000px 以下一列一張的清單（不再有一排三張、一排兩張）。
+  assert.match(page, /\.when\{grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
+  const mq = page.slice(page.indexOf("@media (max-width:1000px){\n  .when{"));
+  assert.match(mq, /^@media \(max-width:1000px\)\{\n  \.when\{grid-template-columns:minmax\(0,1fr\)/, "1000px 以下一列一張");
+  assert.doesNotMatch(page, /\.when\{grid-template-columns:repeat\([23],/, "不再有一排三張或兩張");
+  // 追蹤我們：夠寬一排三張，不然一列一張；不再用 auto-fit 放得下幾張排幾張。
+  assert.match(page, /#ap-social \.tiles\{grid-template-columns:minmax\(0,1fr\)/);
+  assert.match(page, /@container \(min-width:820px\)\{\n  #ap-social \.tiles\{grid-template-columns:repeat\(3,minmax\(0,1fr\)\)\}/);
+  assert.match(page, /#ap-social \.tiles li\{display:flex\}/, "三張一樣高");
+  // email 只會在 @ 後面換行，不會從中間斷。
+  assert.match(page, /<small>main@<wbr>beyondtaiwannpo\.com<\/small>/);
+  assert.match(page, /#ap-social \.tiles a small\{overflow-wrap:normal;word-break:keep-all\}/);
+});

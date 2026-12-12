@@ -1929,6 +1929,7 @@ Paul 2026-12-06 看著「所有表單」那一頁問：「Why is internal form f
 說「design only for now with placeholders」，給的四個圓圈是 **College intro、App Timeline、Tips、Event Recaps**（中文：大學介紹、申請時程、小撇步、活動回顧），選了「everyone」：對外看得到。
 （2026-12-11：英文的 App Timeline 改成 **Application Timeline**，使用者要的。代號 `timeline` 沒變，資料庫不用動。）
 （2026-12-11：圓圈裡不放貼文的圖，改放跟系列有關的線條圖示：大學介紹是學士帽、申請時程是月曆、小撇步是燈泡、活動回顧是相機。圖示在 `team/src/extras.js` 的 `SR_ICONS`，`SERIES` 每一行的 `icon` 指到它。名字排兩行（英文第一個字一行、其餘一行），每一格一樣寬，所以圓圈之間的距離一樣。下面那一塊的貼文圖照舊。）
+（2026-12-12：標題下面那一行「點一個圓圈，看那個系列的貼文。／Tap a circle to see that series.」拿掉了，標題下面直接是圓圈。）
 （2026-12-11：大學介紹那一個系列名下面的「一所學校一篇／One university each.」拿掉了。下面那一塊的貼文每一格一樣大（原本第一則是大的），佔滿整個寬度：寬螢幕一排五格、中等四格、手機三格。**活動回顧與小撇步先拿掉了**（小撇步是同一天稍晚，使用者：「remove tips series」），現在只剩大學介紹與申請時程：`team/src/extras.js` 與 `admin/marketing/src/ui.js` 的 `SERIES` 那一行註解掉，要加回來兩邊各把 `//` 拿掉。資料庫沒動，之前放進活動回顧的貼文還在，加回來就會出現；後台「全部」裡看得到它們，系列那一格會顯示 `recaps`。）
 
 - **現在只有版面**：圓圈與九個格子都是灰底加一個圖片圖示，沒有接任何貼文。點圓圈會換下面的系列名。「到 Instagram 看全部」連到 @beyondtaiwan。
@@ -1994,6 +1995,19 @@ Meta 說這種連線（Instagram API with Unified login）**一定要掛在一�
 
 - 照片是橫的（4:3），使用者說「make the photo landscape instead of squared」。比例在 `team/index.html` 的 `.tm-run-front img,.tm-run-ph`。
 - 接著說「make the pictures bigger the frame smaller」：寬螢幕一排從五張改四張（照片變大），照片四周的白框從 7% 縮成 3.5%，下面那行月份的空間也縮小。一排幾張在 `.tm-runs`，白框在 `.tm-run-front`。
+
+## /apply/ 的卡片在小螢幕排整齊（2026-12-12）
+
+使用者：「for cards anywhere on the site like this make sure it will look good or align when they are on a smaller screen」。
+先在 15 個對外頁面、四種寬度（1100、900、700、390）量過一次，只有 `/apply/` 兩組卡片會在小螢幕排成「最後一排剩一張」，其他頁面沒有這個問題。
+
+- **開放時程**（五張）：寬螢幕照舊一排五張。1000px 以下改成一列一張的清單，左邊是哪一種與計畫名稱，右邊是什麼時候，
+  下一場的日期在那一列最下面。以前是一排三張（3+2）、手機一排兩張（2+2+1）。清單不管幾張都不會落單，加卡減卡不用改 CSS。
+- **追蹤我們**（三張）：那一格夠寬（820px 以上，只有大螢幕）就一排三張，不然一列一張，三張永遠一樣高。
+  以前是「放得下幾張就排幾張」，會排成 2+1、高度不一，email 從中間斷成「main@beyondtai / wannpo.com」。
+  現在 email 只會在 @ 後面換行（HTML 裡加了一個 `<wbr>`）；一排三張時箭頭移到右上角、帳號那一行字小一點，讓 email 放得進一行。
+- 團隊頁的人物卡最後一排有時只有一個人，那是因為每個 team 人數不同，照舊不動。
+- 規則都在 `apply/index.html` 的 `<style>`，各有一段 2026-12-12 的註解；`test/apply-ui.test.mjs` 最後一條守著。
 
 ## 活動頁的地圖嵌入撤回，回到「Google 地圖」按鈕（2026-12-12）
 

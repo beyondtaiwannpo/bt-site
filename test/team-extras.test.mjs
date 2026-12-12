@@ -95,7 +95,8 @@ test("★ Marketing「我們的系列」（2026-12-10）：還沒有圖的時候
   assert.deepEqual(SERIES.map(x => x.en), ["College intro", "Application Timeline"]);
   assert.deepEqual(SERIES.map(x => x.zh), ["大學介紹", "申請時程"]);
   const en = seriesHTML("en");
-  assert.match(en, /^<h4>Post Series<\/h4><p class="tm-sr-hint">Tap a circle to see that series\.<\/p>/);
+  assert.match(en, /^<h4>Post Series<\/h4><ul class="tm-sr-dots">/, "標題下面直接是圓圈，「Tap a circle…」那一行拿掉了（2026-12-12）");
+  assert.doesNotMatch(en + seriesHTML("zh"), /tm-sr-hint|Tap a circle|點一個圓圈/);
   assert.equal(en.match(/class="tm-sr-dot"/g).length, 2);   // 2026-12-11 小撇步與活動回顧先拿掉 assert.match(en, /data-k="college" aria-pressed="true"/);
   assert.match(en, /<h5>College intro series<\/h5><\/div>/, "「One university each.」拿掉了（2026-12-11）");
   assert.match(en, /href="https:\/\/www\.instagram\.com\/beyondtaiwan\/" target="_blank" rel="noopener">See all on Instagram</);
