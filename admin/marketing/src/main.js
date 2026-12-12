@@ -28,7 +28,7 @@ let S = {
   sr: null,          // series_list() 回的那一包，加上 pub（圖的路徑 → 公開網址）
   srF: "all",        // 篩選
   srAdding: false,
-  srDraft: {},       // 「加一則」表單裡打到一半的連結與系列（重畫的時候不要不見）
+  srDraft: {},       // 「加一則」表單裡打到一半的連結、系列、日期（重畫的時候不要不見）
 };
 
 const root = () => document.getElementById("bt-root");
@@ -106,9 +106,11 @@ async function addSeries() {
   const el = root(); if (!el || S.srAdding) return;
   const link = ((el.querySelector("#sr-link") || {}).value || "").trim();
   const series = (el.querySelector("#sr-series") || {}).value || "";
+  const day = (el.querySelector("#sr-date") || {}).value || "";
   const file = ((el.querySelector("#sr-pic") || {}).files || [])[0];
-  S.srDraft = { link, series };
+  S.srDraft = { link, series, day };
   if (!UI.looksLikeIgPost(link)) { S.msg = T("err.srSave") + T("says.srBadLink"); render(); return; }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) { S.msg = T("err.srSave") + T("says.srNoDate"); render(); return; }
   if (!file) { S.msg = T("err.srSave") + T("says.srNoPic"); render(); return; }
   S.srAdding = true; S.msg = ""; render();
   const id = crypto.randomUUID();
@@ -117,7 +119,7 @@ async function addSeries() {
     const small = await shrink(file);
     path = id + (small.type === "image/webp" ? ".webp" : ".jpg");
     await D.seriesUpload(path, small);
-    await D.seriesAdd(id, link, series, path);
+    await D.seriesAdd(id, link, series, path, day);
     S.srDraft = { series };
     await loadSeries();
     UI.toast(T("msg.srSaved"));
@@ -133,11 +135,11 @@ async function seriesAct(label, fn, okMsg) {
   catch (e) { S.msg = T(label) + D.says(e); try { await loadSeries(); } catch (x) { /* 照舊畫 */ } }
   S.busy = false; render();
 }
-// 重畫之前把「加一則」表單裡打到一半的連結與系列記下來（選的檔案記不住，瀏覽器不讓程式放回去）。
+// 重畫之前把「加一則」表單裡打到一半的連結、系列、日期記下來（選的檔案記不住，瀏覽器不讓程式放回去）。
 function keepDraft() {
   const el = root(); if (!el || S.view !== "series") return;
-  const l = el.querySelector("#sr-link"), se = el.querySelector("#sr-series");
-  if (l) S.srDraft = { link: l.value, series: se ? se.value : S.srDraft.series };
+  const l = el.querySelector("#sr-link"), se = el.querySelector("#sr-series"), dt = el.querySelector("#sr-date");
+  if (l) S.srDraft = { link: l.value, series: se ? se.value : S.srDraft.series, day: dt ? dt.value : S.srDraft.day };
 }
 // 縮圖：最寬 720。先試 webp（小），瀏覽器存不了 webp（Safari）就存 jpg。
 async function shrink(blob) {
@@ -420,6 +422,10 @@ document.addEventListener("click", async e => {
 
 document.addEventListener("change", async e => {
   const t = e.target; if (!t || !t.dataset) return;
+  if (t.dataset.act === "sr-date") {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(t.value)) return;   // 清空或打到一半，不送
+    keepDraft(); await seriesAct("err.srDate", () => D.seriesSetDate(t.dataset.id, t.value), T("msg.srDated")); return;
+  }
   if (t.dataset.act === "sr-move") { keepDraft(); await seriesAct("err.srMove", () => D.seriesMove(t.dataset.id, t.value), T("msg.srMoved")); return; }
   if (t.dataset.act === "cp-check") {
     // 先把畫面上還沒存的存掉，勾的才會是現在這個數字。

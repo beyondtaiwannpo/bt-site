@@ -1939,9 +1939,9 @@ Paul 2026-12-06 看著「所有表單」那一頁問：「Why is internal form f
 
 **怎麼用（Marketing 的人）**
 1. 後台側欄 Marketing → 貼文與 IG → 上方那一排「我們的系列」。
-2. 「加一則」：貼上那一則 Instagram 的連結（貼文或 Reel 都可以，網址後面的追蹤參數會自己去掉）、選那一則的封面圖、選系列，按「加進系列」。
-3. 團隊頁 Marketing 的「我們的系列」每個系列放最新加的 9 則，點圖開那一則 Instagram。圓圈裡放那個系列最新的一張。一個系列還沒有貼文就是九個灰格子。
-4. 下面的清單可以換系列，「拿掉」會從團隊頁拿掉、圖也刪掉。
+2. 「加一則」：貼上那一則 Instagram 的連結（貼文或 Reel 都可以，網址後面的追蹤參數會自己去掉）、選那一則的封面圖、選系列、填**發文日期**（一開始是今天，改成那一則在 Instagram 發出去的那天），按「加進系列」。
+3. 團隊頁 Marketing 的「我們的系列」每個系列**照發文日期排**，放最新的 9 則，點圖開那一則 Instagram。圓圈裡放那個系列最新的一張。一個系列還沒有貼文就是九個灰格子。同一天發的，後加的在前面。
+4. 下面的清單可以改日期、換系列，「拿掉」會從團隊頁拿掉、圖也刪掉。補加舊貼文不用照順序加，日期填對就好。
 
 **為什麼要自己傳圖**
 Instagram 給的圖片網址大約 4 天就失效（2026-12-11 量過：網址裡的 `oe=` 是到期時間），嵌入框又一定帶著 Instagram 的框與字。
@@ -1960,6 +1960,11 @@ Meta 說這種連線（Instagram API with Unified login）**一定要掛在一�
 - 資料庫：`supabase/migrations/2027-02-28-ig-series.sql`（表 `series_posts`、bucket `ig-series`、後台四支 `series_list`／`series_add`／`series_move`／`series_remove`、對外一支 `public_ig_series`）。
   **2026-12-11 已在正式 Supabase 跑過，驗收表全部 PASS。** 本機的 smoke 還沒跑過（這台電腦沒有 Postgres 伺服器；smoke 裡已經寫好那一段）。前提是 `2026-11-27-college-posts.sql` 跑過（跑之前確認 `mkt_can_edit()` 在）。
   SQL Editor 會跳「Potential issue detected」：那是 `drop policy if exists`（重建自己的四條圖片權限）與 `revoke`，不刪任何資料，按 Run query。**不需要** Instagram 連線。
+- 發文日期（2026-12-11 加，幹部：「add the posted on date field」）：`supabase/migrations/2027-03-01-series-posted-on.sql`。原本照「加進後台的時間」排，一次補加好幾則舊貼文順序就反過來。
+  表多一欄 `posted_on`；`series_add` 多一個必填的日期（舊的四參數那一支拿掉）；新的 `series_set_date` 改日期；清單與對外那一支照 `series_day()`（有填用填的，沒填用加進來那天，台北時間）排。日期只收 2010-10-06 到明天，打錯年份會擋（`bad_date`）。
+  ⚠ **還沒在正式 Supabase 跑過。** 要先跑過 2027-02-28 那一支。SQL Editor 會跳「Potential issue detected」，那是 `drop function`（換掉兩支函式的舊版本），按 Run query。跑之前後台「加一則」會說發文日期那一欄還不在；團隊頁照舊照加進來的時間排，不會壞。
+  ⚠ 跑過這一支之後**不要再重跑 2027-02-28 那一支**（它會把 `public_ig_series` 換回舊版而失敗）。要重跑就只重跑 2027-03-01。
+  排序的規則前端也各寫一次（`team/src/extras.js` 的 `groupSeries`、`admin/marketing/src/ui.js` 的 `seriesSort`），`test/team-extras.test.mjs` 比對兩邊。
 - 誰能做什麼：看清單是看得到 Marketing 那幾頁的人（`mkt_can_view`）；加、換、拿掉是 Marketing「改」以上或 Co-President、Senior Adviser（`mkt_can_edit`）。
   連結只收 instagram.com 的一則貼文或 Reel（資料庫 `series_clean_link`），同一則不能加兩次。對外的 `public_ig_series()` 沒登入叫得動。
 - 後台：`admin/marketing/src/ui.js` 的 `seriesPageHTML`、`main.js` 的 `addSeries`，側欄那一格與導覽在 `shared/rail.js`。

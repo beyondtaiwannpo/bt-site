@@ -88,10 +88,11 @@ export async function photoUrls(paths) {
 export const igCheckNow = () => rpc("ig_check_now");
 
 // ── 我們的系列（2026-12-11）────────────────────────────────────────────
-// 一則一則在這裡加：貼上 Instagram 的連結、傳圖、選系列。讀：series_list()。寫：series_add / series_move / series_remove。
+// 一則一則在這裡加：貼上 Instagram 的連結、傳圖、選系列。讀：series_list()。寫：series_add / series_move / series_set_date / series_remove。
 // 門在資料庫（mkt_can_view / mkt_can_edit）。圖放公開的 ig-series bucket，檔名是那一列的 id。
 export const loadSeries   = () => rpc("series_list");
-export const seriesAdd    = (id, link, series, path) => rpc("series_add", { p_id: id, p_link: link, p_series: series, p_path: path });
+export const seriesAdd    = (id, link, series, path, day) => rpc("series_add", { p_id: id, p_link: link, p_series: series, p_path: path, p_posted_on: day });
+export const seriesSetDate = (id, day) => rpc("series_set_date", { p_id: id, p_posted_on: day });
 export const seriesMove   = (id, series) => rpc("series_move", { p_id: id, p_series: series });
 export const seriesRemove = id => rpc("series_remove", { p_id: id });
 const SR_BUCKET = "ig-series";
@@ -115,6 +116,9 @@ const SAYS = [
   ["already_added", "says.srAlready"],
   ["bad_link", "says.srBadLink"],
   ["need_image", "says.needImage"],
+  ["bad_date", "says.srBadDate"],
+  ["p_posted_on", "says.noSeriesDate"],
+  ["series_set_date", "says.noSeriesDate"],
   ["series_list", "says.noSeriesTable"],
   ["series_add", "says.noSeriesTable"],
   ["not_marketing_editor", "says.notEditor"],

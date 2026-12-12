@@ -8365,5 +8365,32 @@ ig2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${IGM}" 2>&1 || true)
 if echo "${ig2}" | grep -q "OVERALL.*PASS" && ! echo "${ig2}" | grep -q "|FAIL"; then echo "  ok   重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後：${ig2}" | head -20; fail=$((fail+1)); fi
 chk "重跑之後那一則還在" "college" "select string_agg(series, ',') from public.series_posts"
 echo
+echo "── 我們的系列照發文日期排（2027-03-01-series-posted-on.sql）──"
+# 這一段在守：改日期也只有 Marketing「改」以上、日期打錯年份被擋、對外照發文日期排（不是照加進來的時間）、舊的四參數 series_add 拿掉。
+IGD=supabase/migrations/2027-03-01-series-posted-on.sql
+SC=33333333-3333-4333-8333-333333333333
+SD=44444444-4444-4444-8444-444444444444
+id1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${IGD}" 2>&1 || true)
+if echo "${id1}" | grep -q "OVERALL.*PASS" && ! echo "${id1}" | grep -q "|FAIL"; then echo "  ok   發文日期那一支驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 發文日期那一支驗收表：${id1}" | head -20; fail=$((fail+1)); fi
+chk "之前加的那一則沒有日期，用加進來那天" "true" "select public.series_day(p) = (p.added_at at time zone 'Asia/Taipei')::date from public.series_posts p where id = '${SB}'"
+chkraise "★ 舊的四個參數那一支不在了" "does not exist" "perform set_config('test.uid','${PAUL}',true); set local role authenticated; perform public.series_add('${SC}', 'https://www.instagram.com/p/CCCCC/', 'tips', '${SC}.webp');"
+chkraise "★ 學員加不了（not_marketing_editor）" "not_marketing_editor" "perform set_config('test.uid','${STU}',true); set local role authenticated; perform public.series_add('${SC}', 'https://www.instagram.com/p/CCCCC/', 'tips', '${SC}.webp', date '2026-01-01');"
+chkraise "★ 沒填日期被擋（bad_date）" "bad_date" "perform set_config('test.uid','${PAUL}',true); set local role authenticated; perform public.series_add('${SC}', 'https://www.instagram.com/p/CCCCC/', 'tips', '${SC}.webp', null);"
+chkraise "★ 日期在 Instagram 之前被擋（bad_date）" "bad_date" "perform set_config('test.uid','${PAUL}',true); set local role authenticated; perform public.series_add('${SC}', 'https://www.instagram.com/p/CCCCC/', 'tips', '${SC}.webp', date '2009-12-31');"
+chkraise "★ 未來的日期被擋（bad_date）" "bad_date" "perform set_config('test.uid','${PAUL}',true); set local role authenticated; perform public.series_add('${SC}', 'https://www.instagram.com/p/CCCCC/', 'tips', '${SC}.webp', current_date + 30);"
+chkas "${PAUL}" "先加新的貼文（2026-11-20 發的）" "" "select public.series_add('${SC}', 'https://www.instagram.com/p/CCCCC/', 'tips', '${SC}.webp', date '2026-11-20')::text"
+chkas "${PAUL}" "再補加舊的貼文（2025-03-01 發的）" "" "select public.series_add('${SD}', 'https://www.instagram.com/p/DDDDD/', 'tips', '${SD}.webp', date '2025-03-01')::text"
+chkrole anon "" "★ 對外照發文日期排：後加的舊貼文排在後面" "${SC}.webp,${SD}.webp" "select string_agg(image_path, ',') from public.public_ig_series() where series = 'tips'"
+chkas "${PAUL}" "後台清單也是" "${SC}.webp,${SD}.webp" "select string_agg(x->>'image_path', ',') from jsonb_array_elements(public.series_list()->'posts') x where x->>'series' = 'tips'"
+chkraise "★ 學員改不了日期（not_marketing_editor）" "not_marketing_editor" "perform set_config('test.uid','${STU}',true); set local role authenticated; perform public.series_set_date('${SD}', date '2026-12-01');"
+chkraise "★ 沒登入改不了日期" "permission denied" "set local role anon; perform public.series_set_date('${SD}', date '2026-12-01');"
+chkraise "★ 改成怪日期被擋（bad_date）" "bad_date" "perform set_config('test.uid','${PAUL}',true); set local role authenticated; perform public.series_set_date('${SD}', date '1999-01-01');"
+chkas "${PAUL}" "把舊的那一則改成 2026-12-01" "" "select public.series_set_date('${SD}', date '2026-12-01')::text"
+chkrole anon "" "★ 改了日期，順序跟著變" "${SD}.webp,${SC}.webp" "select string_agg(image_path, ',') from public.public_ig_series() where series = 'tips'"
+chkraise "★ 改一則不在的（no_such_series_post）" "no_such_series_post" "perform set_config('test.uid','${PAUL}',true); set local role authenticated; perform public.series_set_date('${SA}', date '2026-12-01');"
+id2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${IGD}" 2>&1 || true)
+if echo "${id2}" | grep -q "OVERALL.*PASS" && ! echo "${id2}" | grep -q "|FAIL"; then echo "  ok   重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後：${id2}" | head -20; fail=$((fail+1)); fi
+chk "重跑之後日期還在" "2026-12-01" "select posted_on::text from public.series_posts where id = '${SD}'"
+echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi
 exit "$fail"
