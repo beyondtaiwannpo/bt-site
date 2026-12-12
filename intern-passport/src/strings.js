@@ -56,7 +56,7 @@ export const MINE = {
   "id.avatar":         { zh: "大頭照", en: "Avatar" },
   "id.upload":         { zh: "點此上傳<br>大頭照", en: "Tap to upload<br>an avatar" },
   "id.title":          { zh: "持照人資料", en: "Holder details" },
-  "id.changeAvatar":   { zh: "到設定換大頭照", en: "Change the avatar in Settings" },
+  "id.changeAvatar":   { zh: "到我的檔案換大頭照", en: "Change your photo on My profile" },
   "id.type":           { zh: "Type / 類別", en: "Type" },
   "id.code":           { zh: "Code / 代碼", en: "Code" },
   "id.no":             { zh: "Passport No. / 護照號碼", en: "Passport No." },

@@ -22,9 +22,10 @@ import * as Tour from "./tour.js";
 // view：loading（HTML 裡那一句）、form、done、wrong（連結不對）、fail（載不進來）
 // self：登入的人改自己的那一份（沒有網址上的 token）。tok：那時候跟資料庫要來的那一條。account：存完之後開帳號那一步的結果。
 // 2027-02-09：step 是現在在第幾個分頁（UI.tabsOf，從 1 算）。ok 是存好之後那一句（留在表單上的時候才有）。
+// 2026-12-12：me 是他的帳號（shared/auth.js 的 whoAmI：role、avatar、名字…），只有登入的人有。avatar 是這一次選的照片縮好的小張（{ path, url }），存的時候放上帳號。owe 是名單存好了、帳號還沒跟上的那一張，下一次存再試。
 // 2027-03-08：up 是正在上傳的那幾格、names 是傳好的檔名（畫面上給他看，只在記憶體）、hash 是連結的 sha256（上傳的資料夾，算一次就記著）。
 // 2027-03-09：thumbs 是照片那一格剛傳好的那幾張（路徑 → people bucket 的公開網址，只在記憶體，畫小圖用）。
-const S = { view: "loading", data: null, form: UI.blank(), step: 1, errors: {}, msg: "", ok: "", busy: false, offline: false, base: "", self: false, tok: "", account: null, mine: "", uid: "", alumni: null, member: null, up: {}, names: {}, hash: "", key: "", thumbs: {} };
+const S = { view: "loading", data: null, form: UI.blank(), step: 1, errors: {}, msg: "", ok: "", busy: false, offline: false, base: "", self: false, tok: "", account: null, mine: "", uid: "", me: null, avatar: null, owe: null, up: {}, names: {}, hash: "", key: "", thumbs: {} };
 const tabCount = () => UI.tabsOf(S.form).length;
 const root = () => document.getElementById("pf-root");
 const isEn = () => document.documentElement.getAttribute("data-lang") === "en";
@@ -35,19 +36,65 @@ const token = () => urlToken() || S.tok;
 // 存第一頁的時候才建（bootJoin、saveJoin）。存好之後的那一張畫面在 ./join.js。key 是接著存後面幾頁用的鑰匙。
 // 網址上同時有 ?t= 的時候照個人連結走。
 const joinToken = () => (urlToken() ? "" : new URLSearchParams(location.search).get("j") || "");
-const meta = () => { const d = S.data || {}, pf = d.profile || {}; return { events: d.events, photo_url: pf.photo_url, expires_at: d.expires_at, done_at: pf.done_at, self: S.self, account: S.account }; };
+const meta = () => { const d = S.data || {}, pf = d.profile || {}; return { events: d.events, photo_url: pf.photo_url, expires_at: d.expires_at, done_at: pf.done_at, self: S.self, me: S.me, account: S.account }; };
 
 function render() {
   const el = root(); if (!el) return;
+  bar();
   document.body.classList.toggle("pf-wide-page", !!(S.form && S.form.rec));
   if (S.view === "closed") el.innerHTML = Join.closedHTML(isEn());
   else if (S.view === "sent") el.innerHTML = Join.sentHTML(S.form.contacts.email, isEn());
   else if (S.view === "wrong") el.innerHTML = UI.wrongLinkHTML(isEn());
-  else if (S.view === "nomine") el.innerHTML = UI.noMineHTML(isEn(), S.mine);
+  else if (S.view === "nomine") el.innerHTML = UI.noMineHTML(isEn());
   else if (S.view === "fail") el.innerHTML = UI.loadFailHTML(isEn(), S.offline);
   else if (S.view === "done") el.innerHTML = UI.doneHTML(S.form, meta(), isEn());
   else if (S.view === "form") el.innerHTML = UI.formHTML(S.form, { step: S.step, en: isEn(), errors: S.errors, msg: S.msg, ok: S.ok, busy: S.busy, meta: meta(), up: S.up, names: S.names, thumbs: S.thumbs });
 }
+// 登入的人：最上面換成站台的頂欄（shared/nav.js），不然點右上角的大頭照進來就回不去首頁與工作區。拿連結的人照舊只有 logo。
+// 這一頁的連結都是 no-referrer，頂欄的連結也一樣；token 不會出現在頂欄（它只拿得到角色、名字、大頭照）。
+let Nav = null;
+function bar() {
+  if (!Nav || !S.me) return;
+  let el = document.getElementById("pf-bar");
+  if (!el) { el = document.createElement("div"); el.id = "pf-bar"; document.querySelector(".topbar").before(el); document.body.classList.add("pf-in"); }
+  el.innerHTML = Nav.navHTML({ current: "myprofile", lang: isEn() ? "en" : "zh", role: S.me.role, name: (isEn() ? [S.me.name_en, S.me.name_zh] : [S.me.name_zh, S.me.name_en]).find(Boolean) || "", board: S.me.board_role, rail: false, avatar: S.me.avatar || "", ws: S.me.ws });
+}
+// 他的帳號與頂欄。讀不到就沒有頂欄，檔案照樣看得到、改得動。
+async function whoIs(uid, fresh) {
+  try {
+    const [A, N] = await Promise.all([import("../../shared/auth.js"), import("../../shared/nav.js")]);
+    const w = await A.whoAmI(uid, fresh);
+    if (w.row) { Nav = N; S.me = Object.assign({}, w.row, { ws: w.ws || {} }); }
+  } catch (e) { console.warn("/profile/ 帳號讀不到，少了頂欄。"); }
+}
+// 2026-12-12：每一種帳號的名字與照片都在這一頁改（以前在設定頁）。名單存好之後，把同一份名字與照片也放上他的帳號（profiles 自己那一列），
+// 頂欄、團隊頁、進度牆、會議信讀的是那一份。回 false 就是那一份沒跟上（名單已經存好了，不算沒存）。
+// 寫成字面的 update：check.sh 靠讀原始碼對「前端寫得進哪幾欄」，包成變數它看不懂。
+async function syncAccount(pic) {
+  if (!S.self || !S.me) return true;
+  const zh = String(S.form.name_zh || "").trim(), en = String(S.form.name_en || "").trim(), me = S.me;
+  // 學員的帳號一定要有名字（報名表用的是它），中文那一格空著就用英文的。
+  const name_zh = zh || (me.role === "student" ? en : "") || null, name_en = en || null;
+  try {
+    if (name_zh !== (me.name_zh || null) || name_en !== (me.name_en || null)) {
+      const { error } = await supabase.from("profiles").update({ name_zh: name_zh, name_en: name_en }).eq("id", S.uid);
+      if (error) throw error;
+    }
+    if (pic) {
+      const avatar = S.avatar && S.avatar.path === pic.ph ? S.avatar.url : await small(await (await fetch(pic.url)).blob());
+      // 幹部的照片會放上公開的團隊頁（照片那一格底下寫了），Co-President 核可之後才出現。
+      const { error } = me.role === "cadre"
+        ? await supabase.from("profiles").update({ avatar: avatar, public_profile: true }).eq("id", S.uid)
+        : await supabase.from("profiles").update({ avatar: avatar }).eq("id", S.uid);
+      if (error) throw error;
+    }
+    (await import("../../shared/auth.js")).forgetMe();
+    await whoIs(S.uid, true);
+    return true;
+  } catch (e) { console.error("/profile/ 帳號上的名字或照片沒跟上：", UI.parseError(e).code); return false; }
+}
+const small = async file => (await import("./photo.js")).compress(file);
+
 // 換步或存完之後：捲回最上面，焦點放到那一步的標題（讀螢幕的人聽得到換到哪一步）；有錯就放到第一個有錯的格子。
 function land() {
   const bad = document.querySelector('#pf-root [aria-invalid="true"]'), h = document.getElementById("pf-h");
@@ -109,18 +156,19 @@ async function save(leave) {
     // 2027-03-14：姓名與故事、學校與工作、多的聯絡方式、暱稱，一趟存完（以前分四支叫）。任何一段不對就整份不存。
     const { error } = await supabase.rpc("rc_public_profile_save_all", { p_token: token(), p: UI.savePayload(S.form, S.data && S.data.profile) });
     if (error) throw error;
+    let same = true;   // 帳號上的名字與照片跟上了沒（syncAccount）
     // 照片那一格剛傳了一張：把它在 people bucket 的公開網址交給資料庫，資料庫驗過號碼與檔案才換掉名單上的照片。
-    const ph = UI.photoAnswer(S.form);
+    const ph = UI.photoAnswer(S.form), url = ph ? supabase.storage.from("people").getPublicUrl(ph).data.publicUrl : "";
     if (ph) {
-      const url = supabase.storage.from("people").getPublicUrl(ph).data.publicUrl;
-      const r5 = await supabase.rpc("rc_public_profile_photo", { p_token: token(), p: { url } }); if (r5.error) throw r5.error;
+      const r5 = await supabase.rpc("rc_public_profile_photo", { p_token: token(), p: { url } }); if (r5.error) { await syncAccount(null); throw r5.error; }   // 名字已經存進名單了，帳號上的名字照樣跟上
     }
     UI.draftClear(token());
+    const pic = ph ? { ph, url } : S.owe; same = await syncAccount(pic); S.owe = same ? null : pic;
     // 存完重讀一次：新加的學歷與經歷這時候才有 id，下一次存才是「改那一列」而不是再加一列。
     // 讀不回來不算失敗（已經存進去了），留著畫面上那一份，照樣說存好了。
     try {
       const d = await load();
-      if (d) { S.data = d; S.base = (d.profile && d.profile.updated_at) || ""; S.form = withAlumni(UI.fromServer(d, S.rows, S.more, S.about)); }
+      if (d) { S.data = d; S.base = (d.profile && d.profile.updated_at) || ""; S.form = mineForm(UI.fromServer(d, S.rows, S.more, S.about)); }
     } catch (e) { /* 留著原本那一份 */ }
     if (S.form.ask) S.form.open = true;   // 第一頁存好了（有 email 才存得了），後面的分頁打開
     // 開帳號：登入的人本來就有帳號，不用問。這一步失敗不算沒存（檔案已經存進去了），那一塊講一句就好。
@@ -130,7 +178,7 @@ async function save(leave) {
     else if (!a || a.state === "error" || a.state === "no_email" || (a.email && a.email !== mailNow)) S.account = await accountFor();
     if (!S.self) mailForSignIn();
     if (leave && S.account.state !== "error") { S.left = true; location.assign(UI.accountHref(S.account, isEn())); return; }
-    saved(here);
+    saved(here, same);
   } catch (err) {
     // 沒存進去：他打的每一個字都留在 S.form 與草稿裡，畫面回到有錯的那一步，講原因。
     const at = UI.errorField(err);
@@ -147,10 +195,10 @@ async function save(leave) {
 function mailForSignIn() { try { sessionStorage.setItem("bt-join-mail", String(S.form.contacts.email || "").trim()); } catch (e) { /* 沒有就自己打 */ } }
 function badForm(v) { S.errors = v.errors; if (v.step) S.step = v.step; S.msg = UI.t("fix", isEn()); keep(); render(); land(); }
 // 存好了。登入的人：留在這一頁，講一句存好了。拿連結的人：往下一頁；最後一頁存完才是「存好了」那一頁。
-function saved(here) {
+function saved(here, same) {
   S.busy = false;
   const tabs = UI.tabsOf(S.form);
-  if (S.self) S.ok = UI.t("saved", isEn());
+  if (S.self) S.ok = UI.t(same === false ? "savedNoPic" : "saved", isEn());
   else if (here < tabs.length) { S.step = here + 1; S.ok = UI.t("savedNext", isEn(), { next: UI.tabLabel(tabs[here], isEn()) }); }
   else S.view = S.form.join ? "sent" : "done";
   render(); land();
@@ -167,33 +215,24 @@ async function accountFor() {
     return { state: "error", code };
   }
 }
-// 2027-02-10：登入的校友多一個分頁「校友頁」。只讀自己那一列的兩格（RLS 本來就只給自己的），這一頁不寫校友故事。
-// 2027-02-12：登入的幹部多一個分頁「幹部」。只讀自己那一列的兩格（團隊頁現在的狀態），這一頁不寫 profiles（大頭照與 team 照舊在 /settings/ 改）。
-// 不是校友／幹部、讀不到，都當成沒有那一頁（S.alumni、S.member 留 null）。
-// 2026-12-11 速度：自己那一列只讀一次（以前校友、幹部各讀一次，加上校友故事，三輪），而且跟個人連結的資料同一輪問。
-async function selfTabs(uid) {
-  try {
-    const { data: me, error } = await supabase.from("profiles").select("role, public_profile, public_approved").eq("id", uid).maybeSingle();
-    if (error || !me) return;
-    if (me.role === "cadre") S.member = { team: UI.memberState(me) };
-    if (me.role !== "alumni") return;
-    const { data: row, error: e2 } = await supabase.from("alumni_stories").select("public_story, story_approved").eq("id", uid).maybeSingle();
-    if (!e2) S.alumni = { state: UI.alumniState(row) };
-  } catch (e) { /* 沒有那一頁就是了 */ }
-}
-// 把校友頁、幹部那兩格放回表單的狀態（從資料庫或草稿重建之後都要放一次）。
+// 從資料庫或草稿重建表單之後都要過這一支：登入的人放上學校、工作、標籤（UI.withRecord）；名單上沒有名字的，先填他帳號上的那一個。
 // ask：拿連結的人（沒有登入）。open：第一頁以前就存過、有 email，後面的分頁一開始就是開的。
 const opened = () => { const d = S.data || {}; return !!((d.profile || {}).done_at && (d.contacts || {}).email); };
-const withAlumni = f => Object.assign(S.self ? UI.withRecord(f, S.rows, S.info) : f, S.self ? {} : { ask: true, open: opened() }, S.alumni ? { alumni: S.alumni } : {}, S.member ? { member: S.member } : {});
-// 登入的人：跟資料庫要他自己的那一條。沒登入、名單上沒有他、他是幹部，都回空字串（S.mine 記為什麼）。
+function mineForm(f) {
+  if (!S.self) return Object.assign(f, { ask: true, open: opened() });
+  const s = UI.withRecord(f, S.rows, S.info), me = S.me || {};
+  if (!String(s.name_zh || "").trim() && !String(s.name_en || "").trim()) Object.assign(s, { name_zh: me.name_zh || "", name_en: me.name_en || "" });
+  return s;
+}
+// 登入的人：跟資料庫要他自己的那一條。沒登入、名單上沒有他，都回空字串（S.mine 記為什麼）。
 async function mine() {
   let session = null;
   try { session = ((await supabase.auth.getSession()).data || {}).session; } catch (e) { return ""; }
   if (!session) return "";
-  const { data, error } = await supabase.rpc("rc_my_profile_link");
+  S.uid = (session.user || {}).id || "";
+  const [{ data, error }] = await Promise.all([supabase.rpc("rc_my_profile_link"), whoIs(S.uid)]);
   if (error) { S.mine = UI.parseError(error).code; return ""; }
   if (!data || !data.token) { S.mine = "no_record"; return ""; }
-  S.uid = (session.user || {}).id || "";
   return data.token;
 }
 
@@ -207,16 +246,14 @@ async function boot() {
     }
     if (token().length < 32) { S.view = "wrong"; render(); return; }
     if (!supabase) throw new Error("no_client");
-    const selfP = S.self ? selfTabs(S.uid) : null;
     const d = await load();
     if (!d) { S.view = "wrong"; render(); return; }
-    if (selfP) await selfP;
-    S.data = d; S.base = (d.profile && d.profile.updated_at) || ""; S.form = withAlumni(UI.fromServer(d, S.rows, S.more, S.about));
+    S.data = d; S.base = (d.profile && d.profile.updated_at) || ""; S.form = mineForm(UI.fromServer(d, S.rows, S.more, S.about));
     const draft = UI.draftLoad(token(), S.base);
     // 草稿裡沒有題目（每次照資料庫那一份）；答案疊在資料庫那一份上面，草稿比較舊的那幾題不會把存過的蓋成空的。
     // 滿 18 歲了沒、後面的分頁開了沒，也照資料庫那一份。
     const rec = draft ? UI.recDraft(S.form.rec, draft.state.rec) : null;
-    if (draft) { S.form = withAlumni(Object.assign(draft.state, { over18: S.form.over18, hasMore: S.form.hasMore, rowsV: S.form.rowsV, ctV: S.form.ctV, aboutV: S.form.aboutV, education: S.form.education, career: S.form.career, middle: draft.state.middle || S.form.middle, high: draft.state.high || S.form.high, sets: S.form.sets, answers: Object.assign({}, S.form.answers, draft.state.answers) })); if (rec) S.form.rec = rec; S.step = Math.min(draft.step, tabCount()); }
+    if (draft) { S.form = mineForm(Object.assign(draft.state, { over18: S.form.over18, hasMore: S.form.hasMore, rowsV: S.form.rowsV, ctV: S.form.ctV, aboutV: S.form.aboutV, education: S.form.education, career: S.form.career, middle: draft.state.middle || S.form.middle, high: draft.state.high || S.form.high, sets: S.form.sets, answers: Object.assign({}, S.form.answers, draft.state.answers) })); if (rec) S.form.rec = rec; S.step = Math.min(draft.step, tabCount()); }
     // 草稿裡有剛傳好、還沒存的照片：小圖照它的公開網址畫回來（S.thumbs 只在記憶體，重新整理就沒了）。
     { const ph = UI.photoAnswer(S.form); if (ph) S.thumbs = { [ph]: supabase.storage.from("people").getPublicUrl(ph).data.publicUrl }; }
     S.view = "form"; render();
@@ -352,6 +389,7 @@ async function onRecPhoto(el) {
   S.up = Object.assign({}, S.up, { rec: true }); render();
   try {
     const path = await putPhoto(file);
+    S.avatar = await small(file).then(url => ({ path, url }), () => null);   // 縮不了就等存的時候再從網址縮一次
     sync(); S.form = Object.assign({}, S.form, { rec: Object.assign({}, S.form.rec, { photo: path }) }); keep();
   } catch (e) {
     const code = UI.parseError(e).code; console.error("/profile/ 照片沒傳上去：", code);
@@ -411,11 +449,13 @@ function onInput(e) {
 document.addEventListener("input", onInput);
 document.addEventListener("change", onInput);
 document.addEventListener("click", e => {
+  if (e.target && e.target.closest && e.target.closest('#pf-bar [data-act="signout"]')) { signOut(); return; }
   const b = e.target && e.target.closest && e.target.closest("#pf-root [data-nav],#pf-root [data-go],#pf-root [data-rec-add],#pf-root [data-rec-del]");
   if (!b || b.disabled) return;
   if (b.dataset.recAdd || b.dataset.recDel) { onRow(b); return; }
   if (b.dataset.nav === "signout") { signOut(); return; }
   if (b.dataset.nav === "tour") { tour(); return; }
+  if (b.dataset.nav === "lang") { document.getElementById("lang").click(); return; }
   if (b.dataset.nav === "save") save();
   else if (b.dataset.nav === "save-go") save(true);
   // 回去改：回到他剛才那一頁（最後一頁存完才會到「存好了」，所以是最後一頁）。
@@ -437,6 +477,7 @@ function langLink() {
   a.setAttribute("href", UI.langHref(urlToken(), isEn() ? "zh" : "en"));
 }
 document.addEventListener("bt-lang", () => {
+  if (S.self) try { localStorage.setItem("bt-lang", isEn() ? "en" : "zh"); } catch (e) { /* 記不了就只換這一頁 */ }
   if (joinToken()) {
     sync(); S.msg = "";
     try { history.replaceState(null, "", Join.langHref(joinToken(), isEn() ? "en" : "zh")); } catch (e) { /* 換不了網址不影響填寫 */ }

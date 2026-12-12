@@ -369,7 +369,9 @@ test("★ token 不出現在畫面、草稿與送出去的那一份裡，只在�
   assert.equal((main.match(/UI\.langHref\(token\(\)/g) || []).length, 0);
   assert.equal((main.match(/UI\.langHref\(urlToken\(\)/g) || []).length, 2);
   assert.doesNotMatch(main, /S\.tok[^=]*(location|history|href|Storage|console)/);
-  assert.doesNotMatch(main, /localStorage|console\.[a-z]+\([^)]*token|location\.href\s*=/);
+  assert.doesNotMatch(main, /console\.[a-z]+\([^)]*token|location\.href\s*=/);
+  // 2026-12-12：localStorage 只記語言，而且只有登入的人
+  assert.deepEqual(main.match(/[^\n]*localStorage[^\n]*/g).map(x => x.trim().slice(0, 49)), ['if (S.self) try { localStorage.setItem("bt-lang",']);
   for (const line of main.split("\n").filter(l => /console\./.test(l))) assert.doesNotMatch(line, /token|err\)|, e\)|err\.message/, "console 只印錯誤代碼：" + line.trim());
 });
 
@@ -554,7 +556,7 @@ test("每一句都有中英兩版，沒有破折號與 emoji；用「你」不�
   assert.deepEqual(Object.keys(P.LABEL).filter(k => /^(education|career|middle|high)\./.test(k)), []);
 });
 
-test("HTML 外殼：noindex、no-referrer、預設中文、不載 nav.js、沒有上傳、有點擊回饋與 reduced-motion", () => {
+test("HTML 外殼：noindex、no-referrer、拿連結的人預設中文、站台的頂欄只有登入的人才載、沒有上傳、有點擊回饋與 reduced-motion", () => {
   const html = readFileSync(new URL("../profile/index.html", import.meta.url), "utf8"), live = html.replace(/<!--[\s\S]*?-->/g, "");
   assert.match(live, /<meta name="robots" content="noindex">/);
   assert.match(live, /<meta name="referrer" content="no-referrer">/);
@@ -564,8 +566,12 @@ test("HTML 外殼：noindex、no-referrer、預設中文、不載 nav.js、沒�
   assert.match(live, /<script type="module" src="\.\/src\/main\.js"><\/script>/);
   assert.match(live, /<a class="home" href="\.\.\/" aria-label="Beyond Taiwan 首頁">/);
   assert.match(live, /href="\.\.\/privacy\/"/); assert.match(live, /main@beyondtaiwannpo\.com/);
-  assert.doesNotMatch(live, /nav\.js|rail\.js|auth\.js|forms\.js/, "不載站內選單、不碰登入");
-  assert.doesNotMatch(live, /type="file"|<form|localStorage/);
+  assert.doesNotMatch(live, /<script[^>]*(nav|rail|auth|forms)\.js/, "不直接載站內選單");
+  const mainSrc = readFileSync(new URL("../profile/src/main.js", import.meta.url), "utf8");
+  assert.doesNotMatch(mainSrc, /^import .*(nav|auth)\.js/m, "頂欄與帳號是登入之後才動態載的，拿連結的人不會載到");
+  assert.doesNotMatch(live, /type="file"|<form/);
+  assert.match(live, /if \(!q && !p\.get\("t"\) && !p\.get\("j"\)\) try \{ q = localStorage\.getItem\("bt-lang"\)/, "記著的語言只給登入的人用");
+  assert.equal(live.match(/localStorage/g).length, 1);
   assert.match(live, /點下去要有回饋/); assert.match(live, /@media \(prefers-reduced-motion:reduce\)/);
   assert.match(live, /\.pf-f input\[type=text\][^{]*\{[^}]*font-size:16px/, "格子的字 16px，iOS 才不會放大畫面");
   assert.match(live, /overflow-x:clip/);

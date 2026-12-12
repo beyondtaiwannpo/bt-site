@@ -210,7 +210,7 @@ test("★ 校友的歡迎卡：故事沒填或沒勾同意就出現，關掉過�
   assert.match(h, /data-act="welcome-dismiss"/);
   assert.match(h, /三件事|三個/);
   const page = settingsHTML(me, "", false, null);
-  assert.ok(page.indexOf('class="welcome"') > -1 && page.indexOf('class="welcome"') < page.indexOf('id="nzh"'), "卡在最上面");
+  assert.ok(page.indexOf('class="welcome"') > -1 && page.indexOf('class="welcome"') < page.indexOf('class="langrow"'), "卡在最上面");
   assert.doesNotMatch(settingsHTML({ ...me, role: "cadre" }, "", false, null), /class="welcome"/);
   settingsLang("en");
   assert.match(welcomeHTML(me, null), /Welcome back/);

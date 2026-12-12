@@ -102,8 +102,8 @@ test("★ jpeg 是一般大頭照（圓的），webp / png 是去背照（超出
 
 // ⚠ 上傳那一端要留得住透明，不然去背照存下去會變成黑色方塊，
 // 而上面那條「靠格式判斷」也會永遠判成 false。兩件事是同一個約定的兩半。
-test("★ 設定頁的壓縮不准把有透明的照片存成 jpeg", () => {
-  const src = readFileSync("settings/src/main.js", "utf8");
+test("★ 我的檔案的壓縮（2026-12-12 從設定頁搬來）不准把有透明的照片存成 jpeg", () => {
+  const src = readFileSync("profile/src/photo.js", "utf8");
   assert.match(src, /hasAlpha/, "沒有在看有沒有透明像素");
   assert.match(src, /image\/webp/, "有透明的時候沒有存成留得住透明的格式");
 });
@@ -168,15 +168,17 @@ test("★ 放大頭照之前就講清楚後果：公開網頁、任何人看得�
 });
 
 // ⚠ 這是搬到設定頁的**理由本身**：設定的地方要跟後果的地方在同一個畫面上。
+// 2026-12-12：換照片搬到 /profile/ 了，那一句跟著照片一起搬過去（photoTeam）；設定頁留著 team 與團隊頁的現況。
 test("★ 大頭照與「會放在哪裡」在同一個畫面上，沒有另外的勾", () => {
   const h = settingsHTML(cadre({ avatar: "data:image/jpeg;base64,x" }), "", false);
-  assert.match(h, /data-act="avatar"/, "設定頁要能換大頭照");
+  const rec = readFileSync(new URL("../profile/src/record.js", import.meta.url), "utf8");
+  assert.match(rec, /photoTeam: \[[^\n]*團隊頁/, "照片底下就講它會放上公開的團隊頁");
   assert.doesNotMatch(h, /id="pub"|name="public_profile"/, "公開的勾拿掉了");
-  assert.ok(h.indexOf('data-act="avatar"') < h.indexOf("公開團隊頁"), "照片旁邊就講它會放上公開的團隊頁");
+  assert.match(h, /公開團隊頁/);
   // main.js：有大頭照就記 public_profile，而且不會把已經是 true 的改回 false；幹部傳大頭照那一句一起記。
   const m = readFileSync(new URL("../settings/src/main.js", import.meta.url), "utf8");
   assert.match(m, /public_profile: !!\(S\.me\.public_profile \|\| S\.me\.avatar\),/);
-  assert.match(m, /\.update\(\{ avatar: url, public_profile: true \}\)\.eq\("id", S\.user\.id\)/);
+  assert.match(readFileSync(new URL("../profile/src/main.js", import.meta.url), "utf8"), /\.update\(\{ avatar: avatar, public_profile: true \}\)\.eq\("id", S\.uid\)/);
   assert.doesNotMatch(m, /getElementById\("pub"\)/);
 });
 
@@ -222,7 +224,7 @@ test("核可那一頁不再印那兩句提醒框", () => {
 test("只列已經放了大頭照的人；一個都沒有的時候說明為什麼", () => {
   const h = publicTeamHTML([], "", false);
   assert.match(h, /還沒有人放大頭照/);
-  assert.match(h, /在「設定」放了大頭照，就會出現在這裡等核可/);
+  assert.match(h, /在「我的檔案」放了大頭照，就會出現在這裡等核可/);
 });
 
 test("核可清單顯示狀態", () => {

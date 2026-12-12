@@ -154,8 +154,8 @@ test("namesOf 跟幹部護照同一份規則", () => {
 });
 
 // ── 接線：頂欄、登入後的 next、後台發碼、設定頁 ──────────────────────
-test("★ 實習生的頂欄只有實習護照與設定，幹部的頂欄沒有實習護照", () => {
-  assert.deepEqual(featuresFor("intern").map(f => f.key).sort(), ["intern-passport", "settings"]);
+test("★ 實習生的頂欄只有實習護照、我的檔案與設定，幹部的頂欄沒有實習護照", () => {
+  assert.deepEqual(featuresFor("intern").map(f => f.key).sort(), ["intern-passport", "myprofile", "settings"]);
   assert.ok(!featuresFor("cadre").some(f => f.key === "intern-passport"),
     "cadre 的頂欄多了實習護照：五個 team 的幹部會多一個點了被彈回來的入口");
   assert.ok(!featuresFor("student").some(f => f.key === "intern-passport"));

@@ -6,7 +6,6 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as P from "../profile/src/ui.js";
-import * as ST from "../settings/src/ui.js";
 
 const read = p => readFileSync(new URL("../" + p, import.meta.url), "utf8");
 // 2026-12-11 稍晚：「關於我」拿掉了。滿 18 歲那個勾與儲存只有題目的分頁才有，所以這一檔的人預設帶一套題目。
@@ -23,51 +22,19 @@ test("★ 「我已滿 18 歲」那一格拿掉了（2026-12-11，Paul：「I'm 
 
 test("★ 草稿不記滿 18 歲了沒、後面的分頁開了沒：每次照資料庫那一份", () => {
   const box = {}; const store = { setItem: (k, v) => { box[k] = v; }, getItem: k => box[k] || null, removeItem: k => { delete box[k]; } };
-  P.draftSave("t".repeat(64), { ...P.fromServer(server()), over18: true, ask: true, open: true, member: { team: "live" } }, 1, "", store);
+  P.draftSave("t".repeat(64), { ...P.fromServer(server()), over18: true, ask: true, open: true }, 1, "", store);
   const kept = JSON.parse(Object.values(box)[0]).state;
-  for (const k of ["over18", "open", "ask", "member"]) assert.equal(k in kept, false, k);
+  for (const k of ["over18", "open", "ask"]) assert.equal(k in kept, false, k);
   assert.match(read("profile/src/main.js"), /over18: S\.form\.over18/, "main.js 把資料庫那一份蓋回草稿上");
 });
 
-test("★ 登入的幹部多一個分頁「幹部」：團隊頁現在的狀態、兩條到設定頁的路；這一頁不存東西", () => {
-  assert.equal(P.memberState(null), "off");
-  assert.equal(P.memberState({ public_profile: false, public_approved: true }), "off", "他自己沒勾，核可過也不算");
-  assert.equal(P.memberState({ public_profile: true, public_approved: false }), "pending");
-  assert.equal(P.memberState({ public_profile: true, public_approved: true }), "live");
-  const s = { ...P.fromServer(server({ need_adult: false })), member: { team: "pending" } };
-  const tabs = P.tabsOf(s);
-  assert.deepEqual(tabs.map(t => t.k), ["set", "member"]);
-  assert.deepEqual(P.tabsOf({ ...P.fromServer(server({ sets: [] })), member: { team: "off" } }).map(t => t.k), ["member"], "沒有題目的幹部只有這一頁");
-  assert.equal(tabs[tabs.length - 1].k, "member");
-  assert.equal(P.tabLabel(tabs[tabs.length - 1], true), "Team member");
-  assert.equal(P.tabLabel(tabs[tabs.length - 1], false), "幹部");
-  const h = P.formHTML(s, { step: tabs.length, en: true, meta: { self: true } });
-  assert.match(h, /data-member="pending"/);
-  assert.match(h, /href="\.\.\/settings\/"/);
-  assert.match(h, /href="\.\.\/settings\/#story"/);
-  assert.doesNotMatch(h, /data-nav="save"/, "這一頁沒有東西可以存");
-  assert.doesNotMatch(h, /name="adult"/);
-  // 沒有 member 的人（拿連結的人、BT 的朋友、校友）沒有這一頁
-  assert.equal(P.tabsOf(P.fromServer(server())).some(t => t.k === "member"), false);
-  // 上一個分頁的儲存鈕不會寫「接著是幹部」（那一頁不是要填的）
-  const prev = P.formHTML(s, { step: tabs.length - 1, en: true, meta: { self: false } });
-  assert.match(prev, /data-nav="save">Save</); assert.doesNotMatch(prev, /data-nav="save"[^>]*>[^<]*Team member/);
-  const m = read("profile/src/main.js");
-  assert.match(m, /public_profile, public_approved/, "只讀自己那一列的兩格");
-  assert.match(m, /role === "cadre"/);
-  assert.doesNotMatch(m.slice(m.indexOf("async function memberFor"), m.indexOf("async function memberFor") + 900), /\.update\(|\.upsert\(|\.insert\(/, "這一頁不寫 profiles");
-});
-
-test("★ 設定頁：幹部有 /profile/ 那一頁之後不再問那八格，換成一條路過去；遷移檔還沒跑照舊", () => {
-  const MINE = { city: "", country: "", job_title: "", job_org: "", field: "", bio: "", offer_speak: false, offer_mentor: false };
-  const me = { id: "u1", email: "c@example.com", role: "cadre", name_en: "Demo Cadre", team: "Curriculum Team" };
-  const on = ST.settingsHTML(me, "", false, null, [], null, null, { ...MINE, page: true });
-  assert.doesNotMatch(on, /data-autosave="mine"/, "同一份資料不問兩次");
-  assert.match(on, /href="\.\.\/profile\/"/);
-  assert.match(on, /name="name_en"/, "帳號的事（名字、team、大頭照、時區）都還在");
-  assert.match(ST.settingsHTML(me, "", false, null, [], null, null, { ...MINE, page: false }), /data-autosave="mine"/);
-  assert.match(ST.settingsHTML(me, "", false, null, [], null, null, MINE), /data-autosave="mine"/, "遷移檔還沒跑（資料庫對幹部回 false 或沒有那一格）照舊");
-  assert.match(ST.storyPageHTML(me, "", null, [], null, { ...MINE, page: true }), /href="\.\.\/profile\/"/, "我的故事那一頁有回去的路");
+// 2026-12-12 Paul：「everybody should be the same」。「幹部」與「校友頁」那兩個分頁拿掉了，每一種帳號的分頁一樣；
+// 團隊頁的現況在設定，校友頁的小卡也從設定進去。同一頁的證明在 test/my-record.test.mjs。
+test("★ 沒有只給某一種帳號的分頁", () => {
+  const s = { ...P.fromServer(server()), member: { team: "live" }, alumni: { state: "live" } };
+  assert.deepEqual(P.tabsOf(s).map(t => t.k), ["set"]);
+  assert.equal(P.memberState, undefined); assert.equal(P.alumniState, undefined);
+  assert.doesNotMatch(read("profile/src/main.js"), /from\("alumni_stories"\)|memberFor|withAlumni/);
 });
 
 test("★ 遷移檔的形狀", () => {

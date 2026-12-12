@@ -22,6 +22,11 @@ export const RTX = {
   h_profile: ["個人資料", "Profile"], h_bt: ["你和 BT", "You and BT"], h_contacts: ["聯絡方式", "Contact"], h_schools: ["學校", "Schools"], h_work: ["工作", "Work"],
   photo: ["大頭照", "Photo"], photoPick: ["換照片", "Change photo"], photoAdd: ["放照片", "Add a photo"], photoUp: ["上傳中…", "Uploading…"],
   photoNote: ["JPG、PNG 或 WebP，最多 {n} MB。", "JPG, PNG or WebP, up to {n} MB."], photoNew: ["新的照片還沒存，按「儲存」才會換。", "Your new photo is not saved yet. Press Save to keep it."],
+  // 2026-12-12：每一種帳號都在這裡放照片（以前幹部、校友、實習生在設定頁）。幹部的會上公開的團隊頁，上傳之前要講清楚。
+  photoTeam: ["這張照片會放上任何人都看得到的團隊頁，也會出現在幹部的進度牆。", "This photo goes on the public Team page, which anyone can see, and on the cadre progress wall."],
+  photoIntern: ["這張照片會出現在實習生的進度牆，不會放上公開的頁面。", "This photo shows on the intern progress wall, not on a public page."],
+  photoAlumni: ["你填了校友頁的話，這張照片會跟著出現在公開的校友頁。", "If you fill in your alumni page card, this photo shows with it on the public alumni page."],
+  lang: ["English", "中文"],
   btNote: ["這一塊是 BT 記的，這裡不能改。有不對的地方，寫信到 main@beyondtaiwannpo.com。", "BT keeps this part, so it cannot be changed here. If something is wrong, write to main@beyondtaiwannpo.com."],
   btNone: ["現在還沒有紀錄。之後你參加 BT 的活動，會出現在這裡。", "Nothing here yet. BT events you take part in will show up here."],
   since: ["{y} 年起", "since {y}"],
@@ -91,11 +96,16 @@ export function photoProblem(file) {
 
 // ── 畫面 ──
 const nameOf = (s, en) => (en ? [s.name_en, s.name_zh] : [s.name_zh, s.name_en]).map(x => str(x).trim()).find(Boolean) || "";
+// 大頭照：剛傳的先，再來是名單上的，都沒有就用帳號上原本那一張（以前在設定頁傳的，存成 data URL）。
+const AV_OK = /^(https?:|blob:)|^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/;
+const photoNow = m => [m.photo_url, (m.me || {}).avatar].map(str).find(x => AV_OK.test(x)) || "";
+// m.me 是他的帳號（main.js 放的）。有站台頂欄的時候，幹部的頂欄沒有登出，所以這裡留著；其他人的頂欄本來就有，不畫第二顆。
 export function recHeadHTML(s, v) {
-  const en = v.en, name = nameOf(s, en), m = v.meta || {}, nu = (v.thumbs || {})[s.rec.photo], src = nu || str(m.photo_url);
-  const pic = /^(https?:|blob:)/.test(src) ? `<img src="${esc(src)}" alt="">` : `<span aria-hidden="true">${esc([...name][0] || "?")}</span>`;
+  const en = v.en, name = nameOf(s, en), m = v.meta || {}, nu = (v.thumbs || {})[s.rec.photo], src = nu || photoNow(m), L = `?lang=${en ? "en" : "zh"}`;
+  const pic = AV_OK.test(src) ? `<img src="${esc(src)}" alt="">` : `<span aria-hidden="true">${esc([...name][0] || "?")}</span>`;
+  const out = !m.me || m.me.role === "cadre" ? `<button type="button" data-nav="signout">${esc(rt("out", en))}</button>` : "";
   return `<header class="pf-me"><div class="pf-me-pic">${pic}</div><div class="pf-me-t"><h1>${esc(name)}</h1><p>${esc(rt("hello", en))}</p></div>
-    <nav class="pf-me-nav"><button type="button" data-nav="tour">${esc(rt("how", en))}</button><a href="../events/">${esc(rt("events", en))}</a><a href="../settings/">${esc(rt("settings", en))}</a><button type="button" data-nav="signout">${esc(rt("out", en))}</button></nav></header>`;
+    <nav class="pf-me-nav"><button type="button" data-nav="tour">${esc(rt("how", en))}</button><a href="../events/${L}">${esc(rt("events", en))}</a><a href="../settings/${L}">${esc(rt("settings", en))}</a>${m.me ? `<button type="button" data-nav="lang" lang="${en ? "zh-Hant" : "en"}">${esc(rt("lang", en))}</button>` : ""}${out}</nav></header>`;
 }
 const sec = (k, en, body, note) => `<section class="pf-sec" aria-labelledby="pf-s-${k}"><h2 id="${k === "profile" ? "pf-h" : "pf-s-" + k}"${k === "profile" ? ' tabindex="-1"' : ""}>${esc(rt("h_" + k, en))}</h2>${note ? `<p class="pf-h">${mail(note)}</p>` : ""}${body}</section>`.replace(`aria-labelledby="pf-s-profile"`, 'aria-labelledby="pf-h"');
 function labelsHTML(rec, en) {
@@ -123,8 +133,9 @@ function rowsHTML(kind, s, v) {
 export function recordHTML(s, v) {
   const en = v.en, er = v.errors || {}, rec = s.rec, up = (v.up || {}).rec, nu = rec.photo;
   const f = (p, o) => UI.fieldHTML(p, s, er, en, o);
-  const photo = `<div class="pf-pic"><span class="pf-l">${esc(rt("photo", en))}</span><label class="btn ghost pf-file">${esc(rt(up ? "photoUp" : str((v.meta || {}).photo_url) || nu ? "photoPick" : "photoAdd", en))}<input type="file" data-rec-photo accept="image/jpeg,image/png,image/webp"${up || v.busy ? " disabled" : ""}></label>
-    <p class="pf-h">${esc(rt(nu ? "photoNew" : "photoNote", en, { n: PHOTO_MAX_MB }))}</p><p class="pf-err" role="alert"${er["rec.photo"] ? "" : " hidden"}>${er["rec.photo"] ? esc(UI.errorText(er["rec.photo"], en)) : ""}</p></div>`;
+  const m = v.meta || {}, where = { cadre: "photoTeam", intern: "photoIntern", alumni: "photoAlumni" }[(m.me || {}).role];
+  const photo = `<div class="pf-pic"><span class="pf-l">${esc(rt("photo", en))}</span><label class="btn ghost pf-file">${esc(rt(up ? "photoUp" : photoNow(m) || nu ? "photoPick" : "photoAdd", en))}<input type="file" data-rec-photo accept="image/jpeg,image/png,image/webp"${up || v.busy ? " disabled" : ""}></label>
+    <p class="pf-h">${esc(rt(nu ? "photoNew" : "photoNote", en, { n: PHOTO_MAX_MB }))}${where ? ` ${esc(rt(where, en))}` : ""}</p><p class="pf-err" role="alert"${er["rec.photo"] ? "" : " hidden"}>${er["rec.photo"] ? esc(UI.errorText(er["rec.photo"], en)) : ""}</p></div>`;
   const job = ["job_title", "job_org"].some(k => str(s[k]).trim() || UI.isLinked(s, k)) ? f("job_title") + f("job_org") : "";
   const mails = ["email", "phone", "line", "ig", "linkedin", "website", "facebook", "wechat", "whatsapp"];
   const plain = { email: { type: "email", mode: "email", plain: true }, phone: { type: "tel", mode: "tel" }, website: { plain: true, mode: "url" } };

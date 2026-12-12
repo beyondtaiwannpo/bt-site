@@ -31,29 +31,30 @@ test("FEATURES 的 href 都指到存在的資料夾", () => {
 // 2026-11-27 第二版（Paul：「there's like 100 different tabs on the left menu, and then there's setting on top, there's like home and everything」）：
 // 幹部的頂欄只剩搜尋框與右上角的大頭照。每一頁都在左邊的側欄；我的故事、設定、人與權限（只有 Co-President 與 Senior Adviser）收在大頭照那一份選單裡。
 // 2026-11-27 第三版（Paul：「my story and internal can be on top of the menu, and then once you click Paul… you can go into setting」，搜尋框「find somewhere else」）。
-test("★ 幹部的頂欄：logo、我的故事（與人與權限）、大頭照加名字；點名字直接到設定；搜尋框與登出都不在頂欄", () => {
-  const h = navHTML({ current: "settings", role: "cadre", name: "王平", lang: "zh", board: "member", avatar: "", ws: {} });
+test("★ 幹部的頂欄：logo、（人與權限）、大頭照加名字；點名字直接到「我的檔案」；搜尋框與登出都不在頂欄", () => {
+  const h = navHTML({ current: "myprofile", role: "cadre", name: "王平", lang: "zh", board: "member", avatar: "", ws: {} });
   assert.match(h, /<nav class="btnav btnav-c"/);
   assert.doesNotMatch(h, /btnav-q|type="search"/, "搜尋框搬到側欄最上面");
-  assert.match(h, /<div class="btnav-items"><a href="\/settings\/\?lang=zh#story">我的故事<\/a><\/div>/);
-  assert.match(h, /<a class="btnav-me" href="\/settings\/\?lang=zh" aria-label="王平 的設定" aria-current="page"><span class="btnav-av" aria-hidden="true">王<\/span><span class="btnav-nm">王平<\/span><\/a>/);
-  assert.doesNotMatch(navHTML({ current: "home", role: "cadre", name: "王", lang: "zh" }), /aria-current/, "不在設定那一頁就不亮");
-  assert.doesNotMatch(h, /popover|signout|btnav-menu/, "Paul 2026-11-27：點名字直接到設定，登出在設定那一頁最下面");
+  // 2026-12-12 Paul：「When we click our avatar… they should look exactly the same as the profile we just built」。「我的故事」那一項拿掉了。
+  assert.doesNotMatch(h, /#story|btnav-items/);
+  assert.match(h, /<a class="btnav-me" href="\/profile\/\?lang=zh" aria-label="王平 的檔案" aria-current="page"><span class="btnav-av" aria-hidden="true">王<\/span><span class="btnav-nm">王平<\/span><\/a>/);
+  assert.doesNotMatch(navHTML({ current: "home", role: "cadre", name: "王", lang: "zh" }), /aria-current/, "不在我的檔案那一頁就不亮");
+  assert.doesNotMatch(h, /popover|signout|btnav-menu/, "登出在我的檔案與設定那兩頁最下面");
   assert.doesNotMatch(h, /\/admin\/people\//, "Associate 沒有人與權限");
   assert.ok(!navHTML({ current: "home", role: "cadre", name: "王", lang: "zh" }).includes("/admin/people/"), "沒傳職級就不畫，不會多給");
   for (const b of ["president", "senior_adviser"])
-    assert.match(navHTML({ current: "people", role: "cadre", name: "王", lang: "zh", board: b }), /<div class="btnav-items"><a href="\/passport\/\?lang=zh">我的護照<\/a><a href="\/settings\/\?lang=zh#story">我的故事<\/a><a href="\/admin\/people\/\?lang=zh" aria-current="page">人與權限<\/a><\/div>/, b);
+    assert.match(navHTML({ current: "people", role: "cadre", name: "王", lang: "zh", board: b }), /<div class="btnav-items"><a href="\/passport\/\?lang=zh">我的護照<\/a><a href="\/admin\/people\/\?lang=zh" aria-current="page">人與權限<\/a><\/div>/, b);
   // 首頁、行事曆、護照、時間看板、後台都在側欄，頂欄一項都不畫。
-  for (const f of FEATURES.filter(x => x.roles.includes("cadre") && x.key !== "settings" && !x.bar)) assert.ok(!h.includes(`href="${withLang(f.href, "zh")}"`), `${f.key} 在側欄，頂欄不該再有`);
+  for (const f of FEATURES.filter(x => x.roles.includes("cadre") && x.key !== "myprofile" && !x.bar)) assert.ok(!h.includes(`href="${withLang(f.href, "zh")}"`), `${f.key} 在側欄，頂欄不該再有`);
   assert.doesNotMatch(h, /btnav-toggle|btnav-burger/, "幹部的頂欄沒有「選單」那一顆");
 });
-test("★ 我的護照在頂欄（2026-11-28 Paul：「Move my passport to the top menu」）：被開了那一格的幹部才有，排在我的故事前面", () => {
+test("★ 我的護照在頂欄（2026-11-28 Paul：「Move my passport to the top menu」）：被開了那一格的幹部才有，排在最前面", () => {
   const items = h => (h.match(/<div class="btnav-items">([\s\S]*?)<\/div>/) || ["", ""])[1].match(/>[^<]+<\/a>/g) || [];
   const day = { "custom:my-passport": "edit" };
-  assert.deepEqual(items(navHTML({ current: "passport", role: "cadre", name: "王", lang: "zh", board: "member", ws: day })), [">我的護照</a>", ">我的故事</a>"]);
+  assert.deepEqual(items(navHTML({ current: "passport", role: "cadre", name: "王", lang: "zh", board: "member", ws: day })), [">我的護照</a>"]);
   assert.match(navHTML({ current: "passport", role: "cadre", name: "王", lang: "zh", board: "member", ws: day }), /<a href="\/passport\/\?lang=zh" aria-current="page">我的護照<\/a>/, "在護照那一頁它亮著");
-  assert.deepEqual(items(navHTML({ current: "home", role: "cadre", name: "王", lang: "zh", board: "member", ws: {} })), [">我的故事</a>"], "沒被開那一格就不畫（跟以前側欄一樣）");
-  assert.deepEqual(items(navHTML({ current: "home", role: "cadre", name: "王", lang: "zh", board: "senior_adviser", ws: {} })), [">我的護照</a>", ">我的故事</a>", ">人與權限</a>"], "Senior Adviser 一定有");
+  assert.deepEqual(items(navHTML({ current: "home", role: "cadre", name: "王", lang: "zh", board: "member", ws: {} })), [], "沒被開那一格就不畫（跟以前側欄一樣）");
+  assert.deepEqual(items(navHTML({ current: "home", role: "cadre", name: "王", lang: "zh", board: "senior_adviser", ws: {} })), [">我的護照</a>", ">人與權限</a>"], "Senior Adviser 一定有");
   // 呼叫端沒傳 ws：讀這個分頁的 bt-me（shared/auth.js 存的）。
   const old = globalThis.sessionStorage;
   globalThis.sessionStorage = { getItem: k => k === ME_CACHE_KEY ? JSON.stringify({ row: {}, ws: day }) : null };
@@ -77,7 +78,7 @@ test("★ 右上角是自己的大頭照：呼叫端傳的先，沒傳讀這個�
 });
 test("★ 沒有側欄的那兩頁（設定、實習生進度牆）傳 rail: false，頂欄多一個「首頁」，不然回不去", () => {
   const h = navHTML({ current: "settings", role: "cadre", name: "王", lang: "zh", rail: false });
-  assert.match(h, /<div class="btnav-items"><a href="\/home\/\?lang=zh">首頁<\/a><a href="\/settings\/\?lang=zh#story">我的故事<\/a><\/div>/);
+  assert.match(h, /<div class="btnav-items"><a href="\/home\/\?lang=zh">首頁<\/a><\/div>/);
   assert.doesNotMatch(navHTML({ current: "home", role: "cadre", name: "王", lang: "zh" }), />首頁<\/a>/);
   assert.match(readFileSync("settings/src/main.js", "utf8"), /board: S\.me && S\.me\.board_role, rail: false,/);
   assert.match(readFileSync("intern-passport/src/main.js", "utf8"), /rail: false \}\)/);
@@ -120,11 +121,12 @@ test("★ 學員只看得到屬於學員的功能項，logo、名字、登出都
 });
 
 // 校友（2026-09-11）。校友沒有護照、沒有時間看板、沒有申請管理，
-// 他在這個站上唯一的事情是「我的故事」，2026-11-27 起自己一頁（/settings/#story）。
-test("★ 校友的頂欄只有我的故事與設定，一項都不能多", () => {
+// 2026-12-12：「我的故事」拿掉了，改成跟每一種帳號一樣的「我的檔案」；校友頁的小卡從設定進去。
+test("★ 校友的頂欄只有我的檔案與設定，一項都不能多；每一種帳號都有「我的檔案」", () => {
   const keys = featuresFor("alumni").map(f => f.key);
-  assert.deepEqual(keys, ["story", "settings"]);
-  assert.ok(!featuresFor("student").some(f => f.key === "story"), "學員沒有故事");
+  assert.deepEqual(keys, ["myprofile", "settings"]);
+  for (const r of ["cadre", "student", "intern", "alumni", "connection"]) assert.ok(featuresFor(r).some(f => f.key === "myprofile"), r);
+  assert.ok(!FEATURES.some(f => f.key === "story"));
 });
 
 test("role 是 null（profiles 查不到）時也不會爆，當成沒有功能", () => {

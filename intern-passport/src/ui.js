@@ -162,7 +162,7 @@ export function idPageHTML(S) {
       <div class="mtheme"><b>BEYOND TAIWAN</b><span>Intern Passport · ${esc(term ? term.title_en : "")}</span></div>
     </div>
     <div class="idgrid">
-      ${S.sample ? `<span class="photo">${av}</span>` : `<a class="photo" href="../settings/" title="${esc(T("id.changeAvatar"))}">${av}</a>`}
+      ${S.sample ? `<span class="photo">${av}</span>` : `<a class="photo" href="../profile/" title="${esc(T("id.changeAvatar"))}">${av}</a>`}
       <div>
         <div class="fields">
           <div class="f"><i>${T("id.type")}</i><b>INTERN</b></div>

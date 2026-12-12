@@ -62,7 +62,7 @@ export const MINE = {
   // 資料頁。欄位標籤原本就是「英文 / 中文」並排，英文版只剩英文那一半。
   "id.title":         { zh: "持照人資料", en: "Holder details" },
   "id.upload":        { zh: "點此上傳<br>大頭照", en: "Tap to upload<br>an avatar" },
-  "id.changeAvatar":  { zh: "到設定換大頭照", en: "Change the avatar in Settings" },
+  "id.changeAvatar":  { zh: "到我的檔案換大頭照", en: "Change your photo on My profile" },
   "id.type":          { zh: "Type / 類別", en: "Type" },
   "id.code":          { zh: "Code / 代碼", en: "Code" },
   "id.no":            { zh: "Passport No. / 護照號碼", en: "Passport No." },

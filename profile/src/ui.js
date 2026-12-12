@@ -107,27 +107,7 @@ export const TX = {
   s_record: ["我的檔案", "My profile"],   // 2026-12-11：登入的人的第一個分頁（./record.js）
   title: ["感謝您願意成為 BT 的一份子。", "Thank you for being part of BT."],
   s_about: ["關於我", "About me"], s_story: ["你的故事", "Your story"], s_empty: ["你在 BT 的資料", "Your details with BT"], s_consent: ["同意與意願", "Consent"],
-  emptyNote: ["現在沒有要請你填的東西。有問題的話寫信到 main@beyondtaiwannpo.com。", "There is nothing for you to fill in right now. If you have a question, write to main@beyondtaiwannpo.com."], s_alumni: ["校友頁", "Alumni page"],
-  // 2027-02-10：校友才有的最後一個分頁。故事本身照舊在 /settings/#story 寫（另一張表、要 Co-President 核可），這一頁講它會出現在哪裡、現在的狀態。
-  showsAlumni: ["BT 官網的校友頁。你寫的故事要 Co-President 看過、核可之後才會放上去。",
-                "The alumni page on the BT website. Your story goes up only after a Co-President has read and approved it."],
-  al_none: ["你還沒寫校友頁的故事。", "You have not written your alumni page story yet."],
-  al_draft: ["你的故事還有幾格沒填，現在不在校友頁上。", "Your story still has empty boxes, so it is not on the alumni page yet."],
-  al_pending: ["你的故事填好了，在等 Co-President 核可。核可之後才會出現在校友頁上。", "Your story is complete and waiting for a Co-President to approve it. It shows on the alumni page after that."],
-  al_live: ["你的故事現在在校友頁上。改了那一句話或介紹，要再等一次核可。", "Your story is on the alumni page now. If you change the quote or the note, it waits for approval again."],
-  alumniNote: ["校友頁的故事是另外一份：你念的學校、現在在哪裡、想對學弟妹說的一句話。跟前面幾個分頁分開存。",
-               "The alumni page story is a separate piece: your school, where you are now, and one line for the students after you. It saves separately from the other tabs."],
-  alumniGo: ["寫或修改校友頁的故事", "Write or edit my alumni page story"],
-  // 2027-02-12：登入的幹部才有的最後一個分頁。大頭照、team、團隊頁都照舊在 /settings/ 改，這一頁講團隊頁現在的狀態、給兩條路過去。
-  s_member: ["幹部", "Team member"],
-  showsMember: ["BT 官網的團隊頁：名字、頭銜、team、大頭照。在設定頁放了大頭照、Co-President 核可之後才會放上去。",
-                "The Team page on the BT website: your name, title, team and photo. You go up after you add a photo in Settings and a Co-President approves."],
-  mb_off: ["你現在不在團隊頁上（還沒放大頭照，或請 Co-President 拿下來了）。", "You are not on the Team page right now (no photo yet, or you asked a Co-President to take you off)."],
-  mb_pending: ["你的大頭照放好了，在等 Co-President 核可。核可之後才會出現在團隊頁上。", "Your photo is in and waiting for a Co-President to approve. You show on the Team page after that."],
-  mb_live: ["你現在在團隊頁上。", "You are on the Team page now."],
-  memberNote: ["名字、team、大頭照、時區都在設定頁改。前面幾個分頁的題目寫的不會自動放上團隊頁。",
-               "Your name, team, photo and time zone are changed in Settings. What you write in the question tabs does not go on the Team page by itself."],
-  memberGo: ["到設定頁", "Open Settings"], memberStory: ["我的故事", "My story"],
+  emptyNote: ["現在沒有要請你填的東西。有問題的話寫信到 main@beyondtaiwannpo.com。", "There is nothing for you to fill in right now. If you have a question, write to main@beyondtaiwannpo.com."],
   stepsNav: ["檔案的每一頁", "Profile sections"],
   showsH: ["會出現在哪裡：", "Where this shows:"],
   showsAbout: ["你在 BT 的活動分享的話，名字、照片與職稱會出現在那一場的活動頁上。這一頁其他的內容（所在地、自我介紹、聯絡方式）只有 BT 內部看得到。",
@@ -228,7 +208,7 @@ export const TX = {
             "Your profile is saved, but setting up your account did not work just now. Press Save again in a moment, or write to main@beyondtaiwannpo.com."],
   noMine: ["你的帳號還沒有連到 BT 名單上的檔案。寫信到 main@beyondtaiwannpo.com，BT 會幫你接上。",
            "Your account is not linked to a profile in BT's list yet. Write to main@beyondtaiwannpo.com and BT will connect it."],
-  noMineCadre: ["幹部的資料在設定那一頁。", "As a BT cadre, your details are on the Settings page."],
+  savedNoPic: ["檔案存好了，但其他頁面（頂欄、團隊頁）的名字或照片沒有跟著換。再按一次儲存試試。", "Your profile is saved, but your name or photo on the other pages (top bar, team page) did not change. Press Save once more."],
 };
 const fill = (s, vars) => String(s).replace(/\{(\w+)\}/g, (m, k) => (vars && vars[k] != null ? String(vars[k]) : ""));
 export const t = (key, en, vars) => fill((TX[key] || ["", ""])[en ? 1 : 0], vars);
@@ -331,12 +311,11 @@ const isEveryone = set => ((set && set.for_labels) || []).includes("everyone");
 // 2026-12-11 稍晚（Paul：「delete 關於我… retire them completely」）：內建的六題整個退掉了，這裡永遠是 false（留著名字是因為別處還在問）。
 export const showsStory = () => false;
 // 這個人的檔案有哪幾個分頁：一套題目一個。「關於我」那一頁 2026-12-11 拿掉了（Paul：「Delete that」，名字、聯絡方式這些要問就放進題目裡、寫回名單）。
-// 一套題目都沒有、也不是校友或幹部的人，剩一頁說「現在沒有要填的」。
+// 一套題目都沒有的人，剩一頁說「現在沒有要填的」。
+// 2026-12-12（Paul：「everybody has the same profile layout… They're just different labels of account」）：校友與幹部多的那一頁拿掉了，每一種帳號的分頁都一樣。
 export function tabsOf(state) {
   const own = state && state.rec ? setOrder(state).filter(x => inputsOf(x).some(q => !covered(state).has(q.id))) : setOrder(state);
-  const tabs = (state && state.rec ? [{ k: "record" }] : []).concat(own.map(x => ({ k: "set", set: x })))
-    .concat(state && state.alumni ? [{ k: "alumni" }] : [])    // 2027-02-10：校友多一頁，排最後（main.js 在登入的校友身上才放 state.alumni）
-    .concat(state && state.member ? [{ k: "member" }] : []);   // 2027-02-12：幹部多一頁（main.js 在登入的幹部身上才放 state.member）
+  const tabs = (state && state.rec ? [{ k: "record" }] : []).concat(own.map(x => ({ k: "set", set: x })));
   return tabs.length ? tabs : [{ k: state && state.join ? "about" : "empty" }];
 }
 // 登入的人的「我的檔案」那一頁已經有的題目（名字、聯絡方式、學校、工作…）：問卷那幾頁不再畫第二次，也不擋必填。
@@ -348,7 +327,16 @@ export function covered(state) {
 }
 // 登入的人：把名單上的學校、工作、標籤放進狀態（rows 是 rc_public_profile_rows、info 是 rc_my_record）。
 // 資料庫少了哪一支存不了就不放，畫面照舊是問卷那幾頁。
-export const withRecord = (s, rows, info) => (rows && rows.v && s.ctV && s.aboutV ? Object.assign(s, { rec: R.recFrom(rowsIn(rows), info) }) : s);
+export const withRecord = (s, rows, info) => (rows && rows.v && s.ctV && s.aboutV ? Object.assign(s, { rec: R.recFrom(rowsIn(rows), info), sets: selfSets(s.sets) }) : s);
+// 登入的人不看給每一個人的那一份問卷（更多關於你）：2026-12-12 Paul「for guests, 更多关于你那个就不用再出现了. It's basically a replica of their profile」。
+// 整套從狀態拿掉，所以不畫、不擋必填、存的時候也不送（沒送的答案資料庫不動，以前寫的還在）。拿連結第一次填的人照舊看得到。
+// 同意那一套照舊；「滿 18 歲了沒」那一題要是放在被拿掉的那一套，搬到同意那一頁最上面，不然公開那兩個勾他勾了也沒有用。
+function selfSets(sets) {
+  const all = sets || [], keep = all.filter(x => !isEveryone(x) || hasFlags(x)), age = overQ({ sets: all });
+  const at = keep.findIndex(hasFlags);
+  if (!age || at < 0 || overQ({ sets: keep })) return keep;
+  return keep.map((x, i) => (i === at ? Object.assign({}, x, { questions: [age.q].concat(x.questions) }) : x));
+}
 export const recDraft = R.recDraft;
 // 「同意」那幾個勾在第幾個分頁（導覽要指給他看），沒有就 0。
 export const consentAt = s => tabsOf(s).findIndex(x => x.k === "set" && hasFlags(x.set)) + 1;
@@ -377,7 +365,7 @@ function setOrder(state) {
 const asksMail = s => !!(s && s.ask) && !isLinked(s, "contacts.email");
 const asksName = s => !!(s && s.join) && !(isLinked(s, "name_zh") || isLinked(s, "name_en"));
 // 這幾種分頁只講狀態、給一條路，沒有東西可以存（沒有儲存那一顆，也不會是「接著是哪一頁」的那一頁）。
-const READ_ONLY = ["alumni", "member", "empty"];
+const READ_ONLY = ["empty"];
 // ── 同意與意願那五個勾（2026-12-11 稍晚）────────────────────────────────
 // Paul：「I need another form that has the consent, which is gonna also be set up to everyone」，五個勾都要（他選「Five tick boxes」）。
 // 做法：題目裡「同意勾選」那一種題，代號是 FLAGS 其中一個（share_profile、offer_speak…），那一題就是那個勾。
@@ -406,17 +394,6 @@ export function flagsOut(state) {
   // 沒勾滿 18 歲的：公開的那兩個勾一律不算（資料庫的觸發器也擋）。
   const kid = over18Out(s) === false;
   return Object.fromEntries(FLAGS.map(k => [k, kid && k.startsWith("share_") ? false : fq[k] ? (!setEval(s, fq[k].set).hidden.has(fq[k].q.id) && (s.answers || {})[fq[k].q.id] === "yes") : s[k] === true]));
-}
-// 幹部在團隊頁上的狀態（profiles 的 public_profile、public_approved）：沒放、等核可、已經在頁面上。跟設定頁的 pubNote 同一個判斷。
-export function memberState(row) {
-  if (!row || row.public_profile !== true) return "off";
-  return row.public_approved === true ? "live" : "pending";
-}
-// 校友故事那一列（alumni_stories 的 public_story、story_approved）→ 四種狀態。跟設定頁的 storyStatus 同一個判斷。
-export function alumniState(row) {
-  if (!row) return "none";
-  if (!row.public_story) return "draft";
-  return row.story_approved ? "live" : "pending";
 }
 export function tabLabel(tab, en) {
   if (!tab) return "";
@@ -916,7 +893,7 @@ const ss = store => store || (typeof sessionStorage !== "undefined" ? sessionSto
 export function draftSave(token, state, step, base, store) {
   try {
     // 題目、校友頁與幹部那一頁的狀態、後面的分頁打開了沒，都不進草稿，每次都照資料庫那一份
-    const s = clone(state || blank()); for (const k of ["ask", "join", "open", "files", "over18", "sets", "alumni", "member", "hasMore"]) delete s[k];
+    const s = clone(state || blank()); for (const k of ["ask", "join", "open", "files", "over18", "sets", "hasMore"]) delete s[k];
     if (s.rec) s.rec = R.recKeep(s.rec);
     if (ss(store)) ss(store).setItem(draftKey(token), JSON.stringify({ state: s, step: Number(step) || 1, base: str(base) }));
   } catch (e) { /* 存不了就算了 */ }
@@ -1035,24 +1012,8 @@ function setHTML(set, s, v) {
     <div class="fx-form pf-set" lang="${set.lang === "en" ? "en" : "zh-Hant"}">${items}</div>
     ${hasFlags(set) ? `<p class="pf-note" data-under18${under18Shown(s) ? "" : " hidden"}>${esc(t("under18Note", en))}</p>` : ""}`;
 }
-// 校友頁那一頁（2027-02-10）：這一頁不存東西。講會出現在哪裡、現在的狀態，一顆鈕到寫故事的地方（設定頁的 #story）。
-function alumniHTML(s, v) {
-  const en = v.en, st = ["none", "draft", "pending", "live"].includes((s.alumni || {}).state) ? s.alumni.state : "none";
-  return `${showsHTML("showsAlumni", en)}
-    <p class="pf-h">${esc(t("alumniNote", en))}</p>
-    <p class="pf-alumni" data-alumni="${st}">${esc(t("al_" + st, en))}</p>
-    <div class="pf-nav"><a class="btn" href="../settings/#story">${esc(t("alumniGo", en))}</a></div>`;
-}
-// 幹部那一頁（2027-02-12）：團隊頁現在的狀態，兩條到設定頁的路。跟校友頁那一頁一樣不存東西。
-function memberHTML(s, v) {
-  const en = v.en, st = ["off", "pending", "live"].includes((s.member || {}).team) ? s.member.team : "off";
-  return `${showsHTML("showsMember", en)}
-    <p class="pf-alumni" data-member="${st}">${esc(t("mb_" + st, en))}</p>
-    <p class="pf-h">${esc(t("memberNote", en))}</p>
-    <div class="pf-nav"><a class="btn" href="../settings/">${esc(t("memberGo", en))}</a> <a class="btn ghost" href="../settings/#story">${esc(t("memberStory", en))}</a></div>`;
-}
 const tabHTML = (tab, s, v) => (tab.k === "about" ? "" : tab.k === "record" ? R.recordHTML(s, v) : tab.k === "set" ? setHTML(tab.set, s, v)
-  : tab.k === "alumni" ? alumniHTML(s, v) : tab.k === "member" ? memberHTML(s, v) : `<p class="pf-lead">${mail(t("emptyNote", v.en))}</p>`);
+  : `<p class="pf-lead">${mail(t("emptyNote", v.en))}</p>`);
 // 最後一頁最下面的登入：先存這一頁，再到登入頁（main.js 的 save(true)）。個人連結與公開連結同一塊，email 就是第一頁填的那一個。
 function loginHTML(s, v) {
   const en = v.en, d = v.busy ? " disabled" : "";
@@ -1128,10 +1089,9 @@ export function accountHref(acc, en) {
   const c = str((acc || {}).code), l = `lang=${en ? "en" : "zh"}`;
   return /^bt-[0-9a-f]{8}$/.test(c) ? `../app/?invite=${c}&${l}` : `../app/?next=profile&${l}`;
 }
-// 登入了，但拿不到自己的那一條：名單上沒有他（no_record）、他是幹部（not_for_cadre）、或別的原因。沒有表單。
-export function noMineHTML(en, code) {
-  if (code === "not_for_cadre") return `<div class="warn pf-wrong" role="alert">${esc(t("noMineCadre", en))} <a href="../settings/">${esc(t("settings", en))}</a></div>`;
-  return `<div class="warn pf-wrong" role="alert">${mail(t("noMine", en))}</div>`;
+// 登入了，但拿不到自己的那一條：名單上沒有他、或別的原因。沒有表單，留一條路到設定。
+export function noMineHTML(en) {
+  return `<div class="warn pf-wrong" role="alert">${mail(t("noMine", en))} <a href="../settings/?lang=${en ? "en" : "zh"}">${esc(t("settings", en))}</a></div>`;
 }
 // 存好之後：存了什麼、連結到哪一天、一顆回去改的按鈕。2027-01-25 起多「你的帳號」那一塊。
 export function doneHTML(state, meta, en) {

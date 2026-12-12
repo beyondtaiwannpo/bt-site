@@ -8333,6 +8333,37 @@ psql -d "${DB}" -X -q -c "update public.people set name_en = 'FAalumni2' where i
 chk "還在的人改名字，舊名字照舊記下來" "FAalumni" "select value from public.rc_identities where person_id = 'fb000000-0000-0000-0000-000000000003' and source = 'renamed'"
 chk "★ 被擋的三個人帳號與名字都還在" "3" "select count(*) from public.people pe join auth.users u on u.id = pe.profile_id where pe.id::text like 'fb000000-%' and pe.name_en is not null and pe.forgotten_at is null"
 
+echo "── 每一種帳號都有「我的檔案」（2027-03-18-profile-for-all.sql）──"
+PFM=supabase/migrations/2027-03-18-profile-for-all.sql
+PFN=0
+for k in student intern alumni cadre connection; do
+  PFN=$((PFN+1)); PFU="bf000000-0000-0000-0000-00000000000${PFN}"
+  psql -d "${DB}" -X -q -v ON_ERROR_STOP=1 -c "insert into auth.users (id, email, email_confirmed_at) values ('${PFU}', 'pf-${k}@example.com', now()) on conflict do nothing;" \
+    -c "insert into public.profiles (id, name_en, role) values ('${PFU}', 'PF${k}', '${k}') on conflict (id) do update set name_en = excluded.name_en, role = excluded.role;" >/dev/null
+done
+psql -d "${DB}" -X -q -v ON_ERROR_STOP=1 -c "insert into auth.users (id, email) values ('bf000000-0000-0000-0000-000000000006', 'pf-unverified@example.com') on conflict do nothing;" \
+  -c "insert into public.profiles (id, name_en, role) values ('bf000000-0000-0000-0000-000000000006', 'PFunverified', 'student') on conflict (id) do update set role = excluded.role;" \
+  -c "delete from public.people where profile_id in ('bf000000-0000-0000-0000-000000000001', 'bf000000-0000-0000-0000-000000000006');" \
+  -c "insert into public.people (id, name_en, kind) values ('bfb00000-0000-0000-0000-000000000006', 'PF Someone', 'guest');" \
+  -c "insert into public.rc_identities (person_id, kind, value, source, verified) values ('bfb00000-0000-0000-0000-000000000006', 'email', 'pf-unverified@example.com', 'admin', true) on conflict do nothing;" >/dev/null
+chkas "bf000000-0000-0000-0000-000000000001" "（跑之前）學員沒有這一頁" "null" "select coalesce(public.rc_my_profile_link()::text, 'null')"
+chkas "bf000000-0000-0000-0000-000000000002" "（跑之前）BT 沒給過連結的實習生沒有這一頁" "null" "select coalesce(public.rc_my_profile_link()::text, 'null')"
+for i in 1 2; do
+  js=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${PFM}" 2>&1 || true)
+  if echo "${js}" | grep -q "OVERALL|||PASS$" && ! echo "${js}" | grep -q "|FAIL"; then echo "  ok   那一支驗收表全 PASS（第 ${i} 次跑）"; pass=$((pass+1)); else echo "  FAIL 那一支第 ${i} 次跑："; echo "${js}" | head -12; fail=$((fail+1)); fi
+done
+for i in 1 2 3 4 5; do
+  chkas "bf000000-0000-0000-0000-00000000000${i}" "★ 第 ${i} 種帳號（1 學員、2 實習生、3 校友、4 幹部、5 BT 的朋友）拿得到自己的那一條，再開一次是同一條" "64|t" "select length(public.rc_my_profile_link()->>'token'), (public.rc_my_profile_link()->>'token') = (public.rc_my_profile_link()->>'token')"
+done
+chk "★ 五個人各只有一列，都接著自己的帳號" "5|5" "select count(*), count(distinct profile_id) from public.people where profile_id::text like 'bf000000-%'"
+chkas "bf000000-0000-0000-0000-000000000006" "★ email 沒驗證過的帳號不接別人那一列，也拿不到" "null" "select coalesce(public.rc_my_profile_link()::text, 'null')"
+chk "★ 那個人的那一列沒有被接走" "t" "select profile_id is null from public.people where id = 'bfb00000-0000-0000-0000-000000000006'"
+psql -d "${DB}" -X -q -c "update auth.users set email_confirmed_at = now() where id = 'bf000000-0000-0000-0000-000000000006';" >/dev/null
+chkas "bf000000-0000-0000-0000-000000000006" "驗證過之後，接的是同一個 email 原本那一列" "PFSomeone" "select public.rc_my_profile_link(); select name_en from public.people where profile_id = auth.uid()"
+psql -d "${DB}" -X -q -c "update public.people set forgotten_at = now() where profile_id = 'bf000000-0000-0000-0000-000000000005';" >/dev/null
+chkas "bf000000-0000-0000-0000-000000000005" "★ 刪掉過的人照舊沒有，也不會另開一列" "null" "select coalesce(public.rc_my_profile_link()::text, 'null')"
+chkraise "★ 沒登入的人叫不動" "permission denied" "set local role anon; perform public.rc_my_profile_link();"
+
 echo "── 請申請人補充再送一次、刪掉一份申請（2027-03-19-ask-for-changes.sql）──"
 ACM=supabase/migrations/2027-03-19-ask-for-changes.sql
 for i in 1 2; do

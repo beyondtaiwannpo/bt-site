@@ -46,16 +46,17 @@ function render() {
   // **校友不走學員那條補資料的路** —— 就讀學校與年級是問高中生的，
   // 對一個已經出發的人沒有意義，而且那一頁沒填完會把他擋在外面。
   // 2026-10-23（後台第三次重整批 4，Paul 拍板第 3 題）：**幹部登入後直接進後台總覽**，名字兩格都空的才進設定。
-  // 盤點時 Director、Associate、新人每一件事都多一下「點 Admin」。校友照舊進設定（他的東西在那裡）。
+  // 盤點時 Director、Associate、新人每一件事都多一下「點 Admin」。
+  // 2026-12-12：校友與還沒有名字的幹部改進「我的檔案」（名字、照片、聯絡方式每一種帳號都在那一頁），以前是設定。
   if (S.role === "cadre") {
     el.innerHTML = `<div class="empty">${T("m.taking")}</div>`;
     // 2026-10-28 改：幹部先到首頁（等他回覆的會、接下來的會），不再直接進後台。
-    location.replace(S.profile && S.profile.name ? "../home/" : "../settings/");
+    location.replace(S.profile && S.profile.name ? "../home/" : "../profile/?lang=" + lang());   // 2026-12-12：名字改在「我的檔案」填，以前是設定
     return;
   }
   if (S.role === "alumni") {
     el.innerHTML = `<div class="empty">${T("m.taking")}</div>`;
-    location.replace("../settings/");
+    location.replace("../profile/?lang=" + lang());
     return;
   }
   // 2026-10-17：實習生直接進實習護照。他在這個站上唯一的事就是那本護照，
