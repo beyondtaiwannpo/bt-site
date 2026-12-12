@@ -11,6 +11,23 @@
   ],
   "updates": [
     {
+      "id": "2026-12-11-privacy-bar",
+      "date": "2026-12-11",
+      "kind": "fixed",
+      "area": {
+        "zh": "隱私權保護政策",
+        "en": "Privacy policy"
+      },
+      "title": {
+        "zh": "隱私頁有頂欄了，也放到畫面中間",
+        "en": "The privacy page has the menu bar and sits in the middle"
+      },
+      "body": {
+        "zh": "以前點進隱私權保護政策，上面的選單就不見了，不好回到網站。現在跟其他頁同一條頂欄。寬螢幕上整頁擠在左邊也修好了，條文內容沒有改。",
+        "en": "Opening the privacy policy used to lose the menu, so it was hard to get back to the site. It now has the same bar as every other page. The page no longer hugs the left on wide screens. The policy text has not changed."
+      }
+    },
+    {
       "id": "2026-12-11-speed",
       "date": "2026-12-11",
       "kind": "better",

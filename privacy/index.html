@@ -10,7 +10,7 @@
      **要改政策就改這個檔案。** 兩份都能編輯的話遲早會不一樣，而讀者看到的
      永遠是這一份 —— 這個 repo 反覆踩到的病根就是「同一件事在兩個地方各做一半」。
 
-     這一頁刻意不需要登入、不載入 supabase、沒有任何 JavaScript。
+     這一頁刻意不需要登入、不載入 supabase；JavaScript 只有頂欄那一小段，沒跑起來政策照樣讀得完。
      它會被家長與學校讀，而且 Google 的 OAuth 同意畫面也要指到這裡 ——
      那些讀者不會有帳號，也不該為了讀一份政策而執行任何程式。
 
@@ -30,6 +30,15 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../shared/brand.css">
 
+<!-- 頂欄要顯示哪一種語言，跟其他對外頁同一套：網址的 ?lang= 先，沒有就看瀏覽器。 -->
+<script>
+  (function () {
+    var q = new URLSearchParams(location.search).get("lang");
+    document.documentElement.setAttribute("data-lang",
+      q === "en" || q === "zh" ? q : (/^zh/i.test(navigator.language || "") ? "zh" : "en"));
+  })();
+</script>
+
 <style>
 /* 2026-09-07：視覺跟上改版後的設計系統。**內容一個字都沒有動** ——
    這一頁是法律文字，改的只有排版。
@@ -39,8 +48,10 @@
       這一頁很少人會讀完，為它多載三萬多位元組的字體 CSS 不划算。
       中文走系統字體，英文與數字走 Barlow Condensed，層次靠字級與粗細做。
       （check.sh 的 FONT_CJK_PAGES 也沒有把這一頁加進去，是刻意的。）
-   2. **不加頂欄、不加 JavaScript。** 語言切換是純錨點（見下面 nav 的註解）。
+   2. **條文不靠 JavaScript。** 語言切換是純錨點（見下面 .jump 的註解）。
       這一頁是 Google OAuth 同意畫面指過來的地方，越少東西會壞越好。
+      （原本連頂欄都不加。2026-12-11 Paul：「the menu bar it's just gone, and it's kind of hard for people to like jump back to our site」，
+      所以加上跟其他對外頁同一條頂欄。）
 
    ── 橘色的用法改了 ──
    新的設計系統裡，主橘是「在動的東西」的顏色（光點、航線、CTA）。
@@ -52,11 +63,114 @@ html{overflow-x:clip}
 body{margin:0;background:var(--paper);color:var(--ink);
   font:400 17px/1.75 var(--body);-webkit-font-smoothing:antialiased;overflow-x:clip}
 
-.wrap{position:relative;z-index:1;max-width:38em;margin:0;padding:0 var(--gut) clamp(56px,9vh,110px)}
+.skip{position:absolute;left:-9999px;top:0;z-index:80;
+  background:var(--bt-navy);color:var(--bt-cream);padding:12px 18px;text-decoration:none}
+.skip:focus{left:0}
+/* 中英兩版的條文都留在頁面上（見下面 .jump），data-lang 在這一頁只管頂欄的字。
+   沒有 JavaScript 的時候：頂欄顯示中文，打不開的兩顆鈕收起來，連結與 logo 照舊能點。 */
+html[data-lang="zh"] .en,html[data-lang="en"] .zh,html:not([data-lang]) .en{display:none}
+html:not([data-lang]) .lang,html:not([data-lang]) .burger{display:none}
+
+/* ═════════ 頂欄：liquid glass ═════════ */
+/* 跟首頁同一塊玻璃，樣式刻意各自寫一份 —— 搬進 shared/ 的話 shared/ 就開始長版面，
+   而規格說它要保持極小。玻璃的四層與兩個實測後調過的值見 README「頂欄的 liquid glass」。
+   這條頂欄跟 shared/nav.js 是兩回事：那是登入後的功能清單，只有幹部看得到。 */
+.topbar{
+  position:sticky;top:12px;z-index:50;
+  display:flex;align-items:center;gap:clamp(10px,1.8vw,26px);
+  margin:12px var(--gut) 0;padding:9px 10px 9px 16px;border-radius:999px;
+  background:linear-gradient(180deg,rgba(255,255,255,.78),rgba(237,229,216,.6));
+  backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);
+  border:1px solid rgba(255,255,255,.6);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.75),inset 0 -1px 0 rgba(16,42,134,.05),
+             0 10px 30px rgba(16,42,134,.10),0 2px 6px rgba(16,42,134,.06);
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .topbar{background:var(--bt-cream);border-color:rgba(16,42,134,.14)}
+}
+.topbar .home{display:flex;align-items:center;margin-right:auto;flex:0 0 auto;position:relative}
+.topbar .home img{height:30px;width:auto;display:block}
+.navlinks{display:flex;align-items:center;gap:clamp(10px,1.5vw,24px)}
+.navlinks a,.navlinks summary{font-size:14.5px;font-weight:500;line-height:1;color:var(--ink);text-decoration:none;
+  opacity:.74;padding:7px 1px;border-bottom:2px solid transparent;white-space:nowrap;transition:opacity var(--dur-2) var(--ease),border-color var(--dur-2) var(--ease)}
+.navlinks a:hover,.navlinks a:focus-visible,.navlinks summary:hover,.navlinks summary:focus-visible{opacity:1;border-bottom-color:var(--bt-orange)}
+/* 頂欄的下拉（2026-11-25）：「團隊」按了才展開，底下是現在的團隊與前兩屆。它是 <details>，沒有 JavaScript 也打得開。
+   每一頁各一份，改的時候每一份都要改，check.sh 會比對。 */
+.navdrop{position:relative}
+.navdrop summary{list-style:none;cursor:pointer}
+.navdrop summary::-webkit-details-marker{display:none}
+.navdrop summary::after{content:"";display:inline-block;width:6px;height:6px;margin-left:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-3px) rotate(45deg)}
+.navdrop[open] summary,.navdrop:has(a[aria-current]) summary{opacity:1;border-bottom-color:var(--bt-orange)}
+.navsub{position:absolute;top:calc(100% + 12px);left:-14px;z-index:5;min-width:190px;display:flex;flex-direction:column;padding:8px 14px;border-radius:16px;
+  background:var(--bt-cream);border:1px solid rgba(16,42,134,.14);box-shadow:0 14px 34px rgba(16,42,134,.14)}
+.navsub a{padding:10px 1px;border-bottom:0}
+.navlinks a[aria-current]{opacity:1;border-bottom-color:var(--bt-orange)}
+.lang{min-width:44px;font-family:var(--display);font-size:13px;font-weight:700;letter-spacing:.12em;
+  border:1px solid rgba(16,42,134,.32);border-radius:999px;padding:6px 13px;background:none;
+  color:var(--ink);cursor:pointer;transition:background var(--dur-2) var(--ease),color var(--dur-2) var(--ease);line-height:1;position:relative}
+.lang:hover{background:var(--bt-navy);color:var(--bt-cream)}
+.login{display:inline-block;background:var(--bt-navy);color:var(--bt-cream);text-decoration:none;
+  font-weight:600;font-size:14.5px;padding:9px 18px;border-radius:999px;white-space:nowrap;
+  line-height:1;transition:background var(--dur-2) var(--ease),color var(--dur-2) var(--ease),box-shadow var(--dur-2) var(--ease);position:relative}
+.login:hover{background:var(--bt-orange);color:var(--bt-navy);box-shadow:0 8px 22px rgba(16,42,134,.18)}
+/* 頂欄那顆按鈕在窄螢幕上只講一種語言（2026-09-08）。
+   Paul 回報「選單跑掉了」：登入之後那顆按鈕的字從「登入 / Sign in」變成
+   「我的 BT 帳號 / Account」，加上 logo、語言鈕、選單鈕，在 390px 的手機上
+   總寬就超過頂欄。這幾個都是 white-space:nowrap，縮不下去，
+   於是排在最後的「選單」被擠到玻璃外面去（而且沒有任何東西會報錯）。
+
+   **修法不是把選單藏起來**，是讓那顆按鈕在窄螢幕上只顯示一半：
+   現在看的是中文就只留中文那半，英文就只留英文那半。
+   兩種讀者都還看得懂，寬螢幕上兩半照舊都在。
+   斜線那一格要一起藏 —— 不藏的話會變成「登入 /」。 */
+@media (max-width:560px){
+  .lg-sep{display:none}
+  html[data-lang="en"] .lg-a{display:none}
+  html[data-lang="zh"] .lg-b{display:none}
+  /* 只藏一半還不夠寬裕：實測 390px 的手機上，中文那半「我的 BT 帳號」
+     排完只剩 1px 餘裕，任何一個字級或間距改動都會再擠出去一次。
+     這三行把餘裕拉到十幾 px。logo 是等比例縮小（height 改、width:auto），
+     沒有改色、拉伸、旋轉或透明度，Brand Book 的硬規則沒有被碰到。 */
+  .topbar{gap:10px}
+  .topbar .home img{height:26px}
+  .login{padding:9px 13px;font-size:14px}
+}
+.burger{display:none;background:none;border:0;color:var(--ink);cursor:pointer;position:relative;
+  padding:6px 8px;font-family:var(--display);font-size:14px;font-weight:700;letter-spacing:.1em}
+/* 可點區域 44x44，視覺大小不變。 */
+.topbar .home::after,.lang::after,.login::after,.burger::after{
+  content:"";position:absolute;left:0;right:0;top:calc(50% - 22px);height:44px}
+
+@media (max-width:1180px){
+  .navlinks{gap:clamp(7px,1.05vw,14px)}
+  .navlinks a,.navlinks summary{font-size:13.5px}
+  .login{padding:9px 14px;font-size:13.5px}
+}
+@media (max-width:900px){
+  .navlinks{display:none;position:absolute;left:0;right:0;top:calc(100% + 8px);
+    flex-direction:column;align-items:flex-start;gap:0;padding:6px 18px 10px;border-radius:20px;
+    background:linear-gradient(180deg,rgba(255,255,255,.93),rgba(237,229,216,.88));
+    backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);
+    border:1px solid rgba(255,255,255,.6);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.75),0 14px 34px rgba(16,42,134,.14)}
+  @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+    .navlinks{background:var(--bt-cream)}
+  }
+  .navlinks.open{display:flex}
+  .navlinks a,.navlinks summary{padding:15px 1px;font-size:16px;border-bottom:0;opacity:1}
+  .navdrop{width:100%}
+  .navsub{position:static;min-width:0;padding:0 0 6px 16px;border:0;border-radius:0;background:none;box-shadow:none}
+  .navsub a{padding:15px 1px;font-size:15px}
+  .burger{display:block}
+}
+/* 手機上打開的選單用不透明的底：這一頁整頁都是字，其他頁那種半透明的底會讓標題透上來。 */
+@media (max-width:900px){.navlinks{background:var(--bt-cream)}}
+@media print{.topbar,.skip{display:none}}
+
+/* 2026-12-11：整欄放在畫面中間（字照舊靠左）。以前 margin:0，寬螢幕上整頁擠在左邊、右邊空一大半（Paul 傳截圖）。 */
+.wrap{position:relative;z-index:1;max-width:38em;margin:0 auto;padding:0 var(--gut) clamp(56px,9vh,110px)}
 
 header{padding:clamp(26px,5vh,56px) 0 0}
-header a.home{display:inline-block}
-header img{height:30px;width:auto;display:block}
 h1{font-family:var(--display);font-weight:700;
   font-size:clamp(34px,5.4vw,64px);line-height:1.02;letter-spacing:-.01em;
   margin:clamp(22px,4vh,44px) 0 8px}
@@ -67,12 +181,12 @@ h1{font-family:var(--display);font-weight:700;
 
 /* 語言切換：純錨點，沒有 JavaScript。中英文上下排，兩邊都完整。
    用切換的話沒有 JS 就得靠 :target，而那在有人直接連到某個段落時會壞掉。 */
-nav{display:flex;gap:10px;flex-wrap:wrap;margin:clamp(20px,3.4vh,34px) 0 0;
+.jump{display:flex;gap:10px;flex-wrap:wrap;margin:clamp(20px,3.4vh,34px) 0 0;
   border-top:1px solid rgba(16,42,134,.16);padding:16px 0 0}
-nav a{color:var(--ink);text-decoration:none;font-weight:600;font-size:14.5px;
+.jump a{color:var(--ink);text-decoration:none;font-weight:600;font-size:14.5px;
   border:1px solid rgba(16,42,134,.28);border-radius:999px;padding:7px 16px;line-height:1}
-nav a:hover{background:var(--bt-orange);border-color:var(--bt-orange)}
-nav a:focus-visible{outline:var(--ring);outline-offset:var(--ring-gap)}
+.jump a:hover{background:var(--bt-orange);border-color:var(--bt-orange)}
+.jump a:focus-visible{outline:var(--ring);outline-offset:var(--ring-gap)}
 
 section{padding-top:8px}
 h2{font-weight:600;font-size:clamp(21px,2.4vw,28px);line-height:1.25;
@@ -101,7 +215,8 @@ th{font-weight:600;white-space:nowrap;color:rgba(16,42,134,.82);
 .changes li{margin:0 0 12px}
 .changes a{color:var(--ink);font-weight:600;text-underline-offset:3px}
 .changes a:hover{text-decoration-color:var(--bt-orange)}
-h2[id],h3[id],h4[id]{scroll-margin-top:18px}
+/* 頂欄黏在最上面，跳到某一條時要讓出它的高度，標題才不會被蓋住。 */
+section[id],h2[id],h3[id],h4[id]{scroll-margin-top:84px}
 /* 2026-12-11：條文 4.1.1 這一層用 h4。 */
 h4{font-weight:600;font-size:16.5px;margin:24px 0 6px}
 
@@ -159,13 +274,42 @@ summary{cursor:pointer}
 </style>
 </head>
 <body>
-<div class="wrap">
+<a class="skip" href="#policy"><span class="zh">跳到主要內容</span><span class="en">Skip to content</span></a>
+
+<nav class="topbar" aria-label="網站導覽">
+  <a class="home" href="../" aria-label="Beyond Taiwan 首頁">
+    <img src="../shared/logo.png" alt="Beyond Taiwan" width="386" height="191">
+  </a>
+  <div class="navlinks" id="navlinks">
+    <a class="nav-cta" href="../apply/"><span class="zh">現正開放</span><span class="en">Open now</span></a>
+    <details class="navdrop">
+      <summary><span class="zh">團隊</span><span class="en">Teams</span></summary>
+      <div class="navsub">
+        <a href="../team/"><span class="zh">現在的團隊</span><span class="en">Current team</span></a>
+        <a href="../team/?term=2025-26"><span class="zh">2025-2026</span><span class="en">2025-2026</span></a>
+        <a href="../team/?term=2024-25"><span class="zh">2024-2025</span><span class="en">2024-2025</span></a>
+      </div>
+    </details>
+    <a href="../resources/"><span class="zh">免費資源</span><span class="en">Resources</span></a>
+    <a href="../about/"><span class="zh">關於我們</span><span class="en">About</span></a>
+    <a href="../partner/"><span class="zh">合作</span><span class="en">Partner</span></a>
+  </div>
+  <button class="lang" id="lang" type="button">EN</button>
+  <a class="login" href="../app/"><span class="lg-a">登入</span><span class="lg-sep"> / </span><span class="lg-b">Sign in</span></a>
+  <button class="burger" id="burger" type="button" aria-expanded="false" aria-controls="navlinks">選單</button>
+</nav>
+<script>
+/* 頂欄的下拉：點別的地方或按 Esc 就收起來。沒有這一段也打得開、關得掉。 */
+(function(){function shut(e){var d=document.querySelectorAll("details.navdrop[open]");for(var i=0;i<d.length;i++)if(!e||!d[i].contains(e.target))d[i].removeAttribute("open")}
+document.addEventListener("click",shut);document.addEventListener("keydown",function(e){if(e.key==="Escape")shut()})})();
+</script>
+
+<div class="wrap" id="policy">
 
 <header>
-  <a class="home" href="../" aria-label="回 Beyond Taiwan 首頁"><img src="../shared/logo.png" alt="Beyond Taiwan" width="386" height="191"></a>
   <h1>隱私權保護政策<br>Privacy Policy</h1>
   <p class="meta">最後更新 / Last updated: 2026-12-11</p>
-  <nav>
+  <nav class="jump" aria-label="語言 / Language">
     <a href="#zh">中文</a>
     <a href="#en">English</a>
     <a href="../">回首頁 / Home</a>
@@ -667,5 +811,82 @@ summary{cursor:pointer}
 </footer>
 
 </div>
+
+<script>
+(function () {
+  var html = document.documentElement;
+  var btn = document.getElementById("lang");
+  var links = document.getElementById("navlinks");
+  var burger = document.getElementById("burger");
+  /* 語言在 <head> 就決定好了（那裡有寫為什麼：晚一步決定畫面會跳）。
+     這裡只補按鈕文字，不要再判斷一次 —— 判斷兩次就會有一個地方沒改到。 */
+  setLang(html.getAttribute("data-lang") === "en" ? "en" : "zh");
+  function setLang(l) {
+    html.setAttribute("data-lang", l);
+    html.setAttribute("lang", l === "zh" ? "zh-Hant" : "en");
+    btn.textContent = l === "zh" ? "EN" : "\u4e2d";
+    btn.setAttribute("aria-label", l === "zh" ? "Switch to English" : "\u5207\u63db\u70ba\u4e2d\u6587");
+    keepLang(l);
+  }
+
+  /* 把目前的語言寫進站內每一個連結，這樣點過去之後語言不會跳回瀏覽器預設。
+     跳過外部連結、mailto、純錨點，以及 app/ ——
+     那是登入的系統，它自己在讀網址上的 next 參數，不要去動它。 */
+  function keepLang(l) {
+    var as = document.querySelectorAll("a[href]");
+    for (var i = 0; i < as.length; i++) {
+      var h = as[i].getAttribute("href");
+      if (!h || /^(https?:|mailto:|#)/.test(h) || h.indexOf("app/") >= 0) continue;
+      /* 只改 lang 這一個參數，不把 ? 後面整段換掉：頂欄「團隊」底下那兩屆的連結帶著自己的 ?term=（2026-11-25）。 */
+      var u = new URL(h, location.href); u.searchParams.set("lang", l);
+      as[i].setAttribute("href", u.pathname + u.search + u.hash);
+    }
+  }
+
+  /* 已經登入的話，右上角那顆改成「我的帳號」。
+     2026-09-08：Paul 回報「登入之後回首頁還是寫登入」。那顆按鈕的**行為**一直是對的
+     （不管有沒有登入，點下去都到 /app/，而 /app/ 自己會判斷要顯示什麼），
+     錯的只有那幾個字。
+
+     ⚠ **這裡不載入 supabase。** 對外頁面刻意不碰 auth（見這一頁檔頭），
+     為了一顆按鈕的字去載整包 supabase-js，會讓每一個路人都多下載一份他用不到的東西。
+     所以只看瀏覽器裡有沒有那把鑰匙：supabase-js 把 session 存在
+     localStorage 的 sb-（專案）-auth-token。
+
+     **不解析內容、不驗證過期。** 驗過期要整包 supabase-js，而這顆按鈕不值得。
+     票過期的話按下去會看到登入頁，那正是他該看到的東西。
+
+     try/catch 是必要的：無痕視窗與擋第三方資料的瀏覽器讀 localStorage 時會丟例外。
+     沒改到就是維持「登入」，那是安全的預設。 */
+  try {
+    var loginBtn = document.querySelector(".login");
+    for (var i = 0; loginBtn && i < localStorage.length; i++) {
+      var k = localStorage.key(i);
+      if (/^sb-.+-auth-token$/.test(k) && localStorage.getItem(k)) {
+        loginBtn.innerHTML = '<span class="lg-a">我的 BT 帳號</span>' +
+          '<span class="lg-sep"> / </span><span class="lg-b">Account</span>';
+        break;
+      }
+    }
+  } catch (e) { /* 讀不到就算了，維持「登入」。 */ }
+
+  /* 這一頁中英兩版上下排，所以切語言除了換頂欄的字，還要跳到那一種語言的條文。 */
+  btn.addEventListener("click", function () {
+    var l = html.getAttribute("data-lang") === "zh" ? "en" : "zh";
+    setLang(l);
+    document.getElementById(l).scrollIntoView();
+  });
+  burger.addEventListener("click", function () {
+    var open = links.classList.toggle("open");
+    burger.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+  links.addEventListener("click", function (e) {
+    if (e.target.tagName === "A") {
+      links.classList.remove("open");
+      burger.setAttribute("aria-expanded", "false");
+    }
+  });
+})();
+</script>
 </body>
 </html>

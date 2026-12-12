@@ -2011,10 +2011,10 @@ fi
 # 那一頁不會壞，只會跟別頁不一樣，而沒有人會一頁一頁點過去比對。
 # 這一條把每一頁的 navlinks 拿掉 aria-current 與 ./ ../ 的差別之後比對，要全部一樣（BT 島那一頁也掛同一條，一起比）；
 # 也擋著不准有人把 BT 島、校友航線圖或活動加回頂欄（BT 島在首頁的頁尾，見 README「對外頁重整」）。
-# 換屆的時候下拉裡那兩屆要換（十一頁各一份），這一條會確認十一頁換成一樣的，而且每一個都是 /team/?term=年份 的樣子。
+# 換屆的時候下拉裡那兩屆要換（下面 pages 列的十頁各一份；隱私頁 2026-12-11 加入），這一條會確認每一頁換成一樣的，而且每一個都是 /team/?term=年份 的樣子。
 navOut=$(node -e '
   const fs = require("fs");
-  const pages = ["index.html","about/index.html","alumni/index.html","apply/index.html","events/index.html","partner/index.html","resources/index.html","team/index.html","island/index.html"];
+  const pages = ["index.html","about/index.html","alumni/index.html","apply/index.html","events/index.html","partner/index.html","resources/index.html","team/index.html","island/index.html","privacy/index.html"];
   const block = f => { const s = fs.readFileSync(f, "utf8"), a = s.indexOf("<div class=\"navlinks\" id=\"navlinks\">"), b = s.indexOf("<button class=\"lang\"", a);
     return a < 0 || b < 0 ? null : s.slice(a, b); };
   const norm = f => { const m = block(f);
@@ -2042,7 +2042,7 @@ navOut=$(node -e '
 if [ $? -ne 0 ]; then
   bad "對外頁的頂欄不一致："; printf '%s\n' "$navOut"
 else
-  ok "十一頁對外頁（含 BT 島）的頂欄一模一樣：現在開放、團隊（下拉：現在的團隊與前幾屆）、免費資源、關於我們、合作"
+  ok "十頁對外頁（含 BT 島與隱私頁）的頂欄一模一樣：現在開放、團隊（下拉：現在的團隊與前幾屆）、免費資源、關於我們、合作"
 fi
 
 # ── 對外頁共用的那一支 shared/public.js 不准長大（2026-11-21）────────────────

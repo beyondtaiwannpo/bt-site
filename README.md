@@ -13001,3 +13001,11 @@ Paul：每一個功能都要最快、最安全，讀資料庫不要等三秒。�
 - /team/ 不再載 supabase-js；首頁 29 張大學 logo 換成 webp（1.2 MB 變 280 KB），加一所大學的方法沒變。
 - `2027-03-11-speed-policies-indexes.sql`（只改怎麼算，不改誰看得到什麼）與 `2027-03-12-security-tightening.sql`（照片檔案區不能被列出、面試連結只收 https、intern_groups 只能讀）2026-12-11 晚上 Paul 都在正式 Supabase 跑過，全部 PASS。跑完 03-12 之後不要再跑 `2027-03-09-profile-photo-nickname.sql`，它的驗收表會因為舊規則改了名字印 FAIL。
 - 程式碼裡守著新寫法的測試：`test/fast-directory.test.mjs`、`test/event-speakers-tickets.test.mjs`、`test/programmes-home-past-teams.test.mjs` 等；`scripts/db/smoke.sh` 最後兩段跑這兩支遷移檔。
+
+## 2026-12-11 隱私頁置中，加上頂欄
+
+Paul 傳截圖：隱私頁在寬螢幕上整頁擠在左邊；「when I click into privacy policy, like the menu bar it's just gone, and it's kind of hard for people to like jump back to our site」。
+- `privacy/index.html`：條文那一欄放到畫面中間（字照舊靠左），最上面加跟其他對外頁同一條頂欄，原本左上那個小 logo 拿掉（頂欄有了）。條文一個字都沒有動，中英兩版照舊上下都在。
+- 頂欄的語言鈕在這一頁做兩件事：換頂欄的字，跳到那一種語言的條文。點「10.2」這種連結會讓出頂欄的高度，標題不會被蓋住。
+- 沒有 JavaScript 的時候條文與「中文／English／回首頁」照舊能用，只有手機的選單打不開。
+- `check.sh` 比對頂欄的那一條多了這一頁，改頂欄的時候這一頁也要一起改。測試在 `test/privacy-page.test.mjs`。
