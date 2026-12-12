@@ -1996,6 +1996,19 @@ Meta 說這種連線（Instagram API with Unified login）**一定要掛在一�
 - 照片是橫的（4:3），使用者說「make the photo landscape instead of squared」。比例在 `team/index.html` 的 `.tm-run-front img,.tm-run-ph`。
 - 接著說「make the pictures bigger the frame smaller」：寬螢幕一排從五張改四張（照片變大），照片四周的白框從 7% 縮成 3.5%，下面那行月份的空間也縮小。一排幾張在 `.tm-runs`，白框在 `.tm-run-front`。
 
+## /apply/ 的卡片在小螢幕排整齊（2026-12-12）
+
+使用者：「for cards anywhere on the site like this make sure it will look good or align when they are on a smaller screen」。
+先在 15 個對外頁面、四種寬度（1100、900、700、390）量過一次，只有 `/apply/` 兩組卡片會在小螢幕排成「最後一排剩一張」，其他頁面沒有這個問題。
+
+- **開放時程**（五張）：寬螢幕照舊一排五張。1000px 以下改成一列一張的清單，左邊是哪一種與計畫名稱，右邊是什麼時候，
+  下一場的日期在那一列最下面。以前是一排三張（3+2）、手機一排兩張（2+2+1）。清單不管幾張都不會落單，加卡減卡不用改 CSS。
+- **追蹤我們**（三張）：那一格夠寬（820px 以上，只有大螢幕）就一排三張，不然一列一張，三張永遠一樣高。
+  以前是「放得下幾張就排幾張」，會排成 2+1、高度不一，email 從中間斷成「main@beyondtai / wannpo.com」。
+  現在 email 只會在 @ 後面換行（HTML 裡加了一個 `<wbr>`）；一排三張時箭頭移到右上角、帳號那一行字小一點，讓 email 放得進一行。
+- 團隊頁的人物卡最後一排有時只有一個人，那是因為每個 team 人數不同，照舊不動。
+- 規則都在 `apply/index.html` 的 `<style>`，各有一段 2026-12-12 的註解；`test/apply-ui.test.mjs` 最後一條守著。
+
 ## 活動頁的地圖嵌入撤回，回到「Google 地圖」按鈕（2026-12-12）
 
 2026-12-10 把地圖嵌回卡片裡（`36b94f20`，之後 `9d4fa6e6`、`06ea3029`、`f4ec9738` 三個跟著修），2026-12-12 使用者要整組撤回：
