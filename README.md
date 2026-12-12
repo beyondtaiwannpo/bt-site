@@ -1777,6 +1777,16 @@ Paul 2026-12-07 看著表單編輯器的預覽：「預覽可以整頁嗎 然後
 
 句子拿掉之後，只剩它在用的樣式也一起拿掉了（`settings/`、`availability/`、`intern-passport/` 的 `index.html` 與 `admin/admin.css` 各一條）。測試裡原本檢查「這一句有印出來」的二十幾條改成檢查「這一句不見了」，留下來的那半句照樣有測試守著。
 
+## 表單編輯器：一題一個框（2026-12-12，`shared/forms.js`，沒有動資料庫）
+
+Paul 貼著 Accupass 的報名表單：「one question with their boxes, there's like a slightly not really obvious line to circle them」。
+- 每一題外面一圈很淡的線，滑過或點進去線會深一點，看得出現在在改哪一題。「＋」與六個點也收進框裡。換頁是一條分隔線，不加框。
+- 每一個用這套編輯器的地方一起變（報名表、內部表單、回饋表單、個人連結、個人檔案）。填的人看到的表單沒有變。
+- 順手修：手機上選項那張小卡會超出螢幕右邊，現在收在框裡。
+- 樣式都在 `EDITOR_CSS` 的 `.fx-blk`，守門在 `test/editor-boxes.test.mjs`。
+
+Overseas Unpacked 那一份報名表同一天換成 Accupass 的題目（十九題）。換題目的 SQL 是一次性的資料，不放在 `supabase/migrations/`，在 `~/Anson/outputs/beyond-taiwan/events/overseas-unpacked-2027-01/報名表題目/`。
+
 ## 表單編輯器照 Tally 重做（`shared/forms.js`，2026-12-06）
 
 Paul 2026-12-06 貼了五張 Tally 的截圖：「renovate the form editor for all site… make it look like tally form… take away the advanced placeholder and make it like the tally form way a box and place holder just live on it… theres 6 dots on the side… delete, duplicate, hide, add conditional logic, can turn into」，看過計畫回「Yes, build it」。

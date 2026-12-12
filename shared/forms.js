@@ -1899,10 +1899,15 @@ export const EDITOR_CSS = `
    （2026-12-11 Paul 傳了兩次截圖）。:where 讓這一條的權重最低，各自有寫邊距的（例如 .fx-lvrow）照舊。 */
 :where(.fx-canvas) label{margin-bottom:0}
 /* admin.css 的 label i 也有 5px 下邊距（給欄位上面的小標題）；開關的軌道（.fx-sw i）不要。 */
-.fx-canvas{max-width:800px;margin-left:-14px}
-.fx-canvas.fx-cro{margin-left:0}
-.fx-blk{position:relative;display:grid;grid-template-columns:54px minmax(0,1fr);padding:10px 14px 14px 0;border-radius:14px;transition:background var(--dur-2) var(--ease)}
-.fx-blk.fx-ro{grid-template-columns:minmax(0,1fr);padding-left:14px}
+.fx-canvas{max-width:800px}
+.fx-blk{position:relative;display:grid;grid-template-columns:54px minmax(0,1fr);padding:16px 18px 18px 0;border:1px solid rgba(16,42,134,.13);border-radius:14px;background:rgba(255,255,255,.4);transition:border-color var(--dur-2) var(--ease)}
+/* 一題一個框（2026-12-12，Paul 貼著 Accupass 的表單：「one question with their boxes, there's like a slightly not really obvious line to circle them」）。
+   線平常很淡，滑過或點進去深一點，看得出現在在改哪一題。換頁是一條分隔線，不加框。 */
+.fx-blk:hover{border-color:rgba(16,42,134,.24)}
+.fx-blk:focus-within{border-color:rgba(16,42,134,.42)}
+.fx-blk:has(.fx-pgline){border-color:transparent;background:none}
+.fx-blk.fx-ro{grid-template-columns:minmax(0,1fr);padding-left:18px}
+.fx-cro .fx-blk+.fx-blk{margin-top:12px}   /* 只能看的畫布沒有兩題之間那條插題的縫 */
 .fx-blk.fx-drop{box-shadow:inset 0 3px 0 var(--bt-navy)}
 .fx-gut{display:flex;align-items:flex-start;justify-content:flex-end;gap:1px;padding:2px 6px 0 0;opacity:0;transition:opacity var(--dur-2) var(--ease)}
 .fx-blk:hover .fx-gut,.fx-blk:focus-within .fx-gut,.fx-gut:has(.fx-dots[open]){opacity:1}
@@ -1966,7 +1971,7 @@ export const EDITOR_CSS = `
 .fx-fold .fx-oadd{padding:4px 10px;border-radius:9px;font-size:13.5px}
 .fx-fadd{margin-top:6px}
 .fx-orow{align-items:flex-start}
-.fx-orow>.fx-fold{flex:1 1 320px;margin-top:0}
+.fx-orow>.fx-fold{flex:1 1 320px;min-width:0;margin-top:0}   /* min-width：手機上選項的摘要很長，沒有這個會把卡撐出那一題的框 */
 .fx-orow>.fx-to{margin-top:6px}
 .fx-axtra>.fx-fold{flex:1 0 100%}
 @media (prefers-reduced-motion:reduce){.fx-fchev{transition:none}}
@@ -2054,7 +2059,7 @@ export const EDITOR_CSS = `
 .fx-afield{position:relative;max-width:440px;margin-top:16px}
 .fx-afield.fx-awide{max-width:none}
 /* 短答的好幾格（2026-12-11）：一格一排，右邊是「寫回名單哪一格」與拿掉。勾了「可以加好幾筆」才看得到最下面那一行示意。 */
-.fx-boxes{display:grid;gap:9px;margin-top:16px;justify-items:start}
+.fx-boxes{display:grid;gap:9px;margin-top:16px;justify-items:start;grid-template-columns:minmax(0,1fr)}
 .fx-brow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;width:100%}
 .fx-brow .fx-afield{flex:1 1 240px;max-width:440px;margin-top:0}
 .fx-xdel{flex:0 0 auto;width:30px;height:30px;border-radius:50%;border:1px solid rgba(16,42,134,.26);background:none;color:rgba(16,42,134,.62);font:400 17px/1 var(--body);cursor:pointer;display:grid;place-items:center;padding:0 0 2px}
@@ -2123,7 +2128,7 @@ export const EDITOR_CSS = `
 .fx-x,.fx-link{border:0;background:none;padding:2px 4px;font:600 12.5px var(--body);color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer;opacity:.75}
 .fx-x:hover,.fx-link:hover{opacity:1}
 .fx-warn{font-size:13px;font-weight:600;margin:0 0 6px;padding:4px 8px;border-left:3px solid var(--bt-orange);background:rgba(255,196,108,.22)}
-.fx-gap{position:relative;height:4px;display:flex;align-items:center;justify-content:center}
+.fx-gap{position:relative;height:12px;display:flex;align-items:center;justify-content:center}
 .fx-gap:first-child{height:18px}
 .fx-gap.open{height:auto;flex-direction:column;align-items:flex-start;padding:6px 0 6px 54px}
 .fx-plus{border:1px solid rgba(16,42,134,.22);background:var(--paper);color:var(--ink);width:24px;height:24px;border-radius:999px;font-size:14px;line-height:1;padding:0;cursor:pointer;opacity:0;transition:opacity var(--dur-2) var(--ease)}
@@ -2163,7 +2168,7 @@ body:has(.fx-pvpage){overflow:hidden}
 .fx-pvbox{max-width:720px;margin:0 auto;padding:26px 0 0}
 .fx-pvbox .btn{display:inline-block;background:var(--bt-navy);color:var(--bt-cream);border:0;border-radius:999px;padding:11px 22px;font:600 15px var(--body);cursor:pointer}
 .fx-pvbox .btn.ghost{background:none;color:var(--ink);border:1px solid rgba(16,42,134,.3)}
-@media (max-width:560px){.fx-gut{opacity:.75}.fx-canvas{margin-left:-8px}.fx-blk{grid-template-columns:46px minmax(0,1fr);padding-right:6px}.fx-gap.open{padding-left:0}.fx-tail{margin-left:46px}.fx-blk textarea.fx-ltitle{font-size:17.5px}}
+@media (max-width:560px){.fx-gut{opacity:.75}.fx-blk{grid-template-columns:46px minmax(0,1fr);padding-right:12px}.fx-gap.open{padding-left:0}.fx-tail{margin-left:46px}.fx-blk textarea.fx-ltitle{font-size:17.5px}}
 @media (prefers-reduced-motion:reduce){.fx-blk,.fx-plus,.fx-gut,.fx-idots,.fx-sw i,.fx-sw i::after{transition:none!important}}
 `;
 
