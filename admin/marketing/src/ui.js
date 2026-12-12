@@ -971,7 +971,8 @@ export function readEditor(values) {
 export const SERIES = [
   { key: "college",  zh: "大學介紹", en: "College intro" },
   { key: "timeline", zh: "申請時程", en: "Application Timeline" },
-  { key: "tips",     zh: "小撇步",   en: "Tips" },
+  // 小撇步先拿掉（2026-12-11），跟 team/src/extras.js 一起。
+  // { key: "tips",     zh: "小撇步",   en: "Tips" },
   // 活動回顧先拿掉（2026-12-11），跟 team/src/extras.js 一起。要加回來兩邊各把 // 拿掉。
   // { key: "recaps",   zh: "活動回顧", en: "Event Recaps" },
 ];

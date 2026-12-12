@@ -416,8 +416,8 @@ export const MINE = {
   "says.noBucket":    { zh: "放照片的地方（marketing-media）還不在，要先在 Supabase 跑 2026-11-27-college-posts.sql。", en: "The photo storage (marketing-media) does not exist yet. Run 2026-11-27-college-posts.sql in Supabase first." },
   "says.noPostsTable":{ zh: "貼文的資料表還不在，要先在 Supabase 跑 2026-11-27-college-posts.sql。", en: "The posts table is not there yet. Run 2026-11-27-college-posts.sql in Supabase first." },
   // 我們的系列（2026-12-11）
-  "sr.title":         { zh: "我們的系列", en: "Our series" },
-  "sr.lede":          { zh: "團隊頁 Marketing 那一塊的「我們的系列」放的是這裡加的貼文。一則一則加：貼上那一則 Instagram 的連結、傳那張圖、選系列、填發文日期。團隊頁每個系列照發文日期排，放最新的 9 則，點圖開那一則 Instagram。", en: "Our series on the team page shows the posts added here. Add them one by one: paste the Instagram post link, upload its picture, pick a series and set the posted date. Each series on the team page is ordered by posted date and shows the newest 9. Clicking a picture opens the post on Instagram." },
+  "sr.title":         { zh: "貼文系列", en: "Post Series" },   // 2026-12-11 從「我們的系列／Our series」改名，團隊頁那一塊也一起改
+  "sr.lede":          { zh: "團隊頁 Marketing 那一塊的「貼文系列」放的是這裡加的貼文。一則一則加：貼上那一則 Instagram 的連結、傳那張圖、選系列、填發文日期。團隊頁每個系列照發文日期排，放最新的 9 則，點圖開那一則 Instagram。", en: "Post Series on the team page shows the posts added here. Add them one by one: paste the Instagram post link, upload its picture, pick a series and set the posted date. Each series on the team page is ordered by posted date and shows the newest 9. Clicking a picture opens the post on Instagram." },
   "sr.add.title":     { zh: "加一則", en: "Add a post" },
   "sr.add.link":      { zh: "Instagram 貼文的連結", en: "Instagram post link" },
   "sr.add.linkPh":    { zh: "https://www.instagram.com/p/…", en: "https://www.instagram.com/p/…" },
