@@ -961,3 +961,58 @@ export function readEditor(values) {
   for (const slot of Object.keys(data.photos || {})) if (!data.photos[slot].path) delete data.photos[slot];
   return { data, sources, caption };
 }
+
+// ═══════════════════════════════════════════════════════════════════════
+// 我們的系列（2026-12-11）。團隊頁 Marketing「我們的系列」那一塊的圖從這裡來：
+// 每一則 Instagram 貼文一格，選它屬於哪個系列。資料庫在 supabase/migrations/2027-02-28-ig-series.sql。
+// 系列的代號與名字跟 team/src/extras.js 的 SERIES 是同一份（資料夾之間不互相 import，test/team-extras.test.mjs 比對兩份）。
+// 加一個系列：兩邊各加一行，資料庫不用改。
+// ═══════════════════════════════════════════════════════════════════════
+export const SERIES = [
+  { key: "college",  zh: "大學介紹", en: "College intro" },
+  { key: "timeline", zh: "申請時程", en: "App Timeline" },
+  { key: "tips",     zh: "小撇步",   en: "Tips" },
+  { key: "recaps",   zh: "活動回顧", en: "Event Recaps" },
+];
+const seriesName = k => { const x = SERIES.find(v => v.key === k); return x ? (lang() === "zh" ? x.zh : x.en) : k; };
+// 篩選：全部、各系列。
+export function seriesFilter(posts, f) {
+  const list = posts || [];
+  if (!f || f === "all") return list;
+  return list.filter(p => p.series === f);
+}
+// 縮圖：最寬 720，等比例。比 720 小的不放大。
+export function fitWidth(w, h, max = 720) {
+  if (!(w > 0 && h > 0)) return { w: 0, h: 0 };
+  if (w <= max) return { w: Math.round(w), h: Math.round(h) };
+  return { w: max, h: Math.round(h * max / w) };
+}
+// 連結像不像一則 Instagram 貼文（真正的檢查在資料庫 series_clean_link，這裡只是先擋明顯打錯的）。
+export const looksLikeIgPost = u => /^https?:\/\/(www\.)?instagram\.com\/([A-Za-z0-9._]+\/)?(p|reel|reels|tv)\/[A-Za-z0-9_-]{5,40}\/?([?#].*)?$/.test(String(u || "").trim());
+// st：series_list() 回的那一包加上 pub（圖的路徑 → 公開網址）。o：{ f（篩選）, busy, adding, draft（表單裡打到一半的字） }
+export function seriesPageHTML(st, o, msg) {
+  const s = st || {}, opt = o || {}, d = opt.draft || {};
+  const posts = s.posts || [], f = opt.f || "all", edit = !!s.can_edit, dis = opt.busy || opt.adding ? " disabled" : "";
+  const nameOf = x => lang() === "zh" ? x.zh : x.en;
+  const options = cur => SERIES.map(x => `<option value="${esc(x.key)}"${cur === x.key ? " selected" : ""}>${esc(nameOf(x))}</option>`).join("");
+  const form = edit ? sectionHTML(T("sr.add.title"), `<div class="sr-add">
+      <label><i>${esc(T("sr.add.link"))}</i><input id="sr-link" type="url" inputmode="url" autocomplete="off" placeholder="${esc(T("sr.add.linkPh"))}" value="${esc(d.link || "")}"${dis}></label>
+      <label><i>${esc(T("sr.add.pic"))}</i><input id="sr-pic" type="file" accept="image/*"${dis}><small class="mini">${esc(T("sr.add.picHint"))}</small></label>
+      <label><i>${esc(T("sr.add.series"))}</i><select id="sr-series"${dis}>${options(d.series || SERIES[0].key)}</select></label>
+      <div class="row"><button type="button" class="btn" data-act="sr-add"${dis}>${esc(opt.adding ? T("sr.add.going") : T("sr.add.go"))}</button></div></div>`) : `<p class="mini">${esc(T("sr.viewOnly"))}</p>`;
+  const n = k => seriesFilter(posts, k).length;
+  const chips = ["all", ...SERIES.map(x => x.key)].map(k => {
+    const label = k === "all" ? T("sr.f.all") : seriesName(k);
+    return `<button type="button" class="chip${f === k ? " on" : ""}" data-act="sr-f" data-f="${esc(k)}" aria-pressed="${f === k}">${esc(label)} · ${n(k)}</button>`;
+  }).join("");
+  const shown = seriesFilter(posts, f);
+  const tile = p => `<li class="sr-tile">
+      <a class="sr-pic" href="${esc(p.permalink)}" target="_blank" rel="noopener" aria-label="${esc(T("sr.open"))}"><img src="${esc((s.pub || {})[p.image_path] || "")}" alt="" loading="lazy"></a>
+      <div class="sr-meta mini">${esc(p.added_at ? fmtDay(p.added_at) : "")}</div>
+      ${edit ? `<select data-act="sr-move" data-id="${esc(p.id)}" aria-label="${esc(T("sr.add.series"))}"${dis}>${options(p.series)}</select>
+      <button type="button" class="lnk" data-act="sr-remove" data-id="${esc(p.id)}"${dis}>${esc(T("sr.remove"))}</button>`
+      : `<span class="tag">${esc(seriesName(p.series))}</span>`}</li>`;
+  const grid = shown.length ? `<ul class="sr-grid">${shown.map(tile).join("")}</ul>` : emptyHTML(T("sr.empty.title"), edit ? T("sr.empty.hint") : "");
+  return pageHead(esc(T("sr.title")), esc(T("sr.lede"))) + msgHTML(msg) + form
+    + `<div class="chips sr-chips">${chips}</div>` + grid;
+}

@@ -87,9 +87,36 @@ export async function photoUrls(paths) {
 }
 export const igCheckNow = () => rpc("ig_check_now");
 
+// ── 我們的系列（2026-12-11）────────────────────────────────────────────
+// 一則一則在這裡加：貼上 Instagram 的連結、傳圖、選系列。讀：series_list()。寫：series_add / series_move / series_remove。
+// 門在資料庫（mkt_can_view / mkt_can_edit）。圖放公開的 ig-series bucket，檔名是那一列的 id。
+export const loadSeries   = () => rpc("series_list");
+export const seriesAdd    = (id, link, series, path) => rpc("series_add", { p_id: id, p_link: link, p_series: series, p_path: path });
+export const seriesMove   = (id, series) => rpc("series_move", { p_id: id, p_series: series });
+export const seriesRemove = id => rpc("series_remove", { p_id: id });
+const SR_BUCKET = "ig-series";
+export async function seriesUpload(path, blob) {
+  need();
+  const { error } = await supabase.storage.from(SR_BUCKET).upload(path, blob, { contentType: blob.type, cacheControl: "604800", upsert: false });
+  if (error) throw error;
+  return path;
+}
+// 刪圖。刪不掉不擋（那一列已經沒了，團隊頁不會再放它）。
+export async function seriesDropFile(path) {
+  if (!supabase || !path) return;
+  try { await supabase.storage.from(SR_BUCKET).remove([path]); } catch (e) { /* 留著一張沒人用的圖，不影響畫面 */ }
+}
+export const seriesPublicUrl = path => supabase ? supabase.storage.from(SR_BUCKET).getPublicUrl(path).data.publicUrl : "";
+
 // 資料庫回的代碼翻成人話。先命中先贏。
 const SAYS = [
   ["not_marketing_manager", "says.notManager"],
+  ["no_such_series_post", "says.noSeriesPost"],
+  ["already_added", "says.srAlready"],
+  ["bad_link", "says.srBadLink"],
+  ["need_image", "says.needImage"],
+  ["series_list", "says.noSeriesTable"],
+  ["series_add", "says.noSeriesTable"],
   ["not_marketing_editor", "says.notEditor"],
   ["research_not_ready", "says.rsNotReady"],
   ["research_running", "says.rsRunning"],

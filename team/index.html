@@ -617,7 +617,7 @@ html[data-tm] .tm-series{grid-column:1/-1}
 .tm-posts h4,.tm-ig h4,.tm-serv h4,.tm-partners h4{font-family:var(--han);font-weight:900;font-size:clamp(22px,2.8vw,40px);line-height:1.1;letter-spacing:-.01em;margin:0}
 .en .tm-posts h4,.en .tm-series h4,.en .tm-series h5,.en .tm-ig h4,.en .tm-serv h4,.en .tm-partners h4{font-family:var(--display);font-weight:700;letter-spacing:0}
 /* 我們的系列／Our series（2026-12-10）：一排圓圈，點一個下面換成那個系列；最新一篇放大在左邊，右邊兩排各四格。
-   現在只有版面：圓圈與格子都是灰底加一個圖片圖示（.tm-sr-ph）。系列名在 src/extras.js 的 SERIES。 */
+   圖是後台「我們的系列」加的那幾則（.tm-sr-pic）；一個系列還沒有圖就是灰底加一個圖片圖示（.tm-sr-ph）。系列名在 src/extras.js 的 SERIES。 */
 .tm-series{margin-top:clamp(40px,6vw,80px)}
 .tm-series h4,.tm-series h5{font-family:var(--han);font-weight:900;line-height:1.1;margin:0}
 .tm-series h4{font-size:clamp(22px,2.8vw,40px)}
@@ -641,10 +641,15 @@ html[data-tm] .tm-series{grid-column:1/-1}
 .tm-sr-grid li.big{grid-row:span 2;aspect-ratio:auto}
 .tm-sr-ph{position:relative;display:grid;place-items:center;width:100%;height:100%;border-radius:14px;background:rgba(16,42,134,.10)}
 .tm-sr-ph svg{width:clamp(18px,1.8vw,26px);fill:none;stroke:var(--bt-navy);stroke-width:1.5;opacity:.6}
+.tm-sr-pic{position:relative;display:block;width:100%;height:100%;border-radius:14px;overflow:hidden;background:rgba(16,42,134,.10)}
+.tm-sr-pic img{display:block;width:100%;height:100%;object-fit:cover;transition:transform var(--dur-2) var(--ease)}
+.tm-sr-pic:hover img{transform:scale(1.03)}
+.tm-sr-pic:focus-visible{outline:var(--ring);outline-offset:3px}
+.tm-sr-ring img{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover}
 .tm-sr-new{position:absolute;top:14px;left:14px;padding:5px 12px;border-radius:999px;background:var(--bt-orange);color:var(--bt-navy);font-size:13px;font-weight:700}
 @media (max-width:900px){.tm-sr-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.tm-sr-grid li.big{grid-column:1/-1;grid-row:auto;aspect-ratio:4/3}}
 @media (max-width:640px){.tm-sr-dots{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:18px}.tm-sr-dots::-webkit-scrollbar{display:none}.tm-sr-dot>span:last-child{white-space:nowrap;font-size:14px}}
-@media (prefers-reduced-motion:reduce){.tm-sr-ring{transition:none}}
+@media (prefers-reduced-motion:reduce){.tm-sr-ring,.tm-sr-pic img{transition:none}.tm-sr-pic:hover img{transform:none}}
 html[data-tm] .tm-posts,html[data-tm] .tm-ig,html[data-tm] .tm-serv,html[data-tm] .tm-partners{grid-column:1/-1}
 /* Instagram：最新三則，一則一格（2026-12-09 Paul：「不能是三則貼文分開嗎 現在這樣很醜」，下面那條連結與那句說明也是他說拿掉的）。
    東西還是 Instagram 自己的嵌入框（一個 iframe，裡面是「帳號的頭 + 最新六則」，不用有人去換貼文），這裡只是決定露出哪一塊：

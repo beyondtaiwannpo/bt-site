@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { POSTS, teamPosts, postCardHTML, postsHTML, igEmbedSrc, igScale, SERIES, seriesHTML, seriesPanelHTML } from "../team/src/extras.js";
+import { POSTS, teamPosts, postCardHTML, postsHTML, igEmbedSrc, igScale, SERIES, seriesHTML, seriesPanelHTML, groupSeries, seriesImg } from "../team/src/extras.js";
 
 const page = readFileSync("team/index.html", "utf8");
 const part = l => page.slice(page.indexOf(`<div class="${l}" lang=`), l === "zh" ? page.indexOf('<div class="en" lang=') : page.indexOf("</main>"));
@@ -89,7 +89,7 @@ test("★ Instagram 那一格：HTML 裡是空的而且整塊先藏著，iframe 
   assert.match(src, /IntersectionObserver/); assert.match(src, /referrerPolicy = "no-referrer"/);
 });
 
-test("★ Marketing「我們的系列」（2026-12-10）：只有版面、灰色佔位、四個圓圈、不寫假的篇數", () => {
+test("★ Marketing「我們的系列」（2026-12-10）：還沒有圖的時候是灰色佔位、四個圓圈、不寫假的篇數", () => {
   assert.deepEqual(SERIES.map(x => x.en), ["College intro", "App Timeline", "Tips", "Event Recaps"]);
   assert.deepEqual(SERIES.map(x => x.zh), ["大學介紹", "申請時程", "小撇步", "活動回顧"]);
   const en = seriesHTML("en");
@@ -130,4 +130,48 @@ test("★ CR 最下面「我們為校友辦的活動」（2026-12-10）：五張
   assert.match(panel("en", "cr"), /<h4>What we run for alumni<\/h4>\s*<p class="tm-serv-hint">Join us and enjoy these perks\. All free for Beyond Taiwan alumni\.<\/p>/);
   assert.match(page, /grid-template-columns:repeat\(6,minmax\(0,1fr\)\);grid-auto-rows:1fr;/, "五張一樣大：同一個格子，兩排一樣高");
   assert.doesNotMatch(page, /\.tm-serv li:nth-child\(\d\)\{[^}]*(width|height|aspect|span 1|span 3)/, "沒有哪一張自己改大小");
+});
+
+test("★ 我們的系列放真的貼文（2026-12-11）：後台一則一則加的圖，點了開那一則；沒有圖的系列照舊灰格子", async () => {
+  const row = (series, id, day) => ({ series, permalink: `https://www.instagram.com/p/${id}/`, image_path: id + ".webp", added_at: `2026-${day}T10:00:00Z` });
+  const rows = [row("tips", "A1", "03-01"), row("tips", "A2", "05-01"), row("college", "C1", "04-01"),
+    { series: "tips", permalink: "https://evil.example/p/x/", image_path: "x.webp", added_at: "2026-06-01" },   // 不是 instagram.com 的連結不放
+    { series: "tips", permalink: "https://www.instagram.com/p/n/", image_path: null, added_at: "2026-06-01" }];  // 沒有圖的不放
+  for (let i = 0; i < 12; i++) rows.push(row("recaps", "R" + i, "01-" + String(i + 10)));
+  const by = groupSeries(rows);
+  assert.deepEqual(by.tips.map(p => p.permalink), ["https://www.instagram.com/p/A2/", "https://www.instagram.com/p/A1/"], "最新加的在前面");
+  assert.equal(by.recaps.length, 9, "一個系列最多九則");
+  assert.equal(by.recaps[0].image_path, "R11.webp");
+  assert.equal(seriesImg("A1.webp"), seriesImg("A1.webp").split("/storage/")[0] + "/storage/v1/object/public/ig-series/A1.webp");
+  const tips = seriesPanelHTML(SERIES[2], "en", "beyondtaiwan", by.tips);
+  assert.equal(tips.match(/<li/g).length, 2, "有圖就只放真的，不補灰格子");
+  assert.match(tips, /<li class="big"><a class="tm-sr-pic" href="https:\/\/www\.instagram\.com\/p\/A2\/" target="_blank" rel="noopener" aria-label="Open Tips post 1 on Instagram"><img src="[^"]+\/ig-series\/A2\.webp" alt="" loading="lazy" decoding="async"><span class="tm-sr-new">Newest<\/span><\/a><\/li>/);
+  assert.doesNotMatch(tips, /aria-hidden|tm-sr-ph|caption/, "只有圖，沒有 Instagram 的框與字");
+  const all = seriesHTML("zh", SERIES, "beyondtaiwan", by, "tips");
+  assert.match(all, /data-k="tips" aria-pressed="true"/, "重畫的時候留在原本選的那一個系列");
+  assert.match(all, /data-k="college" aria-pressed="false"><span class="tm-sr-ring"><img src="[^"]+C1\.webp"/, "圓圈放那個系列最新的一張");
+  assert.match(all, /data-k="timeline" aria-pressed="false"><span class="tm-sr-ring"><span class="tm-sr-ph">/, "還沒有圖的系列是灰的");
+  // 後台的系列跟團隊頁同一份（資料夾之間不互相 import，所以兩份，這裡比對）。
+  const adminUi = readFileSync(new URL("../admin/marketing/src/ui.js", import.meta.url), "utf8");
+  const block = adminUi.slice(adminUi.indexOf("export const SERIES = ["), adminUi.indexOf("];", adminUi.indexOf("export const SERIES = [")));
+  for (const x of SERIES) assert.match(block, new RegExp(`key: "${x.key}",\\s+zh: "${x.zh}",\\s+en: "${x.en}"`), "後台少了 " + x.key);
+  assert.equal((block.match(/key:/g) || []).length, SERIES.length);
+  // 資料庫：表沒有給任何角色直接讀寫；寫的四支第一句是門；圖的路徑只收 <id>.webp 或 .jpg；連結只收 instagram.com 的一則貼文。
+  const sql = readFileSync(new URL("../supabase/migrations/2027-02-28-ig-series.sql", import.meta.url), "utf8");
+  assert.match(sql, /revoke all on public\.series_posts from public, anon, authenticated;/);
+  assert.match(sql, /not in \(p_id::text \|\| '\.webp', p_id::text \|\| '\.jpg'\)/);
+  for (const fn of ["series_add", "series_move", "series_remove"]) {
+    const body = sql.slice(sql.indexOf(`create or replace function public.${fn}(`));
+    assert.match(body.slice(0, 600), /if not public\.mkt_can_edit\(\) then raise exception 'not_marketing_editor'/, fn + " 第一句要是門");
+  }
+  assert.match(sql, /'\^https\?:\/\/\(\?:www\\\.\)\?instagram\\\.com\//);
+  assert.doesNotMatch(sql, /graph\.instagram|ig_get|ig_daily/, "不需要 Instagram 連線");
+  // 後台先擋明顯打錯的連結（真正的檢查在資料庫）。
+  const UI = await import("../admin/marketing/src/ui.js");
+  assert.equal(UI.looksLikeIgPost("https://www.instagram.com/beyondtaiwan/p/DgeZ4h0Fmxc/?igsh=x"), true);
+  assert.equal(UI.looksLikeIgPost("https://www.instagram.com/reel/DfjQgrzFhRq/"), true);
+  assert.equal(UI.looksLikeIgPost("https://www.instagram.com/beyondtaiwan/"), false, "帳號首頁不是一則貼文");
+  assert.equal(UI.looksLikeIgPost("https://evil.example/p/DgeZ4h0Fmxc/"), false);
+  assert.deepEqual(UI.fitWidth(1080, 1350), { w: 720, h: 900 });
+  assert.deepEqual(UI.fitWidth(600, 750), { w: 600, h: 750 }, "小的不放大");
 });
