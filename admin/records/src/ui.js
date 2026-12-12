@@ -1554,6 +1554,13 @@ export function heldHTML(S) {
       <div class="form-foot">${h.person ? `<button type="button" class="btn sm" data-act="held-apply" data-id="${esc(h.id)}"${dis}>${esc(T("held.apply"))}</button>` : `<span class="mini">${esc(T("held.noPerson"))}</span>`}<button type="button" class="btn quiet sm" data-act="held-drop" data-id="${esc(h.id)}"${dis}>${esc(T("held.drop"))}</button></div></div></li>`; };
   return sectionHTML(T("held.title", { n: list.length }), `<div class="mini">${esc(T("held.hint"))}</div><ul class="flist">${list.map(one).join("")}</ul>`);
 }
+// 一條公開連結的題目裡少了什麼（2027-03-14）：email（開登入用的；沒有的話那一頁會自己補一格）、滿 18 歲的勾（沒有的話每個人都當成還沒滿，什麼都不公開）。
+export function linkGaps(sets) {
+  const qs = (sets || []).flatMap(x => (x && x.questions) || []), out = [];
+  if (!qs.some(q => F.boxesOf(q).some(b => b.to === "contacts.email"))) out.push("email");
+  if (!qs.some(q => q.type === "consent" && q.key === "over18")) out.push("over18");
+  return out;
+}
 // 一條連結現在是哪一種：live 開著、revoked 撤銷了、expired 過期了、full 收滿了。now 給測試用。
 export function openState(l, now) {
   if (!l) return "closed";
@@ -1575,12 +1582,12 @@ export function openLinksHTML(S) {
   if (!S.open) return `<div class="mini">${esc(T("open.loading"))}</div>`;
   const dis = S.busy ? " disabled" : "", links = S.open.links || [], joined = S.open.joined || [];
   const who = j => `<li><div><div class="fhead"><a href="#people/${esc(j.person)}" data-act="open-person" data-id="${esc(j.person)}"><b>${esc(j.name || T("common.noName"))}</b></a>${j.seen ? "" : ` <span class="tag closed">${esc(T("open.selfTag"))}</span>`}${j.adult ? "" : ` <span class="tag">${esc(T("open.minorTag"))}</span>`}</div>
-      <div class="fmeta">${esc(j.link_title ? T("open.from", { day: fmtDay(j.at), link: j.link_title }) : T("open.fromGone", { day: fmtDay(j.at) }))}${j.adult ? `・${esc(T(j.account ? "open.hasAccount" : "open.noAccount"))}` : ""}</div>
+      <div class="fmeta">${esc(j.link_title ? T("open.from", { day: fmtDay(j.at), link: j.link_title }) : T("open.fromGone", { day: fmtDay(j.at) }))}・${esc(T(j.account ? "open.hasAccount" : "open.noAccount"))}</div>
       <div class="form-foot"><button type="button" class="btn ${j.seen ? "quiet" : "ghost"} sm" data-act="join-seen" data-id="${esc(j.person)}" data-seen="${j.seen ? "0" : "1"}"${dis}>${esc(T(j.seen ? "open.unseen" : "open.seen"))}</button></div></div></li>`;
   const one = l => { const st = openState(l), url = openURL(l.token, l.lang);
     return `<li class="rc-olink"><div><div class="fhead"><b>${esc(l.title || T("open.untitled"))}</b> <span class="tag ${st === "live" ? "open" : "closed"}">${esc(T("open." + st))}</span></div>
       <div class="fmeta">${esc(T("open.meta", { uses: l.uses, max: l.max_uses, exp: fmtDay(l.expires_at) }))}・${esc(l.label ? T("open.metaLabel", { label: labelName(l.label) }) : T("open.metaNoLabel"))}</div>
-      ${st === "live" ? `<label><i>${esc(T("open.url"))}</i><input id="rc-olink-${esc(l.id)}" readonly value="${esc(url)}" data-noauto="1"></label>
+      ${st === "live" ? `${(((S.openGaps || {})[l.id]) || []).map(g => `<div class="note" data-gap="${g}">${esc(T("open.gap." + g))}</div>`).join("")}<label><i>${esc(T("open.url"))}</i><input id="rc-olink-${esc(l.id)}" readonly value="${esc(url)}" data-noauto="1"></label>
       <div class="form-foot"><button type="button" class="btn sm" data-act="open-copy" data-id="${esc(l.id)}">${esc(T("link.copy"))}</button><button type="button" class="btn ghost sm" data-act="open-qr" data-id="${esc(l.id)}">${esc(T("link.qr"))}</button><button type="button" class="btn quiet sm" data-act="open-revoke" data-id="${esc(l.id)}"${dis}>${esc(T("link.revoke"))}</button></div>
       <div id="rc-oqr-${esc(l.id)}" data-link="${esc(url)}"></div>` : ""}</div></li>`; };
   const sets = ((S.boot && S.boot.forms) || []).filter(f => f.kind === "profile" && f.status === "open");
@@ -1706,12 +1713,6 @@ export function labelFacts(l, byRecords) {
 }
 // 個人連結的網址（不用登入的那一頁）。
 export const profileURL = token => `${typeof location === "undefined" ? "https://beyondtaiwannpo.com" : location.origin}/profile/?t=${encodeURIComponent(token || "")}`;
-// 還在念高中的學員開不了個人連結（跟資料庫的 minor_no_link 同一條：kind 是 student，而且畢業年是空的或還沒到）。
-// 這裡先擋是為了不讓人按了才知道；真正的門在資料庫。
-export function linkBlocked(p, year) {
-  const y = year || new Date().getFullYear();
-  return !!p && p.kind === "student" && (!p.grad_year || Number(p.grad_year) >= y);
-}
 // 個人連結現在是哪一種：none（沒有）、expired（過期了）、live（還有效）。
 export function linkState(link) { return !link ? "none" : link.expired ? "expired" : "live"; }
 // 照片：Storage 網址 → bucket 裡的路徑（刪檔用）。不是 people bucket 的網址回空字串。
@@ -2204,8 +2205,7 @@ export function personLinkHTML(d, S, canEdit) {
       <div class="mini">${esc(T(state === "live" ? "link.picksLive" : "link.picksNew"))} ${esc(T("link.setHint"))}</div>`
       : `<label><i>${esc(T("link.set"))}</i><select id="rc-linkset" data-noauto="1"${dis}>${opts.map(([v, l]) => `<option value="${esc(v)}"${v === cur ? " selected" : ""}>${esc(l)}</option>`).join("")}</select></label>
       <div class="mini">${esc(T(sets.length ? "link.setHint" : "link.setNone"))}</div>`;
-    if (state !== "live" && linkBlocked(p)) tools = `<div class="note">${esc(T("link.minor"))}</div>`;
-    else if (state !== "live") tools = `${setSel}<div class="form-foot"><button class="btn sm" data-act="link-create"${dis}>${esc(T(state === "none" ? "link.create" : "link.renew"))}</button></div>`;
+    if (state !== "live") tools = `${setSel}<div class="form-foot"><button class="btn sm" data-act="link-create"${dis}>${esc(T(state === "none" ? "link.create" : "link.renew"))}</button></div>`;
     else {
       const url = link.token ? profileURL(link.token) : "";
       tools = `${url ? `<label><i>${esc(T("link.url"))}</i><input id="rc-plink" readonly value="${esc(url)}" data-noauto="1"></label>` : ""}

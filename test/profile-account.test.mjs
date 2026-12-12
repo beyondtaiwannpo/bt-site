@@ -85,11 +85,11 @@ test("★ /profile/：登入的那一條只放在記憶體；存完才開帳號�
   const main = live(read("profile/src/main.js"));
   assert.match(main, /supabase\.rpc\("rc_my_profile_link"\)/);
   assert.match(main, /supabase\.auth\.getSession\(\)/, "只看這台瀏覽器有沒有登入");
-  assert.doesNotMatch(main, /signIn|signOut|signUp|onAuthStateChange/, "這一頁不做登入這件事，登入在 /app/");
+  assert.doesNotMatch(main, /auth\.(signIn|signOut|signUp|onAuthStateChange)/, "這一頁不做登入這件事，登入在 /app/");
   assert.match(main, /supabase\.rpc\("rc_public_profile_account", \{ p_token: token\(\), p_lang: isEn\(\) \? "en" : "zh" \}\)/);
-  assert.ok(main.indexOf("rc_public_profile_account") > main.indexOf('rpc("rc_public_profile_save"'));
+  assert.ok(main.indexOf("rc_public_profile_account") > main.indexOf('rpc("rc_public_profile_save_all"'));
   // 2027-02-09：拿連結的人第一次存就開（不用等到最後一頁）；問過有結果了就不再問，不然每存一頁寄一次信。
-  assert.match(main, /if \(S\.self\) S\.account = \{ state: "self" \};\s*else if \(!S\.account \|\| S\.account\.state === "error" \|\| S\.account\.state === "no_email"\) S\.account = await accountFor\(\);/);
+  assert.match(main, /if \(S\.self\) S\.account = \{ state: "self" \};\s*else if \(!a \|\| a\.state === "error" \|\| a\.state === "no_email" \|\| \(a\.email && a\.email !== mailNow\)\) S\.account = await accountFor\(\);/);
   // accountFor 自己吞掉錯誤，回 { state: "error" }：上面那一句不會跳進「沒存進去」那一段。
   const fn = main.slice(main.indexOf("async function accountFor"), main.indexOf("async function mine"));
   assert.match(fn, /catch \(e\) \{[\s\S]*return \{ state: "error", code \};/);

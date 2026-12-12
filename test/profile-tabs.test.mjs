@@ -79,7 +79,7 @@ test("★ 在一頁改了兩套都有的那一題，另一套那一題跟著改�
 });
 
 test("★ 在前面的分頁存，後面那一套還沒看到的必填題不擋；到了那一頁才擋", () => {
-  const s = Object.assign(P.fromServer(SERVER), { adult: true });
+  const s = P.fromServer(SERVER);
   s.answers[B1] = "";
   assert.equal(P.stepOf("ans." + B1, s), 2); assert.equal(P.stepOf("ans." + A1, s), 1);
   assert.equal(P.validate(s, 1, true).ok, true, "第 1 頁（講者那一套）存得了");
@@ -102,9 +102,9 @@ test("草稿不存題目；資料庫還沒跑 2027-02-09 那一支（只回 set�
 
 test("★ main.js：登入的人存完留在原地；拿連結的人往下一頁，最後一頁才到「存好了」；語言帶著走", () => {
   const main = read("profile/src/main.js");
-  const save = main.slice(main.indexOf("async function save()"), main.indexOf("async function accountFor()"));
-  assert.match(save, /if \(S\.self\) S\.ok = UI\.t\("saved", isEn\(\)\);\s*else if \(here < tabs\.length\) \{ S\.step = here \+ 1;[^\n]*\}\s*else S\.view = "done";/);
-  assert.equal((save.match(/rc_public_profile_save/g) || []).length, 1, "不管在哪一頁存，都是同一支、送整份");
+  const save = main.slice(main.indexOf("async function save(leave)"), main.indexOf("async function accountFor()"));
+  assert.match(save, /if \(S\.self\) S\.ok = UI\.t\("saved", isEn\(\)\);\s*else if \(here < tabs\.length\) \{ S\.step = here \+ 1;[^\n]*\}\s*else S\.view = S\.form\.join \? "sent" : "done";/);
+  assert.equal((save.match(/rc_public_profile_save_all/g) || []).length, 1, "不管在哪一頁存，都是同一支、送整份");
   assert.match(main, /dataset\.nav === "edit"\) \{ S\.view = "form"; S\.step = Math\.min\(S\.step, tabCount\(\)\);/, "回去改：回到剛才那一頁，不是第一頁");
   // /app/：帶著 ?invite= 與 ?lang= 來的人把語言記下來；BT 的朋友進檔案的時候帶著語言
   const app = read("app/src/main.js");

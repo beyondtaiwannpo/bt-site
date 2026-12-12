@@ -1946,7 +1946,7 @@ export function evSpeakerUnpick(draft) {
 //   2. 每一位講者打開有一塊「個人連結」：開連結、複製、看他打開過沒、送出過沒。直接打名字加的那一位先有一顆「加進名單」。
 //   3. 他送出之後，一顆「照他填的更新這一位」：領域、單位、照片帶過來，名字不動。
 // 只有管得了紀錄的人看得到這幾塊（跟資料庫的 rc_can_manage 同一條：Co-President、Senior Adviser，或紀錄工作區「改」以上）。
-// 叫的都是 Records 原本的函式，門沒有變，沒有遷移檔。還在念高中的學員照舊開不了個人連結（資料庫擋，回 minor_no_link）。
+// 叫的都是 Records 原本的函式，門沒有變，沒有遷移檔。2027-03-14 起還在念高中的學員也開得了個人連結。
 export const evCanManagePeople = me => !!me && ["edit", "manage"].includes(wsLevel(me, "custom:records"));
 // 一個人在紀錄裡的那一頁（2026-11-25 Paul：「it doesn't take me directly to the people. Like I still have to go to records and then find people」）。
 // 講者那一行、找到的每一個人、剛帶入的那一句後面都有這一條，一點就到，不用自己去紀錄裡找。

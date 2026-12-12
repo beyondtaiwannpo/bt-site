@@ -163,6 +163,7 @@ export const profileLinkPicks = (person, action, sets) => rpc("rc_profile_link_p
 // joinSeen 把一個自己加進來的人標成看過了（或改回沒看過）。三支都只有管紀錄的人叫得到。那一支還沒跑的時候 openLinks 會丟例外，main.js 接住。
 export const openLinks = () => rpc("rc_open_links");
 export const openLinkSave = (id, p) => rpc("rc_open_link_save", { p_id: id || null, p: p || {} });
+export const joinForm = token => rpc("rc_public_join_form", { p_token: token });   // 那條連結打開會看到的題目
 export const joinSeen = (person, seen) => rpc("rc_join_seen", { p_person: person, p_seen: seen !== false });
 // 2027-03-13（supabase/migrations/2027-03-13-join-one-page.sql）：公開連結送來、email 已經在名單上的答案。heldDone(id, true) 寫進紀錄，false 丟掉。
 export const heldList = () => rpc("rc_join_held_list").then(r => (Array.isArray(r) ? r : []));
@@ -272,7 +273,7 @@ const SAYS = [
   ["same_person", "says.samePerson"], ["both_have_accounts", "says.bothAccounts"], ["has_account", "says.hasAccount"], ["email_taken", "says.emailTaken"],
   ["slug_taken", "says.slugTaken"], ["bad_slug", "says.badSlug"], ["not_president", "says.notPresident"], ["both_have_accounts", "says.bothAccounts"], ["not_both_accounts", "says.notBothAccounts"], ["has_unused_invite", "says.unusedInvite"], ["cannot_remove_self", "says.cannotSelf"], ["cannot_retire_president", "says.cannotPresident"], ["need_name_or_email", "err.needName"],
   // 關係網（2027-01-03）。too_long:bio 這幾條要排在下面那句 too_long 前面（誰先被 includes 命中誰贏）。
-  ["consent_needs_self", "says.consentSelf"], ["minor_no_link", "link.minor"], ["bad_label", "says.badLabel"], ["bad_years", "says.badYears"], ["bad_year", "says.badYear"], ["bad_rel_open", "says.badRelOpen"],
+  ["consent_needs_self", "says.consentSelf"], ["bad_label", "says.badLabel"], ["bad_years", "says.badYears"], ["bad_year", "says.badYear"], ["bad_rel_open", "says.badRelOpen"],
   ["photo_not_https", "says.photoNotHttps"], ["too_long:bio", "says.longBio"], ["too_long:rel_note", "says.longNote"], ["too_long:nickname", "says.longNickname"], ["too_long:how_known", "says.longHowKnown"], ["too_long:", "says.longField"],
   ["contact_taken", "says.contactTaken"], ["need_value", "says.needValue"], ["bad_email", "says.badEmail"], ["login_email", "says.loginEmail"], ["bad_contact_kind", "says.badContactKind"], ["too_long", "says.tooLong"],
   // 2027-02-18：要排在 rc_event 前面（後者是前者的開頭）。

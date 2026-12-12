@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as J from "../profile/src/join.js";
 import * as U from "../profile/src/ui.js";
+import * as F from "../shared/forms.js";
 import * as R from "../admin/records/src/ui.js";
 import { STRINGS } from "../admin/records/src/strings.js";
 
@@ -29,95 +30,76 @@ test("連結上的碼要是 32 個十六進位的字；換語言的網址帶著�
   assert.equal(J.langHref(TOK, "xx"), `?j=${TOK}&lang=zh`);
 });
 
-test("★ 公開連結就是個人連結那一頁：問名字的那一套排第一頁，最上面是滿 18 歲了沒與登入用的 email", () => {
+test("★ 公開連結就是個人連結那一頁：問 email 的那一套排第一頁；第一頁存好之前後面點不開；固定的那兩題拿掉了", () => {
   const s = U.joinState(FORM), h = U.formHTML(s, { step: 1 });
   assert.match(h, /class="pf-hero"/); assert.match(h, /名字（假題）/);
-  assert.match(h, /你滿 18 歲了嗎？/); assert.match(h, /不會拿去做別的事/);
-  assert.match(h, /登入用的 email/); assert.match(h, /只用來登入 BT 網站/);
-  assert.match(h, /data-nav="next"/, "前面幾頁只往下一頁，不存"); assert.doesNotMatch(h, /data-nav="save"|name="agree"/);
-  const last = U.formHTML(s, { step: 2 });
-  assert.match(last, /故事（假題）/); assert.match(last, /name="agree"/); assert.match(last, /data-nav="send"/); assert.doesNotMatch(last, /name="age"/);
+  assert.doesNotMatch(h, /滿 18 歲了嗎|登入用的 email|name="age"|name="agree"|此連結還包含/);
+  assert.match(h, /data-nav="save"/); assert.match(h, /data-go="2"[^>]* aria-disabled="true"/); assert.match(h, /跟爸媽或照顧你的人說一聲/);
+  assert.doesNotMatch(U.formHTML(s, { step: 2 }), /故事（假題）/, "還沒存第一頁，硬要第 2 頁也沒有");
+  const last = U.formHTML({ ...s, open: true }, { step: 2 });
+  assert.match(last, /故事（假題）/); assert.match(last, /data-nav="save-go">儲存並登入/);
 });
 
-test("★ email 只問一次、檔案不收：題目裡連到 email 的格子與上傳的格子不畫，也不擋必填", () => {
+test("★ email 照題目裡的那一格、檔案不收：上傳的格子不畫，也不擋必填", () => {
   let s = U.joinState(FORM);
   const h = U.formHTML(s, { step: 1 });
-  assert.equal((h.match(/type="email"/g) || []).length, 1); assert.doesNotMatch(h, /type="file"|整題上傳/);
-  assert.match(h, /LINE/); assert.match(U.formHTML(s, { step: 2 }), /照片與檔案等你登入之後再放/);
-  s = fillIn(s, { age: "yes", "contacts.email": "fake@example.com", agree: true });
-  s.answers.a1 = [["測試的人", ""]]; s.answers.b1 = "一段故事";
+  assert.equal((h.match(/name="contacts\.email"/g) || []).length, 0, "題目裡有了就不再問一次"); assert.doesNotMatch(h, /type="file"|整題上傳/);
+  assert.match(h, /LINE/); assert.match(h, /照片與檔案等你登入之後再放/);
+  s.answers.a1 = [["測試的人", ""]]; s.answers.a2 = [["fake@example.com", "", ""]]; s.answers.b1 = "一段故事";
   s = U.readSet({ querySelector: () => null }, s);
-  assert.equal(s.answers.a2[0][0], "fake@example.com", "題目裡的那一格跟著走");
+  assert.equal(s.contacts.email, "fake@example.com", "那一格就是登入用的 email");
   assert.deepEqual(U.validate(s, null).errors, {});
-  const only = U.joinState({ sets: [set("s1", "x", ["everyone"], [QA, QE])] });
-  assert.doesNotMatch(U.formHTML(only, { step: 1 }), /只問 email（假題）/, "整題就是 email 的那一題不印");
+  assert.match(U.formHTML(U.joinState({ sets: [set("s1", "x", ["everyone"], [QA])] }), { step: 1 }), /name="contacts\.email"/, "題目沒問 email：固定的一格補問");
 });
 
-test("★ 送之前的檢查：滿 18 歲了沒、email、名字、同意都要有；前面幾頁不看後面的", () => {
-  const s = U.joinState(FORM), all = U.validate(s, null).errors;
-  assert.equal(all.age, "need_age"); assert.equal(all["contacts.email"], "need_email"); assert.equal(all.agree, "need_agree"); assert.ok(all["ans.a1"]); assert.ok(all["ans.b1"]);
-  const one = U.validate(s, 1).errors;
-  assert.equal(one.agree, undefined); assert.equal(one["ans.b1"], undefined); assert.equal(one.age, "need_age");
-  // 只差同意的時候停在最後一頁（2026-12-11 在瀏覽器裡抓到：原本跳回第一頁，看不到是哪裡沒勾）
-  let f = fillIn(s, { age: "yes", "contacts.email": "fake@example.com" }); f.answers.a1 = [["測試的人", ""]]; f.answers.b1 = "一段";
-  f = U.readSet({ querySelector: () => null }, f);
-  assert.deepEqual(U.validate(f, null), { ok: false, errors: { agree: "need_agree" }, step: 2 });
-  assert.equal(U.validate(U.setField(s, "contacts.email", "nope"), 1).errors["contacts.email"], "bad_email");
+test("★ 存之前的檢查：名字、email 都要有；前面那一頁不看後面的", () => {
+  const s = U.joinState(FORM), one = U.validate(s, 1).errors;
+  assert.ok(one["ans.a1"]); assert.ok(one["ans.a2"]); assert.equal(one["ans.b1"], undefined); assert.ok(U.validate(s, null).errors["ans.b1"]);
+  const bad = U.readSet({ querySelector: () => null }, Object.assign(U.joinState(FORM), { answers: { a1: [["甲", ""]], a2: [["nope", "", ""]], b1: "" } }));
+  assert.match(U.validate(bad, 1).errors["ans.a2"], /格式/);
 });
 
-test("★ 未滿 18 歲：題目收起來，只問名字、email、學校、畢業年；送的那一包沒有任何答案", () => {
-  const y = new Date().getFullYear();
-  let s = U.joinState(FORM); s.answers.b1 = "打到一半的故事";
-  s = fillIn(s, { age: "no", "contacts.email": " kid@example.com ", name_zh: "假學生", kid_school: "假的高中", kid_year: String(y + 2), agree: true });
-  const h = U.formHTML(s, { step: 1 });
-  for (const n of ['name="name_zh"', 'name="kid_school"', 'name="kid_year"', 'name="agree"', 'data-nav="send"']) assert.ok(h.includes(n), n);
-  assert.doesNotMatch(h, /假題|data-go=/);
-  assert.deepEqual(U.validate(s, null).errors, {});
-  assert.deepEqual(U.joinPayload(s, true), { name_zh: "假學生", name_en: "", email: "kid@example.com", adult: false, agree: true, lang: "en", school: "假的高中", grad_year: String(y + 2) });
-  for (const bad of [String(y - 1), String(y + 8), "28", ""]) assert.equal(U.validate(U.setField(s, "kid_year", bad), null).errors.kid_year, "bad_grad_year", bad);
-  assert.match(U.formHTML(s, { step: 1, errors: { kid_year: "bad_grad_year" } }), new RegExp(`${y} 到 ${y + 7} 之間`));
+
+test("★ 送的那一包：答案跟個人連結存的同一個形狀；滿 18 歲了沒照題目裡那一個勾，沒有那一題就是沒滿", () => {
+  const Q18 = { id: "a9", ord: 9, key: "over18", type: "consent", label: "我已滿 18 歲", options: [], config: {}, logic: [] };
+  const go = (qs, ans) => { const s = U.joinState({ sets: [set("s1", "x", ["everyone"], qs), FORM.sets[0]] }); Object.assign(s.answers, ans); return U.joinPayload(U.readSet({ querySelector: () => null }, s), false); };
+  const base = { a1: [["測試的人", "Fake"]], a2: [["fake@example.com", "", ""]], b1: "一段故事" };
+  const p = go([QA, QC, Q18], { ...base, a9: "yes" });
+  assert.equal(p.name_zh, "測試的人"); assert.equal(p.name_en, "Fake"); assert.equal(p.email, "fake@example.com"); assert.equal(p.over18, true);
+  assert.equal(p.answers.profile.story.st, "一段故事"); assert.equal("over18" in p.answers, false); assert.equal(p.answers.profile.story.over18, undefined);
+  assert.equal(go([QA, QC, Q18], base).over18, false); assert.equal(go([QA, QC], base).over18, false);
 });
 
-test("★ 滿 18 歲送的那一包：答案跟個人連結存的同一個形狀", () => {
-  let s = fillIn(U.joinState(FORM), { age: "yes", "contacts.email": "fake@example.com", agree: true });
-  s.answers.a1 = [["測試的人", "Fake"]]; s.answers.b1 = "一段故事";
-  s = U.readSet({ querySelector: () => null }, s);
-  const p = U.joinPayload(s, false);
-  assert.equal(p.name_zh, "測試的人"); assert.equal(p.name_en, "Fake"); assert.equal(p.adult, true);
-  assert.equal(p.answers.profile.story.st, "一段故事"); assert.equal(p.answers.profile.adult, true); assert.equal(p.school, undefined);
+test("★ 草稿記著第 2 頁、可是後面還沒開：存的是第 1 頁，不會跳過同意那一頁；按了登入離開，草稿不寫回去", () => {
+  const m = readFileSync(new URL("../profile/src/main.js", import.meta.url), "utf8");
+  assert.equal((m.match(/if \(UI\.isLocked\(S\.form\)\) S\.step = 1;[^\n]*\n  const here = S\.step/g) || []).length, 2);
+  assert.match(m, /S\.view === "form" && !S\.left/); assert.equal((m.match(/S\.left = true; location\.assign/g) || []).length, 2);
 });
-
-test("沒有任何題目的公開連結：還是收得了人（名字由固定的格子問）", () => {
+test("沒有任何題目的公開連結：還是收得了人（名字與 email 由固定的格子問）", () => {
   const s = U.joinState({ sets: [] }), h = U.formHTML(s, { step: 1 });
-  for (const n of ['name="age"', 'name="contacts.email"', 'name="name_zh"', 'name="name_en"', 'data-nav="send"']) assert.ok(h.includes(n), n);
+  for (const n of ['name="contacts.email"', 'name="name_zh"', 'name="name_en"', 'data-nav="save"']) assert.ok(h.includes(n), n);
+  assert.doesNotMatch(h, /aria-disabled/, "只有一頁，沒有東西要鎖");
   assert.equal(U.validate(s, null).errors.name_en, "need_name");
 });
 
-test("★ 個人連結：拿連結的人也問這兩題；要滿 18 歲的那幾種人選「還沒」就擋下來，其他人照填但不公開；登入的人不問", () => {
-  const base = U.fromServer({ person: { name_zh: "甲" }, contacts: { email: "a@example.com" }, need_adult: false, profile: { share_profile: true }, sets: [set("s1", "x", ["everyone"], [QA, QC])] });
-  const ask = U.setField({ ...base, ask: true }, "age", "no"), h = U.formHTML(ask, { step: 1 });
-  assert.match(h, /name="age"/); assert.match(h, /value="a@example\.com"/); assert.match(h, /data-nav="save"/);
-  assert.equal(U.validate(ask).errors.age, undefined); assert.equal(U.flagsOut(ask).share_profile, false);
-  assert.equal(U.validate({ ...ask, needAdult: true }).errors.age, "under_18");
-  assert.equal(U.flagsOut(U.setField(ask, "age", "yes")).share_profile, true);
-  assert.equal((U.formHTML({ ...ask, needAdult: true }, { step: 1 }).match(/name="adult"/g) || []).length, 0, "不問兩次");
-  assert.doesNotMatch(U.formHTML(base, { step: 1 }), /name="age"|登入用的 email/);
-});
 
 test("資料庫丟回來的錯誤對到哪一格；連結不能用不屬於哪一格", () => {
   assert.deepEqual(J.parseError({ message: "bad_email" }), { code: "bad_email", field: "contacts.email", error: "bad_email" });
-  assert.equal(J.parseError({ message: "need_school" }).field, "kid_school");
+  assert.equal(J.parseError({ message: "bad_name" }).field, "name_en");
   for (const c of ["closed_link", "too_many"]) assert.deepEqual(J.parseError({ message: c }), { code: c, field: "", error: "" });
   assert.equal(J.parseError(new Error("Failed to fetch")).code, "network");
   assert.equal(J.parseError({ message: "duplicate key value violates…" }).code, "unknown");
 });
 
-test("★ 送出之後的畫面不講那個 email 原本在不在名單上：滿 18 歲請收信，未滿 18 歲收到了", () => {
-  const a = J.sentHTML(true, "fake@example.com", false), k = J.sentHTML(false, "fake@example.com", false);
-  assert.match(a, /寄了一封信/); assert.match(a, /fake@example\.com/);
-  assert.match(k, /收到了，謝謝你/); assert.doesNotMatch(k, /fake@example\.com/);
-  for (const h of [a, k, J.sentHTML(true, "x@example.com", true), J.closedHTML(false), J.closedHTML(true)]) assert.doesNotMatch(h, /名單上已經|already on (the|our) list|已經有你/);
-  assert.doesNotMatch(J.sentHTML(true, '<b>@x.co', false), /<b>@/);
+test("★ 存好之後的畫面只有一種，不講那個 email 原本在不在名單上；登入那一顆帶著 invite=mine", () => {
+  const a = J.sentHTML("fake@example.com", false);
+  assert.match(a, /fake@example\.com/); assert.match(a, /href="\.\.\/app\/\?invite=mine&amp;lang=zh"/); assert.match(a, /data-nav="edit"/);
+  for (const h of [a, J.sentHTML("x@example.com", true), J.closedHTML(false), J.closedHTML(true)]) assert.doesNotMatch(h, /名單上已經|already on (the|our) list|已經有你/);
+  assert.doesNotMatch(J.sentHTML('<b>@x.co', false), /<b>@/);
+  const m = readFileSync(new URL("../profile/src/main.js", import.meta.url), "utf8");
+  assert.match(m, /rpc\("rc_public_join_step", \{ p_token: joinToken\(\), p_key: S\.key \|\| "", p: UI\.joinPayload\(S\.form, isEn\(\)\) \}\)/);
+  const app = readFileSync(new URL("../app/src/main.js", import.meta.url), "utf8");
+  assert.match(app, /code === MINE \? await supabase\.rpc\("rc_claim_by_email"\)/);
 });
 
 test("每一句字中英都有，沒有破折號", () => {
@@ -185,7 +167,7 @@ test("★「公開連結」分頁：自己加進來的人、連結、開一條�
   const h = R.openLinksHTML(S0);
   assert.match(h, /自己加進來的人（3）/); assert.match(h, /公開連結（2）/);
   assert.match(h, /Fake Adult[\s\S]*自己加的，還沒看過/);
-  assert.match(h, /假學生[\s\S]*未滿 18 歲/);
+  assert.match(h, /假學生[\s\S]*沒勾滿 18 歲/);
   assert.equal((h.match(/data-act="join-seen"/g) || []).length, 3);
   assert.match(h, /data-id="bbbbbbbb-0000-4000-8000-0000000000b3" data-seen="0"/, "看過的那一位可以改回沒看過");
   // 開著的那一條有網址、複製、QR code、撤銷；撤銷了的那一條沒有
@@ -198,6 +180,15 @@ test("★「公開連結」分頁：自己加進來的人、連結、開一條�
   assert.doesNotMatch(h, /關著的（假）|回饋表（假）/);
   assert.match(h, /value="ffffffff-0000-4000-8000-000000000001" data-noauto="1" checked disabled/);
   assert.match(h, /data-act="open-create"/);
+});
+
+test("★ 連結的題目少了 email 或滿 18 歲的勾：那一條底下提醒；編輯器有現成的一題", () => {
+  const tick = F.presetBlock("over18", false);
+  assert.equal(tick.type, "consent"); assert.equal(tick.key, "over18"); assert.equal(tick.required, false); assert.equal(F.normalize(tick).key, "over18");
+  assert.match(F.insertMenuHTML(null, 0, false, "", F.ROW_PRESETS, []), /data-type="consent" data-preset="over18"/);
+  assert.deepEqual(R.linkGaps([{ questions: [QA] }]), ["email", "over18"]); assert.deepEqual(R.linkGaps([{ questions: [QA, QC, tick] }]), []);
+  const h = R.openLinksHTML({ ...S0, openGaps: { [L1.id]: ["over18"] } });
+  assert.match(h, /data-gap="over18"/); assert.doesNotMatch(h, /data-gap="email"/);
 });
 
 test("那一支還沒跑：只印一句要先跑哪一支；還在載就印載入中", () => {
@@ -231,10 +222,10 @@ test("★ 等著看的答案：email 已經在名單上的印在公開連結那�
   assert.doesNotMatch(R.heldHTML({ held: [{ ...held[0], person: null, why: "account" }] }), /held-apply/);
 });
 
-test("★ 重新整理：好幾格的題（名字、聯絡方式）打到一半的內容還在；滿 18 歲了沒要重選", () => {
+test("★ 重新整理：好幾格的題（名字、聯絡方式）打到一半的內容還在", () => {
   const mem = {}, store = { setItem: (k, v) => { mem[k] = v; }, getItem: k => mem[k] || null, removeItem: k => { delete mem[k]; } };
-  const s = fillIn(U.joinState(FORM), { age: "yes", "contacts.email": "fake@example.com" }); s.answers.a1 = [["測試的人", "Fake"]];
+  const s = fillIn(U.joinState(FORM), { "contacts.email": "fake@example.com" }); s.answers.a1 = [["測試的人", "Fake"]];
   U.draftSave("join:x", s, 1, "", store);
   const d = U.draftLoad("join:x", "", store).state;
-  assert.deepEqual(d.answers.a1, [["測試的人", "Fake"]]); assert.equal(d.contacts.email, "fake@example.com"); assert.equal(d.age, undefined); assert.equal(d.join, undefined);
+  assert.deepEqual(d.answers.a1, [["測試的人", "Fake"]]); assert.equal(d.contacts.email, "fake@example.com"); assert.equal(d.open, undefined); assert.equal(d.join, undefined);
 });

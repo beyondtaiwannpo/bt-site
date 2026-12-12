@@ -70,16 +70,16 @@ test("★ 個人連結：暱稱與「怎麼認識 BT」帶進題目、另外一�
   assert.equal(s.aboutV, true);
   assert.equal(s.answers["q-nick"], "小測"); assert.equal(s.answers["q-how"], "朋友介紹");
   const s2 = P.setField(s, "nickname", " 阿測 ");
-  assert.deepEqual(P.aboutPayload(s2), { adult: false, nickname: "阿測", how_known: "朋友介紹" });
+  assert.deepEqual(P.aboutPayload(s2), { nickname: "阿測", how_known: "朋友介紹" });
   const pl = P.toPayload(s2, SERVER.profile);
   assert.equal("nickname" in pl || "how_known" in pl, false, "rc_public_profile_save 那一包不帶（它不認得）");
   assert.equal("nick" in pl.story || "how" in pl.story || "ph" in pl.story, false, "連到名單的格子不存進故事");
   // 只有暱稱那一題：只送暱稱，名單上的「怎麼認識 BT」不動
   const only = P.fromServer({ ...SERVER, sets: [{ ...SET, questions: [NICK] }] }, null, null, ABOUT);
-  assert.deepEqual(P.aboutPayload(only), { adult: false, nickname: "小測" });
+  assert.deepEqual(P.aboutPayload(only), { nickname: "小測" });
   const m = read("profile/src/main.js");
   assert.match(m, /supabase\.rpc\("rc_public_profile_about", \{ p_token: token\(\) \}\)\.then\(r => \(r\.error \? null : r\.data\), \(\) => null\)/, "讀不到（還沒跑）就是 null，頁面照樣開");
-  assert.match(m, /const ap = UI\.aboutPayload\(S\.form\);\s*if \(ap\) \{ const r4 = await supabase\.rpc\("rc_public_profile_about_save", \{ p_token: token\(\), p: ap \}\); if \(r4\.error\) throw r4\.error; \}/);
+  assert.deepEqual(P.savePayload(s2).about, P.aboutPayload(s2));
 });
 
 test("★ 新的那一支還沒跑：暱稱、怎麼認識 BT、照片那一格都當成一般的題目，照片傳進私人的 rc-uploads", () => {
@@ -120,7 +120,7 @@ test("★ 照片的路徑：<這個人>/self-<號碼>.<副檔名>，原本的檔
   const h1 = P.formHTML(up, { step: 1, en: false, meta: { events: [], now: Date.now() }, thumbs: { [`${PID}/self-${NONCE}.jpg`]: "https://x.supabase.co/new.jpg" } });
   assert.match(h1, /<img class="fx-thumb" src="https:\/\/x\.supabase\.co\/new\.jpg" alt="你剛選的照片">/);
   const m = read("profile/src/main.js");
-  assert.match(m, /const ph = UI\.photoAnswer\(S\.form\);\s*if \(ph\) \{\s*const url = supabase\.storage\.from\("people"\)\.getPublicUrl\(ph\)\.data\.publicUrl;\s*const r5 = await supabase\.rpc\("rc_public_profile_photo", \{ p_token: token\(\), p: \{ url, adult: S\.form\.adult === true \} \}\)/);
+  assert.match(m, /const ph = UI\.photoAnswer\(S\.form\);\s*if \(ph\) \{\s*const url = supabase\.storage\.from\("people"\)\.getPublicUrl\(ph\)\.data\.publicUrl;\s*const r5 = await supabase\.rpc\("rc_public_profile_photo", \{ p_token: token\(\), p: \{ url \} \}\)/);
   assert.match(m, /cacheControl: "31536000"/);
 });
 

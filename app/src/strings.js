@@ -72,6 +72,10 @@ export const MINE = {
   "auth.google":      { zh: "用 Google 登入", en: "Sign in with Google" },
   // 邀請連結（2026-10-29）
   "inv.sub":          { zh: "你收到的是邀請連結。登入或註冊之後會自動完成，不用打碼。", en: "You arrived from an invite link. Sign in or sign up and the rest happens by itself; no code to type." },
+  "inv.mineSub":      { zh: "用 Google 登入，或設一組密碼。以前登入過的話，按最下面的「我已經有帳號了」。", en: "Use Google, or set a password. Signed in before? Choose the sign in link at the bottom." },
+  "inv.mine":         { zh: "請用<b>剛剛在問卷上填的那個 email</b> 登入，登入之後就看得到你填的內容。", en: "Sign in with <b>the email you just gave on the form</b>. Your answers will be there once you are in." },
+  "inv.mineGoogle":   { zh: "用 Google 繼續", en: "Continue with Google" },
+  "inv.mineNone":     { zh: "這個 email 沒有填過我們的問卷。如果你在問卷上填的是另一個 email，登出之後用那一個再登入一次。", en: "We have no form filled in with this email. If you used a different one on the form, sign out and sign in again with that one." },
   "inv.banner":       { zh: "這封邀請是寄給 <b>{email}</b> 的，請用那個 email 登入。", en: "This invite was sent to <b>{email}</b>. Sign in with that email." },
   "inv.bannerNoHint": { zh: "請用收到邀請信的那個 email 登入。", en: "Sign in with the email the invite was sent to." },
   "inv.bannerClaimed":{ zh: "這個邀請已經用過了。直接登入就好。", en: "This invite has already been used. Just sign in." },

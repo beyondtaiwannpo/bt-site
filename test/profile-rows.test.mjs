@@ -30,7 +30,7 @@ const ROWS = { v: 1,
   work: [{ org: "Example Corp", title: "Engineer", from: 2016, to: 2019 }, { org: "Sample Labs", title: "", from: 2019, to: null }] };
 
 test("表單引擎：現成的兩題是可以加好幾筆的短答，四格各連到一欄；rowLinkOf 讀得出哪一格是什麼", () => {
-  assert.deepEqual(F.ROW_PRESETS.map(p => p.v), ["schools", "work"]);
+  assert.deepEqual(F.ROW_PRESETS.map(p => p.v), ["schools", "work", "over18"]);
   for (const q of [SCH, WORK]) { assert.equal(q.type, "short"); assert.equal(q.config.repeat, true); assert.equal(F.isGrid(q), true); assert.equal(F.boxesOf(q).length, 4); }
   assert.deepEqual(F.rowLinkOf(SCH), { kind: "schools", cols: { name: 0, level: 1, from: 2, to: 3 } });
   assert.deepEqual(F.rowLinkOf(WORK), { kind: "work", cols: { org: 0, title: 1, from: 2, to: 3 } });
@@ -88,11 +88,10 @@ test("★ 打開的時候：名單上的學校與工作一筆一排排進那兩�
 });
 
 test("★ 存的時候：那兩題排成 schools、work 兩串交給 rc_public_profile_rows_save；原本那一支不再送學歷、經歷、國中高中", () => {
-  let s = Object.assign(P.fromServer(SERVER, ROWS), { adult: true });
+  let s = P.fromServer(SERVER, ROWS);
   s.answers["q-sch"] = s.answers["q-sch"].concat([["Vanderbilt University", "university", "2015", ""], ["", "", "", ""]]);
   s.answers["q-work"] = [["Google", "Engineer", "2015", "2019"], ["Microsoft", "PM", "2019", ""]];
   const rp = P.rowsPayload(s);
-  assert.equal(rp.adult, true);
   assert.equal(rp.schools.length, 4, "整排空白的那一筆不送");
   assert.deepEqual(rp.schools[3], { name: "Vanderbilt University", level: "university", from: "2015", to: "" });
   assert.deepEqual(rp.work, [{ org: "Google", title: "Engineer", from: "2015", to: "2019" }, { org: "Microsoft", title: "PM", from: "2019", to: "" }]);
@@ -111,11 +110,11 @@ test("表單裡沒有這兩題：什麼都不送，名單上的學校與工作�
   for (const k of ["school", "education", "career", "more"]) assert.equal(k in p, false);
   // 只放了學校那一題：只送 schools，工作那一半資料庫不碰
   const s2 = P.fromServer(Object.assign({}, SERVER, { sets: [Object.assign({}, SET, { questions: [SCH] })] }), ROWS);
-  assert.deepEqual(Object.keys(P.rowsPayload(s2)).sort(), ["adult", "schools"]);
+  assert.deepEqual(Object.keys(P.rowsPayload(s2)).sort(), ["schools"]);
 });
 
 test("檢查：有寫東西卻沒有校名、年份不是 1950 到 2100 的四位數、結束年比開始年早，都擋在那一題上", () => {
-  const base = () => Object.assign(P.fromServer(SERVER, ROWS), { adult: true });
+  const base = () => P.fromServer(SERVER, ROWS);
   const errOf = (qid, rows) => { const s = base(); s.answers[qid] = rows; return P.validate(s, 1, false).errors["ans." + qid] || ""; };
   assert.match(errOf("q-sch", [["", "high", "2008", "2011"]]), /少了學校的名字/);
   assert.match(errOf("q-sch", [["示範高中", "high", "08", ""]]), /4 位數/);
@@ -128,7 +127,7 @@ test("檢查：有寫東西卻沒有校名、年份不是 1950 到 2100 的四�
 });
 
 test("資料庫還沒跑 2027-03-01 那一支：照原本那幾段的資料畫，存的時候也排回原本那幾段，主修與學位不會被洗掉", () => {
-  let s = Object.assign(P.fromServer(SERVER, null), { adult: true });
+  let s = P.fromServer(SERVER, null);
   assert.equal(s.rowsV, false);
   assert.deepEqual(s.answers["q-sch"], [["示範國中", "middle", "", "2008"], ["示範高中", "high", "", "2011"], ["Example University", "university", "", "2015"]]);
   assert.deepEqual(s.answers["q-work"], [["Example Corp", "Engineer", "2016", ""]]);
@@ -144,11 +143,11 @@ test("資料庫還沒跑 2027-03-01 那一支：照原本那幾段的資料畫�
   assert.equal("schools" in p.story || "work" in p.story, false);
 });
 
-test("存檔那一段：先存原本那一支，再存學校與工作；資料庫沒有新函式就不叫", () => {
+test("存檔那一段：學校與工作跟其他幾段一趟存完；資料庫沒有那一支讀的函式就不送那一段", () => {
   const main = readFileSync(new URL("../profile/src/main.js", import.meta.url), "utf8");
-  const a = main.indexOf('rpc("rc_public_profile_save"'), b = main.indexOf('rpc("rc_public_profile_rows_save"');
-  assert.ok(a > 0 && b > a, "順序：先原本那一支");
-  assert.match(main, /S\.form\.rowsV \? UI\.rowsPayload\(S\.form\) : null/);
+  assert.match(main, /rpc\("rc_public_profile_save_all", \{ p_token: token\(\), p: UI\.savePayload\(/);
+  assert.deepEqual(P.savePayload(P.fromServer(SERVER, ROWS)).rows, P.rowsPayload(P.fromServer(SERVER, ROWS)));
+  assert.equal(P.savePayload(P.fromServer(SERVER, null)).rows, null);
   assert.match(main, /rpc\("rc_public_profile_rows", \{ p_token: token\(\) \}\)\.then\(r => \(r\.error \? null : r\.data\), \(\) => null\)/, "讀不到就是 null，整頁照樣打得開");
 });
 
@@ -163,7 +162,7 @@ test("★ 現在還在念／還在做：結束年旁邊一個勾，勾了結束�
   // 讀回來（勾著就是 NOW）在瀏覽器裡試過；這裡守 CSS：勾了結束年那一格藏起來
   assert.match(F.CSS, /\.fx-yrw:has\(\[data-fxnow\]:checked\) \.fx-yr\{display:none\}/);
   // 存的時候：NOW 變成沒有結束年；年份檢查不會擋
-  let s = Object.assign(P.fromServer(SERVER, ROWS), { adult: true });
+  let s = P.fromServer(SERVER, ROWS);
   s.answers["q-sch"] = [["Example University", "university", "2015", F.NOW]];
   const rp = P.rowsPayload(s);
   assert.deepEqual(rp.schools, [{ name: "Example University", level: "university", from: "2015", to: "" }]);
@@ -184,7 +183,7 @@ test("★「學校：哪一種」可以自己加種類（例如研究所）；�
   assert.equal(ch[ch.length - 2].v, "研究所", "加在四個預設的後面");
   assert.match(F.questionHTML(F.normalize(q), [["Example University", "研究所", "2015", ""]], {}), /<option value="研究所" selected/);
   assert.equal(F.lvCode("研究所"), "other"); assert.equal(F.lvCode("high"), "high"); assert.equal(F.lvCode(""), "");
-  let s = Object.assign(P.fromServer(SERVER, ROWS), { adult: true });
+  let s = P.fromServer(SERVER, ROWS);
   s.answers["q-sch"] = [["Example University", "研究所", "2015", "2017"]];
   assert.equal(P.rowsPayload(s).schools[0].level, "other");
   q.config.extra[0].lvx = Array.from({ length: 20 }, (_, i) => "種類" + i);

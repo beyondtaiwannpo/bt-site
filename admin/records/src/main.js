@@ -260,7 +260,10 @@ async function loadOpen() {
   if (!(S.boot && S.boot.can_manage)) { S.open = null; return; }
   // 等著看的答案另外一支（2027-03-13）；還沒跑的話當成沒有，公開連結那一頁照舊。
   try { [S.open, S.held] = await Promise.all([D.openLinks(), D.heldList().catch(() => [])]); S.openErr = ""; }
-  catch (e) { S.open = null; S.openErr = D.says(e); }
+  catch (e) { S.open = null; S.openErr = D.says(e); return; }
+  // 開著的那幾條，看一眼他們打開會看到的題目裡有沒有 email 與滿 18 歲（2027-03-14）。看不到就不提醒。
+  const live = (S.open.links || []).filter(l => UI.openState(l) === "live" && l.token);
+  S.openGaps = Object.fromEntries(await Promise.all(live.map(l => D.joinForm(l.token).then(d => [l.id, UI.linkGaps(d && d.sets)], () => [l.id, []]))));
 }
 async function run(label, fn) {
   S.busy = true; S.msg = ""; render();
@@ -681,6 +684,8 @@ document.addEventListener("click", async e => {
     const at = Math.max(0, Math.min(Number(b.dataset.at) || 0, S.questions.length));
     // 現成的題目（data-preset：念過的學校、工作經歷）只有個人連結的題目收，別種表單就算送來也當成一般短答。
     const preset = (S.results.form || {}).kind === "profile" ? b.dataset.preset : "";
+    // 滿 18 歲的勾選一套只能有一題（同一個代號資料庫不收第二題）。
+    if (preset === "over18" && S.questions.some(q => q.key === "over18")) { UI.toast(T("msg.over18Once")); return; }
     const q = fresh(UI.F.blankBlock(b.dataset.type, (S.results.form || {}).lang === "en", preset));
     await restructure(qs => { qs.splice(at, 0, q); return qs; }, at); return;
   }

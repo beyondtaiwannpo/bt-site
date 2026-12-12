@@ -93,6 +93,8 @@ a{color:var(--ink)}
 .pf-tabs ol{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0}
 .pf-tabs button{display:flex;align-items:center;min-height:44px;padding:8px 18px;border:1px solid rgba(16,42,134,.2);border-radius:999px;background:rgba(255,255,255,.5);color:var(--ink);font:500 15px/1.2 var(--body);cursor:pointer;transition:border-color var(--dur-2) var(--ease),background var(--dur-2) var(--ease)}
 .pf-tabs button:hover{border-color:var(--bt-navy)}
+.pf-tabs button[aria-disabled]{opacity:.55;border-style:dashed;cursor:not-allowed}
+.pf-tabs #pf-lock{margin:10px 2px 0}
 .pf-tabs button[aria-current]{border-color:var(--bt-navy);background:var(--bt-navy);color:var(--bt-cream);font-weight:600}
 /* 每一個分頁最上面那一行：這一頁填的東西會出現在哪裡。2026-12-11 晚上起只剩給講者的那幾套有（答案會公開在活動頁上）。 */
 .pf-shows{margin:0 0 18px;padding:10px 14px;border-left:3px solid var(--bt-teal,#97b7c9);background:rgba(151,183,201,.16);border-radius:0 10px 10px 0;font-size:15px;line-height:1.65}
@@ -119,11 +121,6 @@ html[data-lang="zh"] .pf-card h2{font-family:var(--han);font-weight:900;font-siz
 .pf-hero h1{color:var(--bt-cream);margin:0 0 18px;max-width:20em}
 .pf-hero p{margin:0 0 14px;font-size:16.5px;line-height:1.8;max-width:36em;color:rgba(237,229,216,.94)}
 .pf-hero .pf-thanks{margin:18px 0 0;font-weight:500;color:var(--bt-cream)}
-.pf-login{display:flex;align-items:center;gap:16px 20px;flex-wrap:wrap;margin:18px 0 0;padding:16px 18px;border-radius:16px;
-  background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.16)}
-.pf-login p{flex:1 1 300px;margin:0;font-size:15px;line-height:1.7}
-.pf-login .pf-login-btn{flex:none;background:var(--bt-orange);border-color:var(--bt-orange);color:var(--bt-navy);padding:12px 26px}
-.pf-login .pf-login-btn:hover{background:var(--bt-cream);border-color:var(--bt-cream);color:var(--bt-navy)}
 .pf-self + .pf-hero{margin-top:10px}
 .pf-h{font-size:14px;line-height:1.6;color:rgba(16,42,134,.82);margin:0 0 8px;overflow-wrap:anywhere}
 .pf-n{white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -154,21 +151,14 @@ html[data-lang="zh"] .pf-card h2{font-family:var(--han);font-weight:900;font-siz
 .pf-photo{display:flex;gap:14px;align-items:center;margin:4px 0 6px}
 .pf-photo img{width:72px;height:72px;flex:none;border-radius:999px;object-fit:cover;background:rgba(255,196,108,.35)}
 .pf-photo .pf-h{margin:0;min-width:0}
-.pf-adult{margin-top:26px;padding-top:22px;border-top:1px solid rgba(16,42,134,.14)}
+.pf-save{margin-top:26px;padding-top:22px;border-top:1px solid rgba(16,42,134,.14)}
 .pf-nav{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:26px}
-/* 2026-12-11 公開連結那一步（?j=…，src/join.js）：滿不滿 18 歲那兩個選項並排，未滿 18 歲才出現的那一塊往內縮一點。 */
-fieldset.pf-f{border:0;padding:0}
-fieldset.pf-f legend{padding:0}
-.pj-opts{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
-@media (min-width:620px){.pj-opts{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.pj-minor{border-left:3px solid var(--bt-orange);padding:2px 0 0 16px;margin:0 0 18px}
-.pj-minor[hidden]{display:none}
 .pf-oh a{color:inherit}
 .pf-keep{margin:16px 2px 0}
 .pf-done h1{margin-bottom:12px}
 .pf-done p{margin:0 0 10px;font-size:16px;line-height:1.7}
 .pf-sum{margin:0 0 14px;padding-left:1.3em;font-size:16px;line-height:1.7}
-.pf-acc{margin:6px 0 22px;padding:18px 18px 8px;border:1.5px solid var(--bt-orange);border-radius:16px;background:rgba(255,196,108,.16);min-width:0}
+.pf-acc{margin:18px 0 22px;padding:18px 18px 8px;border:1.5px solid var(--bt-orange);border-radius:16px;background:rgba(255,196,108,.16);min-width:0}
 .pf-acc h2{margin:0 0 8px;font-size:20px}
 .pf-acc p{overflow-wrap:anywhere}
 .pf-accnav{margin:4px 0 12px}

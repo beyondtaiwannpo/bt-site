@@ -332,14 +332,8 @@ test("★ 個人連結的四種狀態：沒有、有效（管的人）、有效�
   const dead = sec({ ...PERSON, link: { ...LINK, expired: true } }, MGR, true);
   assert.match(dead, /<span class="tag closed">過期了<\/span> 這條連結在 2027-02-18 過期了，他打不開。要用的話開一條新的。/);
   assert.match(dead, /<button class="btn sm" data-act="link-create">開一條新的<\/button>/); assert.doesNotMatch(dead, /rc-plink|link-copy|link-revoke|tok0123/);
-  // 還在念高中的學員（畢業年空的或還沒到）：沒有按鈕，講為什麼。跟資料庫的 minor_no_link 同一條
-  const hs = { ...PERSON, link: null, person: { ...PERSON.person, kind: "student", grad_year: null } };
-  assert.match(sec(hs, MGR, true), /還在念高中的學員不開個人連結，這條連結是給成年人用的：填了就是願意讓 BT 公開，而未成年一律不對外。如果他已經畢業了，先在基本資料補上畢業年。/);
-  assert.doesNotMatch(sec(hs, MGR, true), /data-act="link-create"/);
-  assert.equal(UI.linkBlocked({ kind: "student", grad_year: null }, 2026), true); assert.equal(UI.linkBlocked({ kind: "student", grad_year: 2026 }, 2026), true);
-  assert.equal(UI.linkBlocked({ kind: "student", grad_year: 2025 }, 2026), false); assert.equal(UI.linkBlocked({ kind: "guest", grad_year: null }, 2026), false);
-  assert.match(read("supabase/migrations/2027-01-03-people-network.sql"), /pe\.kind = 'student' and \(pe\.grad_year is null or pe\.grad_year >= extract\(year from now\(\)\)::int\) then raise exception 'minor_no_link'/);
-  assert.equal(says(new Error("minor_no_link")), RS.T("link.minor"));
+  // 2027-03-14：還在念高中的學員也開得了（以前沒有按鈕）
+  assert.match(sec({ ...PERSON, link: null, person: { ...PERSON.person, kind: "student", grad_year: null } }, MGR, true), /data-act="link-create"/);
   // main.js：已經有一條的時候先問；QR 還沒接的時候按了不出事
   const m = read("admin/records/src/main.js");
   assert.match(m, /if \(S\.person && S\.person\.link && UI\.needAsk\(S, b, T\("link\.renewAsk"\)\)\) return;/);

@@ -43,6 +43,7 @@ export function policyNoticeHTML(today) {
 // invite（2026-10-29）：有邀請連結的時候，卡片最上面一條說這是寄給誰的，Google 那顆放第一顆（他只要選對帳號）。
 export function inviteBannerHTML(inv) {
   if (!inv) return "";
+  if (inv.mine) return `<div class="note" style="margin:0 0 16px">${T("inv.mine")}</div>`;
   const st = inv.status;
   if (st === "claimed") return `<div class="wnote" style="margin:0 0 16px">${T("inv.bannerClaimed")}</div>`;
   if (st === "expired" || st === "revoked") return `<div class="wnote" style="margin:0 0 16px">${T("inv.bannerDead")}</div>`;
@@ -95,7 +96,7 @@ export function authHTML(mode, msg, email, busy, invite, student) {
   </div>`;
 
   // 標題底下那一句：幹部自己登入的那一種沒有（2026-12-07 拿掉「用你註冊時的 email 登入。」），標題就自己留那一段空白。
-  const sub = invite ? T("inv.sub") : up ? T(student ? "auth.subUpStudent" : "auth.subUp") : student ? T("auth.subInStudent") : "";
+  const sub = invite && invite.mine ? T("inv.mineSub") : invite ? T("inv.sub") : up ? T(student ? "auth.subUpStudent" : "auth.subUp") : student ? T("auth.subInStudent") : "";
   return `<div class="card">
     <h2${sub ? "" : ' style="margin-bottom:22px"'}>${up ? T("auth.signup") : T("auth.signin")}</h2>
     <!-- 註冊不再需要邀請碼（2026-09-01，階段 5-7 把門搬到角色升級）。
@@ -106,7 +107,7 @@ export function authHTML(mode, msg, email, busy, invite, student) {
     ${sub ? `<div class="sub">${sub}</div>` : ""}
     ${inviteBannerHTML(invite)}
     ${msg ? `<div class="wnote" style="margin:0 0 16px">${esc(msg)}</div>` : ""}
-    ${invite ? `<div class="stack" style="margin-bottom:14px"><button class="btn" data-act="do-google">${T("inv.google")}</button></div><div class="mini" style="margin:0 0 14px">${T("inv.orEmail")}</div>` : ""}
+    ${invite ? `<div class="stack" style="margin-bottom:14px"><button class="btn" data-act="do-google">${T(invite.mine ? "inv.mineGoogle" : "inv.google")}</button></div><div class="mini" style="margin:0 0 14px">${T("inv.orEmail")}</div>` : ""}
     <!-- 邀請碼那格的 autocapitalize/autocorrect/spellcheck 全部關掉。
          **大小寫那一半已經不再是理由**：trigger 現在是
          where upper(btrim(code)) = upper(btrim(v_code))，手機鍵盤把第一個字母變成大寫

@@ -33,7 +33,7 @@ test("★ 資料庫有新的那一支：Facebook 那一格讀寫名單上那一�
   assert.equal(s.ctV, true);
   assert.equal(s.answers["q-fb"], "https://facebook.com/test.guest", "名單上的值帶進題目的格子");
   assert.equal(P.isLinked(s, "contacts.facebook"), true);
-  assert.deepEqual(P.contactsPayload(s), { adult: false, contacts: { facebook: "https://facebook.com/test.guest" } }, "只送有題目連過去的那一種，WeChat、WhatsApp 不送（不動名單上的值）");
+  assert.deepEqual(P.contactsPayload(s), { contacts: { facebook: "https://facebook.com/test.guest" } }, "只送有題目連過去的那一種，WeChat、WhatsApp 不送（不動名單上的值）");
   const pl = P.toPayload(s, SERVER.profile);
   assert.deepEqual(Object.keys(pl.contacts), P.CONTACT_KEYS, "rc_public_profile_save 那一包不帶新的三種（它不認得）");
   assert.equal("fb" in pl.story, false, "連到名單的格子不存進故事");
@@ -57,7 +57,7 @@ test("★ 新的那一支還沒跑：那一格當成一般的題目，答案照�
   assert.equal(P.isLinked(later, "contacts.facebook"), true);
   const m = read("profile/src/main.js");
   assert.match(m, /supabase\.rpc\("rc_public_profile_contacts", \{ p_token: token\(\) \}\)\.then\(r => \(r\.error \? null : r\.data\), \(\) => null\)/, "讀不到（還沒跑）就是 null，頁面照樣開");
-  assert.match(m, /const cp = UI\.contactsPayload\(S\.form\);\s*if \(cp\) \{ const r3 = await supabase\.rpc\("rc_public_profile_contacts_save", \{ p_token: token\(\), p: cp \}\); if \(r3\.error\) throw r3\.error; \}/);
+  assert.equal(P.savePayload(s).contacts, null); assert.ok("facebook" in P.savePayload(later).contacts.contacts);
 });
 
 // 2026-12-11 稍晚：「關於我」整頁拿掉了（Paul：「delete 關於我」）。短介紹現在只有一個入口：連到它的那一題。

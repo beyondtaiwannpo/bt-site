@@ -1,6 +1,6 @@
 // /profile/ 的邏輯（2027-01-03，人的名錄變成關係網）。畫面與純函式在 ./ui.js，資料庫那一半在 supabase/migrations/2027-01-03-people-network.sql。
-// ⚠ 這一頁沒登入也要能填。讀用 rc_public_profile(token)、存用 rc_public_profile_save(token, p)，兩支是開給 anon 的。
-//   門在資料庫：連結不對、過期、被撤銷就回 null；一條連結一小時最多存 40 次；沒勾滿 18 歲不收。
+// ⚠ 這一頁沒登入也要能填。讀用 rc_public_profile(token)、存用 rc_public_profile_save_all(token, p)，兩支是開給 anon 的。
+//   門在資料庫：連結不對、過期、被撤銷就回 null；一條連結一小時最多存 40 次。
 // ⚠ 網址上的 token 等於那個人資料的鑰匙。它只出現在下面叫資料庫的那兩句與換語言的網址（UI.langHref），
 //   **不要印到 console、不要放進 sessionStorage、不要接到任何別的網址後面**。草稿的鑰匙是它的雜湊（UI.draftKey）。
 // 這裡管：載入、換分頁、存、存完重讀一次、語言、填到一半的內容（只留在這個分頁）。
@@ -22,15 +22,15 @@ import * as Join from "./join.js";
 // 2027-02-09：step 是現在在第幾個分頁（UI.tabsOf，從 1 算）。ok 是存好之後那一句（留在表單上的時候才有）。
 // 2027-03-08：up 是正在上傳的那幾格、names 是傳好的檔名（畫面上給他看，只在記憶體）、hash 是連結的 sha256（上傳的資料夾，算一次就記著）。
 // 2027-03-09：thumbs 是照片那一格剛傳好的那幾張（路徑 → people bucket 的公開網址，只在記憶體，畫小圖用）。
-const S = { view: "loading", data: null, form: UI.blank(), step: 1, errors: {}, msg: "", ok: "", busy: false, offline: false, base: "", self: false, tok: "", account: null, mine: "", uid: "", alumni: null, member: null, up: {}, names: {}, hash: "", thumbs: {} };
+const S = { view: "loading", data: null, form: UI.blank(), step: 1, errors: {}, msg: "", ok: "", busy: false, offline: false, base: "", self: false, tok: "", account: null, mine: "", uid: "", alumni: null, member: null, up: {}, names: {}, hash: "", key: "", thumbs: {} };
 const tabCount = () => UI.tabsOf(S.form).length;
 const root = () => document.getElementById("pf-root");
 const isEn = () => document.documentElement.getAttribute("data-lang") === "en";
 const urlToken = () => new URLSearchParams(location.search).get("t") || "";
-// 公開連結（S.join）借同一個位子記草稿的鑰匙；它打不開任何人的資料，叫資料庫的時候走另外兩支（rc_public_join_form、rc_public_join_full）。
+// 公開連結（S.join）借同一個位子記草稿的鑰匙；它打不開任何人的資料，叫資料庫的時候走另外兩支（rc_public_join_form、rc_public_join_step）。
 const token = () => urlToken() || S.tok;
 // 2026-12-11 公開連結（?j=…）：名單上還沒有的人自己加進名單。跟個人連結同一個畫面，差別是還沒有這個人：
-// 前面幾頁不存，最後一頁一次送出（bootJoin、sendJoin）。送出之後的那兩張畫面在 ./join.js。
+// 存第一頁的時候才建（bootJoin、saveJoin）。存好之後的那一張畫面在 ./join.js。key 是接著存後面幾頁用的鑰匙。
 // 網址上同時有 ?t= 的時候照個人連結走。
 const joinToken = () => (urlToken() ? "" : new URLSearchParams(location.search).get("j") || "");
 const meta = () => { const d = S.data || {}, pf = d.profile || {}; return { events: d.events, photo_url: pf.photo_url, expires_at: d.expires_at, done_at: pf.done_at, self: S.self, account: S.account }; };
@@ -38,7 +38,7 @@ const meta = () => { const d = S.data || {}, pf = d.profile || {}; return { even
 function render() {
   const el = root(); if (!el) return;
   if (S.view === "closed") el.innerHTML = Join.closedHTML(isEn());
-  else if (S.view === "sent") el.innerHTML = Join.sentHTML(S.form.age === "yes", S.form.contacts.email, isEn());
+  else if (S.view === "sent") el.innerHTML = Join.sentHTML(S.form.contacts.email, isEn());
   else if (S.view === "wrong") el.innerHTML = UI.wrongLinkHTML(isEn());
   else if (S.view === "nomine") el.innerHTML = UI.noMineHTML(isEn(), S.mine);
   else if (S.view === "fail") el.innerHTML = UI.loadFailHTML(isEn(), S.offline);
@@ -61,12 +61,14 @@ function sync() {
 }
 // 填到一半的內容：停手 300 毫秒才寫一次；換步、離開分頁時馬上寫。
 let draftTimer = 0;
-function keep() { clearTimeout(draftTimer); draftTimer = 0; if (S.view === "form") UI.draftSave(token(), S.form, S.step, S.base); }
+function keep() { clearTimeout(draftTimer); draftTimer = 0; if (S.view === "form" && !S.left) UI.draftSave(token(), S.form, S.step, S.base); }
 function keepSoon() { clearTimeout(draftTimer); draftTimer = setTimeout(keep, 300); }
 
 // 換分頁：不檢查、不存，打到一半的留在狀態與草稿裡（存的時候每一次都送整份，別頁改過的也一起存）。
 function go(step) {
   sync();
+  // 第一頁還沒存好：後面的點不開，講為什麼（已經寫在分頁底下，這裡讓讀螢幕的人也聽得到）。
+  if (UI.isLocked(S.form) && step > 1) { S.step = 1; S.ok = ""; S.msg = UI.lockText(S.form, isEn()); keep(); render(); window.scrollTo(0, 0); return; }
   S.step = Math.min(Math.max(step, 1), tabCount()); S.msg = ""; S.ok = "";
   keep(); render(); land();
 }
@@ -86,51 +88,44 @@ async function load() {
   S.rows = rows || null; S.more = more || null; S.about = about || null;
   return data && data.person ? data : null;
 }
-async function save() {
+// 存這一頁。leave 是「儲存並登入」那一顆：存好就到登入頁。
+async function save(leave) {
   if (S.busy) return;
+  if (joinToken()) return saveJoin(leave);
   sync();
-  // 整份看一遍（別的分頁還沒看到的題目先不擋，UI.validate 的第二個參數）。沒勾「我已滿 18 歲」、名字空的、格式不對的，都在這裡擋下來，不叫資料庫。
+  // 整份看一遍（別的分頁還沒看到的題目先不擋，UI.validate 的第二個參數）。名字或 email 空的、格式不對的，都在這裡擋下來，不叫資料庫。
+  if (UI.isLocked(S.form)) S.step = 1;   // 草稿記著第 2 頁、可是後面還沒開：畫面上是第 1 頁，存的也是第 1 頁
   const here = S.step, v = UI.validate(S.form, here, isEn());
   S.ok = "";
-  if (!v.ok) { S.errors = v.errors; if (v.step) S.step = v.step; S.msg = Object.keys(v.errors).length === 1 && v.errors.adult ? "" : UI.t("fix", isEn()); keep(); render(); land(); return; }
+  if (!v.ok) { badForm(v); return; }
   S.errors = {}; S.msg = ""; S.busy = true; keep(); render();
   try {
     if (!supabase) throw new Error("no_client");
-    const { error } = await supabase.rpc("rc_public_profile_save", { p_token: token(), p: UI.toPayload(S.form, S.data && S.data.profile) });
+    // 2027-03-14：姓名與故事、學校與工作、多的聯絡方式、暱稱，一趟存完（以前分四支叫）。任何一段不對就整份不存。
+    const { error } = await supabase.rpc("rc_public_profile_save_all", { p_token: token(), p: UI.savePayload(S.form, S.data && S.data.profile) });
     if (error) throw error;
-    // 學校與工作那兩題：一筆寫成名單上的一列，另外一支存（資料庫有那一支、表單裡有那兩題才叫）。
-    const rp = S.form.rowsV ? UI.rowsPayload(S.form) : null;
-    if (rp) { const r2 = await supabase.rpc("rc_public_profile_rows_save", { p_token: token(), p: rp }); if (r2.error) throw r2.error; }
-    // 題目的格子連到 Facebook、WeChat、WhatsApp 的：另外一支存（一樣是資料庫有那一支、表單裡有連過去的格子才叫）。
-    const cp = UI.contactsPayload(S.form);
-    if (cp) { const r3 = await supabase.rpc("rc_public_profile_contacts_save", { p_token: token(), p: cp }); if (r3.error) throw r3.error; }
-    // 2027-03-09：題目的格子連到暱稱、「怎麼認識 BT」的，另外一支存（資料庫有那一支、表單裡有連過去的格子才叫）。
-    const ap = UI.aboutPayload(S.form);
-    if (ap) { const r4 = await supabase.rpc("rc_public_profile_about_save", { p_token: token(), p: ap }); if (r4.error) throw r4.error; }
     // 照片那一格剛傳了一張：把它在 people bucket 的公開網址交給資料庫，資料庫驗過號碼與檔案才換掉名單上的照片。
     const ph = UI.photoAnswer(S.form);
     if (ph) {
       const url = supabase.storage.from("people").getPublicUrl(ph).data.publicUrl;
-      const r5 = await supabase.rpc("rc_public_profile_photo", { p_token: token(), p: { url, adult: S.form.adult === true } }); if (r5.error) throw r5.error;
+      const r5 = await supabase.rpc("rc_public_profile_photo", { p_token: token(), p: { url } }); if (r5.error) throw r5.error;
     }
     UI.draftClear(token());
     // 存完重讀一次：新加的學歷與經歷這時候才有 id，下一次存才是「改那一列」而不是再加一列。
     // 讀不回來不算失敗（已經存進去了），留著畫面上那一份，照樣說存好了。
     try {
       const d = await load();
-      if (d) { S.data = d; S.base = (d.profile && d.profile.updated_at) || ""; S.form = withAlumni(Object.assign(UI.fromServer(d, S.rows, S.more, S.about), { adult: S.form.adult, age: S.form.age })); }
+      if (d) { S.data = d; S.base = (d.profile && d.profile.updated_at) || ""; S.form = withAlumni(UI.fromServer(d, S.rows, S.more, S.about)); }
     } catch (e) { /* 留著原本那一份 */ }
+    if (S.form.ask) S.form.open = true;   // 第一頁存好了（有 email 才存得了），後面的分頁打開
     // 開帳號：登入的人本來就有帳號，不用問。這一步失敗不算沒存（檔案已經存進去了），那一塊講一句就好。
-    // 2027-02-09：拿連結的人第一次存（不用等到最後一頁）就開；問過、有結果了就不再問（不然每存一頁寄一次）。
+    // 2027-02-09：拿連結的人第一次存（不用等到最後一頁）就開；問過、有結果了就不再問（不然每存一頁寄一次）。換了 email 才再問一次。
+    const mailNow = String(S.form.contacts.email || "").trim().toLowerCase(), a = S.account;
     if (S.self) S.account = { state: "self" };
-    else if (!S.account || S.account.state === "error" || S.account.state === "no_email") S.account = await accountFor();
-    S.busy = false;
-    // 登入的人：留在這一頁，講一句存好了。拿連結的人：往下一頁；最後一頁存完才是「存好了」那一頁（帳號那一塊在那裡）。
-    const tabs = UI.tabsOf(S.form);
-    if (S.self) S.ok = UI.t("saved", isEn());
-    else if (here < tabs.length) { S.step = here + 1; S.ok = UI.t("savedNext", isEn(), { next: UI.tabLabel(tabs[here], isEn()) }); }
-    else S.view = "done";
-    render(); land();
+    else if (!a || a.state === "error" || a.state === "no_email" || (a.email && a.email !== mailNow)) S.account = await accountFor();
+    if (!S.self) mailForSignIn();
+    if (leave && S.account.state !== "error") { S.left = true; location.assign(UI.accountHref(S.account, isEn())); return; }
+    saved(here);
   } catch (err) {
     // 沒存進去：他打的每一個字都留在 S.form 與草稿裡，畫面回到有錯的那一步，講原因。
     const at = UI.errorField(err);
@@ -142,6 +137,18 @@ async function save() {
     console.error("/profile/ 沒存進去：", pe.code);
     keep(); render(); land();
   }
+}
+// 登入那一頁先幫他填好 email。只放在這個分頁裡，不進網址。
+function mailForSignIn() { try { sessionStorage.setItem("bt-join-mail", String(S.form.contacts.email || "").trim()); } catch (e) { /* 沒有就自己打 */ } }
+function badForm(v) { S.errors = v.errors; if (v.step) S.step = v.step; S.msg = UI.t("fix", isEn()); keep(); render(); land(); }
+// 存好了。登入的人：留在這一頁，講一句存好了。拿連結的人：往下一頁；最後一頁存完才是「存好了」那一頁。
+function saved(here) {
+  S.busy = false;
+  const tabs = UI.tabsOf(S.form);
+  if (S.self) S.ok = UI.t("saved", isEn());
+  else if (here < tabs.length) { S.step = here + 1; S.ok = UI.t("savedNext", isEn(), { next: UI.tabLabel(tabs[here], isEn()) }); }
+  else S.view = S.form.join ? "sent" : "done";
+  render(); land();
 }
 
 async function accountFor() {
@@ -170,8 +177,9 @@ async function selfTabs(uid) {
   } catch (e) { /* 沒有那一頁就是了 */ }
 }
 // 把校友頁、幹部那兩格放回表單的狀態（從資料庫或草稿重建之後都要放一次）。
-// ask：拿連結的人（沒有登入）第一頁多問滿 18 歲了沒、登入用的 email；登入的人已經有帳號，不問。
-const withAlumni = f => Object.assign(f, S.self ? {} : { ask: true }, S.alumni ? { alumni: S.alumni } : {}, S.member ? { member: S.member } : {});
+// ask：拿連結的人（沒有登入）。open：第一頁以前就存過、有 email，後面的分頁一開始就是開的。
+const opened = () => { const d = S.data || {}; return !!((d.profile || {}).done_at && (d.contacts || {}).email); };
+const withAlumni = f => Object.assign(f, S.self ? {} : { ask: true, open: opened() }, S.alumni ? { alumni: S.alumni } : {}, S.member ? { member: S.member } : {});
 // 登入的人：跟資料庫要他自己的那一條。沒登入、名單上沒有他、他是幹部，都回空字串（S.mine 記為什麼）。
 async function mine() {
   let session = null;
@@ -201,8 +209,8 @@ async function boot() {
     S.data = d; S.base = (d.profile && d.profile.updated_at) || ""; S.form = withAlumni(UI.fromServer(d, S.rows, S.more, S.about));
     const draft = UI.draftLoad(token(), S.base);
     // 草稿裡沒有題目（每次照資料庫那一份）；答案疊在資料庫那一份上面，草稿比較舊的那幾題不會把存過的蓋成空的。
-    // 要不要勾滿 18 歲也照資料庫那一份（草稿裡沒有，倒回來是「要勾」）。
-    if (draft) { S.form = withAlumni(Object.assign(draft.state, { needAdult: S.form.needAdult, hasMore: S.form.hasMore, rowsV: S.form.rowsV, ctV: S.form.ctV, aboutV: S.form.aboutV, education: S.form.education, career: S.form.career, middle: draft.state.middle || S.form.middle, high: draft.state.high || S.form.high, sets: S.form.sets, answers: Object.assign({}, S.form.answers, draft.state.answers) })); S.step = Math.min(draft.step, tabCount()); }
+    // 滿 18 歲了沒、後面的分頁開了沒，也照資料庫那一份。
+    if (draft) { S.form = withAlumni(Object.assign(draft.state, { over18: S.form.over18, hasMore: S.form.hasMore, rowsV: S.form.rowsV, ctV: S.form.ctV, aboutV: S.form.aboutV, education: S.form.education, career: S.form.career, middle: draft.state.middle || S.form.middle, high: draft.state.high || S.form.high, sets: S.form.sets, answers: Object.assign({}, S.form.answers, draft.state.answers) })); S.step = Math.min(draft.step, tabCount()); }
     // 草稿裡有剛傳好、還沒存的照片：小圖照它的公開網址畫回來（S.thumbs 只在記憶體，重新整理就沒了）。
     { const ph = UI.photoAnswer(S.form); if (ph) S.thumbs = { [ph]: supabase.storage.from("people").getPublicUrl(ph).data.publicUrl }; }
     S.view = "form"; render();
@@ -224,8 +232,9 @@ async function bootJoin() {
     S.tok = "join:" + joinToken();
     S.form = UI.joinState(data);
     const draft = UI.draftLoad(token(), "");
+    S.key = draft ? keyGet() : "";
     // 草稿只拿他打過的字；題目、資料庫認得哪幾格，照這一次問到的。
-    if (draft) { const b = S.form; S.form = Object.assign({}, b, draft.state, { adult: false, needAdult: b.needAdult, hasMore: b.hasMore, rowsV: b.rowsV, ctV: b.ctV, aboutV: b.aboutV, sets: b.sets, answers: Object.assign({}, b.answers, draft.state.answers), middle: [], high: [] }); S.step = Math.min(draft.step, tabCount()); }
+    if (draft) { const b = S.form; S.form = Object.assign({}, b, draft.state, { open: !!S.key, hasMore: b.hasMore, rowsV: b.rowsV, ctV: b.ctV, aboutV: b.aboutV, sets: b.sets, answers: Object.assign({}, b.answers, draft.state.answers), middle: [], high: [] }); S.step = Math.min(draft.step, tabCount()); }
     S.view = "form";
   } catch (e) {
     console.error("/profile/ 公開連結載入失敗：", UI.parseError(e).code);
@@ -233,31 +242,38 @@ async function bootJoin() {
   }
   render();
 }
-// 往下一頁：只看這一頁，不存。
-function nextJoin() {
+// 鑰匙（rc_public_join_step 回的）：後面幾頁接著存同一個人用的，只能寫、讀不到任何東西，24 小時失效。跟草稿放一起，這個分頁關掉就沒了。
+const keyAt = () => UI.draftKey(token()) + ".k";
+function keyGet() { try { return sessionStorage.getItem(keyAt()) || ""; } catch (e) { return ""; } }
+function keySet(k) { S.key = k; try { if (k) sessionStorage.setItem(keyAt(), k); } catch (e) { /* 存不了就只留在記憶體 */ } }
+// 公開連結存這一頁。第一頁存好，資料庫建人、開登入，後面的分頁才打開。
+async function saveJoin(leave) {
   sync();
-  const v = UI.validate(S.form, S.step, isEn());
-  if (!v.ok) { S.errors = v.errors; if (v.step) S.step = v.step; S.msg = UI.t("fix", isEn()); keep(); render(); land(); return; }
-  S.errors = {}; go(S.step + 1);
-}
-async function sendJoin() {
-  if (S.busy) return;
-  sync();
-  const v = UI.validate(S.form, null, isEn());   // 送出的時候每一頁都看
-  if (!v.ok) { S.errors = v.errors; if (v.step) S.step = v.step; S.msg = UI.t("fix", isEn()); keep(); render(); land(); return; }
+  if (UI.isLocked(S.form)) S.step = 1;   // 草稿記著第 2 頁、可是後面還沒開：畫面上是第 1 頁，存的也是第 1 頁
+  const here = S.step, v = UI.validate(S.form, here, isEn());
+  S.ok = "";
+  if (!v.ok) { badForm(v); return; }
   S.errors = {}; S.msg = ""; S.busy = true; keep(); render();
   try {
-    const { error } = await supabase.rpc("rc_public_join_full", { p_token: joinToken(), p: UI.joinPayload(S.form, isEn()) });
+    const { data, error } = await supabase.rpc("rc_public_join_step", { p_token: joinToken(), p_key: S.key || "", p: UI.joinPayload(S.form, isEn()) });
     if (error) throw error;
-    UI.draftClear(token()); S.view = "sent";
+    keySet((data && data.key) || ""); S.form.open = true; keep();
+    if (leave || here >= tabCount()) { UI.draftClear(token()); try { sessionStorage.removeItem(keyAt()); } catch (e) { /* 同上 */ } }
+    mailForSignIn();
+    if (leave) { S.left = true; location.assign(Join.signInHref(isEn())); return; }
+    saved(here);
   } catch (err) {
     const pe = Join.parseError(err);
+    S.busy = false;
     if (pe.code === "closed_link") S.view = "closed";
-    else if (pe.field) { S.errors = { [pe.field]: pe.error }; S.step = pe.field === "agree" ? S.step : 1; S.msg = UI.t("fix", isEn()); }
-    else S.msg = Join.t("e_" + (navigator.onLine === false ? "network" : pe.code), isEn());
-    console.error("/profile/ 公開連結沒送出去：", pe.code);
+    else if (pe.field) {
+      // 那一格多半是題目裡的一格：照 validate 的同一套規矩掛上去。
+      const l = UI.linkedBoxes(S.form).find(x => x.path === pe.field || (pe.field === "name_en" && x.path === "name_zh"));
+      S.errors = { [l ? "ans." + l.q.id : pe.field]: l ? "fx:" + UI.errorText(pe.error, isEn()) : pe.error }; S.step = 1; S.msg = UI.t("fix", isEn());
+    } else S.msg = Join.t("e_" + (navigator.onLine === false ? "network" : pe.code), isEn());
+    console.error("/profile/ 公開連結沒存進去：", pe.code);
+    render(); land();
   }
-  S.busy = false; render(); land();
 }
 function joinLang() { const a = document.getElementById("lang"); if (a) a.setAttribute("href", Join.langHref(joinToken(), isEn() ? "zh" : "en")); }
 
@@ -331,13 +347,6 @@ function onInput(e) {
   }
   if (!el.name) return;
   S.form = UI.setField(S.form, el.name, el.type === "checkbox" ? el.checked : el.value);
-  // 滿 18 歲了沒：公開連結選了「還沒」要換成短的那一張，所以重畫一次，焦點留在他剛選的那一個。
-  if (el.name === "age") {
-    if (e.type !== "change") return;
-    const id = el.id; sync(); delete S.errors.age; S.msg = ""; keep();
-    if (!S.form.join) { const box = el.closest(".pf-f"), er = document.getElementById("pf-age-e"); if (box) box.classList.remove("pf-bad"); if (er) { er.hidden = true; er.textContent = ""; } return; }
-    render(); const r = document.getElementById(id); if (r) r.focus({ preventScroll: true }); return;
-  }
   // 「名字至少填一個」標在英文名字那一格，填了中文名字也要把它收掉。
   for (const name of el.name === "name_zh" ? ["name_zh", "name_en"] : [el.name]) clearError(name);
   const count = document.getElementById(UI.fieldId(el.name) + "-c");
@@ -350,8 +359,7 @@ document.addEventListener("click", e => {
   const b = e.target && e.target.closest && e.target.closest("#pf-root [data-nav],#pf-root [data-go]");
   if (!b || b.disabled) return;
   if (b.dataset.nav === "save") save();
-  else if (b.dataset.nav === "next") nextJoin();
-  else if (b.dataset.nav === "send") sendJoin();
+  else if (b.dataset.nav === "save-go") save(true);
   // 回去改：回到他剛才那一頁（最後一頁存完才會到「存好了」，所以是最後一頁）。
   else if (b.dataset.nav === "edit") { S.view = "form"; S.step = Math.min(S.step, tabCount()); S.errors = {}; S.msg = ""; S.ok = ""; render(); land(); }
   else if (b.dataset.go) go(Number(b.dataset.go));
@@ -359,6 +367,8 @@ document.addEventListener("click", e => {
 // 表單裡按 Enter 不送出（這一頁沒有「送出表單」這件事，只有下一步與儲存兩顆按鈕）。
 document.addEventListener("submit", e => { e.preventDefault(); });
 // 離開或切到別的分頁：把還沒寫的草稿寫掉。
+// 按了「儲存並登入」離開：草稿已經清掉，離開的那一刻不要再寫回去（S.left）。按上一頁回來就照常。
+window.addEventListener("pageshow", e => { if (e.persisted && S.left) { S.left = false; S.busy = false; render(); } });
 window.addEventListener("pagehide", () => { sync(); keep(); });
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { sync(); keep(); } });
 

@@ -8206,6 +8206,68 @@ chkraise "沒勾同意照舊被擋" "need_agree" "set local role anon; perform p
 psql -d "${DB}" -X -A -t -q -c "update public.rc_open_links set revoked_at = now() where token = '${JPT}';" >/dev/null
 chkraise "★ 撤銷之後送不進來" "closed_link" "set local role anon; perform public.rc_public_join_full('${JPT}', '{\"name_en\":\"X\",\"email\":\"jp-x@example.com\",\"adult\":true,\"agree\":true}'::jsonb);"
 
+echo "── 兩條連結都先存「關於你」再開登入；滿 18 歲只管公開不公開（2027-03-14-link-order-and-age.sql）──"
+# 守的是：email 在不在名單上回的形狀一樣；已經在名單上的一個字都不改；沒勾滿 18 歲的人怎麼存都不會公開；登入之後只接得到寄給自己（確認過的）email 的那一份。
+JSM=supabase/migrations/2027-03-14-link-order-and-age.sql
+psql -d "${DB}" -X -A -t -q -c "alter table auth.users add column if not exists email_confirmed_at timestamptz;" >/dev/null 2>&1
+JSPOL=$(psql -d "${DB}" -X -A -t -q -c "select count(*) from pg_policies where schemaname = 'public'" | tr -d ' \n')
+for i in 1 2; do
+  js=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${JSM}" 2>&1 || true)
+  if echo "${js}" | grep -q "OVERALL|||PASS$" && ! echo "${js}" | grep -q "|FAIL"; then echo "  ok   那一支驗收表全 PASS（第 ${i} 次跑）"; pass=$((pass+1)); else echo "  FAIL 那一支第 ${i} 次跑："; echo "${js}" | head -12; fail=$((fail+1)); fi
+done
+chk "沒有任何一條 RLS 政策多出來或少掉" "${JSPOL}" "select count(*) from pg_policies where schemaname = 'public'"
+JST=$(psql -d "${DB}" -X -A -t -q -c "insert into public.rc_open_links (token, title, set_ids, expires_at) values (replace(gen_random_uuid()::text, '-', ''), 'js-link', array['${JPF}']::uuid[], now() + interval '5 days') returning token" | head -1 | tr -d ' \n')
+# jsp 鑰匙 中文名 英文名 email 滿18 故事 → 那一句 SQL
+jsp() { echo "select public.rc_public_join_step('${JST}', '$1', jsonb_build_object('name_zh', '$2', 'name_en', '$3', 'email', '$4', 'lang', 'zh', 'over18', $5, 'answers', jsonb_build_object('profile', jsonb_build_object('profile', jsonb_build_object('city', 'JSCity'), 'story', jsonb_build_object('jp_q', '$6'), 'contacts', jsonb_build_object('email', 'evil@example.com'), 'share_profile', true, 'share_story', true))))"; }
+jskey() { psql -d "${DB}" -X -A -t -q -c "set role anon; $(jsp "$@") ->> 'key'" 2>&1 | tail -1 | tr -d ' \n'; }
+JSK=$(jskey "" 丁新人 JSNew js-new@example.com false First)
+chk "★ 第一頁存好：回一把 64 個字的鑰匙，資料庫只留雜湊" "64|0|1" "select length('${JSK}') || '|' || (select count(*) from public.rc_join_keys where key_hash = '${JSK}') || '|' || (select count(*) from public.rc_join_keys where key_hash = encode(sha256(convert_to('${JSK}', 'UTF8')), 'hex'))"
+JSP=$(psql -d "${DB}" -X -A -t -q -c "select person_id from public.rc_identities where kind = 'email' and value = 'js-new@example.com'" | head -1 | tr -d ' \n')
+chk "★ 人建好了、答案進紀錄；沒勾滿 18 歲：同意公開的勾沒有算數；夾帶的 email 不收" "丁新人|JSNew|JSCity|First|false|false|false|0" "select pe.name_zh || '|' || pe.name_en || '|' || pf.city || '|' || (pf.story->>'jp_q') || '|' || pf.over18 || '|' || pf.share_profile || '|' || pf.share_story || '|' || (select count(*) from public.rc_identities where value = 'evil@example.com') from public.people pe join public.rc_profiles pf on pf.person_id = pe.id where pe.id = '${JSP}'"
+chk "★ 登入用的那一組邀請開好了" "js-new@example.com|1" "select min(email) || '|' || count(*) from public.invite_codes where person_id = '${JSP}' and grants = 'connection' and uses_left > 0 and revoked_at is null"
+chkrole anon "" "★ 第二頁用同一把鑰匙存：回同一把，沒有多一個人" "${JSK}" "$(jsp "${JSK}" 丁新人 JSNew js-new@example.com true Second) ->> 'key'"
+chk "★ 勾了滿 18 歲：同意的勾才算；還是同一個人" "Second|true|true|1" "select (pf.story->>'jp_q') || '|' || pf.over18 || '|' || pf.share_profile || '|' || (select count(*) from public.people where name_en = 'JSNew') from public.rc_profiles pf where pf.person_id = '${JSP}'"
+chkraise "★ 直接改資料表也一樣：沒滿的人公開不了" "share=f" "update public.rc_profiles set over18 = false where person_id = '${JSP}'; update public.rc_profiles set share_profile = true where person_id = '${JSP}'; raise exception 'share=%', (select share_profile from public.rc_profiles where person_id = '${JSP}');"
+chkrole anon "" "★ 回第一頁改 email：還是同一把鑰匙" "${JSK}" "$(jsp "${JSK}" 丁新人 JSNew js-new2@example.com true Second) ->> 'key'"
+chk "★ 邀請換到新的 email，舊的作廢" "js-new2@example.com|js-new2@example.com|1" "select (select value from public.rc_identities where person_id = '${JSP}' and kind = 'email') || '|' || min(email) || '|' || count(*) from public.invite_codes where person_id = '${JSP}' and uses_left > 0 and revoked_at is null"
+# 已經在名單上的 email
+JSROW=$(psql -d "${DB}" -X -A -t -q -c "select md5(to_jsonb(pe)::text || (select to_jsonb(pf)::text from public.rc_profiles pf where pf.person_id = pe.id)) from public.people pe where id = '${JPE}'" | tr -d ' \n')
+JSK2=$(jskey "" "" JSOther jp-old@example.com true HeldOne)
+chk "★ email 已經在名單上：也回一把 64 個字的鑰匙，看不出差別" "64" "select length('${JSK2}')"
+chkrole anon "" "★ 回的東西只有 ok 與 key" "key,ok" "select string_agg(k, ',' order by k) from jsonb_object_keys(($(jsp "${JSK2}" "" JSOther jp-old@example.com true HeldTwo))) k"
+chk "★ 他的紀錄一個字都沒改；等著看的還是同一份，換成第二次填的" "${JSROW}|1|existing|HeldTwo" "select md5(to_jsonb(pe)::text || (select to_jsonb(pf)::text from public.rc_profiles pf where pf.person_id = pe.id)) || '|' || (select count(*) || '|' || min(why) || '|' || min(payload->'answers'->'profile'->'story'->>'jp_q') from public.rc_join_held where person_id = '${JPE}') from public.people pe where id = '${JPE}'"
+JSK3=$(jskey nope "" JSWrong jp-old@example.com true X)
+chk "★ 亂打的鑰匙不算數：當成重新開始，拿到另一把" "true|64" "select ('${JSK3}' <> '${JSK2}')::text || '|' || length('${JSK3}')"
+chk "★ 拿著別人鑰匙的人改不了名單上的人" "${JSROW}" "select md5(to_jsonb(pe)::text || (select to_jsonb(pf)::text from public.rc_profiles pf where pf.person_id = pe.id)) from public.people pe where id = '${JPE}'"
+chkraise "★ 沒名字擋" "bad_name" "set local role anon; perform public.rc_public_join_step('${JST}', '', '{\"email\":\"js-x@example.com\"}'::jsonb);"
+chkraise "★ 沒 email 擋" "bad_email" "set local role anon; perform public.rc_public_join_step('${JST}', '', '{\"name_en\":\"X\"}'::jsonb);"
+chkraise "★ 沒登入的人讀不到放鑰匙的表" "permission denied" "set local role anon; perform count(*) from public.rc_join_keys;"
+psql -d "${DB}" -X -A -t -q -c "update public.rc_join_keys set saves = 40 where person_id = '${JSP}';" >/dev/null
+chkraise "★ 同一把鑰匙存太多次擋" "too_many" "set local role anon; perform ($(jsp "${JSK}" 丁新人 JSNew js-new2@example.com true Second | sed 's/^select //'));"
+# 登入之後接上
+JSU=$(uuidgen | tr 'A-Z' 'a-z'); JSV=$(uuidgen | tr 'A-Z' 'a-z')
+psql -d "${DB}" -X -A -t -q -c "insert into auth.users (id, email) values ('${JSU}', 'JS-New2@example.com'), ('${JSV}', 'js-none@example.com'); insert into public.profiles (id) values ('${JSU}'), ('${JSV}') on conflict do nothing; update auth.users set email_confirmed_at = now() where id = '${JSV}';" >/dev/null
+chkraise "★ 沒登入的人叫不了" "permission denied" "set local role anon; perform public.rc_claim_by_email();"
+chkas "${JSU}" "★ email 還沒確認：接不上" "t" "select public.rc_claim_by_email() is null"
+psql -d "${DB}" -X -A -t -q -c "update auth.users set email_confirmed_at = now() where id = '${JSU}';" >/dev/null
+chkas "${JSV}" "★ 沒填過問卷的 email：什麼都接不到" "t" "select public.rc_claim_by_email() is null"
+chkas "${JSU}" "★ 確認過的同一個 email：接上他自己的紀錄" "t" "select public.rc_claim_by_email() is not null"
+chk "★ 接到的是那個人" "${JSU}" "select profile_id from public.people where id = '${JSP}'"
+chkas "${JSU}" "再叫一次：講已經接好了" "linked" "select public.rc_claim_by_email()"
+# 還在念高中的學員也開得了個人連結
+JSS=$(psql -d "${DB}" -X -A -t -q -c "insert into public.people (name_zh, kind) values ('js高中生', 'student') returning id" | head -1 | tr -d ' \n')
+chkas "${PAUL}" "★ 還在念高中的學員也開得了個人連結" "t" "select public.rc_profile_link_set('${JSS}', 'create', '') is not null"
+JSLT=$(psql -d "${DB}" -X -A -t -q -c "select token from public.rc_profile_links where person_id = '${JSS}' and revoked_at is null" | head -1 | tr -d ' \n')
+chkrole anon "" "個人連結一趟存完" "true" "select public.rc_public_profile_save_all('${JSLT}', '{\"profile\":{\"name_zh\":\"js高中生\",\"profile\":{\"city\":\"Tainan\"},\"story\":{\"jp_q\":\"Hi\"},\"share_profile\":true}}'::jsonb) ->> 'ok'"
+chk "★ 沒回答滿 18 歲了沒的高中生：存得了，不會公開" "Tainan|false|none" "select city || '|' || share_profile || '|' || coalesce(over18::text, 'none') from public.rc_profiles where person_id = '${JSS}'"
+chkraise "★ 不對的連結存不了" "bad_link" "set local role anon; perform public.rc_public_profile_save_all('nope', '{\"profile\":{}}'::jsonb);"
+# 破壞測試：拿掉「沒滿就不公開」，驗收表要變紅
+sed "s/^  if new.over18 is false then new.share_profile := false; new.share_story := false;/  if false then new.share_profile := false; new.share_story := false;/" "${JSM}" > "${BROKEN}"
+bk=$(psql -d "${DB}" -X -A -t -q -f "${BROKEN}" 2>&1 || true)
+if echo "${bk}" | grep -q "OVERALL.*FAIL"; then echo "  ok   ★ 破壞測試：沒滿 18 歲那一道拿掉，驗收表變紅"; pass=$((pass+1)); else echo "  FAIL 那一道拿掉驗收表沒變紅：$(echo "${bk}" | head -5)"; fail=$((fail+1)); fi
+js=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${JSM}" 2>&1 || true)
+if echo "${js}" | grep -q "OVERALL|||PASS$"; then echo "  ok   破壞測試之後裝回正確的那一版"; pass=$((pass+1)); else echo "  FAIL 裝回正確版沒過：$(echo "${js}" | head -5)"; fail=$((fail+1)); fi
+
 echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi
 exit "$fail"

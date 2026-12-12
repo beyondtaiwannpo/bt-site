@@ -548,7 +548,7 @@ test("★ 講者與紀錄的資料層與 main.js：叫的是 Records 原本那�
   assert.match(d, /export const loadRecordsPerson = id => rpcV\("rc_person", \{ p_person: id \}\);/);
   assert.match(d, /export const makeProfileLink = id => rpcV\("rc_profile_link", \{ p_person: id, p_action: "create" \}\);/);
   assert.doesNotMatch(d, /p_action: "revoke"/, "撤銷連結留在紀錄那一頁");
-  for (const k of ["minor_no_link", "not_records_manager"]) assert.match(d, new RegExp(`\\["${k}", "`), `says() 沒有 ${k}`);
+  for (const k of ["not_records_manager"]) assert.match(d, new RegExp(`\\["${k}", "`), `says() 沒有 ${k}`);
   const rcSql = read("supabase/migrations/2026-12-01-records.sql"), pnSql = read("supabase/migrations/2027-01-03-people-network.sql"), spSql = read("supabase/migrations/2027-01-02-event-speakers-tickets.sql");
   assert.match(rcSql, /create or replace function public\.rc_save_person\(p_person uuid, p jsonb\)[\s\S]{0,260}if not public\.rc_can_manage\(\) then raise exception 'not_records_manager'/);
   assert.match(pnSql, /create or replace function public\.rc_profile_link\(p_person uuid, p_action text\)[\s\S]{0,260}if not public\.rc_can_manage\(\) then raise exception 'not_records_manager'/);

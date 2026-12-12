@@ -3112,6 +3112,28 @@ Paul 的原話：「their story is no longer there… should be replaced with th
 - **資料庫那一半**：`2027-03-07-consent-set.sql` 只加資料（一套題目加五題），沒有改任何函式、表、RLS 政策。存的那一支 `rc_public_profile_save` 本來就收那五個值。還沒跑的時候連結上沒有地方勾，每個人的五格停在現在的值。
 - **要知道的一件事**：對外活動頁上講者的職稱看 `share_profile`、講者題目的答案看 `share_story`（`2027-02-08-speaker-account-avatar.sql`）。這兩格以前第一次存就自動是 true，現在要講者自己勾了才有。
 
+## 兩條連結：先存「關於你」才開登入，滿 18 歲只管公開不公開（2026-12-11 深夜，遷移檔 `2027-03-14-link-order-and-age.sql`）
+
+Paul 看過前一版之後說：固定的那兩題（滿 18 歲、登入用的 email）拿掉，他自己在表單編輯器裡放；深藍卡上登入那一塊拿掉；未滿 18 歲的限制整個拿掉（「The only differences between an 18 years old or a non-18 years old is how we use their data and their privacy policy」）；「in order for us to create a login link, they have to fill out the email… So create that order sequence as well」。
+
+**順序：先跑遷移檔，再把網站推上去。** 反過來的話兩條連結都存不了，直到跑完為止。舊的函式都留著，所以跑完到推上去中間，線上的舊頁面照常。
+
+- **順序**：問 email 的那一套題目排第一頁。第一頁存好（名字與 email 都要有）之前，後面的分頁點不開，底下寫著為什麼。按「儲存，接著填『同意與意願』」的那一刻，名單上有這個人、答案存好、登入也開好了。最後一頁最下面是登入那一塊：「儲存並登入」與「只儲存」。
+- **問什麼都在後台的表單編輯器**（表單 → 個人連結）。名字、暱稱、email 用「寫回名單」連過去。題目裡沒有 email（公開連結還有名字）的話，頁面會自己補一格，因為沒有它登入開不了。
+- **滿 18 歲的勾選**：編輯器「加一題」的選單最下面有現成的一題，一套只能放一題。它是同意勾選，代號 `over18`，題目的字隨便改，代號不要動。
+  - 沒勾的人，同意公開的兩個勾一律不算，誰寫進資料庫都一樣（`rc_profiles_over18` 這個觸發器擋），他勾的時候畫面會講。設成必填也不會擋人。
+  - 表單裡沒有這一題：從公開連結來的、還在念高中的學員與 mentee，一律當成還沒滿，什麼都不公開。這一支之前就同意公開的人不受影響。
+  - 後台的公開連結底下會提醒：這條連結的題目少了 email，或少了滿 18 歲的勾選。
+- **還在念高中的學員也開得了個人連結**（以前擋）。`rc_needs_adult` 現在永遠回 false，簽名留著是因為別的函式還在叫它。
+- **登入**：公開連結按登入會到 `/app/?invite=mine`，email 已經幫他帶好（放在那個分頁的 sessionStorage，不進網址）。登入之後資料庫照他**確認過的** email 接上紀錄（`rc_claim_by_email`）。確認信開在新的分頁、隔天才登入也接得上，因為學生身分的人每次進 `/app/` 都會問一次。
+- **email 已經在名單上**：照舊不寫進去，放在後台等人看，填的人看不出差別。第二頁再存是改同一份，不會多一份。
+- **資料庫那一半**：`rc_public_profile_save_all`（個人連結一趟存完，以前分四趟）、`rc_public_join_step`（公開連結分頁存；第一次回一把鑰匙，後面幾頁拿它接著存，24 小時失效、最多 40 次，只能寫、讀不到東西）、`rc_join_keys`（只存鑰匙的雜湊，開著 RLS、沒有政策）、`rc_profiles.over18`。`rc_public_join_full` 留著給推上去之前的舊頁面用，這一版不叫它。
+- **要記得**：隱私政策 4.1.6、4.1.7、7.1 還寫著「個人連結只給滿 18 歲的人」「未滿 18 歲只留學校與畢業年」，跟現在不一樣。新的字要 Paul 看過才換。
+
+怎麼驗證：後台開一條公開連結，用沒登入的視窗打開。先點「同意與意願」（點不開、會講為什麼），填名字與 email 存一次，第二頁最下面按「儲存並登入」，註冊完會看到自己剛填的那一份。
+
+下面那一節是前一版，跟這一節不一樣的地方以這一節為準（固定的兩題、未滿 18 歲、最後一頁才送出）。
+
 ## 公開連結跟個人連結同一頁，一次填完（2026-12-11 晚上，遷移檔 `2027-03-13-join-one-page.sql`）
 
 Paul 打開公開連結，看到的是另外一頁「留下你的資料」，問「can we not just make this page the … pages we make in the personal links?」。接著定了兩題：「add one more question into about you, which is their age… are you 18 or more? For that purpose, we're not collecting your age for anything else. And then their email, which is used to sign in」，而且「the email you made will be recorded as email in the databases」。

@@ -439,7 +439,6 @@ const SAYS = [
   ["too_many_speakers", "一場活動最多放 40 位講者，先拿掉幾位再加。", "An event holds up to 40 speakers. Remove some before adding more."],
   ["no_such_speaker", "找不到這位講者，重新整理再試一次。", "Speaker not found. Refresh and try again."],
   ["no_such_person", "紀錄裡找不到這個人，可能已經被移除了。直接打名字也可以。", "That person is not in Records any more. You can type the name instead."],
-  ["minor_no_link", "紀錄裡這個人還在念高中，開不了個人連結。他已經畢業的話，到紀錄補上畢業年再開。", "Records lists this person as still in high school, so a personal link cannot be made. If they have graduated, add the graduation year in Records first."],
   ["not_records_manager", "這一步要管得了紀錄的人才能做（Senior 裡的人，或被派進紀錄工作區的人）。", "This step needs someone who manages Records (someone in Senior or someone assigned to the Records workspace)."],
   ["ticket_no_name", "報名類型要有名字，中文或英文至少填一個。", "A sign-up type needs a name in Chinese or English."],
   ["bad_capacity", "名額要填 0 以上的整數，0 是不限。", "The limit must be a whole number, 0 or more. 0 means no limit."],

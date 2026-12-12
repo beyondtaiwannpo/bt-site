@@ -170,9 +170,13 @@ export function rowLinkOf(rawQ) {
   return { kind: pre === "school" ? "schools" : "work", cols };
 }
 // 表單編輯器「加一題」選單裡現成的兩題（只有個人連結的題目有）：格子與連結都排好了，加進去改題目的字就能用。
-export const ROW_PRESETS = [{ v: "schools", zh: "念過的學校（寫進名單）", en: "Schools attended (saved to record)" }, { v: "work", zh: "工作經歷（寫進名單）", en: "Work history (saved to record)" }];
+export const ROW_PRESETS = [{ v: "schools", zh: "念過的學校（寫進名單）", en: "Schools attended (saved to record)" }, { v: "work", zh: "工作經歷（寫進名單）", en: "Work history (saved to record)" },
+  // 2027-03-14：滿 18 歲的那一個勾。代號 over18 是這一題的身分（畫面上看不到、改題目的字不影響）：沒勾的人，同意公開的勾一律不算。一套只能有一題。
+  { v: "over18", type: "consent", zh: "滿 18 歲的勾選（沒勾就不公開）", en: "18 or older tick (no tick, nothing public)" }];
 export function presetBlock(preset, en) {
   const q = { id: "", type: "short", help: "", required: false, options: [], logic: [] };
+  if (preset === "over18") return Object.assign(q, { type: "consent", key: "over18", label: en ? "I am 18 or older" : "我已經滿 18 歲", config: {},
+    help: en ? "Leave it empty if you are under 18. You can still fill in the rest, and nothing will be shown publicly." : "還沒滿的話不用勾，其他照樣可以填，內容不會公開。" });
   if (preset === "work") return Object.assign(q, { label: en ? "Where have you worked?" : "你在哪些地方工作過？", help: en ? "One job per row. Leave the end year empty if you still work there." : "一份工作一筆，還在做的不用寫結束年。",
     config: { repeat: true, placeholder: en ? "Company or organisation" : "公司或單位", to: "work.org",
       extra: [{ placeholder: en ? "Job title" : "職稱", to: "work.title" }, { placeholder: en ? "From (year)" : "哪一年開始", to: "work.from" }, { placeholder: en ? "To (year)" : "哪一年結束", to: "work.to" }] } });
@@ -1306,7 +1310,7 @@ export function insertMenuHTML(types, at, en, filter, presets, templates) {
   const tplRow = tpl ? `<p class="fx-menu-h">${esc(t("tplHead", en))}</p>${tpl}` : "";
   // 現成的題目（presets，個人連結的題目才給）：排在最後，按了就是一題短答，格子與「寫回名單」都排好了。
   const pre = (presets || []).filter(x => !f || low(x.zh).includes(f) || low(x.en).includes(f) || x.v.includes(f))
-    .map(x => `<button type="button" role="menuitem" class="fx-mi fx-mi-pre" data-act="fx-insert" data-type="short" data-preset="${x.v}" data-at="${at}">${esc(en ? x.en : x.zh)}</button>`).join("");
+    .map(x => `<button type="button" role="menuitem" class="fx-mi fx-mi-pre" data-act="fx-insert" data-type="${x.type || "short"}" data-preset="${x.v}" data-at="${at}">${esc(en ? x.en : x.zh)}</button>`).join("");
   const list = TYPES.filter(x => (types || ALL_TYPES).includes(x.v)).filter(x => !f || low(x.zh).includes(f) || low(x.en).includes(f) || x.v.includes(f));
   return `<div class="fx-menu" role="menu" aria-label="${esc(t("menu", en))}">${list.map(x => `<button type="button" role="menuitem" class="fx-mi" data-act="fx-insert" data-type="${x.v}" data-at="${at}">${esc(en ? x.en : x.zh)}</button>`).join("") + pre + tplRow || `<span class="mini">—</span>`}</div>`;
 }

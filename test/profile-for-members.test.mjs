@@ -13,33 +13,20 @@ const read = p => readFileSync(new URL("../" + p, import.meta.url), "utf8");
 const SET = { id: "set-1", title: "更多關於你", intro: "", lang: "zh", for_labels: ["everyone"], questions: [{ id: "q1", key: "nickname", type: "short", label: "怎麼稱呼你？", options: [], config: {}, logic: [] }] };
 const server = x => ({ person: { name_en: "Demo Person", name_zh: "" }, profile: {}, contacts: {}, education: [], career: [], sets: [SET], ...x });
 
-test("★ 「我已滿 18 歲」：資料庫說不用（need_adult 是 false）就不畫、不擋；沒講（舊的資料庫）照舊要勾", () => {
-  const free = P.fromServer(server({ need_adult: false })), must = P.fromServer(server({ need_adult: true })), old = P.fromServer(server());
-  assert.equal(free.needAdult, false);
-  assert.equal(must.needAdult, true);
-  assert.equal(old.needAdult, true, "還沒跑遷移檔的資料庫不回這一格，照舊要勾（資料庫那一邊也還會擋）");
-  assert.equal(P.blank().needAdult, true, "空白的狀態也是要勾");
-  assert.equal(P.validate(free, 1, true).errors.adult, undefined);
-  assert.equal(P.validate(must, 1, true).errors.adult, "adult_only");
-  assert.equal(P.validate({ ...must, adult: true }, 1, true).errors.adult, undefined);
-  const html = s => P.formHTML(s, { step: 1, en: true, meta: { self: true } });
-  assert.doesNotMatch(html(free), /name="adult"/);
-  assert.match(html(must), /name="adult"/);
-  assert.match(html(free), /data-nav="save"/, "儲存那一顆還在");
-  // 一套題目都沒有的人：那一頁沒有東西可以存，要勾的人也不畫那個勾（存的時候資料庫照樣擋）
-  assert.doesNotMatch(html(P.fromServer(server({ need_adult: true, sets: [] }))), /name="adult"|data-nav="save"/);
+test("★ 「我已滿 18 歲」那一格拿掉了（2026-12-11，Paul：「I'm just going to take that function out entirely」）：不畫、不擋，資料庫講要勾也不理", () => {
+  for (const x of [{ need_adult: false }, { need_adult: true }, {}]) {
+    const s = P.fromServer(server(x)), h = P.formHTML(s, { step: 1, en: true, meta: { self: true } });
+    assert.equal(P.validate(s, 1, true).ok, true);
+    assert.doesNotMatch(h, /name="adult"/); assert.match(h, /data-nav="save"/);
+  }
 });
 
-test("★ 草稿不記要不要勾：每次照資料庫那一份（不然一份舊草稿就能把那個勾拿掉）", () => {
+test("★ 草稿不記滿 18 歲了沒、後面的分頁開了沒：每次照資料庫那一份", () => {
   const box = {}; const store = { setItem: (k, v) => { box[k] = v; }, getItem: k => box[k] || null, removeItem: k => { delete box[k]; } };
-  const s = P.fromServer(server({ need_adult: false }));
-  P.draftSave("t".repeat(64), { ...s, member: { team: "live" } }, 1, "", store);
+  P.draftSave("t".repeat(64), { ...P.fromServer(server()), over18: true, ask: true, open: true, member: { team: "live" } }, 1, "", store);
   const kept = JSON.parse(Object.values(box)[0]).state;
-  assert.equal("needAdult" in kept, false);
-  assert.equal("member" in kept, false);
-  assert.equal(P.draftLoad("t".repeat(64), "", store).state.needAdult, true, "從草稿倒回來是要勾，main.js 再蓋上資料庫那一份");
-  const m = read("profile/src/main.js");
-  assert.match(m, /needAdult: S\.form\.needAdult/, "main.js 把資料庫那一份的 needAdult 蓋回草稿上");
+  for (const k of ["over18", "open", "ask", "member"]) assert.equal(k in kept, false, k);
+  assert.match(read("profile/src/main.js"), /over18: S\.form\.over18/, "main.js 把資料庫那一份蓋回草稿上");
 });
 
 test("★ 登入的幹部多一個分頁「幹部」：團隊頁現在的狀態、兩條到設定頁的路；這一頁不存東西", () => {

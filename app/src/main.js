@@ -169,6 +169,9 @@ async function loadStudentBits() {
 
 // 邀請連結（2026-10-29）：先看網址，再看口袋裡（Google 繞一圈回來網址上就沒有了）。
 const INVITE_KEY = "bt-invite";
+// 2027-03-14：從 /profile/ 的問卷按「登入」來的人帶的是 ?invite=mine，沒有碼。登入之後資料庫照他登入用的 email
+// 找寄給他的那一組邀請、接上他的紀錄（rc_claim_by_email）。問卷那一頁不能把碼給他，給了就看得出那個 email 在不在名單上。
+const MINE = "mine";
 function pickInvite() {
   const st = store();
   let q = null; try { q = new URLSearchParams(location.search).get("invite"); } catch (e) {}
@@ -190,8 +193,10 @@ function inviteError(err) {
 async function claimFromInvite() {
   const code = S.invite; if (!code) return false;
   try {
-    const { data, error } = await supabase.rpc("claim_invite", { p_code: code });
+    const { data, error } = code === MINE ? await supabase.rpc("rc_claim_by_email") : await supabase.rpc("claim_invite", { p_code: code });
     if (error) throw error;
+    // linked：本來就接好了。空的：這個 email 沒有填過問卷（多半是登入了另一個 email）。兩種都照他現在的身分往下走。
+    if (code === MINE && (!data || data === "linked")) { dropInvite(); if (!data) S.authMsg = T("inv.mineNone"); return false; }
     // 2027-01-25：個人連結的碼，帳號已經是名單上另一個人。碼沒燒、什麼都沒接，資料庫記了一筆給管紀錄的人合併。
     // 碼留在口袋裡沒有用（再登入一次還是一樣），所以收掉，照他現在的身分往下走，最上面講一句。
     if (data === "record_conflict") { dropInvite(); S.authMsg = T("inv.recordConflict"); return false; }
@@ -204,6 +209,15 @@ async function claimFromInvite() {
   }
 }
 
+async function claimQuietly() {
+  try {
+    const { data, error } = await supabase.rpc("rc_claim_by_email");
+    if (error || !data || data === "linked" || data === "record_conflict") return false;
+    AUTH.forgetMe();
+    return true;
+  } catch (e) { return false; }
+}
+
 async function boot() {
   try {
     S.authMsg = AUTH.configMessage();
@@ -213,14 +227,20 @@ async function boot() {
     S.down = false;
     S.user = who.user;
     if (!S.user) {
-      if (S.invite) {
+      // 剛填完問卷的人（/profile/ 兩條連結都是）：email 幫他帶好（只放在這個分頁裡，不進網址）。
+      // 帶著邀請來的多半還沒有帳號，先開註冊那一張；已經有帳號的按了會自己跳回登入。
+      let mail = ""; try { mail = sessionStorage.getItem("bt-join-mail") || ""; } catch (e) { /* 沒有就自己打 */ }
+      if (mail && !S.authEmail) S.authEmail = mail;
+      if (S.invite === MINE) { S.inviteInfo = { mine: true }; S.authMode = "up"; }
+      else if (S.invite) {
         // 登入頁要印「這組碼是寄給 n***@ 的」，而且記一次「開過信」。兩支都沒登入也叫得動，叫不到就當沒有。
         try { const { data } = await supabase.rpc("invite_peek", { p_code: S.invite }); S.inviteInfo = (data && data[0]) || {}; } catch (e) { S.inviteInfo = {}; }
         try { await supabase.rpc("invite_opened", { p_code: S.invite }); } catch (e) { /* 只是統計 */ }
-        S.authMode = "in";
+        S.authMode = mail ? "up" : "in";
       }
       render(); return;
     }
+    try { sessionStorage.removeItem("bt-join-mail"); } catch (e) { /* 沒有就算了 */ }
     // 口袋裡有邀請碼：登入成功的這一刻自動認領，然後照新身分走（底下 role 會重讀）。
     if (S.invite) {
       const ok = await claimFromInvite();
@@ -233,6 +253,9 @@ async function boot() {
     // 這一步不用再問一次資料庫。這一頁存了資料（下面那句 update）會 forgetMe()。
     const { row: data } = await AUTH.whoAmI(S.user.id);
     S.role = data ? data.role : null;
+    // 2027-03-14：填過問卷的人從別的地方登入（確認信開在新的分頁、隔天才來），網址上沒有 invite=mine，也照他確認過的 email 接上。
+    // 只有學生身分會問，接不到就照舊往下走。
+    if (!S.invite && S.role === "student" && await claimQuietly()) { location.replace(location.pathname + location.search); return; }
     S.name = data ? (data.name_zh || data.name_en || "") : "";
     // 學員頁只認一個 name。名字在資料庫裡是中英兩欄（幹部的護照要用），
     // 但學員只填一次，寫進 name_zh。這裡把兩欄收斂成一個值，
