@@ -617,39 +617,39 @@ html[data-tm] .tm-series{grid-column:1/-1}
 .tm-posts h4,.tm-ig h4,.tm-serv h4,.tm-partners h4{font-family:var(--han);font-weight:900;font-size:clamp(22px,2.8vw,40px);line-height:1.1;letter-spacing:-.01em;margin:0}
 .en .tm-posts h4,.en .tm-series h4,.en .tm-series h5,.en .tm-ig h4,.en .tm-serv h4,.en .tm-partners h4{font-family:var(--display);font-weight:700;letter-spacing:0}
 /* 我們的系列／Our series（2026-12-10）：一排圓圈，點一個下面換成那個系列；最新一篇放大在左邊，右邊兩排各四格。
-   圖是後台「我們的系列」加的那幾則（.tm-sr-pic）；一個系列還沒有圖就是灰底加一個圖片圖示（.tm-sr-ph）。系列名在 src/extras.js 的 SERIES。 */
+   圖是後台「我們的系列」加的那幾則（.tm-sr-pic）；一個系列還沒有圖就是灰底加一個圖片圖示（.tm-sr-ph）。圓圈裡是那個系列的圖示（.tm-sr-ic，不放貼文的圖），名字排兩行、每一格一樣寬。系列名與圖示在 src/extras.js 的 SERIES、SR_ICONS。 */
 .tm-series{margin-top:clamp(40px,6vw,80px)}
 .tm-series h4,.tm-series h5{font-family:var(--han);font-weight:900;line-height:1.1;margin:0}
 .tm-series h4{font-size:clamp(22px,2.8vw,40px)}
 .tm-series h5{font-size:clamp(20px,2.2vw,32px)}
 .tm-sr-hint,.tm-sr-top p{margin:6px 0 0;color:var(--ink);opacity:.8}
 .tm-sr-dots{list-style:none;margin:clamp(20px,3vw,32px) 0 0;padding:0 0 clamp(24px,3vw,36px);display:flex;flex-wrap:wrap;align-items:flex-start;gap:clamp(16px,2.4vw,32px);border-bottom:1px solid rgba(16,42,134,.14)}
-.tm-sr-dot{display:flex;flex-direction:column;align-items:center;gap:10px;padding:0;border:0;background:none;font:inherit;color:var(--ink);cursor:pointer}
+.tm-sr-dots>li{flex:none;width:clamp(104px,11vw,132px)}
+.tm-sr-dot{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;padding:0;border:0;background:none;font:inherit;color:var(--ink);cursor:pointer}
+.tm-sr-name{text-align:center;line-height:1.3}
 .tm-sr-ring{display:block;flex:none;box-sizing:border-box;width:clamp(72px,8vw,104px);height:clamp(72px,8vw,104px);border-radius:50%;padding:5px;border:2px solid rgba(16,42,134,.12);transition:border-color var(--dur-1) var(--ease)}
-.tm-sr-ring .tm-sr-ph{border-radius:50%}
-.tm-sr-ring svg{width:22%}
+.tm-sr-ic{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:rgba(16,42,134,.07);transition:background-color var(--dur-1) var(--ease)}
+.tm-sr-ic svg{width:48%;height:48%;fill:none;stroke:var(--bt-navy);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.tm-sr-dot[aria-pressed="true"] .tm-sr-ic{background:rgba(255,196,108,.35)}
 .tm-sr-dot[aria-pressed="true"] .tm-sr-ring{border:4px solid var(--bt-orange);padding:3px}
-.tm-sr-dot[aria-pressed="true"]>span:last-child{font-weight:700}
+.tm-sr-dot[aria-pressed="true"] .tm-sr-name{font-weight:700}
 .tm-sr-dot:hover .tm-sr-ring{border-color:var(--bt-orange)}
 .tm-sr-dot:focus-visible{outline:var(--ring);outline-offset:6px;border-radius:8px}
 .tm-sr-panel{padding-top:clamp(24px,3vw,36px)}
 .tm-sr-top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
 .tm-sr-all{color:var(--ink);text-underline-offset:4px}
 .tm-sr-all:hover{text-decoration-color:var(--bt-orange)}
-.tm-sr-grid{list-style:none;margin:clamp(20px,3vw,32px) 0 0;padding:0;display:grid;grid-template-columns:2fr repeat(4,minmax(0,1fr));gap:clamp(10px,1.4vw,20px)}
+.tm-sr-grid{list-style:none;margin:clamp(20px,3vw,32px) 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,1.2vw,16px);max-width:780px}
 .tm-sr-grid li{aspect-ratio:4/5}
-.tm-sr-grid li.big{grid-row:span 2;aspect-ratio:auto}
 .tm-sr-ph{position:relative;display:grid;place-items:center;width:100%;height:100%;border-radius:14px;background:rgba(16,42,134,.10)}
 .tm-sr-ph svg{width:clamp(18px,1.8vw,26px);fill:none;stroke:var(--bt-navy);stroke-width:1.5;opacity:.6}
 .tm-sr-pic{position:relative;display:block;width:100%;height:100%;border-radius:14px;overflow:hidden;background:rgba(16,42,134,.10)}
 .tm-sr-pic img{display:block;width:100%;height:100%;object-fit:cover;transition:transform var(--dur-2) var(--ease)}
 .tm-sr-pic:hover img{transform:scale(1.03)}
 .tm-sr-pic:focus-visible{outline:var(--ring);outline-offset:3px}
-.tm-sr-ring img{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover}
-.tm-sr-new{position:absolute;top:14px;left:14px;padding:5px 12px;border-radius:999px;background:var(--bt-orange);color:var(--bt-navy);font-size:13px;font-weight:700}
-@media (max-width:900px){.tm-sr-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.tm-sr-grid li.big{grid-column:1/-1;grid-row:auto;aspect-ratio:4/3}}
-@media (max-width:640px){.tm-sr-dots{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:18px}.tm-sr-dots::-webkit-scrollbar{display:none}.tm-sr-dot>span:last-child{white-space:nowrap;font-size:14px}}
-@media (prefers-reduced-motion:reduce){.tm-sr-ring,.tm-sr-pic img{transition:none}.tm-sr-pic:hover img{transform:none}}
+.tm-sr-new{position:absolute;top:10px;left:10px;padding:4px 10px;border-radius:999px;background:var(--bt-orange);color:var(--bt-navy);font-size:13px;font-weight:700}
+@media (max-width:640px){.tm-sr-dots{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:12px}.tm-sr-dots::-webkit-scrollbar{display:none}.tm-sr-dots>li{width:84px}.tm-sr-name{font-size:14px}}
+@media (prefers-reduced-motion:reduce){.tm-sr-ring,.tm-sr-ic,.tm-sr-pic img{transition:none}.tm-sr-pic:hover img{transform:none}}
 html[data-tm] .tm-posts,html[data-tm] .tm-ig,html[data-tm] .tm-serv,html[data-tm] .tm-partners{grid-column:1/-1}
 /* Instagram：最新三則，一則一格（2026-12-09 Paul：「不能是三則貼文分開嗎 現在這樣很醜」，下面那條連結與那句說明也是他說拿掉的）。
    東西還是 Instagram 自己的嵌入框（一個 iframe，裡面是「帳號的頭 + 最新六則」，不用有人去換貼文），這裡只是決定露出哪一塊：

@@ -59,13 +59,28 @@ export const igEmbedSrc = handle => "https://www.instagram.com/" + encodeURIComp
 // 上面一排圓圈，點一個，下面換成那個系列：系列名、「到 Instagram 看全部」、最新一篇放大加八格。
 // 使用者說「design only for now with placeholders」，選了「everyone」：對外看得到，還沒有接任何貼文。
 // 不寫「幾篇」：沒有真的數字就不寫。之後要接真的貼文，再決定資料從哪裡來。
-// 系列的名字與順序在這裡改。note 是系列名下面那一句，可以空著。
+// 系列的名字與順序在這裡改。note 是系列名下面那一句，可以空著。icon 是圓圈裡的圖示（下面 SR_ICONS 的名字）。
 export const SERIES = [
-  { key: "college",  zh: "大學介紹", en: "College intro", noteZh: "一所學校一篇。", noteEn: "One university each." },
-  { key: "timeline", zh: "申請時程", en: "App Timeline",  noteZh: "", noteEn: "" },
-  { key: "tips",     zh: "小撇步",   en: "Tips",          noteZh: "", noteEn: "" },
-  { key: "recaps",   zh: "活動回顧", en: "Event Recaps",  noteZh: "", noteEn: "" },
+  { key: "college",  zh: "大學介紹", en: "College intro", noteZh: "一所學校一篇。", noteEn: "One university each.", icon: "college" },
+  { key: "timeline", zh: "申請時程", en: "Application Timeline",  noteZh: "", noteEn: "", icon: "calendar" },
+  { key: "tips",     zh: "小撇步",   en: "Tips",          noteZh: "", noteEn: "", icon: "bulb" },
+  // 活動回顧先拿掉（2026-12-11 使用者：「remove events recap for now」）。要加回來，把下一行的 // 拿掉，
+  // admin/marketing/src/ui.js 的 SERIES 也一樣。資料庫不用動，之前放進這個系列的貼文還在，加回來就會出現。
+  // { key: "recaps",   zh: "活動回顧", en: "Event Recaps",  noteZh: "", noteEn: "", icon: "camera" },
 ];
+// 圓圈裡的圖示（2026-12-11 使用者：圓圈不放貼文的圖，改放跟那個系列有關的圖示）。線條圖，顏色跟著 CSS 的 stroke。
+// 加一個系列要一個新圖示：在這裡加一個 24×24 的 SVG 路徑，SERIES 那一行的 icon 寫它的名字。沒寫或寫錯就用 bulb。
+export const SR_ICONS = {
+  college:  '<path d="M3 9.5 12 5l9 4.5-9 4.5z"/><path d="M7 11.5V16c0 1.3 2.2 2.5 5 2.5s5-1.2 5-2.5v-4.5"/><path d="M21 9.5V14"/>',
+  calendar: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M7.5 13.5h2M11 13.5h2M14.5 13.5h2M7.5 16.5h2M11 16.5h2"/>',
+  bulb:     '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/>',
+  camera:   '<path d="M4 8h3.2l1.6-2.5h6.4L16.8 8H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.2" r="3.6"/>',
+};
+export const seriesIcon = name => `<svg viewBox="0 0 24 24" aria-hidden="true">${SR_ICONS[name] || SR_ICONS.bulb}</svg>`;
+// 圓圈下面的名字排兩行（2026-12-11 使用者：「do two rows so the gap between each circle is the same」）：
+// 英文兩個字以上的，第一個字一行、其餘一行；一個字的（Tips）或中文就一行。每一格一樣寬，圓圈之間的距離就一樣。
+export const seriesLabel = (x, l) => { const n = l === "en" ? x.en : x.zh, i = n.indexOf(" ");
+  return l === "en" && i > 0 ? `${esc(n.slice(0, i))}<br>${esc(n.slice(i + 1))}` : esc(n); };
 export const IG_HANDLE = "beyondtaiwan";
 const SR = {
   zh: { head: "我們的系列", hint: "點一個圓圈，看那個系列的貼文。", series: n => `${n}系列`, all: "到 Instagram 看全部", newest: "最新", open: (n, i) => `在 Instagram 打開${n}第 ${i} 則` },
@@ -88,22 +103,22 @@ export function groupSeries(rows) {
   return out;
 }
 // 一個系列那一塊。posts 是那個系列加好的貼文（最多 9 則）：有就放圖，點了開那一則 Instagram；沒有就是九個灰格子。
+// 每一格一樣大，三欄排（2026-12-11 使用者：「make each post the same size」，原本第一則是大的）。最新的那一格左上角有「最新」。
 export function seriesPanelHTML(x, l, handle = IG_HANDLE, posts = []) {
   const s = SR[l], name = l === "en" ? x.en : x.zh, note = l === "en" ? x.noteEn : x.noteZh;
   const tiles = posts.length
-    ? posts.map((p, i) => `<li${i === 0 ? ' class="big"' : ""}><a class="tm-sr-pic" href="${esc(p.permalink)}" target="_blank" rel="noopener" aria-label="${esc(s.open(name, i + 1))}">`
+    ? posts.map((p, i) => `<li><a class="tm-sr-pic" href="${esc(p.permalink)}" target="_blank" rel="noopener" aria-label="${esc(s.open(name, i + 1))}">`
         + `<img src="${esc(seriesImg(p.image_path))}" alt="" loading="lazy" decoding="async">${i === 0 ? `<span class="tm-sr-new">${s.newest}</span>` : ""}</a></li>`).join("")
-    : Array.from({ length: 9 }, (_, i) => `<li${i === 0 ? ' class="big"' : ""}><span class="tm-sr-ph">${PH}${i === 0 ? `<span class="tm-sr-new">${s.newest}</span>` : ""}</span></li>`).join("");
+    : Array.from({ length: 9 }, (_, i) => `<li><span class="tm-sr-ph">${PH}${i === 0 ? `<span class="tm-sr-new">${s.newest}</span>` : ""}</span></li>`).join("");
   return `<div class="tm-sr-top"><div><h5>${esc(s.series(name))}</h5>${note ? `<p>${esc(note)}</p>` : ""}</div>`
     + `<a class="tm-sr-all" href="https://www.instagram.com/${encodeURIComponent(handle)}/" target="_blank" rel="noopener">${s.all}</a></div>`
     + `<ul class="tm-sr-grid"${posts.length ? "" : ' aria-hidden="true"'}>${tiles}</ul>`;
 }
-// by：groupSeries() 的結果。圓圈裡放那個系列最新的一張；還沒有就是灰的。
+// by：groupSeries() 的結果，只給下面那一塊用。圓圈裡放的是那個系列的圖示，不放貼文的圖。
 export function seriesHTML(l, list = SERIES, handle = IG_HANDLE, by = {}, active) {
   const s = SR[l], on = list.find(x => x.key === active) || list[0];
-  const dots = list.map(x => { const top = (by[x.key] || [])[0];
-    return `<li><button type="button" class="tm-sr-dot" data-k="${esc(x.key)}" aria-pressed="${x === on}">`
-    + `<span class="tm-sr-ring">${top ? `<img src="${esc(seriesImg(top.image_path))}" alt="" loading="lazy" decoding="async">` : `<span class="tm-sr-ph">${PH}</span>`}</span><span>${esc(l === "en" ? x.en : x.zh)}</span></button></li>`; }).join("");
+  const dots = list.map(x => `<li><button type="button" class="tm-sr-dot" data-k="${esc(x.key)}" aria-pressed="${x === on}">`
+    + `<span class="tm-sr-ring"><span class="tm-sr-ic">${seriesIcon(x.icon)}</span></span><span class="tm-sr-name">${seriesLabel(x, l)}</span></button></li>`).join("");
   return `<h4>${s.head}</h4><p class="tm-sr-hint">${s.hint}</p><ul class="tm-sr-dots">${dots}</ul>`
     + `<div class="tm-sr-panel" aria-live="polite">${seriesPanelHTML(on, l, handle, by[on.key] || [])}</div>`;
 }

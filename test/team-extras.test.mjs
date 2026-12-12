@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { POSTS, teamPosts, postCardHTML, postsHTML, igEmbedSrc, igScale, SERIES, seriesHTML, seriesPanelHTML, groupSeries, seriesImg } from "../team/src/extras.js";
+import { POSTS, teamPosts, postCardHTML, postsHTML, igEmbedSrc, igScale, SERIES, seriesHTML, seriesPanelHTML, groupSeries, seriesImg, SR_ICONS, seriesLabel } from "../team/src/extras.js";
 
 const page = readFileSync("team/index.html", "utf8");
 const part = l => page.slice(page.indexOf(`<div class="${l}" lang=`), l === "zh" ? page.indexOf('<div class="en" lang=') : page.indexOf("</main>"));
@@ -90,16 +90,16 @@ test("★ Instagram 那一格：HTML 裡是空的而且整塊先藏著，iframe 
 });
 
 test("★ Marketing「我們的系列」（2026-12-10）：還沒有圖的時候是灰色佔位、四個圓圈、不寫假的篇數", () => {
-  assert.deepEqual(SERIES.map(x => x.en), ["College intro", "App Timeline", "Tips", "Event Recaps"]);
-  assert.deepEqual(SERIES.map(x => x.zh), ["大學介紹", "申請時程", "小撇步", "活動回顧"]);
+  assert.deepEqual(SERIES.map(x => x.en), ["College intro", "Application Timeline", "Tips"]);
+  assert.deepEqual(SERIES.map(x => x.zh), ["大學介紹", "申請時程", "小撇步"]);
   const en = seriesHTML("en");
   assert.match(en, /^<h4>Our series<\/h4><p class="tm-sr-hint">Tap a circle to see that series\.<\/p>/);
-  assert.equal(en.match(/class="tm-sr-dot"/g).length, 4); assert.match(en, /data-k="college" aria-pressed="true"/);
+  assert.equal(en.match(/class="tm-sr-dot"/g).length, 3); assert.match(en, /data-k="college" aria-pressed="true"/);
   assert.match(en, /<h5>College intro series<\/h5><p>One university each\.<\/p>/);
   assert.match(en, /href="https:\/\/www\.instagram\.com\/beyondtaiwan\/" target="_blank" rel="noopener">See all on Instagram</);
   const tips = seriesPanelHTML(SERIES[2], "zh");
   assert.match(tips, /<h5>小撇步系列<\/h5><\/div>/, "沒有說明就不印那一行");
-  assert.equal(tips.match(/<li/g).length, 9); assert.match(tips, /<li class="big"><span class="tm-sr-ph">.*<span class="tm-sr-new">最新<\/span>/);
+  assert.equal(tips.match(/<li/g).length, 9); assert.match(tips, /^[\s\S]*?<li><span class="tm-sr-ph">.*?<span class="tm-sr-new">最新<\/span>/); assert.doesNotMatch(tips, /class="big"/, "每一格一樣大");
   assert.doesNotMatch(en + tips, /\d+ posts|\d+ 篇|<img/, "不寫假的篇數、沒有圖");
   for (const l of ["zh", "en"]) assert.match(panel(l, "marketing"), /<div class="tm-series" hidden><\/div>/);
 });
@@ -145,17 +145,18 @@ test("★ 我們的系列放真的貼文（2026-12-11）：後台一則一則加
   assert.equal(seriesImg("A1.webp"), seriesImg("A1.webp").split("/storage/")[0] + "/storage/v1/object/public/ig-series/A1.webp");
   const tips = seriesPanelHTML(SERIES[2], "en", "beyondtaiwan", by.tips);
   assert.equal(tips.match(/<li/g).length, 2, "有圖就只放真的，不補灰格子");
-  assert.match(tips, /<li class="big"><a class="tm-sr-pic" href="https:\/\/www\.instagram\.com\/p\/A2\/" target="_blank" rel="noopener" aria-label="Open Tips post 1 on Instagram"><img src="[^"]+\/ig-series\/A2\.webp" alt="" loading="lazy" decoding="async"><span class="tm-sr-new">Newest<\/span><\/a><\/li>/);
+  assert.match(tips, /<li><a class="tm-sr-pic" href="https:\/\/www\.instagram\.com\/p\/A2\/" target="_blank" rel="noopener" aria-label="Open Tips post 1 on Instagram"><img src="[^"]+\/ig-series\/A2\.webp" alt="" loading="lazy" decoding="async"><span class="tm-sr-new">Newest<\/span><\/a><\/li>/);
   assert.doesNotMatch(tips, /aria-hidden|tm-sr-ph|caption/, "只有圖，沒有 Instagram 的框與字");
   const all = seriesHTML("zh", SERIES, "beyondtaiwan", by, "tips");
   assert.match(all, /data-k="tips" aria-pressed="true"/, "重畫的時候留在原本選的那一個系列");
-  assert.match(all, /data-k="college" aria-pressed="false"><span class="tm-sr-ring"><img src="[^"]+C1\.webp"/, "圓圈放那個系列最新的一張");
-  assert.match(all, /data-k="timeline" aria-pressed="false"><span class="tm-sr-ring"><span class="tm-sr-ph">/, "還沒有圖的系列是灰的");
+  // 2026-12-11 使用者：圓圈不放貼文的圖，改放跟系列有關的圖示；名字排兩行、每一格一樣寬。
+  assert.match(all, /data-k="college" aria-pressed="false"><span class="tm-sr-ring"><span class="tm-sr-ic"><svg viewBox="0 0 24 24" aria-hidden="true">/, "圓圈放的是圖示");
+  assert.doesNotMatch(all.slice(0, all.indexOf('class="tm-sr-panel"')), /<img/, "圓圈裡不放貼文的圖");
   // 後台的系列跟團隊頁同一份（資料夾之間不互相 import，所以兩份，這裡比對）。
   const adminUi = readFileSync(new URL("../admin/marketing/src/ui.js", import.meta.url), "utf8");
   const block = adminUi.slice(adminUi.indexOf("export const SERIES = ["), adminUi.indexOf("];", adminUi.indexOf("export const SERIES = [")));
   for (const x of SERIES) assert.match(block, new RegExp(`key: "${x.key}",\\s+zh: "${x.zh}",\\s+en: "${x.en}"`), "後台少了 " + x.key);
-  assert.equal((block.match(/key:/g) || []).length, SERIES.length);
+  assert.equal((block.match(/^\s*\{ key:/gm) || []).length, SERIES.length, "後台跟團隊頁一樣多個系列（註解掉的不算）");
   // 資料庫：表沒有給任何角色直接讀寫；寫的四支第一句是門；圖的路徑只收 <id>.webp 或 .jpg；連結只收 instagram.com 的一則貼文。
   const sql = readFileSync(new URL("../supabase/migrations/2027-02-28-ig-series.sql", import.meta.url), "utf8");
   assert.match(sql, /revoke all on public\.series_posts from public, anon, authenticated;/);
@@ -214,4 +215,19 @@ test("★ 我們的系列照發文日期排（2026-12-11）：補加舊貼文順
   assert.match(sql, /drop function if exists public\.series_add\(uuid, text, text, text\);/);
   assert.match(sql, /partition by p\.series order by public\.series_day\(p\) desc, p\.added_at desc/);
   assert.match(sql, /revoke all on function public\.series_set_date\(uuid, date\) from public, anon;/);
+});
+
+test("★ 系列的圓圈放圖示、名字兩行（2026-12-11）", () => {
+  for (const x of SERIES) assert.ok(SR_ICONS[x.icon], x.key + " 要有圖示");
+  assert.equal(seriesLabel(SERIES[1], "en"), "Application<br>Timeline");
+  assert.equal(seriesLabel(SERIES[0], "en"), "College<br>intro");
+  assert.equal(seriesLabel(SERIES[2], "en"), "Tips", "一個字的就一行");
+  assert.equal(seriesLabel(SERIES[1], "zh"), "申請時程", "中文一行");
+  const zh = seriesHTML("zh", SERIES, "beyondtaiwan", {}, "college"), en = seriesHTML("en", SERIES, "beyondtaiwan", {}, "college");
+  assert.equal((en.match(/class="tm-sr-ic"/g) || []).length, SERIES.length);
+  assert.match(en, /<span class="tm-sr-name">College<br>intro<\/span>/);
+  assert.ok(!SERIES.some(x => x.key === "recaps"), "活動回顧先拿掉（2026-12-11）");
+  assert.match(page, /\.tm-sr-grid\{[^}]*grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/, "貼文三欄、一樣大");
+  assert.match(zh, /<span class="tm-sr-name">申請時程<\/span>/);
+  assert.match(page, /\.tm-sr-dots>li\{flex:none;width:/, "每一格一樣寬，圓圈之間的距離才會一樣");
 });
