@@ -7440,33 +7440,6 @@ pw2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${PWM}" 2>&1 || true)
 if echo "${pw2}" | grep -q "OVERALL.*PASS" && ! echo "${pw2}" | grep -q "|FAIL"; then echo "  ok   重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後：${pw2}" | head -20; fail=$((fail+1)); fi
 chk "重跑之後一則都沒少" "$((PWN+5))" "select count(*) from public.partner_inquiries"
 echo
-echo "── /apply/「開放時通知我」：不用登入留 email，名單在寄信名單那個分頁（2027-02-27-notify-signups.sql，⚠ 還在討論）──"
-# 這一段在守：沒登入送得進來、同一個 email 只加不減、那張表誰都讀不到、讀名單與移除只有管紀錄的人、看不到的那一格、格式擋得住。
-NSM=supabase/migrations/2027-02-27-notify-signups.sql
-NSPOL=$(psql -d "${DB}" -X -A -t -q -c "select count(*) from pg_policies where schemaname = 'public'" | tr -d ' \n')
-ns1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${NSM}" 2>&1 || true)
-if echo "${ns1}" | grep -q "OVERALL.*PASS" && ! echo "${ns1}" | grep -q "|FAIL"; then echo "  ok   開放時通知我那一支驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 開放時通知我那一支驗收表：${ns1}" | head -20; fail=$((fail+1)); fi
-chk "沒有任何一條 RLS 政策多出來或少掉" "${NSPOL}" "select count(*) from pg_policies where schemaname = 'public'"
-NSSEND() { echo "select public.notify_signup('$1'::jsonb)"; }
-chkrole anon "" "★ 沒登入的人送得進來" "t" "$(NSSEND '{"name":"  Ann   Lee ","email":"Ann@Example.com","programmes":["探索營"],"lang":"en"}')"
-chk "存了一列，名字的空白收乾淨、email 變小寫" "AnnLee|ann@example.com|{探索營}|en" "select name || '|' || email || '|' || programmes::text || '|' || lang from public.notify_signups"
-chkrole anon "" "同一個 email 再送一次" "t" "$(NSSEND '{"email":"ANN@example.com","programmes":["導生配對計畫"]}')"
-chk "★ 還是一列，舊的勾選留著、新的併進去（只加不減），名字沒被空的蓋掉" "1|導生配對計畫,探索營|AnnLee" "select count(*) || '|' || max(array_to_string(programmes, ',')) || '|' || max(name) from public.notify_signups"
-chkraise "★ email 不對被擋（bad_email）" "bad_email" "set local role anon; perform public.notify_signup('{\"email\":\"nope\",\"programmes\":[\"探索營\"]}'::jsonb);"
-chkraise "★ 沒勾活動被擋（no_programme）" "no_programme" "set local role anon; perform public.notify_signup('{\"email\":\"b@example.com\",\"programmes\":[]}'::jsonb);"
-chkrole anon "" "看不到的那一格有東西：假裝收下" "t" "$(NSSEND '{"email":"bot@example.com","programmes":["探索營"],"website":"x"}')"
-chk "★ 其實沒有存" "0" "select count(*) from public.notify_signups where email = 'bot@example.com'"
-chkraise "★ 沒登入直接讀那張表被擋" "permission denied" "set local role anon; perform 1 from public.notify_signups;"
-chkraise "★ 登入的 Co-President 直接讀那張表也被擋（只能透過函式）" "permission denied" "perform set_config('test.uid','${PAUL}',true); set local role authenticated; perform 1 from public.notify_signups;"
-chkraise "★ 沒登入叫不到讀名單那一支" "permission denied" "set local role anon; perform public.ml_notify_emails();"
-chkraise "★ 學員叫不到讀名單那一支（not_records_manager）" "not_records_manager" "perform set_config('test.uid','${STU}',true); set local role authenticated; perform public.ml_notify_emails();"
-chkas "${PAUL}" "★ 管紀錄的人讀得到名單" "ann@example.com" "select string_agg(e->>'email', ',') from jsonb_array_elements(public.ml_notify_emails()) e"
-chkraise "★ 學員移除不了（not_records_manager）" "not_records_manager" "perform set_config('test.uid','${STU}',true); set local role authenticated; perform public.ml_notify_remove((select id from public.notify_signups limit 1));"
-ns2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${NSM}" 2>&1 || true)
-if echo "${ns2}" | grep -q "OVERALL.*PASS" && ! echo "${ns2}" | grep -q "|FAIL"; then echo "  ok   重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後：${ns2}" | head -20; fail=$((fail+1)); fi
-chk "重跑之後一列都沒少" "1" "select count(*) from public.notify_signups"
-chkas "${PAUL}" "★ 管紀錄的人移除得了" "true|0" "select public.ml_notify_remove((select id from public.notify_signups limit 1))::text || '|' || (select count(*) from public.notify_signups)"
-echo
 echo "── 團隊頁「我們的系列」放真的貼文：後台一則一則加，對外只回加好的（2027-02-28-ig-series.sql）──"
 # 這一段在守：那張表誰都直接讀不到、對外那一支沒登入叫得動、加／換／拿掉只有 Marketing「改」以上、連結只收 instagram.com 的一則貼文、圖的路徑只收 <id>.webp／.jpg。
 IGM=supabase/migrations/2027-02-28-ig-series.sql

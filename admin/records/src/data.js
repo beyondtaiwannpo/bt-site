@@ -144,9 +144,6 @@ export const scContactDelete = id => rpc("sc_contact_delete", { p_id: id });
 // 人的 email 只有管得了紀錄的人叫得到，而且學員沒勾電子報的不會回來（門與同意都在資料庫）。
 export const mlSchoolEmails = () => rpc("ml_school_emails");
 export const mlPeopleEmails = () => rpc("ml_people_emails");
-// 「開放時通知我」（2027-02-27-notify-signups.sql，還在討論）。那一支還沒跑就回 null，分頁會說要先跑。
-export const mlNotifyEmails = () => rpc("ml_notify_emails").catch(e => { if (/ml_notify_emails/.test(String(e && e.message || e))) return null; throw e; });
-export const mlNotifyRemove = id => rpc("ml_notify_remove", { p_id: id });
 export const scOutreachList = () => rpc("sc_outreach_list");
 export const scOutreachOf   = school => rpc("sc_outreach_of", { p_school: school });
 export const scOutreachSave = p => rpc("sc_outreach_save", { p });

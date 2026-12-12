@@ -1941,45 +1941,6 @@ Meta 說這種連線（Instagram API with Unified login）**一定要掛在一�
 - 照片是橫的（4:3），使用者說「make the photo landscape instead of squared」。比例在 `team/index.html` 的 `.tm-run-front img,.tm-run-ph`。
 - 接著說「make the pictures bigger the frame smaller」：寬螢幕一排從五張改四張（照片變大），照片四周的白框從 7% 縮成 3.5%，下面那行月份的空間也縮小。一排幾張在 `.tm-runs`，白框在 `.tm-run-front`。
 
-## 「開放時通知我」改成彈出一張不用登入的表單（2026-12-10，還在討論，還沒定案）
-
-> **還在討論。** 要不要不用登入就收 email、隱私政策怎麼寫，都還沒定，要跟 Paul 談過才算數。**定案之前不要在正式 Supabase 上跑 `2027-02-27-notify-signups.sql`，也不要把這一支分支合進 main。**
-
-幹部的原話：「when user click on notify me when it opens can a form component pop out with the field Name (optional), email, and a list of all the event they can sign up for notifications」、「i don't want ppl to have to sign in」，最後定的做法：「use the same setup for notify me but show up in the mailing list tab」，也就是**跟合作頁的聯絡表單同一個做法**（自己一張表、門在資料庫），名單出現在寄信名單。
-
-**畫面**（`apply/index.html` 的 `<dialog id="notify-dlg">`，`apply/src/notify.js`）
-
-- 按「開放時通知我」跳出一個視窗：名字（選填）、Email、想知道哪些活動（點選，可以多選），一句「這個 email 只用來通知你勾的活動開放報名」，送出。不用登入。
-- **活動的選項照上面「開放時程」那幾張卡片生**，卡片加一張這裡就多一個，不用改這裡。存進資料庫的是卡片上的中文名字。⚠ 改了卡片上的中文名字，之前留的人存的是舊名字，寄信名單上會變成兩個選項。
-- 送出成功：視窗裡換成「收到了，謝謝。」加他留的 email 與勾的活動。送不出去（還沒跑遷移檔、斷線、太多人）：請他寄信到 main@，寫的字留著。
-- 沒有 JavaScript 的時候，那顆按鈕照舊連到 `/app/`。
-
-**資料庫**（`supabase/migrations/2027-02-27-notify-signups.sql`，**還沒在正式 Supabase 跑過**）
-
-- 一張新的表 `notify_signups`，一個 email 一列。開 RLS、沒有任何政策、不發權限：**前端直接讀寫都不行**，登入的幹部也不行。
-- `notify_signup()`：沒登入叫得到。email 要像 email、至少勾一個活動；所有人加起來一小時最多 60 次；一格人看不到的欄位，程式亂填就假裝收下、其實不存。
-- **同一個 email 再送一次只加不減**：舊的勾選留著、新的併進去。理由：誰都可以打別人的 email，只加不減的話最多讓他多收一種通知，拿不掉他原本要的。
-- 不寄信（合作頁那一支會寄一封給 main@；這一種一天可能好幾十個，所以不寄，名單在後台看）。
-- 沒有自動刪除。
-
-**名單在哪裡看**：後台「紀錄 → 寄信名單」第三個分頁「開放時通知我」。
-
-- **只有管得了紀錄的人看得到這個分頁**（`ml_notify_emails()` 擋，跟「人」那個分頁同一道門）。
-- 一列一個 email（名字、勾了哪些活動）；上面「想知道哪一個活動」的下拉，挑了就只列想知道那個活動的人；後面照舊是複製、CSV、開 Gmail（五十個一批、密件副本）。
-- 有人寫信說不要再通知了：那一列旁邊按「移除」，真的刪掉（`ml_notify_remove()`，也是管紀錄的人才按得動）。
-- 另外兩個分頁的同意是資料庫在擋（學員要勾電子報）；這一個不用，因為留 email 這件事本身就是「請通知我」。**只寄開放報名的通知，不要拿去寄別的。**
-- 那一支還沒跑之前，這個分頁說「要先在 Supabase 跑 2027-02-27-notify-signups.sql」。
-
-**上線之前要做的**（都要 Paul 先點頭）
-
-1. Paul 決定要不要不用登入就收 email（12-07 申請表沒有開「不用登入」的理由：誰都可以打別人的 email、沒有驗證）。
-2. 隱私政策（`/privacy/` 與 `BT-隱私政策.md`）加一段：收什麼（名字選填、email、勾的活動）、只用來通知開放報名、寫信就刪。**這一段還沒寫。**
-3. 在正式 Supabase 跑那一支，驗收表全 PASS。
-4. 合進 main。
-
-驗證：`node --test test/*.test.mjs` 1608 條全過（`test/notify-popup.test.mjs`、`test/mailing.test.mjs` 最後一條）、`./check.sh` 全過。本機打開 `/apply/` 按那顆：視窗跳出來、五個活動照卡片生；什麼都沒填按送出，說 email 不對；填好送出，因為正式資料庫還沒有那一支，說「現在送不出去，請寄信到 main@」。
-`scripts/db/smoke.sh` 多了一段守這一支（沒登入送得進來、只加不減、表讀不到、學員讀不到名單、移除只有管的人），**但這台電腦的本機 Postgres 要密碼，這一次沒跑**，下次有本機資料庫的人要跑一次。
-
 ## 活動頁的卡片：地圖嵌回卡片裡，一打開就在（2026-12-10）
 
 幹部貼著 Overseas Unpacked 那一頁的截圖說「embed instead of the button」，並給了一段 Google 地圖的嵌入碼。

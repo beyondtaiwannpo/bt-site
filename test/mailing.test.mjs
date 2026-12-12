@@ -135,7 +135,7 @@ test("★★ 這個功能沒有任何一條路會自己寄信：前端只複製�
   const block = main.slice(main.indexOf("// ── 寄信名單"), main.indexOf("// ── 人 ──"));
   assert.ok(block.length > 500);
   assert.doesNotMatch(block, /fetch\(|send_pending_mail|mail_outbox|queue_mail|rpc\(/, "那一段只叫 D.* 與 window.open、clipboard");
-  assert.deepEqual([...block.matchAll(/D\.(\w+)\(/g)].map(m => m[1]).sort(), ["mlNotifyRemove", "scOutreachDelete", "scOutreachSave"], "會寫資料庫的只有記一筆與刪一筆聯絡紀錄，與從「開放時通知我」移除一個人（2026-12-10）");
+  assert.deepEqual([...block.matchAll(/D\.(\w+)\(/g)].map(m => m[1]).sort(), ["scOutreachDelete", "scOutreachSave"], "會寫資料庫的只有記一筆與刪一筆聯絡紀錄");
   assert.match(block, /window\.open\(ML\.gmailURL\(emails, subj\), "_blank", "noopener"\)/);
   for (const fn of ["ml_school_emails", "ml_people_emails", "sc_outreach_list", "sc_outreach_of", "sc_outreach_save", "sc_outreach_delete"]) assert.ok(data.includes(`rpc("${fn}"`), fn);
   // 驗收表那一段自己就在找這幾個字（確認函式裡沒有），所以只看 commit 之前的部分。
@@ -179,24 +179,4 @@ test("寄信名單照國家篩；國家那一欄還沒有（2027-01-31 那一支
   assert.match(ML.mailingHTML(S), /<select name="country" class="ml-sf"/);
   assert.doesNotMatch(ML.mailingHTML({ ...S, ml: { ...S.ml, rows: ROWS } }), /<select name="country"/);
   setLang("zh");
-});
-
-// 2026-12-10：「開放時通知我」（⚠ 還在討論，還沒定案；2027-02-27-notify-signups.sql）。一個 email 一列，挑活動就只列想知道那個活動的人。
-test("★ 開放時通知我：一列一個 email、依活動篩、只有管的人有這個分頁、沒跑遷移檔要講", () => {
-  setLang("en");
-  const L = [{ id: "n1", name: "Ann", email: "ann@x.example", programmes: ["探索營", "導生配對計畫"] }, { id: "n2", name: "", email: "bo@x.example", programmes: ["導生配對計畫"] },
-    { id: "n3", name: "<b>x</b>", email: "", programmes: ["探索營"] }];
-  const all = ML.notifyRows(L);
-  assert.deepEqual(all.rows.map(r => [r.email, r.name, r.sub]), [["ann@x.example", "Ann", "探索營、導生配對計畫"], ["bo@x.example", "", "導生配對計畫"]], "沒有 email 的不列");
-  assert.deepEqual(all.options, [["導生配對計畫", 2], ["探索營", 1]], "下拉的人數只算寄得到的，多的排前面");
-  assert.deepEqual(ML.notifyRows(L, "探索營").rows.map(r => r.email), ["ann@x.example"]);
-  assert.deepEqual(ML.notifyRows(null).rows, []);
-  const base = { ml: { rows: [], log: [], people: [], can_manage: true, src: "notify", sf: {}, pf: {}, off: [], notify: L }, dir: [], boot: { events: [] } };
-  const h = ML.mailingHTML(base);
-  assert.match(h, /data-act="ml-src" data-t="notify"/); assert.match(h, /<b>2 addresses<\/b>/);
-  assert.match(h, /data-act="ml-notify-rm" data-id="n1" data-email="ann@x\.example"/, "有人說不要了，可以移除");
-  assert.match(h, /asked to hear when the events they ticked open/);
-  assert.match(ML.mailingHTML({ ...base, ml: { ...base.ml, notify: null } }), /Run 2027-02-27-notify-signups\.sql in Supabase first/);
-  const v = ML.mailingHTML({ ...base, ml: { ...base.ml, can_manage: false } });
-  assert.doesNotMatch(v, /data-t="notify"|ml-notify-rm|ann@x/, "看的人沒有這個分頁，就算 src 被設成 notify 也只畫學校");
 });

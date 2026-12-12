@@ -193,16 +193,13 @@ async function loadMailing() {
     const [rows, log] = await Promise.all([D.mlSchoolEmails(), D.scOutreachList()]);
     const manage = !!(log && log.can_manage);
     const [people] = await Promise.all([manage ? D.mlPeopleEmails() : null, manage && !Array.isArray(S.dir) ? (dirFlight || loadDir()) : null]);
-    // 「開放時通知我」（還在討論；2027-02-27-notify-signups.sql）。管的人才拿；那一支還沒跑是 null。
-    const notify = manage ? await D.mlNotifyEmails() : undefined;
-    S.ml = { src: "schools", sf: {}, pf: {}, pq: "", off: [], n: 0, subject: "", title: "", ...keep, rows: rows || [], log: (log && log.entries) || [], people, notify, can_manage: manage, err: "" };
+    S.ml = { src: "schools", sf: {}, pf: {}, pq: "", off: [], n: 0, subject: "", title: "", ...keep, rows: rows || [], log: (log && log.entries) || [], people, can_manage: manage, err: "" };
   } catch (e) { S.ml = { err: /ml_school_emails|sc_outreach_list|ml_people_emails/.test(String(e && e.message || e)) ? T("ml.noSql") : T("err.load") + D.says(e) }; }
 }
 // 現在這份名單（跟畫面上勾著的一樣）。按鈕按下去的那一刻才算，不存在 S 裡。
 function mlPicked() {
   const M = S.ml || {}, people = M.can_manage && M.src === "people";
-  const rows = M.can_manage && M.src === "notify" ? ML.notifyRows(M.notify, M.nf).rows
-    : people ? ML.peopleRows(S.dir, M.people, M.pq, M.pf).rows : ML.schoolRows(M.rows, M.sf, M.log);
+  const rows = people ? ML.peopleRows(S.dir, M.people, M.pq, M.pf).rows : ML.schoolRows(M.rows, M.sf, M.log);
   return ML.picked(rows, M.off);
 }
 // 處室、聯絡人、其他寫法改過之後：這一所重拿，清單那一包舊了（回清單的時候重拿）。
@@ -807,7 +804,7 @@ document.addEventListener("click", async e => {
   }
 
   // ── 寄信名單（2026-12-01，mailing.js）。網站不寄信：這裡只有挑名單、複製、開 Gmail 的寫信頁、記一筆聯絡紀錄。 ──
-  if (act === "ml-src") { S.ml.src = ["people", "notify"].includes(b.dataset.t) ? b.dataset.t : "schools"; S.ml.off = []; S.ml.n = 0; S.msg = ""; render(); return; }
+  if (act === "ml-src") { S.ml.src = b.dataset.t === "people" ? "people" : "schools"; S.ml.off = []; S.ml.n = 0; S.msg = ""; render(); return; }
   if (act === "ml-quick") { const k = b.dataset.k; S.ml.sf = { ...(S.ml.sf || {}), [k]: !(S.ml.sf || {})[k] }; S.ml.n = 0; render(); return; }
   if (act === "ml-more") { S.ml.n = (S.ml.n || ML.PAGE) + ML.PAGE; render(); return; }
   if (act === "ml-all") { S.ml.off = []; render(); return; }
@@ -829,13 +826,6 @@ document.addEventListener("click", async e => {
     const ok = await run("err.save", () => D.scOutreachSave({ title: v.title, note: v.note || "", school_ids: ids, n_emails: list.length, n_people: 0 }));
     if (ok === undefined) return;
     S.ml.title = ""; await loadMailing(); S.msg = T("msg.mlRecorded"); render(); return;
-  }
-  // 有人寫信說不要再通知了：從「開放時通知我」的名單拿掉（真的刪掉那一列）。
-  if (act === "ml-notify-rm") {
-    if (UI.needAsk(S, b, T("ml.notifyRmAsk", { email: b.dataset.email || "" }))) return;
-    const ok = await run("err.delete", () => D.mlNotifyRemove(b.dataset.id));
-    if (ok === undefined) return;
-    await loadMailing(); S.msg = T("msg.deleted"); render(); return;
   }
   if (act === "ml-log-del") {
     if (UI.needAsk(S, b, T("ml.logDelAsk"))) return;
@@ -1191,7 +1181,6 @@ document.addEventListener("change", e => {
   }
   // 寄信名單：篩選改了就重畫；取消勾選的那幾個 email 記在 S.ml.off（換篩選不會忘記）。
   if (el.classList.contains("ml-sf")) { S.ml.sf = { ...(S.ml.sf || {}), [el.name]: el.value, ...(el.name === "country" ? { city: "" } : {}) }; S.ml.n = 0; render(); return; }
-  if (el.classList.contains("ml-nf")) { S.ml.nf = el.value; S.ml.off = []; S.ml.n = 0; render(); return; }
   if (el.classList.contains("ml-pf")) { S.ml.pf = { ...(S.ml.pf || {}), [el.name]: el.value }; S.ml.n = 0; render(); return; }
   if (el.classList.contains("ml-row")) {
     const off = (S.ml.off || []).filter(x => x !== el.value); if (!el.checked) off.push(el.value);

@@ -60,23 +60,6 @@ export function peopleRows(dir, emails, q, f) {
   return out;
 }
 
-// ── 「開放時通知我」那一邊（2026-12-10，⚠ 還在討論，還沒定案）──
-// /apply/ 那顆按鈕跳出來的視窗（apply/src/notify.js），不用登入，存進 notify_signups（2027-02-27-notify-signups.sql）。
-// 這裡讀的是 ml_notify_emails()：**只有管得了紀錄的人叫得到**，跟「人」那個分頁同一道門。一個 email 一列。
-// list 是那一支回的；pick 是「想知道哪一個活動」挑的那一個。回 { rows, options: [[活動, 幾個人]] }。
-export function notifyRows(list, pick) {
-  const out = { rows: [], options: [] }, count = new Map();
-  for (const r of Array.isArray(list) ? list : []) {
-    const email = String(r.email || "").trim(), evs = Array.isArray(r.programmes) ? r.programmes.map(String) : [];
-    if (!email) continue;
-    for (const e of evs) count.set(e, (count.get(e) || 0) + 1);
-    if (pick && !evs.includes(pick)) continue;
-    out.rows.push({ key: "n:" + r.id, id: r.id, email, name: String(r.name || "").trim(), sub: evs.join("、"), events: evs, school: "", dept: "", role: "" });
-  }
-  out.options = [...count].sort((x, y) => y[1] - x[1] || String(x[0]).localeCompare(String(y[0]), "zh-Hant"));
-  return out;
-}
-
 // ── 名單：同一個 email 只留一個、拿掉被取消勾選的 ──
 export function dedupe(rows) {
   const seen = new Set(), out = [];
@@ -127,36 +110,28 @@ function peopleFilters(M, dir, events) {
       box("grad", T("dir.grad"), T("dir.anyGrad"), o.grad.filter(x => x[0]).map(([v, n]) => [v, `${v} (${n})`]))}</div></div>`;
 }
 
-// 「開放時通知我」的第 1 步：還在拿、那一支遷移檔還沒跑、或是一個「想知道哪一個活動」的下拉。
-function notifyWho(M, nfy) {
-  if (M.notify === undefined) return skeletonHTML();
-  if (!nfy) return `<div class="mini">${esc(T("ml.notifyNoSql"))}</div>`;
-  return `<p class="mini">${esc(T("ml.notifyRule"))}</p>${nfy.options.length ? `<div class="fbx-panel"><div class="fbx-grid"><label><i>${esc(T("ml.notifyEvent"))}</i><select name="nf" class="ml-nf" data-noauto="1">${opt("", T("ml.anyNotify"), M.nf || "")}${nfy.options.map(([v, n]) => opt(v, `${v} (${n})`, M.nf || "")).join("")}</select></label></div></div>` : ""}`;
-}
-
-// S.ml：{ src: schools|people|notify, notify（ml_notify_emails 回的；null 是那一支還沒跑）, nf（挑的活動）, rows（學校的 email）, people（人的 email，管的人才有）, log, can_manage, sf, pf, pq, off: [取消勾選的 email], n: 印到第幾列, subject, title, err }
+// S.ml：{ src: schools|people, rows（學校的 email）, people（人的 email，管的人才有）, log, can_manage, sf, pf, pq, off: [取消勾選的 email], n: 印到第幾列, subject, title, err }
 export function mailingHTML(S) {
   const M = S.ml;
   if (M && M.err) return pageHead(T("ml.title"), "", []) + `<div class="msg err" role="status"><span class="msg-k">${esc(T("msg.err"))}</span><span>${esc(M.err)}</span></div>`;
   if (!M || !Array.isArray(M.rows)) return pageHead(T("ml.title"), "", []) + msgHTML(S.msg) + skeletonHTML();
-  const manage = !!M.can_manage, src = manage && (M.src === "people" || M.src === "notify") ? M.src : "schools", log = M.log || [];
-  const nfy = src === "notify" && Array.isArray(M.notify) ? notifyRows(M.notify, M.nf) : null;
+  const manage = !!M.can_manage, src = manage && M.src === "people" ? "people" : "schools", log = M.log || [];
   const busy = S.busy ? " disabled" : "";
   const dir = Array.isArray(S.dir) ? S.dir : null;
   const ppl = src === "people" ? (dir ? peopleRows(dir, M.people, M.pq, M.pf) : null) : null;
-  const all = src === "notify" ? (nfy ? dedupe(nfy.rows) : []) : src === "people" ? (ppl ? dedupe(ppl.rows) : []) : dedupe(schoolRows(M.rows, M.sf, log));
+  const all = src === "people" ? (ppl ? dedupe(ppl.rows) : []) : dedupe(schoolRows(M.rows, M.sf, log));
   const list = all.filter(r => !(M.off || []).includes(r.email));
   const shown = all.slice(0, M.n || PAGE), groups = batches(list, BATCH);
-  const tabs = manage ? `<nav class="subtabs ptabs" aria-label="${esc(T("ml.who"))}">${[["schools", T("ml.srcSchools")], ["people", T("ml.srcPeople")], ["notify", T("ml.srcNotify")]].map(([k, l]) => `<button type="button" class="subtab${k === src ? " on" : ""}"${k === src ? ' aria-current="page"' : ""} data-act="ml-src" data-t="${k}">${esc(l)}</button>`).join("")}</nav>` : "";
+  const tabs = manage ? `<nav class="subtabs ptabs" aria-label="${esc(T("ml.who"))}">${[["schools", T("ml.srcSchools")], ["people", T("ml.srcPeople")]].map(([k, l]) => `<button type="button" class="subtab${k === src ? " on" : ""}"${k === src ? ' aria-current="page"' : ""} data-act="ml-src" data-t="${k}">${esc(l)}</button>`).join("")}</nav>` : "";
   // 1. 挑誰
-  const who = `<div class="card fbx" id="ml-who">${src === "notify" ? notifyWho(M, nfy) : src === "people"
+  const who = `<div class="card fbx" id="ml-who">${src === "people"
       ? (dir ? `<p class="mini">${esc(T("ml.peopleRule"))}</p>` + peopleFilters(M, dir, (S.boot || {}).events || []) : skeletonHTML())
       : (M.rows.length ? schoolFilters(M, M.rows, log) : `<div class="mini">${esc(T("ml.noSchoolEmails"))}</div>`)}</div>`;
   // 2. 檢查名單
   const nSchools = schoolIds(list).length;
-  const sum = src !== "schools" ? T("ml.sumPeople", { n: list.length }) : T("ml.sumSchools", { n: list.length, s: nSchools });
+  const sum = src === "people" ? T("ml.sumPeople", { n: list.length }) : T("ml.sumSchools", { n: list.length, s: nSchools });
   const skipped = src === "people" && ppl ? [ppl.noConsent ? T("ml.noConsent", { n: ppl.noConsent }) : "", ppl.noEmail ? T("ml.noEmail", { n: ppl.noEmail }) : ""].filter(Boolean) : [];
-  const row = r => `<li><label class="pick ml-pick"><input type="checkbox" class="ml-row" value="${esc(r.email)}" data-noauto="1"${(M.off || []).includes(r.email) ? "" : " checked"} aria-label="${esc(r.email)}"></label><div><div class="fhead"><b>${esc(r.name || r.email)}</b></div><div class="fmeta">${[r.sub, r.email].filter(Boolean).map(esc).join("・")}${src === "notify" && r.id ? ` <button type="button" class="btn quiet sm" data-act="ml-notify-rm" data-id="${esc(r.id)}" data-email="${esc(r.email)}"${busy}>${esc(T("ml.notifyRemove"))}</button>` : ""}</div></div></li>`;
+  const row = r => `<li><label class="pick ml-pick"><input type="checkbox" class="ml-row" value="${esc(r.email)}" data-noauto="1"${(M.off || []).includes(r.email) ? "" : " checked"} aria-label="${esc(r.email)}"></label><div><div class="fhead"><b>${esc(r.name || r.email)}</b></div><div class="fmeta">${[r.sub, r.email].filter(Boolean).map(esc).join("・")}</div></div></li>`;
   const check = `<div class="card" id="ml-list"><div class="row rc-dirbar"><b>${esc(sum)}</b>${(M.off || []).length ? ` <button class="btn quiet sm" data-act="ml-all">${esc(T("ml.tickAll"))}</button>` : ""}</div>
       ${skipped.length ? `<p class="mini">${skipped.map(esc).join(" ")}</p>` : ""}
       ${all.length ? `<ul class="flist ml-rows">${shown.map(row).join("")}</ul>${all.length > shown.length ? `<div class="form-foot"><button class="btn ghost sm" data-act="ml-more">${esc(T("dir.more", { n: Math.min(PAGE, all.length - shown.length) }))}</button></div>` : ""}` : `<div class="mini">${esc(T("ml.empty"))}</div>`}</div>`;
