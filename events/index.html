@@ -577,8 +577,11 @@ button.cta{border:0;font-family:var(--body);line-height:inherit;cursor:pointer}
   border-radius:10px;padding:9px 12px;cursor:pointer;text-align:left;text-decoration:none}
 .ev-cal-a svg{flex:none;width:20px;height:20px}
 .ev-cal-a:hover{border-color:var(--bt-navy);background:rgba(255,196,108,.2)}
-/* 嵌進來的 Google 地圖（2026-12-10）：在地點下面、報名上面，跟卡片一樣寬，16:9（12-10 從 4:3 改矮：「make it smaller in terms of height」）。見 src/ui.js 的 mapEmbedHTML。 */
-.ev-mapframe{display:block;width:100%;aspect-ratio:16/9;margin:2px 0 14px;border:1px solid rgba(16,42,134,.22);border-radius:12px;background:rgba(16,42,134,.06)}
+/* 「Google 地圖」按鈕（2026-12-09）：一條連結，長得跟下面行事曆那三條一樣，前面是四色圖釘。見 src/ui.js 的 mapButtonHTML。 */
+.ev-mapbtn{display:flex;align-items:center;gap:10px;margin:2px 0 14px;padding:10px 14px;font-weight:600;font-size:14.5px;color:var(--ink);text-decoration:none;
+  background:rgba(255,255,255,.6);border:1px solid rgba(16,42,134,.22);border-radius:12px}
+.ev-mapbtn:hover{border-color:var(--bt-navy);background:rgba(255,255,255,.9)}
+.ev-mapbtn svg{flex:none}
 @media (min-width:900px){
   .ev-grid{grid-template-columns:minmax(0,1fr) minmax(300px,360px);grid-template-areas:"head side" "rest side";column-gap:clamp(28px,4vw,64px);row-gap:0;align-items:start}
   .ev-head{grid-area:head}

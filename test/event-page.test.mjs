@@ -194,7 +194,7 @@ test("★ 卡片上的「加入行事曆」：有日期才有；Google 是開新
   // 2026-12-08：三條路各一列、各有自己的圖案（Paul：「這裡可以有自己的圖案嗎」）。Apple 與 Outlook 下載的是同一份 .ics。
   assert.deepEqual([...h.matchAll(/<button type="button" class="ev-cal-a" data-act="ics" data-slug="overseas-unpacked" data-l="zh"><svg viewBox="0 0 24 24" aria-hidden="true">.*?<\/svg><span>([^<]+)<\/span><\/button>/g)].map(m => m[1]), ["Apple 行事曆", "Outlook"]);
   assert.equal((h.match(/<svg /g) || []).length, 3); assert.ok(/fill="#4285F4"/.test(h) && /fill="#FF3B30"/.test(h) && /fill="#0078D4"/.test(h) && !/currentColor/.test(h), "圖案是彩色的（2026-12-09 Paul：「這三個不能彩色的嗎？」）");
-  assert.match(readFileSync("events/src/ui.js", "utf8"), /\/\/ APP-ICON-PALETTE-BEGIN\nconst CAL_ICON = \{[\s\S]*?\n\};\n\/\/ APP-ICON-PALETTE-END\n/, "三個彩色圖案都在 check.sh 守的那一塊裡");
+  assert.match(readFileSync("events/src/ui.js", "utf8"), /\/\/ APP-ICON-PALETTE-BEGIN\nconst CAL_ICON = \{[\s\S]*?\nconst GMAP_ICON = [^\n]*\n\/\/ APP-ICON-PALETTE-END\n/, "四個彩色圖案都在 check.sh 守的那一塊裡");
   const en = PUB.calendarHTML(E, "en", URL_);
   assert.match(en, /<b>Add to calendar<\/b>/); assert.match(en, /<span>Google Calendar<\/span><\/a>/); assert.match(en, /data-l="en"><svg[^>]*>.*?<\/svg><span>Apple Calendar<\/span><\/button>/); assert.match(en, /<span>Outlook<\/span><\/button>/);
   assert.equal(PUB.calendarHTML(NO_DATE, "zh", URL_), ""); assert.match(PUB.calendarHTML(DATE_ONLY, "zh", URL_), /dates=20270103%2F20270104/);
@@ -467,14 +467,15 @@ test("★ 一場活動的頁：封面的框跟著圖的比例，不裁", () => {
   assert.match(css, /width:100%;height:auto;max-height:80vh;object-fit:contain/); assert.ok(!/aspect-ratio|object-fit:cover/.test(css), "不再固定 16:9、不再裁");
 });
 
-// ── 地圖嵌回卡片裡（2026-12-10「embed instead of the button」；12-09 Paul 改成按鈕的那一版換掉）──
-test("★ 一場活動的頁：地點下面一張嵌進來的地圖，一打開就在；不再有那一顆連出去的按鈕", async () => {
+// ── 嵌在卡片裡的地圖拿掉了（2026-12-09 Paul：「地圖拿掉 然後就 這個 icon 然後 Button google 地圖」）──
+test("★ 一場活動的頁：沒有嵌入的地圖，這一頁不載入任何 Google 的東西；地圖是一顆連出去的按鈕", async () => {
   const U = await import("../events/src/ui.js");
   const e = { slug: "x", title_zh: "測試", team: "Curriculum Team", starts_at: "2027-01-03T01:00:00Z", place: "台北車站" };
   const page = U.detailHTML(e, "zh", null, {});
-  assert.equal((page.match(/<iframe class="ev-mapframe" src="https:\/\/www\.google\.com\/maps\?q=%E5%8F%B0%E5%8C%97%E8%BB%8A%E7%AB%99&amp;hl=zh-TW&amp;output=embed" title="地點的地圖" loading="lazy"/g) || []).length, 1);
-  assert.ok(!/ev-mapbtn|map-show|data-ev-map/.test(page), "沒有按鈕、沒有 12-08 那一版的「顯示地圖」");
-  assert.equal(U.mapButtonHTML, undefined);
-  const h = readFileSync("events/index.html", "utf8");
-  assert.ok(!/\.ev-mapbtn|ev-mapbox/.test(h), "舊的樣式拿掉了");
+  assert.ok(!/<iframe|output=embed|data-ev-map|map-show/.test(page), "沒有 iframe、沒有「顯示地圖」");
+  assert.equal((page.match(/<a class="ev-mapbtn" href="https:\/\/www\.google\.com\/maps\/search\/\?api=1&amp;query=%E5%8F%B0%E5%8C%97%E8%BB%8A%E7%AB%99" target="_blank" rel="noopener">/g) || []).length, 1);
+  assert.equal(U.mapEmbedHTML, undefined); assert.equal(U.mapEmbedSrc, undefined);
+  const m = readFileSync("events/src/main.js", "utf8"), h = readFileSync("events/index.html", "utf8");
+  assert.ok(!/map-show|iframe/.test(m), "main.js 不再放 iframe");
+  assert.ok(!/<iframe|ev-mapframe|ev-mapbox/.test(h), "HTML 與樣式裡也沒有");
 });
