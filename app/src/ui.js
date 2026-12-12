@@ -157,6 +157,8 @@ export function authHTML(mode, msg, email, busy, invite, student) {
            （使用者 2026-09-03 裁定）。 -->
       ${invite ? "" : `<button class="btn ghost" data-act="do-google">${T("auth.google")}</button>`}
     </div>
+    <!-- 登入那一面也放：第一次用 Google 按「登入」的人，帳號就是在那一下建立的。 -->
+    <div class="note">${T("auth.terms")}</div>
     <div class="nav"><button class="link" data-act="switch-auth" data-m="${up ? "in" : "up"}">${up ? T("auth.haveAccount") : T("auth.noAccount")}</button></div>
     <div class="note">${invite ? T("inv.googleNote") : T(student ? "auth.googleNoteStudent" : "auth.googleNote")}</div>
     <!-- 2026-09-01：寄信接好之後，忘記密碼改成自助為主、組織信箱為輔。

@@ -28,7 +28,7 @@ ok()  { printf 'ok    %s\n' "$1"; }
 # 範圍不跟著搬的話，「三色兩字體」「佔位文案」這幾條就對**全站唯一一個
 # 沒登入的人也看得到的動態頁面**完全不設防 —— 而它掃的 passport/ 裡
 # 那些規則要守的東西已經不在那裡了。這是第 10 項那個形狀的第三次。
-FILES="index.html about programs year team events join impact partner apply feedback profile resources admin settings alumni history island privacy reset shared app/index.html app/src availability/index.html availability/src passport/index.html passport/src passport/activities.json intern-passport/index.html intern-passport/src home/index.html home/src"
+FILES="index.html about programs year team events join impact partner apply feedback profile resources admin settings alumni history island privacy terms reset shared app/index.html app/src availability/index.html availability/src passport/index.html passport/src passport/activities.json intern-passport/index.html intern-passport/src home/index.html home/src"
 
 # §11-6 secret key 絕不可入庫。兩支各自獨立回報（不是 elif）——
 # 一支沒抓到，不能蓋掉另一支抓到的事。
@@ -95,7 +95,7 @@ fi
 # 這件事把 grep 的錯誤結束碼跟「沒掃到東西」混在一起，害這支檢查誤判成通過）。
 # 不掃 docs/、.superpowers/、vendor/（vendor 之後會放 supabase-js，原始碼裡
 # service_role 是 API 的一部分）。
-service_scope="index.html about programs team join alumni privacy reset shared passport/index.html passport/src passport/activities.json"
+service_scope="index.html about programs team join alumni privacy terms reset shared passport/index.html passport/src passport/activities.json"
 [ -d .github ] && service_scope="$service_scope .github"
 if grep -rIq service_role $service_scope 2>/dev/null; then
   bad "§11-6 repo 裡出現 service_role"
@@ -125,7 +125,7 @@ strayA=$(sed '/ESTAMP-PALETTE-BEGIN/,/ESTAMP-PALETTE-END/d' passport/index.html 
 strayC=$(sed '/GLOBE-PALETTE-BEGIN/,/GLOBE-PALETTE-END/d' index.html | grep -ohI '#[0-9A-Fa-f]\{3,8\}\b')
 # 活動頁那四個彩色小圖案（APP-ICON-PALETTE 區塊，在 events/src/ui.js）是第三個例外（Paul 2026-12-09：「這三個不能彩色的嗎？」）。
 # 做法一樣：先把那個區塊剝掉再掃，區塊本身守在下面「APP-ICON-PALETTE」那一段。
-strayB=$(grep -rhIo --exclude=ui.js '#[0-9A-Fa-f]\{3,8\}\b' about programs team events join alumni history privacy reset shared passport/src passport/activities.json intern-passport 2>/dev/null
+strayB=$(grep -rhIo --exclude=ui.js '#[0-9A-Fa-f]\{3,8\}\b' about programs team events join alumni history privacy terms reset shared passport/src passport/activities.json intern-passport 2>/dev/null
          sed '/APP-ICON-PALETTE-BEGIN/,/APP-ICON-PALETTE-END/d' events/src/ui.js | grep -ohI '#[0-9A-Fa-f]\{3,8\}\b')
 stray=$(printf '%s\n%s\n%s\n' "$strayA" "$strayB" "$strayC" \
         | tr 'a-f' 'A-F' | sort -u | grep -v '^$' \
@@ -181,7 +181,7 @@ fi
 
 # 方向二：這些色碼**不准出現在區塊外面**。季節色是入境章專用的，
 # 不是「解禁了十色可以到處用」。
-outside=$(sed '/ESTAMP-PALETTE-BEGIN/,/ESTAMP-PALETTE-END/d' passport/index.html; cat index.html about/index.html programs/index.html team/index.html events/index.html events/src/*.js join/index.html alumni/index.html privacy/index.html reset/index.html reset/reset.js shared/*.css shared/*.js passport/src/*.js passport/activities.json intern-passport/index.html intern-passport/src/*.js 2>/dev/null)
+outside=$(sed '/ESTAMP-PALETTE-BEGIN/,/ESTAMP-PALETTE-END/d' passport/index.html; cat index.html about/index.html programs/index.html team/index.html events/index.html events/src/*.js join/index.html alumni/index.html privacy/index.html terms/index.html reset/index.html reset/reset.js shared/*.css shared/*.js passport/src/*.js passport/activities.json intern-passport/index.html intern-passport/src/*.js 2>/dev/null)
 outsidebad=0
 for c in $ESTAMP_PALETTE; do
   if printf '%s' "$outside" | grep -qiF "$c"; then
@@ -210,7 +210,7 @@ if [ "$ginside" = "$gwant" ]; then
 else
   bad "地球色盤區塊裡的色碼跟 check.sh 寫死的清單對不上"
 fi
-goutside=$(sed '/GLOBE-PALETTE-BEGIN/,/GLOBE-PALETTE-END/d' index.html; cat about/index.html programs/index.html team/index.html events/index.html join/index.html alumni/index.html privacy/index.html shared/*.css shared/*.js 2>/dev/null)
+goutside=$(sed '/GLOBE-PALETTE-BEGIN/,/GLOBE-PALETTE-END/d' index.html; cat about/index.html programs/index.html team/index.html events/index.html join/index.html alumni/index.html privacy/index.html terms/index.html shared/*.css shared/*.js 2>/dev/null)
 goutbad=0
 for c in $GLOBE_PALETTE; do
   if printf '%s' "$goutside" | grep -qiF "$c"; then
@@ -240,7 +240,7 @@ if [ "$ainside" = "$awant" ]; then
 else
   bad "活動頁小圖案區塊裡的色碼跟 check.sh 寫死的清單對不上"
 fi
-aoutside=$(sed '/APP-ICON-PALETTE-BEGIN/,/APP-ICON-PALETTE-END/d' events/src/ui.js; cat events/index.html events/src/main.js index.html about/index.html programs/index.html team/index.html join/index.html alumni/index.html partner/index.html impact/index.html privacy/index.html shared/*.css shared/*.js 2>/dev/null)
+aoutside=$(sed '/APP-ICON-PALETTE-BEGIN/,/APP-ICON-PALETTE-END/d' events/src/ui.js; cat events/index.html events/src/main.js index.html about/index.html programs/index.html team/index.html join/index.html alumni/index.html partner/index.html impact/index.html privacy/index.html terms/index.html shared/*.css shared/*.js 2>/dev/null)
 aoutbad=0
 for c in $APP_ICON_FOREIGN; do
   if printf '%s' "$aoutside" | grep -qiF "$c"; then
@@ -367,7 +367,7 @@ fi
 # 這一層是舊版完全沒有的。它同時做掉兩件事：
 #   「最多幾種字體」變成「只有一個地方能決定用哪幾種」——比數數字可靠，
 #   而且下一個人想換字體時，找得到唯一該改的檔案。
-famraw=$(grep -rhIoE 'font-family:[^;}]*' index.html history privacy reset app availability passport/index.html passport/src intern-passport home 2>/dev/null | sort -u)
+famraw=$(grep -rhIoE 'font-family:[^;}]*' index.html history privacy terms reset app availability passport/index.html passport/src intern-passport home 2>/dev/null | sort -u)
 famhard=$(printf '%s\n' "$famraw" | grep -v '^$' | grep -vE '^font-family:var\(--(display|body|han|hand)\)$')
 if [ -n "$famhard" ]; then
   bad "§11-15 有地方寫死了字體家族（只准 var(--display|--body|--han|--hand)）："
@@ -1633,6 +1633,10 @@ leakOut=$(node -e '
       mustShow: ["最後更新 / Last updated", "僅限本人", "回 Beyond Taiwan 首頁"],
       mustHide: ["因為手機上會有人真的從頭讀到尾"]
     },
+    "terms/index.html": {
+      mustShow: ["使用者規範", "4. 與學員往來的規範", "113 保護專線", "Terms of Use", "回 Beyond Taiwan 首頁"],
+      mustHide: ["這一頁就是規範本身"]
+    },
     // reset/ 的「可見文字」是 JavaScript 沒跑起來時的那一份 —— 這條守門不執行 JS，
     // 看到的就是靜態 HTML。那份 fallback 本來就該存在（見該檔的註解），
     // 所以拿它當錨點是對的：它不見了本身就是問題。
@@ -1694,7 +1698,7 @@ leakOut=$(node -e '
         bad.push("  " + f + " 剝掉註解之後找不到 " + tag + "（有註解忘了關，把它吞掉了？）");
   }
   if (bad.length) { console.log(bad.join("\n")); process.exit(1); }
-' index.html about/index.html programs/index.html team/index.html events/index.html join/index.html impact/index.html partner/index.html apply/index.html resources/index.html alumni/index.html history/index.html island/index.html privacy/index.html reset/index.html 2>&1)
+' index.html about/index.html programs/index.html team/index.html events/index.html join/index.html impact/index.html partner/index.html apply/index.html resources/index.html alumni/index.html history/index.html island/index.html privacy/index.html terms/index.html reset/index.html 2>&1)
 leakCode=$?
 if [ $leakCode -eq 2 ] || [ $leakCode -gt 2 ]; then
   bad "檢查不出來：抽取頁面可見文字時失敗（不是外洩，是這條守門自己壞了）"
@@ -1730,7 +1734,7 @@ fi
 # 「對外頁面不可以漏掉任何一份清單」那條後設守門抓出來的。
 # app/ 特別重要 —— 它是**全站唯一一個沒登入的人也看得到的動態頁面**，
 # 也是 Google OAuth 同意畫面指過去的地方，跟當初把 index.html 加進來是同一個理由。
-placeholder_scope="index.html about programs year team events join impact partner apply feedback profile resources admin settings alumni history island privacy reset app availability passport/index.html passport/src passport/activities.json intern-passport/index.html intern-passport/src home/index.html home/src"
+placeholder_scope="index.html about programs year team events join impact partner apply feedback profile resources admin settings alumni history island privacy terms reset app availability passport/index.html passport/src passport/activities.json intern-passport/index.html intern-passport/src home/index.html home/src"
 if grep -rIq '【待補文案】' ${placeholder_scope} 2>/dev/null; then
   bad "部署範圍裡還有佔位文案，會直接顯示給使用者（2026-08-22 出過事）"
   grep -rIn '【待補文案】' ${placeholder_scope}
@@ -2014,7 +2018,7 @@ fi
 # 換屆的時候下拉裡那兩屆要換（下面 pages 列的十頁各一份；隱私頁 2026-12-11 加入），這一條會確認每一頁換成一樣的，而且每一個都是 /team/?term=年份 的樣子。
 navOut=$(node -e '
   const fs = require("fs");
-  const pages = ["index.html","about/index.html","alumni/index.html","apply/index.html","events/index.html","partner/index.html","resources/index.html","team/index.html","island/index.html","privacy/index.html"];
+  const pages = ["index.html","about/index.html","alumni/index.html","apply/index.html","events/index.html","partner/index.html","resources/index.html","team/index.html","island/index.html","privacy/index.html","terms/index.html"];
   const block = f => { const s = fs.readFileSync(f, "utf8"), a = s.indexOf("<div class=\"navlinks\" id=\"navlinks\">"), b = s.indexOf("<button class=\"lang\"", a);
     return a < 0 || b < 0 ? null : s.slice(a, b); };
   const norm = f => { const m = block(f);

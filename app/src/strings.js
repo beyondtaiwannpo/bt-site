@@ -65,6 +65,7 @@ export const MINE = {
   // 從申請、資源、活動頁被導來的（多半是學生）：不講邀請碼、不講幹部（2026-11-09）。
   "auth.subUpStudent": { zh: "開一個免費的帳號就能送出申請，兩分鐘，不用任何代碼。", en: "A free account is all you need to apply. Two minutes, no code needed." },
   "auth.subInStudent": { zh: "用你註冊時的 email 登入，登入完就帶你回去。", en: "Sign in with the email you signed up with. We will take you straight back." },
+  "auth.terms":       { zh: "建立帳號，即表示你同意<a href=\"../terms/\" target=\"_blank\" rel=\"noopener\">使用者規範</a>。資料怎麼保管，寫在<a href=\"../privacy/\" target=\"_blank\" rel=\"noopener\">隱私政策</a>。", en: "By creating an account, you agree to our <a href=\"../terms/#en\" target=\"_blank\" rel=\"noopener\">Terms of Use</a>. Our <a href=\"../privacy/#en\" target=\"_blank\" rel=\"noopener\">Privacy Policy</a> explains how we look after your data." },
   "auth.googleNoteStudent": { zh: "用 Google 進來的話不需要密碼，登入完一樣帶你回去。", en: "With Google you do not need a password. You are taken straight back after signing in." },
   "auth.pw":          { zh: "密碼 / Password", en: "Password" },
   "auth.pwMin":       { zh: "（至少 6 個字）", en: " (at least 6 characters)" },

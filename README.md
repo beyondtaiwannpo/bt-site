@@ -3123,6 +3123,16 @@ Paul 問從公開連結進來的人能不能算學員。原本標籤只有七種
 - 已經開好的連結與已經在名單上的人都沒有動。
 - 學員照既有的規則：自己在帳號裡勾過電子報才會進活動信的名單。Paul 說未滿 18 歲的寄信規則這次不改：掛講者這類標籤的人沒勾也會在名單裡，跟他有沒有勾「滿 18 歲」無關。
 
+## 使用者規範 `/terms/`（2026-12-11，草稿，還沒公開）
+
+Paul 要一份給所有使用者的規範，語氣照大公司的服務條款。條文在 `terms/index.html`，**那一頁就是規範本身**，中英兩版一起改（`test/terms-page.test.mjs` 會比對條號與清單長度）。外殼照 `privacy/index.html` 抄一份。
+
+- 回報由 Co-President 處理（Paul 2026-12-11 定）。牽涉到其中一位時，另一位處理。兩位都要看得到 main@ 信箱。
+- 連得到它的地方：七個對外頁的頁尾、隱私頁、校友頁、回饋表、個人連結，還有登入與註冊那張卡片上的一行（`auth.terms`）。登入那一面也有，因為第一次按 Google 登入的人，帳號就是在那一下建立的。沒有多一個要勾的格子。
+- 未滿 18 歲請家長或監護人先看過（2.1）只寫在條文裡，網站不會問也不會擋。暫停帳號（8.4）後台沒有按鈕，要人工處理。
+
+**公開之前**：請懂台灣法律的人看過 2.1、4、7.5、8.3；把標題底下那一行草稿換成 `<p class="meta">生效日期 / Effective date: 年-月-日</p>`；在 `updates.json` 加一條；寄信告訴已經有帳號的人。
+
 ## 兩條連結：先存「關於你」才開登入，滿 18 歲只管公開不公開（2026-12-11 深夜，遷移檔 `2027-03-14-link-order-and-age.sql`）
 
 Paul 看過前一版之後說：固定的那兩題（滿 18 歲、登入用的 email）拿掉，他自己在表單編輯器裡放；深藍卡上登入那一塊拿掉；未滿 18 歲的限制整個拿掉（「The only differences between an 18 years old or a non-18 years old is how we use their data and their privacy policy」）；「in order for us to create a login link, they have to fill out the email… So create that order sequence as well」。
