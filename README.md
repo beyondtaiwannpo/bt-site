@@ -3256,6 +3256,12 @@ Paul 的原話：「their story is no longer there… should be replaced with th
 - **資料庫那一半**：`2027-03-07-consent-set.sql` 只加資料（一套題目加五題），沒有改任何函式、表、RLS 政策。存的那一支 `rc_public_profile_save` 本來就收那五個值。還沒跑的時候連結上沒有地方勾，每個人的五格停在現在的值。
 - **要知道的一件事**：對外活動頁上講者的職稱看 `share_profile`、講者題目的答案看 `share_story`（`2027-02-08-speaker-account-avatar.sql`）。這兩格以前第一次存就自動是 true，現在要講者自己勾了才有。
 
+## 首頁的標題與內文只有一套大小（2026-12-12）
+
+Paul：「我們做什麼」「BT 成員、Mentor 及 Mentee 遍及」「讓下一步，現在開始」三個大標一樣大；活動、Mentor 配對、實習、我是高中生、我想加入團隊、我想合作或贊助是第二級，也一樣大，內文也一樣。
+- 大小寫在 `index.html` 樣式裡的四個變數（變數就是取了名字的數字，改一個地方全部跟著變）：`--h-sec` 大標、`--h-card` 卡片標題、`--p-card` 卡片內文、`--s-card` 卡片裡的小字與連結。
+- 之後在首頁加新的一段，標題與內文用這四個變數，不要另外寫數字。第一屏那一句大字不在這一套裡。
+
 ## 請申請人補充再送一次、刪掉一份申請（2026-12-12，遷移檔 `2027-03-19-ask-for-changes.sql`）
 
 Paul：「if we decline somebody's application, we might want them to write a better answer than come back to it.」
