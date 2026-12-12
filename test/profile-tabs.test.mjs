@@ -103,15 +103,15 @@ test("草稿不存題目；資料庫還沒跑 2027-02-09 那一支（只回 set�
 test("★ main.js：登入的人存完留在原地；拿連結的人往下一頁，最後一頁才到「存好了」；語言帶著走", () => {
   const main = read("profile/src/main.js");
   const save = main.slice(main.indexOf("async function save(leave)"), main.indexOf("async function accountFor()"));
-  assert.match(save, /if \(S\.self\) S\.ok = UI\.t\("saved", isEn\(\)\);\s*else if \(here < tabs\.length\) \{ S\.step = here \+ 1;[^\n]*\}\s*else S\.view = S\.form\.join \? "sent" : "done";/);
+  assert.match(save, /if \(S\.self\) S\.ok = UI\.t\(same === false \? "savedNoPic" : "saved", isEn\(\)\);\s*else if \(here < tabs\.length\) \{ S\.step = here \+ 1;[^\n]*\}\s*else S\.view = S\.form\.join \? "sent" : "done";/);
   assert.equal((save.match(/rc_public_profile_save_all/g) || []).length, 1, "不管在哪一頁存，都是同一支、送整份");
   assert.match(main, /dataset\.nav === "edit"\) \{ S\.view = "form"; S\.step = Math\.min\(S\.step, tabCount\(\)\);/, "回去改：回到剛才那一頁，不是第一頁");
   // /app/：帶著 ?invite= 與 ?lang= 來的人把語言記下來；BT 的朋友進檔案的時候帶著語言
   const app = read("app/src/main.js");
   assert.match(app, /q\.get\("invite"\) && \(q\.get\("lang"\) === "zh" \|\| q\.get\("lang"\) === "en"\)\) localStorage\.setItem\(STORE_KEY, lang\(\)\)/);
   assert.match(app, /location\.replace\("\.\.\/profile\/\?lang=" \+ lang\(\)\)/);
-  // 那一頁自己照舊不記語言、不碰 localStorage
-  assert.doesNotMatch(read("profile/index.html").replace(/<!--[\s\S]*?-->/g, ""), /localStorage/);
+  // 2026-12-12：登入的人照他在別頁選的語言（bt-lang）；拿連結（?t=、?j=）的人照舊不讀不寫
+  assert.match(main, /if \(S\.self\) try \{ localStorage\.setItem\("bt-lang"/);
 });
 
 test("★ 對外活動頁：講者那一套的答案排前面（帶當時問的那一句），內建六題裡沒被問過的接在後面；每一段都逃脫", () => {

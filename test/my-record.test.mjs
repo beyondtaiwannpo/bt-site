@@ -21,7 +21,7 @@ const page = (s, en, extra) => P.formHTML(s, Object.assign({ step: 1, en, meta: 
 
 test("★ 登入的人第一頁是「我的檔案」，五塊都在；拿連結的人照舊是問卷", () => {
   const s = mk();
-  assert.deepEqual(P.tabsOf(s).map(x => x.k), ["record", "set", "set"]);
+  assert.deepEqual(P.tabsOf(s).map(x => x.k), ["record", "set"], "「更多關於你」那一套跟「我的檔案」問一樣的事，登入的人不再看到；同意那一頁留著");
   for (const en of [false, true]) {
     const h = page(s, en);
     for (const k of ["contacts", "schools", "work", "bt"]) assert.ok(h.includes(`aria-labelledby="pf-s-${k}"`), k);
@@ -77,16 +77,48 @@ test("★ 草稿只記改過的那一半：BT 在這中間加的學校，舊草�
   const back = R.recDraft(mk().rec, d); assert.equal(back.schools.length, 1); assert.deepEqual(R.recRows(back).schools.length, 1);
 });
 
-test("問卷那幾頁不再問第二次：搬到「我的檔案」的題目不畫", () => {
-  const s = mk(); assert.deepEqual([...P.covered(s)], ["q-n"]);
-  const h = page(s, false, { step: 2 }); assert.doesNotMatch(h, /data-fx="q-n"/); assert.match(h, /data-fx="q-c"/);
+test("問卷那幾頁不再問第二次：沒有同意題的「給每個人」那一套整套不畫；給講者的那一套留著，裡面搬到「我的檔案」的題目不畫", () => {
+  assert.deepEqual(mk().sets.map(x => x.id), ["s2"]);
+  const sp = { ...SETS[0], id: "s3", title: "講者的題目", for_labels: ["speaker"] }, data = { ...DATA, sets: [...SETS, sp] };
+  const s = P.withRecord(P.fromServer(data, ROWS, { v: 1 }, { v: 1 }), ROWS, INFO);
+  assert.deepEqual(P.tabsOf(s).map(x => x.k), ["record", "set", "set"]);
+  assert.deepEqual([...P.covered(s)], ["q-n"]);
+  const h = page(s, false, { step: P.tabsOf(s).findIndex(x => x.set && x.set.id === "s3") + 1 }); assert.doesNotMatch(h, /data-fx="q-n"/); assert.match(h, /data-fx="q-c"/);
+});
+
+test("★ 滿 18 歲那一題要是在「給每個人」的那一套裡，搬到同意那一頁，不會跟著消失", () => {
+  const adult = { id: "q-18", key: "over18", type: "consent", label: "我已經滿 18 歲", config: {} };
+  const data = { ...DATA, sets: [{ ...SETS[0], questions: [...SETS[0].questions, adult] }, SETS[1]] };
+  const s = P.withRecord(P.fromServer(data, ROWS, { v: 1 }, { v: 1 }), ROWS, INFO);
+  assert.deepEqual(s.sets.map(x => x.id), ["s2"]); assert.ok(s.sets[0].questions.some(q => q.key === "over18"));
+});
+
+test("★ 每一種帳號的「我的檔案」是同一頁：一樣的分頁、一樣的格子，只有照片底下那一句與登出鈕不同（2026-12-12 Paul）", () => {
+  const names = h => [...h.matchAll(/ name="([^"]+)"/g)].map(m => m[1]);
+  const want = names(page(mk(), true, { meta: { self: true, me: { role: "connection" } } }));
+  assert.ok(want.length > 10);
+  for (const role of ["cadre", "alumni", "intern", "student"]) {
+    const h = page(mk(), true, { meta: { self: true, me: { role } } });
+    assert.deepEqual(names(h), want, role); assert.equal((h.match(/data-go="/g) || []).length, 2, role);
+    assert.equal(/data-nav="signout"/.test(h), role === "cadre", role + "：幹部的頂欄沒有登出，所以這一頁有");
+    assert.match(h, /href="\.\.\/settings\//, role);
+  }
+});
+
+test("★ 名字與照片存好之後也放上他的帳號（頂欄、團隊頁讀的是那一份）；沒跟上就講一句，不說沒存", () => {
+  const m = read("profile/src/main.js"), fn = m.slice(m.indexOf("async function syncAccount"), m.indexOf("const small ="));
+  assert.match(fn, /if \(!S\.self \|\| !S\.me\) return true;/, "拿連結的人不碰任何帳號");
+  assert.equal((fn.match(/\.from\("profiles"\)\.update\(\{/g) || []).length, 3); assert.equal((fn.match(/\.eq\("id", S\.uid\)/g) || []).length, 3, "只寫自己那一列");
+  assert.match(fn, /me\.role === "cadre"\s*\? await supabase\.from\("profiles"\)\.update\(\{ avatar: avatar, public_profile: true \}\)/);
+  assert.match(m, /S\.owe = same \? null : pic;/, "下一次存再試一次");
+  for (const en of [false, true]) assert.notEqual(P.t("savedNoPic", en), P.t("saved", en));
 });
 
 test("★ 導覽：每一步都有中英兩句，指的東西頁面上真的有；沒有同意那一頁就少一步", () => {
-  const s = mk(), h = page(s, true), at = P.consentAt(s); assert.equal(at, 3);
+  const s = mk(), h = page(s, true), at = P.consentAt(s); assert.equal(at, 2);
   const steps = T.stepsFor(at); assert.deepEqual(steps.map(x => x.k), ["hi", "photo", "name", "contacts", "rows", "consent", "save"]);
   assert.deepEqual(T.stepsFor(0).map(x => x.k).includes("consent"), false);
-  for (const need of ['class="pf-pic"', 'id="pf-tour-name"', 'aria-labelledby="pf-s-contacts"', 'aria-labelledby="pf-s-schools"', 'data-go="3"', 'data-nav="save"', 'data-nav="tour"']) assert.ok(h.includes(need), need);
+  for (const need of ['class="pf-pic"', 'id="pf-tour-name"', 'aria-labelledby="pf-s-contacts"', 'aria-labelledby="pf-s-schools"', 'data-go="2"', 'data-nav="save"', 'data-nav="tour"']) assert.ok(h.includes(need), need);
   for (const en of [false, true]) steps.forEach((x, i) => {
     const c = T.cardHTML(steps, i, en, "<b>A</b>"); assert.doesNotMatch(c, /[—–]|undefined|\{\w+\}|<b>A/);
     if (en) assert.doesNotMatch(c, /[一-鿿]/);

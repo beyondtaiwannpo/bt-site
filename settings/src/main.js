@@ -23,8 +23,7 @@ function render() {
   // ⚠ **頂欄要畫在 #bt-root 裡面**（見 admin/src/main.js 同一段註解）。
   // 畫在 <body> 上的話它吃不到 #bt-root 的左右內距，
   // 跟底下的內容就差 12px，Paul 2026-09-10 一眼看出來。
-  // 2026-11-27：「我的故事」是同一個資料夾的 #story（S.view === "story"），頂欄標的是那一項。
-  const nav = navHTML({ current: S.view === "story" ? "story" : "settings", lang: lang(),
+  const nav = navHTML({ current: "settings", lang: lang(),
     role: S.me && S.me.role, name: (S.me && (S.me.name_zh || S.me.name_en)) || "", board: S.me && S.me.board_role, rail: false,
     avatar: S.me ? S.me.avatar || "" : undefined });  // 剛換的大頭照馬上出現在右上角，不等快取
 
@@ -33,7 +32,7 @@ function render() {
   if (!S.me) { el.innerHTML = UI.downHTML(); return; }
 
   if (S.view === "delete") { el.innerHTML = nav + UI.deleteHTML(S.msg, S.busy); return; }
-  // 「我的故事」（#story，2026-11-27）只給有故事的人（幹部與校友）；學員打開這個網址看到的是設定。
+  // 公開校友頁的小卡（#story，2026-11-27 到 2026-12-12 叫「我的故事」）只給幹部與校友；學員打開這個網址看到的是設定。
   const teller = S.me.role === "cadre" || S.me.role === "alumni";
   el.innerHTML = nav + (S.view === "story" && teller
     ? UI.storyPageHTML(S.me, S.msg, S.story, S.outcomes, S.founder, S.mine)
@@ -208,80 +207,6 @@ async function boot() {
   }
 }
 
-// 圖片壓縮。**自己的一份**（不 import passport/）。
-// 420px、品質 0.7 —— 跟護照那邊同一組數字，因為存的是同一欄。
-// 改這裡的話那邊也要改，不然同一個人的大頭照會因為從哪裡上傳而不一樣大。
-// 把選到的照片縮小、壓成一段 data URL 存進 profiles.avatar。
-//
-// ⚠ **有透明背景的照片不能存成 jpeg。** jpeg 沒有透明這回事，
-// 存下去透明的地方會變成黑色 —— 一張去背照上傳完會變成一個黑色方塊裡的人。
-// 這不是理論上的問題：/team/ 的「頭超出卡片」就是靠去背照做的，
-// 幹部拍完去背照第一件事就是從這裡上傳。
-//
-// 所以先看有沒有透明像素：
-//   有 → 存 webp（有透明、又比 png 小很多），瀏覽器不支援 webp 就退回 png。
-//   沒有 → 存 jpeg，跟以前一樣。
-// **圖檔格式本身就是「這是不是去背照」的標記**，不用多開一個資料庫欄位，
-// 也不用要求誰記得去勾一個框（見 team/src/ui.js 的 toPerson）。
-function compress(file, maxDim, quality) {
-  return new Promise((res, rej) => {
-    const fr = new FileReader();
-    fr.onerror = () => rej(new Error("read"));
-    fr.onload = () => {
-      const img = new Image();
-      img.onerror = () => rej(new Error("decode"));
-      img.onload = () => {
-        let { width: w, height: h } = img;
-        // 去背照是直的、而且會被放到比大頭照大，所以留多一點解析度。
-        // 但要先畫過一次才知道有沒有透明，這裡先用原圖的比例判斷不了，
-        // 所以一律用比較大的那個上限畫，jpeg 那條路再縮回去。
-        const cap = Math.max(maxDim, CUT_MAX);
-        const sc = Math.min(1, cap / Math.max(w, h));
-        w = Math.round(w * sc); h = Math.round(h * sc);
-        const c = document.createElement("canvas");
-        c.width = w; c.height = h;
-        const ctx = c.getContext("2d");
-        ctx.drawImage(img, 0, 0, w, h);
-        if (hasAlpha(ctx, w, h)) {
-          const webp = c.toDataURL("image/webp", 0.82);
-          res(/^data:image\/webp/.test(webp) ? webp : c.toDataURL("image/png"));
-          return;
-        }
-        // 不透明：縮回一般大頭照的尺寸再存 jpeg。
-        const sc2 = Math.min(1, maxDim / Math.max(w, h));
-        if (sc2 < 1) {
-          const c2 = document.createElement("canvas");
-          c2.width = Math.round(w * sc2); c2.height = Math.round(h * sc2);
-          c2.getContext("2d").drawImage(c, 0, 0, c2.width, c2.height);
-          res(c2.toDataURL("image/jpeg", quality));
-          return;
-        }
-        res(c.toDataURL("image/jpeg", quality));
-      };
-      img.src = fr.result;
-    };
-    fr.readAsDataURL(file);
-  });
-}
-
-// 去背照的長邊上限。比大頭照大，因為它在 /team/ 上會被放到接近 200px 高，
-// 而那些螢幕多半是兩倍解析度。
-const CUT_MAX = 560;
-
-// 有沒有任何一個像素是半透明的。
-// **門檻用 250 不是 255**：有些去背工具的邊緣會留下 254 這種幾乎不透明的值，
-// 而且 jpeg 來源解碼出來一律是 255，不會誤判。
-function hasAlpha(ctx, w, h) {
-  try {
-    const d = ctx.getImageData(0, 0, w, h).data;
-    for (let i = 3; i < d.length; i += 4) if (d[i] < 250) return true;
-  } catch (e) {
-    // 讀不到像素（理論上不會，來源是 data URL 不會污染 canvas）就當作不透明。
-    return false;
-  }
-  return false;
-}
-
 const val = id => { const el = document.getElementById(id); return el ? el.value.trim() : null; };
 
 // 勾起來的 team 收成一個逗號字串（2026-09-10，一個人可以在好幾個 team）。
@@ -340,17 +265,6 @@ document.addEventListener("click", async e => {
 
   // 我的去向（2026-11-08）：加一筆是先在資料庫建一列空的（kind enrolled、只有內部看得到）再畫出來，
   // 之後每一格改了就走 onAutosave 的 "outcome" 那條。刪是不可逆的，所以問一句。
-  if (act === "outcome-add") {
-    try {
-      const { data, error } = await supabase.rpc("rc_save_outcome", { p_outcome: null, p: { kind: "enrolled", visibility: "internal" } });
-      if (error) throw error;
-      S.outcomes = [{ id: data, kind: "enrolled", visibility: "internal", source: "self", institution: "", country: "", major: "", year: null, note: "" }, ...S.outcomes];
-      render();
-      const first = document.querySelector('.outcome input[name="institution"]');
-      if (first) first.focus();
-    } catch (err) { console.error("加不了去向：", err); UI.toast(T("o.addFail") + (err.message || err)); }
-    return;
-  }
   if (act === "outcome-del") {
     if (!confirm(T("o.removeAsk"))) return;
     try {
@@ -360,37 +274,6 @@ document.addEventListener("click", async e => {
       render();
       UI.toast(T("m.saved", { notes: "" }).trim());
     } catch (err) { console.error("刪不掉去向：", err); UI.toast(T("o.removeFail") + (err.message || err)); }
-    return;
-  }
-
-  if (act === "avatar") {
-    // ⚠ **在開檔案選擇器之前問**（規格 §6.2）。挑完照片才問等於
-    // 「都選好了，不上傳很可惜」—— 那不是同意，是沉沒成本。
-    // 2027-02-07：幹部的大頭照一律會放上公開的團隊頁（沒有另外的勾了），所以開檔案選擇器之前那一句一定講。
-    const cadreAv = S.me.role === "cadre";
-    const extra = cadreAv ? T("m.avatarExtra") : "";
-    if (!confirm(T("m.avatarConfirm", { extra }))) return;
-    const i = document.createElement("input");
-    i.type = "file"; i.accept = "image/*";
-    i.onchange = async () => {
-      const f = i.files && i.files[0];
-      if (!f) return;
-      let url;
-      try { url = await compress(f, 420, 0.7); }
-      catch (err) { S.msg = T("m.imgFail"); render(); return; }
-      S.busy = true; S.msg = ""; S.me.avatar = url; render();
-      try {
-        const { error } = cadreAv
-          ? await supabase.from("profiles").update({ avatar: url, public_profile: true }).eq("id", S.user.id)
-          : await supabase.from("profiles").update({ avatar: url }).eq("id", S.user.id);
-        if (error) throw error;
-        if (cadreAv) S.me.public_profile = true;
-        AUTH.forgetMe();
-        S.busy = false; S.msg = T("m.avatarOk");
-      } catch (err) { S.busy = false; S.msg = T("m.avatarFail") + (err.message || err); }
-      render();
-    };
-    i.click();
     return;
   }
 
@@ -440,37 +323,23 @@ async function onAutosave(act, box) {
   if (!S.user || !S.me) return;
   const cadre = S.me.role === "cadre";
   const alumni = S.me.role === "alumni";
-  // 2026-10-17：實習生的「我的資料」跟校友一樣只有中英文名兩格，存檔走校友那一句；
-  // 但他沒有「我的故事」，那個容器根本不畫。
-  const intern = S.me.role === "intern";
-  // 2027-01-25：BT 的朋友跟實習生一樣，「我的資料」只有中英文名兩格。
-  const friend = S.me.role === "connection";
+  // 2026-12-12：名字與大頭照搬到 /profile/ 了，所以這裡只剩幹部的 team 與學員的學校、年級。校友、實習生、BT 的朋友沒有 profile 這個容器。
   const key = act + ":" + S.user.id;
 
   if (act === "profile") {
     let patch;
     if (cadre) {
       patch = {
-        name_zh: val("nzh") || null,
-        name_en: val("nen") || null,
         // 2026-10-24 起 team 只是標籤，每個人自己勾。頭銜從後台的職位算，這裡不再送 public_title。
         team: pickedTeams() || null,
         // 2027-02-07：沒有勾了。有大頭照就是願意放上團隊頁；已經是 true 的不會被這裡改回 false（要下架是 Co-President 取消核可）。
         public_profile: !!(S.me.public_profile || S.me.avatar),
       };
-    } else if (alumni || intern || friend) {
-      // 校友的「我的資料」只有中文姓名與英文姓名兩格（ui.js 同一份改動）。
-      // 不問學校、年級——那是問高中生的，校友的故事已經在下面另一張表裡。
-      patch = {
-        name_zh: val("nzh") || null,
-        name_en: val("nen") || null,
-      };
     } else {
-      const name = val("nzh"), school = val("school"), grade = val("grade");
-      // 學員三格必填，少一格就不存（照舊）。小字變「沒存進去」加一句說哪三格，他填齊下一格就會再存。
-      if (!name || !school || !grade) { UI.autosaveState(box, "failed"); UI.toast(T("m.three")); return; }
+      const school = val("school"), grade = val("grade");
+      // 學員這兩格必填（報名表要用），少一格就不存。小字變「沒存進去」加一句說哪兩格，他填齊下一格就會再存。
+      if (!school || !grade) { UI.autosaveState(box, "failed"); UI.toast(T("m.two")); return; }
       patch = {
-        name_zh: name,
         school: school,
         grade: grade,
         newsletter_opt_in: !!(document.getElementById("nl") || {}).checked,
@@ -482,15 +351,10 @@ async function onAutosave(act, box) {
     try {
       const { error } = cadre
         ? await supabase.from("profiles").update({
-            name_zh: patch.name_zh, name_en: patch.name_en, team: patch.team,
-            public_profile: patch.public_profile,
-          }).eq("id", S.user.id)
-        : (alumni || intern)
-        ? await supabase.from("profiles").update({
-            name_zh: patch.name_zh, name_en: patch.name_en,
+            team: patch.team, public_profile: patch.public_profile,
           }).eq("id", S.user.id)
         : await supabase.from("profiles").update({
-            name_zh: patch.name_zh, school: patch.school, grade: patch.grade,
+            school: patch.school, grade: patch.grade,
             newsletter_opt_in: patch.newsletter_opt_in,
           }).eq("id", S.user.id);
       if (error) throw error;
@@ -508,26 +372,6 @@ async function onAutosave(act, box) {
       console.error("設定頁自動存檔失敗（我的資料）：", err);
       UI.autosaveState(box, "failed");
       UI.toast(UI.saveFailMessage(false, err));
-    }
-    return;
-  }
-
-  // 我在 BT 紀錄裡那一列（2027-02-07）：八格整份送 rc_save_my_profile()，存的是紀錄裡他那一頁的同一份。
-  if (act === "mine" && (cadre || alumni)) {
-    const patch = UI.mineValues(box);
-    // 跟資料庫現在那一份一樣就不送：第一次存會把「願意公開」記起來，所以只是點進去又離開不可以算一次存。
-    if (UI.mineSame(patch, S.mine)) return;
-    UI.autosaveState(box, "saving");
-    try {
-      const { error } = await supabase.rpc("rc_save_my_profile", { p: patch });
-      if (error) throw error;
-      S.mine = { ...(S.mine || {}), ...patch };
-      UI.autosaveState(box, "saved");
-      UI.toast(T("m.saved", { notes: "" }).trim());
-    } catch (err) {
-      console.error("設定頁自動存檔失敗（我的檔案）：", err);
-      UI.autosaveState(box, "failed");
-      UI.toast(/too_long/.test(String(err && err.message || err)) ? T("mp.tooLong") : UI.saveFailMessage(false, err));
     }
     return;
   }

@@ -372,7 +372,7 @@ test("★ /apply/ 的 main.js：有選才帶 p_ticket；選了寫進網址；換
   assert.match(m, /if \(u\.searchParams\.get\("lang"\) !== l\) \{ u\.searchParams\.set\("lang", l\); history\.replaceState\(history\.state, "", u\.pathname \+ u\.search \+ u\.hash\); \}/, "換語言：網址只改 lang");
   assert.match(m, /if \(\/ticket_full\|bad_ticket\|ticket_required\/\.test\(String\(err && err\.message\)\)\) \{/);
   assert.match(m, /S\.tickets = await loadTickets\(S\.form\.id\); S\.ticket = null; ticketToUrl\(null\);/);
-  assert.match(m, /UI\.formHTML\(S\.form, S\.questions, st, S\.msg, S\.busy, isEn\(\), "", S\.reason, \{ tickets: S\.tickets, picked: S\.ticket \}, S\.event\)/);
+  assert.match(m, /UI\.formHTML\(S\.form, S\.questions, st, S\.msg, S\.busy, isEn\(\), "", S\.reason, \{ tickets: S\.tickets, picked: S\.ticket \}, S\.event, S\.rev\)/);
   for (const act of ["ticket-pick", "ticket-clear"]) assert.match(m, new RegExp(`act === "${act}"`));
   assert.match(m, /function render\(\) \{\s*paint\(\);\s*if \(typeof window\.btKeepLang === "function"\) window\.btKeepLang\(\);\s*\}/, "每次畫完把語言補進新的連結");
   // 這一頁的 keepLang 原本會把 ? 後面整段換掉（f 就不見了），改成只動 lang
@@ -450,7 +450,7 @@ test("★ 資料層與 main.js：叫的函式名字與參數跟遷移檔一樣�
   assert.match(d, /supabase\.rpc\("form_ticket_names", \{ p_form: formId \}\)/); assert.match(sql, /function public\.form_ticket_names\(p_form uuid\)/);
   assert.match(d, /rpcV\("rc_find_people", \{ p_q: q \|\| "" \}\)/, "找人叫的是 Records 原本那一支，沒有新的讀取函式");
   assert.doesNotMatch(sql.replace(/--[^\n]*/g, ""), /function public\.rc_(find_people|directory|can_view)\(/, "這一支沒有重建 Records 讀名錄的函式");
-  assert.match(d, /let r = await q\(APP_COLS \+ ", meta, ticket_id"\);\s*if \(r\.error && r\.error\.code === "42703"\) r = await q\(APP_COLS \+ ", meta"\);/, "還沒跑這一支的資料庫少讀那一欄，名單照樣打得開");
+  assert.match(d, /r = await q\(APP_COLS \+ ", meta, ticket_id"\);\s*if \(r\.error && r\.error\.code === "42703"\) r = await q\(APP_COLS \+ ", meta"\);/, "還沒跑這一支的資料庫少讀那一欄，名單照樣打得開");
   assert.match(d, /appRows\(formId\),[\s\S]{0,200}loadTicketNames\(formId\),\s*\]\);/, "2026-12-11：類型的名字跟報名同一輪問，不再等報名回來");
   assert.match(d, /applications!inner\(form_id\)"\)\.eq\("applications\.form_id", formId\)/, "答案只拿這一份表單的");
   for (const k of ["speaker_no_name", "too_many_speakers", "no_such_speaker", "no_such_person", "ticket_no_name", "bad_capacity", "too_many_tickets", "no_such_ticket", "ticket_in_use", "ticket_full", "event_speakers_list", "event_tickets_list"])

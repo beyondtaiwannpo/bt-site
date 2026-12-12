@@ -11,6 +11,24 @@
   ],
   "updates": [
     {
+      "id": "2026-12-12-same-profile",
+      "date": "2026-12-12",
+      "kind": "better",
+      "area": {
+        "zh": "我的檔案",
+        "en": "My profile"
+      },
+      "title": {
+        "zh": "每個人的「我的檔案」都一樣了",
+        "en": "Everyone now has the same My profile page"
+      },
+      "body": {
+        "zh": "點右上角你的名字就到「我的檔案」，名字、照片、聯絡方式、學校、工作都在那裡改，按儲存。設定只剩語言、team、時區這些帳號的事。「我的故事」改叫「公開校友頁的小卡」，搬進設定，想出現在校友頁的人才要填。",
+        "en": "Click your name at the top right to open My profile. Your name, photo, contact details, schools and work are all edited there, then press Save. Settings keeps account matters such as language, teams and time zone. My story is now the Alumni page card, inside Settings and optional."
+      },
+      "link": "profile/"
+    },
+    {
       "id": "2026-12-12-my-record",
       "date": "2026-12-12",
       "kind": "new",

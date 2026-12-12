@@ -197,7 +197,9 @@ const APP_COLS = "id, user_id, applicant_name, applicant_school, applicant_grade
 async function appRows(formId) {
   const q = cols => supabase.from("applications").select(cols).eq("form_id", formId).order("submitted_at", { ascending: true });
   // ticket_id（報名的是哪一種類型）是 2027-01-02-event-speakers-tickets.sql 加的，meta 是 2026-12-20 加的；哪一支還沒跑就少讀那一欄。
-  let r = await q(APP_COLS + ", meta, ticket_id");
+  // change_* 與 revised_at（請他補充）是 2027-03-19-ask-for-changes.sql 加的。
+  let r = await q(APP_COLS + ", meta, ticket_id, change_note, change_asked_at, revised_at");
+  if (r.error && r.error.code === "42703") r = await q(APP_COLS + ", meta, ticket_id");
   if (r.error && r.error.code === "42703") r = await q(APP_COLS + ", meta");
   return r.error && r.error.code === "42703" ? q(APP_COLS) : r;
 }
@@ -239,6 +241,34 @@ export async function decide(ids, status) {
     { p_ids: ids, p_status: status });
   if (error) throw error;
   return data;
+}
+
+// 請他補充（2027-03-19）：回傳寄了幾封。十分鐘內同一段話不會寄第二封，資料庫擋的。
+export async function askChanges(ids, note) {
+  need();
+  const { data, error } = await supabase.rpc("ask_for_changes", { p_ids: ids, p_note: note });
+  if (error) throw error;
+  return data;
+}
+// 刪掉申請。先刪資料庫那一邊，再把那幾個人上傳的檔案清掉（政策是申請不在了才刪得掉檔案，順序不能反）。
+// 檔案沒刪乾淨不算整件事失敗，回傳 fileErr 讓畫面講清楚。
+export async function deleteApplications(apps) {
+  need();
+  const { data, error } = await supabase.rpc("delete_applications", { p_ids: apps.map(a => a.id) });
+  if (error) throw error;
+  let fileErr = null;
+  for (const a of apps) {
+    if (!a.form_id || !a.user_id) continue;
+    const dir = a.form_id + "/" + a.user_id, box = supabase.storage.from("form-uploads");
+    const ls = await box.list(dir, { limit: 100 });
+    if (ls.error) { fileErr = ls.error; continue; }
+    const paths = (ls.data || []).filter(f => f.name).map(f => dir + "/" + f.name);
+    if (!paths.length) continue;
+    const rm = await box.remove(paths);
+    // 政策擋下來的時候 Storage 不會報錯，只是回一個比較短的清單。
+    if (rm.error || (rm.data || []).length < paths.length) fileErr = rm.error || new Error(dir);
+  }
+  return { n: data, fileErr };
 }
 
 export async function sendMail() {
@@ -382,6 +412,12 @@ const SAYS = [
   ["no_such_template", "找不到這份範本，可能剛被封存或刪掉了。", "This template no longer exists. It may have just been archived."],
   ["save_meeting_minutes", "記會議紀錄要等資料庫更新（2026-12-18-meeting-templates.sql）跑完。", "Typing minutes needs the 2026-12-18-meeting-templates.sql database update to be run first."],
   ["save_meeting_template", "會議範本要等資料庫更新（2026-12-18-meeting-templates.sql）跑完。", "Meeting templates need the 2026-12-18-meeting-templates.sql database update to be run first."],
+  // 請他補充、刪申請（2027-03-19）
+  ["need_change_note", "先寫一句想請他補充什麼。", "Write what you would like them to add first."],
+  ["change_note_too_long", "這一段太長了，最多 2000 個字。", "That note is too long. The limit is 2,000 characters."],
+  ["already_accepted", "選起來的人裡有已經錄取的，請他補充會把錄取收回去。先取消勾選那幾個人。", "Some of the people you selected are already accepted. Asking for changes would take that back, so clear them first."],
+  ["ask_for_changes", "請人補充要等資料庫更新（2027-03-19-ask-for-changes.sql）跑完。", "Asking for changes needs the 2027-03-19-ask-for-changes.sql database update to be run first."],
+  ["delete_applications", "刪申請要等資料庫更新（2027-03-19-ask-for-changes.sql）跑完。", "Deleting applications needs the 2027-03-19-ask-for-changes.sql database update to be run first."],
   // 會議（2026-11-02）
   ["not_invited", "這場會的名單上沒有你。", "You are not on this meeting's list."],
   ["bad_doc_url", "會議紀錄的連結要是 Google Docs 或 Drive 的。", "The notes link must be a Google Docs or Drive link."],

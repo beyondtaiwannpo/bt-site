@@ -120,7 +120,7 @@ test("★ 照片的路徑：<這個人>/self-<號碼>.<副檔名>，原本的檔
   const h1 = P.formHTML(up, { step: 1, en: false, meta: { events: [], now: Date.now() }, thumbs: { [`${PID}/self-${NONCE}.jpg`]: "https://x.supabase.co/new.jpg" } });
   assert.match(h1, /<img class="fx-thumb" src="https:\/\/x\.supabase\.co\/new\.jpg" alt="你剛選的照片">/);
   const m = read("profile/src/main.js");
-  assert.match(m, /const ph = UI\.photoAnswer\(S\.form\);\s*if \(ph\) \{\s*const url = supabase\.storage\.from\("people"\)\.getPublicUrl\(ph\)\.data\.publicUrl;\s*const r5 = await supabase\.rpc\("rc_public_profile_photo", \{ p_token: token\(\), p: \{ url \} \}\)/);
+  assert.match(m, /const ph = UI\.photoAnswer\(S\.form\), url = ph \? supabase\.storage\.from\("people"\)\.getPublicUrl\(ph\)\.data\.publicUrl : "";\s*if \(ph\) \{\s*const r5 = await supabase\.rpc\("rc_public_profile_photo", \{ p_token: token\(\), p: \{ url \} \}\)/);
   assert.match(m, /cacheControl: "31536000"/);
 });
 

@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { settingsHTML, outcomesHTML, outcomeRowHTML, cleanOutcome, OUTCOME_KINDS, OUTCOME_VIS, setLang, storyPageHTML } from "../settings/src/ui.js";
+import { settingsHTML, outcomesHTML, oldOutcomes, outcomeRowHTML, cleanOutcome, OUTCOME_KINDS, OUTCOME_VIS, setLang, storyPageHTML } from "../settings/src/ui.js";
 
 setLang("zh");
 const ALUM = { role: "alumni", email: "a@x.io", name_zh: "王小明", name_en: "Ming" };
@@ -17,23 +17,19 @@ test("★ 八種狀態與四種可見範圍跟遷移檔的 check constraint 一�
   assert.deepEqual([...OUTCOME_VIS].sort(), vis.sort());
 });
 
+// 2026-12-12：學校與工作改在「我的檔案」填，這裡只剩那一頁放不下的舊資料（oldOutcomes），沒有就整塊不畫。
 // 2026-11-27：「我的去向」跟著故事搬到「我的故事」那一頁（storyPageHTML，/settings/#story）；學員與實習生進不了那一頁（main.js 的 teller）。
-test("幹部與校友有「我的去向」，學員與實習生沒有", () => {
-  assert.match(storyPageHTML(ALUM, "", null, [], null), /data-outcomes/);
-  assert.match(storyPageHTML({ ...ALUM, role: "cadre", ws: {} }, "", null, [], null), /data-outcomes/);
-  assert.doesNotMatch(settingsHTML(ALUM, "", false, null, []), /data-outcomes/, "設定那一頁不再有");
-  assert.doesNotMatch(settingsHTML({ ...ALUM, role: "intern" }, "", false, null, []), /data-outcomes/);
-  assert.doesNotMatch(settingsHTML({ role: "student", email: "s@x.io" }, "", false, null, []), /data-outcomes/);
-});
-
-test("沒有半筆就說還沒填並給「加一筆」；有的話一筆一個 data-autosave=outcome 容器帶 id", () => {
-  const empty = outcomesHTML([]);
-  assert.match(empty, /還沒有填/); assert.match(empty, /data-act="outcome-add"/);
-  const h = outcomesHTML([ONE, { ...ONE, id: "o-2", source: "mentorship" }]);
+test("★ 以前填的去向：只留「我的檔案」放不下的那幾筆，而且只在幹部與校友的小卡那一頁", () => {
+  const gap = { ...ONE, id: "o-g", kind: "gap" }, mine = { ...ONE, id: "o-p", visibility: "private" }, pub = { ...ONE, id: "o-u", visibility: "public" };
+  assert.deepEqual(oldOutcomes([ONE, gap, mine, pub]).map(x => x.id), ["o-g", "o-p", "o-u"], "在學、內部看得到的那一筆在「我的檔案」的學校裡改");
+  assert.equal(outcomesHTML([]), ""); assert.equal(outcomesHTML([ONE]), ""); assert.equal(outcomesHTML(null), "");
+  const h = outcomesHTML([ONE, gap, { ...pub, source: "mentorship" }]);
+  assert.doesNotMatch(h, /outcome-add/, "不再加新的");
   assert.equal((h.match(/data-autosave="outcome"/g) || []).length, 2);
-  assert.match(h, /data-id="o-1"/); assert.match(h, /data-id="o-2"/);
-  assert.match(h, /data-act="outcome-del" data-id="o-1"/);
+  assert.match(h, /data-act="outcome-del" data-id="o-g"/);
   assert.equal((h.match(/Mentorship 幫你記的/g) || []).length, 1, "別人記的那一筆要標出來，自己填的不標");
+  assert.match(storyPageHTML(ALUM, "", null, [gap], null), /data-outcomes/);
+  for (const role of ["alumni", "cadre", "intern", "student"]) assert.doesNotMatch(settingsHTML({ ...ALUM, role }, "", false, null, [gap]), /data-outcomes/, role);
 });
 
 test("一筆畫出來：選到的狀態與可見範圍、年份、文字欄位都在；使用者的字有 esc", () => {

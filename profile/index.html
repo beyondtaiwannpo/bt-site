@@ -8,9 +8,12 @@
 <!-- 個人資料的填寫頁（2027-01-03，人的名錄變成關係網）。
      BT 管紀錄的人在後台替一位**成年的**聯絡人（講者、教授、招生官、校友）開一條個人連結（?t=token），
      他用那條連結進來，**不用登入**：看 BT 手上關於他的資料、改對、補上學歷與工作、回答六題故事、選 BT 可以拿去做什麼。
-     這一頁沒有 nav、沒有連到站內別頁（只有 logo 回首頁與隱私政策），就是五步的一張表。
-     ── 這一頁不碰 auth ──
-     不判斷登入狀態。讀用 rc_public_profile(token)，存用 rc_public_profile_save(token, p)，兩支是開給 anon 的。
+     拿連結的人沒有 nav、沒有連到站內別頁（只有 logo 回首頁與隱私政策）。
+     ── 登入的人（2026-12-12）──
+     網址上沒有連結、這台瀏覽器有登入，就是他自己的「我的檔案」：每一種帳號同一頁，名字與大頭照也在這裡改。
+     頂欄（shared/nav.js）與帳號（shared/auth.js）是確定有登入才載的，拿連結的人不會載到。
+     ── 拿連結的人這一頁不碰 auth ──
+     讀用 rc_public_profile(token)，存用 rc_public_profile_save(token, p)，兩支是開給 anon 的。
      資料庫那一半在 supabase/migrations/2027-01-03-people-network.sql；畫面與每一句字在 src/ui.js，載入與存檔在 src/main.js。
      ── 2026-12-11 公開連結（?j=…）──
      名單上還沒有的人用這一種連結自己加進名單：名字、email、滿 18 歲了沒、同意。那一步整個在 src/join.js，
@@ -44,6 +47,7 @@
 <noscript><link rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Inter:wght@400;500;600&family=Noto+Sans+TC:wght@900&display=swap"></noscript>
 <link rel="stylesheet" href="../shared/brand.css">
+<link rel="stylesheet" href="../shared/nav.css">
 <link rel="modulepreload" href="../shared/supabase.js">
 <link rel="modulepreload" href="../vendor/supabase-js.js">
 <link rel="modulepreload" href="../shared/supabase-config.js">
@@ -53,9 +57,10 @@
 
 <script>
   /* 語言：預設中文，網址上有 ?lang=en 才是英文（這一頁的讀者多半是台灣人，在國外的也是）。
-     語言不記在瀏覽器裡。填到一半的內容放 sessionStorage，只活在這個分頁裡，存成功就清掉（src/ui.js 的 draftSave）。 */
+     沒有連結（?t=、?j=）就是登入的人來看自己的檔案：跟其他登入後的頁面一樣，照他上次選的（bt-lang）。填到一半的內容放 sessionStorage，只活在這個分頁裡，存成功就清掉（src/ui.js 的 draftSave）。 */
   (function () {
-    var q = new URLSearchParams(location.search).get("lang");
+    var p = new URLSearchParams(location.search), q = p.get("lang");
+    if (!q && !p.get("t") && !p.get("j")) try { q = localStorage.getItem("bt-lang"); } catch (e) {}
     document.documentElement.setAttribute("data-lang", q === "en" ? "en" : "zh");
   })();
 </script>
@@ -155,6 +160,10 @@ html[data-lang="zh"] .pf-card h2{font-family:var(--han);font-weight:900;font-siz
 .pf-photo .pf-h{margin:0;min-width:0}
 /* ── 登入的人的「我的檔案」（2026-12-11，src/record.js）── 排法跟後台一個人的那一頁一樣，一塊一條線。 */
 .pf-wide-page main{max-width:980px}
+/* 登入的人最上面是站台的頂欄（shared/nav.js，main.js 的 bar），只有 logo 的那一條收起來。寬度跟底下的內容同一條線，離上緣的距離跟設定那一頁一樣（不然兩頁來回會跳）。 */
+#pf-bar{display:contents}
+#pf-bar .btnav{width:calc(100% - 2*var(--gut));max-width:calc(980px - 2*var(--gut));margin-top:34px}
+.pf-in .topbar{display:none}
 .pf-me{display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px;margin:0 0 22px}
 .pf-me-pic{width:84px;height:84px;flex:none;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:rgba(16,42,134,.12);color:var(--bt-navy);font:700 34px/1 var(--display)}
 .pf-me-pic img{width:100%;height:100%;object-fit:cover;display:block}

@@ -58,7 +58,7 @@ test("★ 會跟著變的那幾個地方：成員頁的標題、設定頁只剩�
   // 設定頁：只放那一格的那兩行，平常是空的，不要留一條分隔線
   const st = read("settings/src/ui.js");
   assert.match(st, /<div class="autorow solo">\$\{autosaveHint\("story"\)\}<\/div>/);
-  assert.match(st, /<div class="autorow solo">\$\{autosaveHint\("mine"\)\}<\/div>/);
+  assert.match(st, /<div class="autorow solo">\$\{autosaveHint\("profile"\)\}<\/div>/);
   assert.match(read("settings/index.html"), /\.autorow\.solo\{[^}]*border-top:0[^}]*min-height:/);
   // 導覽「會自己存」那一步原本框的是那一句，空的框不到，改框整條
   const rail = read("shared/rail.js");

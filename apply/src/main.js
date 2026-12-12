@@ -18,6 +18,8 @@ let S = {
   answers: {}, page: 0, guard: "", meta: {}, reason: "", runner: null,
   // 報名類型（2027-01-02）：tickets 是這份表單的活動分的類型（沒有分就是空陣列）；ticket 是選好的那一種的 id（網址上的 ticket，或在這一頁按的）。
   tickets: [], ticket: null,
+  // 請他補充（2027-03-19）：被請的人自己那一筆申請（status 是 changes），沒有就是 null。revised 是剛剛送出的是改過的那一份。
+  rev: null, revised: false,
 };
 
 const root = () => document.getElementById("ap-root");
@@ -27,7 +29,7 @@ const isEn = () => document.documentElement.getAttribute("data-lang") === "en";
 
 function state() {
   if (S.applied) return "already";
-  if (S.reason) return "closed";
+  if (S.reason && !S.rev) return "closed";
   if (!S.user) return "needIn";
   if (!S.profileOk) return "needProfile";
   return "signedIn";
@@ -45,11 +47,11 @@ function paint() {
   // 「申請」那一段（#ap-sec）：填一張表、送出之後、出錯的時候一定要在；只有清單是空的時候才整段收起來（見下面）。
   const sec = document.getElementById("ap-sec");
   if (sec) sec.hidden = false;
-  if (S.view === "done") { el.innerHTML = UI.doneHTML(isEn()); return; }
-  if (S.view === "error") { el.innerHTML = UI.errorHTML(S.msg); return; }
+  if (S.view === "done") { el.innerHTML = UI.doneHTML(isEn(), S.revised); return; }
+  if (S.view === "error") { el.innerHTML = UI.errorHTML(S.msg, S.signin, isEn()); return; }
   if (S.view === "form" && S.form) {
     const st = state();
-    el.innerHTML = UI.formHTML(S.form, S.questions, st, S.msg, S.busy, isEn(), "", S.reason, { tickets: S.tickets, picked: S.ticket }, S.event);
+    el.innerHTML = UI.formHTML(S.form, S.questions, st, S.msg, S.busy, isEn(), "", S.reason, { tickets: S.tickets, picked: S.ticket }, S.event, S.rev);
     // 活動有分報名類型、還沒選的時候沒有 #fx-run，mountRun 自己會跳過。
     if (st === "signedIn") mountRun();
     return;
@@ -97,6 +99,23 @@ async function whoP() {
     return { user, ok: UI.profileOk(p) };
   } catch (e) { console.warn("讀不到登入狀態，當成沒登入。", e); return { user: null }; }
 }
+// 這個人在這份表單上已經送出的那一筆，沒有就 null。被請補充的人（status 是 changes）連原本的答案一起拿回來。
+// 2027-03-19-ask-for-changes.sql 還沒跑的資料庫沒有 change_* 那兩欄（42703），退回只問有沒有送過。
+async function mineOf(form, uid) {
+  try {
+    const q = cols => supabase.from("applications").select(cols).eq("form_id", form).eq("user_id", uid).maybeSingle();
+    let r = await q("id, status, change_note, change_asked_at, guardian_email");
+    if (r.error && String(r.error.code) === "42703") r = await q("id, status");
+    if (r.error || !r.data) return null;
+    if (r.data.status === "changes") {
+      const an = await supabase.from("application_answers").select("question_id, value").eq("application_id", r.data.id);
+      // 答案讀不到就不讓他改：打開一張空的表讓他送出去，會把原本的答案蓋掉。
+      if (an.error) throw an.error;
+      r.data.answers = an.data || [];
+    }
+    return r.data;
+  } catch (e) { console.warn("讀不到自己送過的那一份。", e); return { id: null }; }
+}
 let pre = null;   // 網址上那一張表單先問的那幾樣（openForm 用一次就清掉）
 
 async function boot() {
@@ -105,9 +124,7 @@ async function boot() {
     if (id0) {
       const qs = questionsOf(id0), tickets = loadTickets(id0);
       // 已經送過了嗎。RLS 讓他只讀得到自己那一筆，所以這一句對別人是空的。currentUserDetailed 是本機的，不多一輪。
-      const applied = AUTH.currentUserDetailed().then(w => (w.user && !w.offline)
-        ? Promise.resolve(supabase.from("applications").select("id").eq("form_id", id0).eq("user_id", w.user.id).maybeSingle()).then(r => !!(r && r.data), () => false)
-        : false, () => false);
+      const applied = AUTH.currentUserDetailed().then(w => (w.user && !w.offline) ? mineOf(id0, w.user.id) : null, () => null);
       qs.catch(() => {});
       pre = { id: id0, qs, tickets, applied };
     }
@@ -160,16 +177,26 @@ async function boot() {
 }
 
 async function openForm(id) {
-  const f = S.forms.find(x => x.id === id);
+  const p = pre && pre.id === id ? pre : null; pre = null;
+  const mineP = p ? p.applied : (S.user ? mineOf(id, S.user.id) : Promise.resolve(null));
+  let f = S.forms.find(x => x.id === id);
+  if (!f) {
+    // 關了的表單：被請補充的人在七天內讀得到、也送得了（資料庫的 forms_read_revising）。其他人這裡讀不到，照舊說不開放了。
+    const m = await mineP;
+    if (m && m.status === "changes") {
+      const { data } = await supabase.from("forms").select("id, kind, title, intro, closes_at, notify_by, lang, opens_at, status, hidden_fields").eq("id", id).maybeSingle();
+      const ev = data && isEn() && S.byForm && S.byForm[id];
+      f = ev ? { ...data, title: ev.title_en || data.title, intro: ev.summary_en || data.intro } : data || null;
+    }
+  }
   if (!f) {
     S.view = "error";
-    S.msg = isEn() ? "That application is not open any more."
-                   : "這一份申請已經不開放了。";
+    // 從「請你補充」那封信點進來、還沒登入的人：表單關了他讀不到，講清楚要先登入，不要只說關了。
+    S.msg = (isEn() ? "That application is not open any more." : "這一份申請已經不開放了。") + (S.user ? "" : " " + UI.reviseSignin(isEn()));
+    S.signin = !S.user;
     return;
   }
-  const p = pre && pre.id === id ? pre : null; pre = null;
-  const [{ data: qs, error }, tickets, applied] = await Promise.all([p ? p.qs : questionsOf(id), p ? p.tickets : loadTickets(id),
-    p ? p.applied : (S.user ? Promise.resolve(supabase.from("applications").select("id").eq("form_id", id).eq("user_id", S.user.id).maybeSingle()).then(r => !!(r && r.data), () => false) : false)]);
+  const [{ data: qs, error }, tickets, applied] = await Promise.all([p ? p.qs : questionsOf(id), p ? p.tickets : loadTickets(id), mineP]);
   if (error) throw error;
   S.form = f; S.questions = (qs || []).map(F.normalize); S.view = "form"; S.msg = "";
   S.event = (S.byForm && S.byForm[id]) || null;
@@ -177,20 +204,31 @@ async function openForm(id) {
   // 活動有分報名類型：網址上帶的那一種對得上、還沒滿就用它；沒帶或對不上，畫面先請他選一種。
   S.tickets = tickets;
   S.ticket = UI.ticketFromUrl(S.tickets, ticketId());
-  S.applied = !!(S.user && applied);
+  S.rev = S.user && applied && applied.status === "changes" && UI.revisable(applied, f, Date.now()) ? applied : null;
+  S.revised = false;
+  S.applied = !!(S.user && applied) && !S.rev;
+  if (S.rev) S.guard = S.rev.guardian_email || "";
   restoreDraft();
 }
 
 // ── 填到哪 ─────────────────────────────────────────────────────────────
 // 草稿一個人一份表單一格（shared/forms.js 的 draftKey）。還沒登入的人帶著 ?from=ig 或 ?q_… 進來、按「登入」離開這一頁，
 // 回來的時候網址上已經沒有那些參數了，所以登入前先存一份「anon」的，登入後接過來再刪掉。
-const dk = () => S.form ? F.draftKey(S.form.id, S.user ? S.user.id : "anon") : "";
+// 改申請的草稿另外放一格，鑰匙帶著被請的時間：上一次沒送完的舊草稿、上一輪的修改都不會蓋過來。
+const dk = () => S.form ? F.draftKey(S.form.id, S.user ? S.user.id : "anon") + (S.rev ? ":" + S.rev.change_asked_at : "") : "";
 function restoreDraft() {
   const search = location.search;
   const fromUrl = F.prefill(S.questions, search);
   const anon = S.user ? F.draftLoad(F.draftKey(S.form.id, "anon")) : null;
   const mine = F.draftLoad(dk()) || anon;
   if (anon && S.user) F.draftClear(F.draftKey(S.form.id, "anon"));
+  if (S.rev) {
+    const old = {}, byId = new Map(S.rev.answers.map(a => [a.question_id, a.value]));
+    for (const q of S.questions) if (byId.get(q.id)) old[q.id] = F.fromText(q, byId.get(q.id));
+    const d = F.draftLoad(dk());
+    S.answers = Object.assign({}, old, (d && d.answers) || {}); S.page = (d && d.page) || 0; S.meta = {};
+    return;
+  }
   // 網址帶入的只補還沒填的格子，不蓋掉他自己打過的字。
   S.answers = Object.assign({}, fromUrl, (mine && mine.answers) || {});
   S.page = (mine && mine.page) || 0;
@@ -203,7 +241,7 @@ function mountRun() {
   if (!host) return;
   S.runner = F.mount(host, S.questions, {
     en: isEn(), answers: S.answers, page: S.page, busy: S.busy, meta: S.meta,
-    draftKey: dk(), showDraftNote: true, submitLabel: isEn() ? "Submit" : "送出申請",
+    draftKey: dk(), showDraftNote: true, submitLabel: S.rev ? UI.resubmitLabel(isEn()) : isEn() ? "Submit" : "送出申請",
     bottomHTML: () => UI.guardianHTML(S.guard, isEn()),
     onChange: (a, p) => { S.answers = a; S.page = p; },
     onUpload: upload, onSubmit: submit,
@@ -234,13 +272,13 @@ async function submit(payload) {
     }
     if (error) throw error;
     F.draftClear(dk());
-    S.busy = false; S.view = "done"; S.answers = {}; S.page = 0; render();
+    S.busy = false; S.view = "done"; S.revised = !!S.rev; S.rev = null; S.answers = {}; S.page = 0; render();
     window.scrollTo({ top: 0, behavior: "smooth" });
   } catch (err) {
     // ⚠ 失敗一定要說話。送出失敗卻畫出一模一樣的畫面，他會再按一次、按五次、然後關掉。
     S.busy = false;
     S.msg = UI.says(err, isEn());
-    if (/form_closed|\bfull\b/.test(String(err && err.message))) S.reason = /full/.test(String(err.message)) ? "full" : "closed";
+    if (/form_closed|\bfull\b/.test(String(err && err.message))) { S.reason = /full/.test(String(err.message)) ? "full" : "closed"; S.rev = null; }
     // 報名類型出了問題（那一種剛滿、類型對不上、後台剛加了類型）：重讀一次類型，回到「先選一種」。填的答案留在 S.answers 與草稿裡，選好還在。
     if (/ticket_full|bad_ticket|ticket_required/.test(String(err && err.message))) {
       if (S.runner && typeof S.runner.answers === "function") { try { S.answers = S.runner.answers(); } catch (e) { /* 草稿裡還有一份 */ } }

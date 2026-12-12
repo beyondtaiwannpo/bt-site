@@ -190,7 +190,7 @@ export const MINE = {
   "team.avatar":      { zh: "・有大頭照", en: "・has avatar" },
   "team.noAvatar":    { zh: "・沒有大頭照", en: "・no avatar" },
   "team.empty":       { zh: "還沒有人放大頭照", en: "Nobody has added an avatar yet" },
-  "team.emptyHint":   { zh: "幹部在「設定」放了大頭照，就會出現在這裡等核可。", en: "Cadres show up here for approval once they add an avatar under Settings." },
+  "team.emptyHint":   { zh: "幹部在「我的檔案」放了大頭照，就會出現在這裡等核可。", en: "Cadres show up here for approval once they add a photo on My profile." },
   // 前幾屆的名單（2026-11-25，團隊頁下面那一塊；畫面在 past.js）
   "past.title":         { zh: "前幾屆的名單", en: "Past years" },
   "past.onlyPresident": { zh: "開關與勾選只有 Co-President 動得了。", en: "Only a Co-President can change the switch and the ticks." },
@@ -229,7 +229,7 @@ export const MINE = {
   "stories.approvedAt": { zh: "核可於：{d}", en: "Approved: {d}" },
   "stories.updatedAt":  { zh: "內容最後改過：{d}", en: "Last edited: {d}" },
   "stories.empty":    { zh: "還沒有人勾同意", en: "Nobody has given consent yet" },
-  "stories.emptyHint":{ zh: "幹部與校友到頂欄的「我的故事」把故事填齊，就會出現在這裡等核可。", en: "Cadres and alumni show up here for approval once they complete their story under My story in the top bar." },
+  "stories.emptyHint":{ zh: "幹部與校友到設定的「公開校友頁的小卡」填齊，就會出現在這裡等核可。", en: "Cadres and alumni show up here for approval once they complete their Alumni page card under Settings." },
   // 資源
   "res.published":    { zh: "已發布", en: "Published" },
   "res.draft":        { zh: "還在寫", en: "Draft" },
@@ -362,6 +362,9 @@ export const MINE = {
   "mail.back":        { zh: "回信件清單", en: "Back to emails" },
   "mail.subjectLabel":{ zh: "主旨", en: "Subject" },
   "mail.body":        { zh: "內文", en: "Body" },
+  "mail.changes":     { zh: "請申請人補充", en: "Ask for changes" },
+  "mail.changes.when": { zh: "在申請名單按「請他補充」的時候，寄給申請人自己", en: "when someone presses \"Ask for changes\" on the applications page; goes to the applicant" },
+  "mail.varsChanges": { zh: "可以用三個代換符號：<b>{姓名}</b>、<b>{活動名稱}</b> 與 <b>{留言}</b>（按「請他補充」時寫的那一段話）。", en: "Three placeholders work here: <b>{姓名}</b> (name), <b>{活動名稱}</b> (form title) and <b>{留言}</b> (the note written when asking for changes)." },
   "mail.vars":        { zh: "可以用兩個代換符號：<b>{姓名}</b> 與 <b>{活動名稱}</b>。\n      打錯或刪掉不會壞掉，那個位置會空著 —— 右邊的預覽會直接讓你看到。",
                         en: "You can use two placeholders: <b>{姓名}</b> and <b>{活動名稱}</b>. A typo or a deletion does not break anything, the spot is just left blank, and the preview on the right shows it." },
   "mail.previewTitle":{ zh: "寄出去會長這樣", en: "What gets sent" },

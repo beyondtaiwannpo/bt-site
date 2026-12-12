@@ -72,14 +72,15 @@ test("公開顯示的名字空著時，提示帶的是他的中文姓名", () =>
 // ⚠ 高中生還沒出發，這一區對他沒有意義。
 test("★ 學員看不到「我的故事」這一區", () => {
   const h = settingsHTML({ role: "student", email: "a@b.c" }, "", false, null);
-  assert.equal(/我的故事/.test(h), false);
+  assert.equal(/#story|校友頁/.test(h), false);
 });
 
-// 2026-11-27：「我的故事」從設定搬到自己一頁（/settings/#story，storyPageHTML），設定那一頁不再有。
+// 2026-11-27 從設定搬到自己一頁（/settings/#story，storyPageHTML）；2026-12-12 改叫「公開校友頁的小卡」，從設定點進去。
 test("★ 幹部與校友都看得到", () => {
   for (const role of ["cadre", "alumni"]) {
     const me = { role, email: "a@b.c" };
-    assert.match(storyPageHTML(me, "", FULL, [], null), /我的故事/);
+    assert.match(storyPageHTML(me, "", FULL, [], null), /公開校友頁的小卡/);
+    assert.match(settingsHTML(me, "", false, FULL), /<a class="btn ghost sm" href="#story">/, `${role}：設定那一頁有一條路進去`);
     assert.match(storyPageHTML(me, "", FULL, [], null), /data-autosave="story"/);
     assert.doesNotMatch(settingsHTML(me, "", false, FULL), /data-autosave="story"/, `${role}：設定那一頁不再有故事那一塊`);
   }
@@ -133,32 +134,22 @@ test("★ 校友的設定頁不可以出現「年級」與「就讀學校」（�
   assert.equal(/id="nl"/.test(h), false);
 });
 
-test("★ 校友的設定頁要有中文姓名與英文姓名", () => {
+// 2026-12-12：名字與大頭照搬到 /profile/（每一種帳號同一頁），設定這裡只指路。照片會出現在哪裡，寫在那一頁的照片底下。
+test("★ 校友的設定頁不問名字與大頭照；照片會放上校友頁這件事寫在「我的檔案」", () => {
   const h = settingsHTML(ALUM, "", false, FULL);
-  assert.match(h, /id="nzh"/);
-  assert.match(h, /id="nen"/);
-  assert.match(h, /中文姓名/);
-  assert.match(h, /英文姓名/);
-});
-
-// ⚠ 同意書寫著「我同意把我的名字、**大頭照**、高中…放上公開的校友頁」，
-// 而 public_alumni_avatar() 拿的正是 profiles.avatar。
-// 沒有這一區的話，我們對他宣告的公開範圍裡有一個他給不了的東西。
-test("★ 校友的設定頁要有大頭照那一區，說明講的是校友頁不是進度牆", () => {
-  const h = settingsHTML(ALUM, "", false, FULL);
-  assert.match(h, /data-act="avatar"/, "校友換不了大頭照");
-  assert.match(h, /故事被核可之後/, "沒有說清楚那張照片什麼時候才會對外出現");
-  assert.equal(/進度牆/.test(h), false, "校友不在幹部的進度牆上");
-  assert.equal(/id="pub"/.test(h), false, "校友不會出現在公開團隊頁上，不該看到那個勾");
+  assert.doesNotMatch(h, /id="nzh"|id="nen"|data-act="avatar"|id="pub"/);
+  assert.match(h, /href="\.\.\/profile\//);
+  const rec = readFileSync(new URL("../profile/src/record.js", import.meta.url), "utf8");
+  for (const k of ["photoTeam", "photoIntern", "photoAlumni"]) assert.match(rec, new RegExp(k), k);
 });
 
 // 三分法的另外兩份**一個字都不可以變**。這一條是上面那些改動的安全網。
 test("★ 幹部與學員各自的畫面沒有變", () => {
   const c = settingsHTML(CADRE, "", false, FULL);
-  assert.match(c, /id="nzh"/); assert.match(c, /id="nen"/);
+  assert.doesNotMatch(c, /id="nzh"|id="nen"/, "名字在「我的檔案」");
   assert.match(c, /所屬 team/);
   // 2027-02-07：公開的勾拿掉了（Paul：「Take away the consent thing」），大頭照那一段直接講會放上公開的團隊頁。
-  assert.match(c, /data-act="avatar"/); assert.doesNotMatch(c, /id="pub"|type="checkbox"[^>]*name="public_profile"/);
+  assert.doesNotMatch(c, /data-act="avatar"/); assert.doesNotMatch(c, /id="pub"|type="checkbox"[^>]*name="public_profile"/);
   assert.match(c, /公開團隊頁/);
   // 2026-11-27：護照那一段（含實習生進度牆那一顆）拿掉了，進度牆在側欄的「護照」底下；故事搬到 #story。
   assert.doesNotMatch(c, /href="\.\.\/intern-passport\/"/, "實習生進度牆那一顆不在設定了");
@@ -168,24 +159,21 @@ test("★ 幹部與學員各自的畫面沒有變", () => {
   const s = settingsHTML(STUDENT, "", false, null);
   assert.match(s, /id="school"/); assert.match(s, /id="grade"/); assert.match(s, /id="nl"/);
   assert.equal(/data-act="avatar"/.test(s), false);
-  assert.equal(/我的故事/.test(s), false);
+  assert.equal(/#story/.test(s), false);
   assert.match(s, /data-act="ask-delete"/);
 });
 
 // ⚠ 存檔那條路也要認得三種人，不然畫面對了、按下去還是被擋。
 // 這一條的形狀跟 check.sh 那條欄位對帳守門一樣（讀原始碼），理由也一樣：
 // 每一句 update 都寫成字面物件，看得懂才守得到。
-test("★ 存檔有三條路，校友那一句只寫姓名，不碰 school / grade", () => {
+test("★ 設定頁寫 profiles 只有三句：幹部的 team、學員的學校年級、時區；誰都不在這裡改名字", () => {
   const src = readFileSync(new URL("../settings/src/main.js", import.meta.url), "utf8")
     .split("\n").filter(l => !/^\s*\/\//.test(l)).join("\n");
   const sites = src.match(/\.from\("profiles"\)[\s\S]{0,80}?\.update\(\{[\s\S]*?\}\)/g) || [];
-  assert.equal(sites.length, 6,
-    "profiles 的寫入點應該是六個：大頭照兩句（幹部的多記 public_profile，2027-02-07）、幹部、校友、學員、時區（2026-11-08 從看板搬來）");
-  const alum = sites.find(s => /name_en/.test(s) && !/public_profile/.test(s));
-  assert.ok(alum, "找不到校友那條存檔路徑（只寫中文姓名與英文姓名的那一句）");
-  assert.equal(/school|grade|newsletter/.test(alum), false,
-    "校友那一句寫了他畫面上根本沒有的欄位");
-  assert.match(src, /const alumni = S\.me\.role === "alumni";/);
+  assert.equal(sites.length, 3);
+  for (const x of sites) assert.doesNotMatch(x, /name_zh|name_en|avatar:/, x);
+  assert.ok(sites.some(x => /team: patch\.team, public_profile: patch\.public_profile/.test(x)));
+  assert.ok(sites.some(x => /school: patch\.school, grade: patch\.grade/.test(x) && !/public_profile/.test(x)));
 });
 
 // ⚠ 失敗一定要說話，而且要說實話。profiles 存好了、故事那一句才失敗的時候，
@@ -194,11 +182,11 @@ test("★ 只有後半失敗的時候，訊息說得出是哪一半", () => {
   const both = saveFailMessage(false, new Error("網路斷了"));
   assert.match(both, /存不起來/);
   assert.match(both, /網路斷了/);
-  assert.equal(/我的故事/.test(both), false);
+  assert.equal(/小卡/.test(both), false);
 
   const half = saveFailMessage(true, new Error("permission denied"));
   assert.match(half, /你的資料存起來了/);
-  assert.match(half, /我的故事/);
+  assert.match(half, /校友頁的小卡/);
   assert.match(half, /permission denied/);
 });
 
@@ -253,7 +241,7 @@ test("等核可的排在已經公開的前面", () => {
 test("★ 一個人都沒勾的時候說清楚下一步在哪", () => {
   const h = alumniStoriesHTML([], "", false);
   assert.match(h, /還沒有人/);
-  assert.match(h, /我的故事/, "2026-11-27 起故事在頂欄的「我的故事」，不在設定");
+  assert.match(h, /設定的「公開校友頁的小卡」/, "2026-12-12 起從設定點進去");
 });
 
 test("★ 校友頁分頁只有 Co-President 看得到", () => {

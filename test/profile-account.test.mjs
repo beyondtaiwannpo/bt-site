@@ -72,12 +72,12 @@ test("登入的人：表單最上面一行說他登入了、兩條路回設定�
   assert.match(none, /class="pf-h pf-self"/); assert.doesNotMatch(none, /data-nav="save"|sign in and come back to this page/);
 });
 
-test("連結打不開：多一句可以登入；登入了卻拿不到自己的那一份：幹部指去設定，其他人寫信給 BT。都沒有表單", () => {
+test("連結打不開：多一句可以登入；登入了卻拿不到自己的那一份：寫信給 BT，另外一條到設定。都沒有表單", () => {
   for (const en of [false, true]) {
     assert.match(P.wrongLinkHTML(en), /href="\.\.\/app\/"/);
-    const cadre = P.noMineHTML(en, "not_for_cadre"), none = P.noMineHTML(en, "no_record");
-    assert.match(cadre, /href="\.\.\/settings\/"/); assert.match(none, /mailto:main@beyondtaiwannpo\.com/);
-    assert.doesNotMatch(cadre + none, /<form|<input|<button/);
+    const none = P.noMineHTML(en);
+    assert.match(none, new RegExp(`href="\\.\\./settings/\\?lang=${en ? "en" : "zh"}"`)); assert.match(none, /mailto:main@beyondtaiwannpo\.com/);
+    assert.doesNotMatch(none, /<form|<input|<button/);
   }
 });
 
@@ -108,22 +108,18 @@ test("★ /app/：BT 的朋友登入直接進 /profile/；帳號已經是名單�
 test("頂欄：BT 的朋友只有我的檔案與設定，沒有任何幹部的東西", () => {
   assert.deepEqual(featuresFor("connection").map(f => f.key), ["myprofile", "settings"]);
   const mp = FEATURES.find(f => f.key === "myprofile");
-  assert.equal(mp.href, "/profile/"); assert.deepEqual(mp.roles, ["connection"]);
-  for (const r of ["cadre", "student", "alumni", "intern"]) assert.ok(!featuresFor(r).some(f => f.key === "myprofile"), r);
+  assert.equal(mp.href, "/profile/"); assert.deepEqual([...mp.roles].sort(), ["alumni", "cadre", "connection", "intern", "student"], "2026-12-12：每一種帳號都有");
 });
 
-test("設定：BT 的朋友是名字兩格、一條路去我的檔案、可以刪帳號，沒有大頭照（照片由 BT 在紀錄裡放）", () => {
+test("設定：BT 的朋友只有一條路去我的檔案、語言、刪帳號與登出；名字與照片都在我的檔案", () => {
   for (const lang of ["zh", "en"]) {
     settingsLang(lang);
     const h = settingsHTML({ id: "u1", role: "connection", email: "a@b.co", name_zh: "安", name_en: "Ann" }, "", false, null);
-    assert.match(h, /id="nzh"/); assert.match(h, /id="nen"/);
-    assert.match(h, /href="\.\.\/profile\/"/);
+    assert.match(h, /href="\.\.\/profile\/\?lang=/);
     assert.match(h, /data-act="ask-delete"/);
-    assert.doesNotMatch(h, /data-act="avatar"|id="school"|id="grade"/);
+    assert.doesNotMatch(h, /data-act="avatar"|id="nzh"|id="nen"|id="school"|id="grade"|data-autosave|#story/);
   }
   settingsLang("zh");
-  const set = live(read("settings/src/main.js"));
-  assert.match(set, /\} else if \(alumni \|\| intern \|\| friend\) \{/, "存名字走校友與實習生那一句");
 });
 
 test("信件文案：開帳號那一封列得出來、按鈕的字與範例連結都在，代換符號跟邀請信同一套", () => {

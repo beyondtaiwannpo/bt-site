@@ -46,16 +46,17 @@ function render() {
   // **校友不走學員那條補資料的路** —— 就讀學校與年級是問高中生的，
   // 對一個已經出發的人沒有意義，而且那一頁沒填完會把他擋在外面。
   // 2026-10-23（後台第三次重整批 4，Paul 拍板第 3 題）：**幹部登入後直接進後台總覽**，名字兩格都空的才進設定。
-  // 盤點時 Director、Associate、新人每一件事都多一下「點 Admin」。校友照舊進設定（他的東西在那裡）。
+  // 盤點時 Director、Associate、新人每一件事都多一下「點 Admin」。
+  // 2026-12-12：校友與還沒有名字的幹部改進「我的檔案」（名字、照片、聯絡方式每一種帳號都在那一頁），以前是設定。
   if (S.role === "cadre") {
     el.innerHTML = `<div class="empty">${T("m.taking")}</div>`;
     // 2026-10-28 改：幹部先到首頁（等他回覆的會、接下來的會），不再直接進後台。
-    location.replace(S.profile && S.profile.name ? "../home/" : "../settings/");
+    location.replace(S.profile && S.profile.name ? "../home/" : "../profile/?lang=" + lang());   // 2026-12-12：名字改在「我的檔案」填，以前是設定
     return;
   }
   if (S.role === "alumni") {
     el.innerHTML = `<div class="empty">${T("m.taking")}</div>`;
-    location.replace("../settings/");
+    location.replace("../profile/?lang=" + lang());
     return;
   }
   // 2026-10-17：實習生直接進實習護照。他在這個站上唯一的事就是那本護照，
@@ -151,7 +152,9 @@ async function loadStudentBits() {
     // 表單只有一個 title（多半是中文）；英文畫面用那場活動的 title_en（public_events() 誰都叫得到）。沒有對到就照舊。
     const en = await englishTitles();
     S.apps = (ap.data || []).map(a => ({
-      id: a.id, form_id: a.form_id, status: a.status,
+      id: a.id, form_id: a.form_id,
+      // 被請補充、可是表單關了又過了七天：他已經讀不到那份表單（forms 是空的），也送不了了，就當一般的「已收到」，不要一直叫他去改。
+      status: a.status === "changes" && !a.forms ? "received" : a.status,
       title: en[a.form_id] || (a.forms && a.forms.title) || T("m.formGone"),
       notify_by: a.forms && a.forms.notify_by,
       // 只收 https:// 開頭的（2026-12-11 安全）：別的（例如 javascript:）放進連結，點了會在這一頁跑程式。資料庫那一邊也加了同一道檢查。

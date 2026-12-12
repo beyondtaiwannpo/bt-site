@@ -122,6 +122,9 @@ export const MINE = {
   "cp.why":           { zh: "我們問學校與年級，是為了知道要把活動辦在哪裡、辦給誰。\n      <b>不會公開，也不會給任何第三方。</b>完整寫在<a href=\"../privacy/\">隱私政策</a>。", en: "We ask for your school and grade to know where to hold events and for whom. <b>They are never published or given to any third party.</b> The full text is in the <a href=\"../privacy/\">privacy policy</a>." },
   // 我的申請
   "st.interview":     { zh: "邀請你面試", en: "Invited to interview" },
+  "st.changes":       { zh: "想請你補充", en: "Asked you to add to it" },
+  "sd.revise":        { zh: "改我的申請", en: "Edit my application" },
+  "sd.nextRevise":    { zh: "「{title}」想請你再補充一下，改好再送出一次。", en: "Please add to your application for {title}, then submit again." },
   "st.accepted":      { zh: "錄取了", en: "Accepted" },
   "st.rejected":      { zh: "這次沒有錄取", en: "Not accepted this time" },
   "st.receivedBy":    { zh: "已收到，{by} 前會通知你", en: "Received. You will hear from us by {by}" },
@@ -160,6 +163,7 @@ export const MINE = {
   "sd.subscribed":    { zh: "有訂閱", en: "subscribed" },
   "sd.unsubscribed":  { zh: "沒有訂閱", en: "not subscribed" },
   "sd.edit":          { zh: "改我的資料", en: "Edit my details" },
+  "sd.profile":       { zh: "我的檔案", en: "My profile" },
   "sd.settings":      { zh: "設定", en: "Settings" },
   "sd.ig":            { zh: "下一場探索營、下一輪導生配對都會先公布在\n      <a href=\"https://www.instagram.com/beyondtaiwan/\">Instagram</a>，\n      也可以先看<a href=\"../apply/\">現在開放什麼</a>。", en: "The next camp and the next round of mentor matching are announced first on <a href=\"https://www.instagram.com/beyondtaiwan/\">Instagram</a>. You can also see <a href=\"../apply/\">what is open now</a>." },
   "sd.claim":         { zh: "我是幹部或校友，我有邀請碼", en: "I am a cadre or alumnus and I have an invite code" },
@@ -187,8 +191,8 @@ export const MINE = {
   "m.filesLeft":      { zh: "還有 {n} 個你傳過的檔沒刪掉，所以帳號先不刪。請再按一次，還是不行就寫信到 main@beyondtaiwannpo.com。",
                         en: "{n} {n:file|files} you uploaded could not be deleted, so your account has not been deleted yet. Please try again, or write to main@beyondtaiwannpo.com if it still does not work." },
   // 隱私政策更新的提醒（2026-11-24、2026-12-02，這一次 2026-12-11）。下次改政策：改這一句，再改 ui.js 的 POLICY_NOTICE 兩個日期。
-  "policy.notice":    { zh: "隱私權保護政策在 2026-12-11 更新了：全文依網站現況重新整理，並寫清楚每一類資料由誰看得到、保存多久、怎麼刪除。<a href=\"../privacy/#changes\">看改了什麼</a>",
-                        en: "Our privacy policy was updated on 11 December 2026: it has been rewritten to match how the site works today, and now says who can see each type of data, how long we keep it and how to delete it. <a href=\"../privacy/#changes\">See what changed</a>" },
+  "policy.notice":    { zh: "隱私權保護政策在 2026-12-12 更新了：寫清楚每一類資料由誰看得到、保存多久、怎麼刪除，登入的每一個人現在都有個人檔案。<a href=\"../privacy/#changes\">看改了什麼</a>",
+                        en: "Our privacy policy was updated on 12 December 2026: it says who can see each type of data, how long we keep it and how to delete it, and everyone who signs in now has a personal profile. <a href=\"../privacy/#changes\">See what changed</a>" },
 };
 
 export const STRINGS = { ...COMMON, ...MINE };

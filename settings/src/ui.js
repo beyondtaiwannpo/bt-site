@@ -1,16 +1,11 @@
 // 設定頁的畫面。**esc 是自己的一份**（資料夾之間不互相依賴）。
 //
-// ── 這一頁存在的理由 ──
-// 2026-09-08 Paul：「要不要公開這個可不可以直接做成一個設定 page，
-// 把護照的照片上傳也放到這一頁設定就好」。
-//
-// **它的價值不只是整齊。** 原本「我的大頭照」要進護照裡面找，
-// 而那張照片會出現在公開的團隊頁上 —— **設定的地方跟後果的地方距離太遠**。
-// 放在同一個畫面上，勾「我同意公開」的時候旁邊就是那張照片，
-// 他看得到自己正在公開什麼。
+// 這一頁只管帳號的事：語言、team、時區、學員報名要用的學校年級、公開校友頁的小卡、刪帳號、登出。
+// 2026-12-12 起名字、大頭照、聯絡方式、學校、工作都在 /profile/（我的檔案），每一種帳號同一頁。**不要在這裡再問一次**，
+// 兩個地方都能改的東西遲早會不一樣。
 //
 // 2026-10-19 起畫面上的字全部從 ./strings.js 的字典來（T("鍵")），中英兩版並排在那一支裡。
-// 這一頁也是中英切換鈕的家（langSwitchHTML，在「我的資料」上面），其他登入後的頁面跟著這裡選的走。
+// 這一頁也是中英切換鈕的家（langSwitchHTML，在最上面），其他登入後的頁面跟著這裡選的走。
 import { T, lang, setLang } from "./strings.js";
 import { labelOf, searchTz } from "./tz-alias.js";
 export { T, lang, setLang };
@@ -176,19 +171,12 @@ export { searchTz, labelOf };
 export function settingsHTML(me, msg, busy, story, outcomes, tz, founder, mine) {
   const cadre = me.role === "cadre";
   const alumni = me.role === "alumni";
-  // 2026-10-17：第四種人，實習生。名字兩格、大頭照（進度牆要用）、沒有故事、可以刪帳號。
   const intern = me.role === "intern";
-  // 2027-01-25：第五種人，BT 的朋友（個人連結開出來的帳號）。名字兩格，沒有大頭照（他的照片由 BT 在紀錄裡放），
-  // 他的故事與檔案在 /profile/（名單上他那一列），這裡只放一條路過去，可以刪帳號。
-  const friend = me.role === "connection";
-  const teller = cadre || alumni;                // 誰有「我的故事」
-  const named = teller || intern || friend;      // 誰的「我的資料」是中英文名兩格
+  const student = !cadre && !alumni && !intern && me.role !== "connection";
+  const teller = cadre || alumni;                // 誰有公開校友頁那張小卡
   const v = k => esc(me[k] || "");
-  // 2026-11-06 自動儲存：整頁那顆「存起來」拿掉了，改成兩個各自會存的區塊。
-  //   - data-autosave="profile"：「我的資料」加大頭照那一區的公開勾選（存進 profiles）。
-  //   - data-autosave="story"：「我的故事」（存進 alumni_stories，另一張表，另一個請求）。
-  // 分成兩個容器的理由：改一個名字不該連故事那張表也送一次。大頭照上傳與刪帳號仍然是按鈕
-  //（上傳是「丟東西」、刪帳號是不可逆的）。busy 這個參數留著不用，呼叫的地方與測試都還傳它。
+  // data-autosave="profile"：幹部的 team、學員的學校年級，改了就存進 profiles。刪帳號是不可逆的，所以是按鈕。
+  // busy、outcomes、founder、mine 這幾個參數留著不用，呼叫的地方與測試都還傳它們。
   return `<div class="card">
     <h2>${T("s.title")}</h2>
     <div class="sub">${esc(me.email || "")}</div>
@@ -196,14 +184,14 @@ export function settingsHTML(me, msg, busy, story, outcomes, tz, founder, mine) 
     ${welcomeHTML(me, story)}
 
     ${langSwitchHTML()}
-    <div data-autosave="profile" data-id="${esc(me.id || "")}">
-    <h3 class="sec-h">${T("s.me")}</h3>
-    ${named ? `<div class="two">
-      <label><i>${T("s.nameZh")}</i><input id="nzh" name="name_zh" value="${v("name_zh")}" autocomplete="name"></label>
-      <label><i>${T("s.nameEn")}</i><input id="nen" name="name_en" value="${v("name_en")}" autocomplete="name"></label>
-    </div>
-    ${cadre ? teamPickHTML(me.team) : ""}`
-    : `<label><i>${T("s.name")}</i><input id="nzh" name="name_zh" value="${v("name_zh")}" autocomplete="name"></label>
+    ${/* 2026-12-12 Paul：「Everybody's profile should look the same… my detail, Chinese name, English name, and then avatar」那幾格搬到「我的檔案」，
+         每一種帳號都是同一頁。這裡只剩跟帳號有關的事。 */ ""}
+    <h3 class="sec-h">${T("s.myProfile")}</h3>
+    <p class="sec-note">${T("s.profileNote")}</p>
+    <div class="row"><a class="btn ghost sm" href="../profile/?lang=${lang()}">${T("s.goProfile")}</a></div>
+    ${student ? `<div data-autosave="profile" data-id="${esc(me.id || "")}">
+    <h3 class="sec-h">${T("s.applyData")}</h3>
+    <p class="sec-note">${T("s.applyNote")}</p>
     <div class="two">
       <label><i>${T("s.school")}</i><input id="school" name="school" list="schools" value="${v("school")}"
         autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
@@ -217,21 +205,24 @@ export function settingsHTML(me, msg, busy, story, outcomes, tz, founder, mine) 
     <label class="check">
       <input id="nl" name="newsletter_opt_in" type="checkbox"${me.newsletter_opt_in ? " checked" : ""}>
       <span>${T("s.newsletter")}</span>
-    </label>`}
-
-    ${named && !friend ? avatarHTML(me, cadre, intern) : ""}
+    </label>
     <div class="autorow solo">${autosaveHint("profile")}</div>
-    </div>
-    ${/* 2027-02-12：幹部也有 /profile/ 那一頁了（資料庫的 rc_my_profile 對幹部回 page: true），一樣不再問那八格。 */ ""}
-    ${teller && mine && mine.page === true ? `<h3 class="sec-h">${T("s.myProfile")}</h3>
-    <div class="row"><a class="btn ghost sm" href="../profile/">${T("s.goProfile")}</a></div>` : teller ? myProfileHTML(mine) : ""}
+    </div>` : ""}
+    ${cadre ? `<div data-autosave="profile" data-id="${esc(me.id || "")}">
+    <h3 class="sec-h">${T("s.teamPage")}</h3>
+    ${teamPickHTML(me.team)}
+    <p class="sec-note">${T("av.cadre")}</p>
+    <p class="sec-note" data-pub-note>${pubNote(me)}</p>
+    <div class="autorow solo">${autosaveHint("profile")}</div>
+    </div>` : ""}
     ${cadre ? tzHTML(me, tz) : ""}
+    ${teller ? `<h3 class="sec-h">${T("st.title")}</h3>
+    <p class="sec-note">${T("st.cardNote")}</p>
+    <div class="row"><a class="btn ghost sm" href="#story">${T("st.open")}</a></div>` : ""}
     ${/* 2026-11-27 Paul：設定只留我的資料、語言、大頭照與公開頁、時區。
          創辦人、我的故事、我現在在哪搬到「我的故事」（同一個資料夾的 #story，storyPageHTML，頂欄有一項）。
          護照那一段拿掉（Paul：「there's a passport. I don't need that to be there」）：幹部護照在側欄「我的護照」；
          Internship 的幹部那一顆「實習生進度牆」搬到側欄的「護照」那一行底下（shared/rail.js 的 internwall）。實習生自己的那一段留著，他沒有側欄。 */ ""}
-    ${friend ? `<h3 class="sec-h">${T("s.myProfile")}</h3>
-    <div class="row"><a class="btn ghost sm" href="../profile/">${T("s.goProfile")}</a></div>` : ""}
     ${intern ? `<h3 class="sec-h">${T("s.internPassport")}</h3>
     <div class="row"><a class="btn ghost sm" href="../intern-passport/">${T("s.goIntern")}</a></div>` : ""}
 
@@ -246,35 +237,24 @@ export function settingsHTML(me, msg, busy, story, outcomes, tz, founder, mine) 
   </div>`;
 }
 
-// 「我的故事」那一頁（2026-11-27，/settings/#story，頂欄的「我的故事」）：創辦人、我的故事、我現在在哪。
-// 從設定那一頁原封不動搬過來：三塊的 HTML、自動儲存的容器（data-autosave="story"）、存檔的程式都沒變，只是換一頁畫。
+// 公開校友頁的小卡（/settings/#story）：2026-11-27 到 2026-12-12 叫「我的故事」，在頂欄有一項；現在從設定點進來，想出現在校友頁的人才填。
 // 只有幹部與校友（學員沒有故事，main.js 不讓他進這一頁）。
 export function storyPageHTML(me, msg, story, outcomes, founder, mine) {
   const fd = founderHTML(founder);
-  // 2027-02-10：有 /profile/ 那一頁的校友是從那一頁的「校友頁」分頁過來的，給他一條回去的路。
-  const back = me && (me.role === "alumni" || me.role === "cadre") && mine && mine.page === true ? `<p class="sec-note"><a href="../profile/">${T("st.backProfile")}</a></p>` : "";
   return `<div class="card">
     <h2>${T("st.title")}</h2>
     <div class="sub">${T("st.pageSub")}</div>
-    ${back}
+    <p class="sec-note"><a href="#">${T("st.back")}</a></p>
     ${msg ? `<div class="wnote big">${esc(msg)}</div>` : ""}
     ${fd}
-    <div data-autosave="story" data-id="${esc(me.id || "")}">${storyHTML(me, story, !!fd)}
+    <div data-autosave="story" data-id="${esc(me.id || "")}">${storyHTML(me, story || startStory(mine), !!fd)}
     <div class="autorow solo">${autosaveHint("story")}</div>
     </div>
     ${outcomesHTML(outcomes)}
+    <datalist id="schools"></datalist>
   </div>`;
 }
 
-// 大頭照與「要不要公開」**放在同一塊**，理由見檔頭。
-//
-// 校友也有這一區（2026-09-11 修）。理由是他勾的那張同意書上寫著
-// 「我同意把我的名字、**大頭照**、高中…放上公開的校友頁」，
-// 而公開那一頁的照片拿的正是 profiles.avatar —— 沒有這一區的話，
-// 我們對他宣告的公開範圍裡有一個他根本給不了的東西。
-//
-// 但**說明要跟著分岔**：校友不在幹部的進度牆上，也不在公開團隊頁上，
-// 他的照片只會跟著那段故事出現在 /alumni/ 上。同一句話對兩種人不能都成立。
 // 誰看得到實習生進度牆（2026-10-24 起看指派）：被派進 intern-passport 工作區的幹部，
 // 以及 Co-President 與 Senior Adviser。me.ws 是 my_access() 回的 { 工作區: 等級 }，跟資料庫的 is_internship_team() 同一條規則。
 export function internshipStaff(me) {
@@ -293,47 +273,11 @@ export function founderHTML(f) {
     <p class="sec-note" data-fdr-note>${T("fd.note")}</p>`;
 }
 
-// 我在 BT 紀錄裡的那一列（2027-02-07，supabase/migrations/2027-02-07-account-to-people.sql 的 rc_my_profile / rc_save_my_profile）。
-// Paul 2026-12-02：「my detail, which is my setting, should be linked to my databases as well.」幹部與校友在這裡填，
-// 存進去的就是紀錄裡他那一頁的同一份（rc_profiles），管紀錄的人不用再替他抄一次。
-// 2027-02-10：有 /profile/ 那一頁的校友（m.page 是 true）不畫這八格，settingsHTML 改畫一條到那一頁的路：同一份資料不問兩次。
-// 幹部照舊（Paul：cadre Settings stays as it is）；遷移檔還沒跑（沒有 page 那一格）也照舊。
-// m 是 rc_my_profile() 回的八格；null（遷移檔還沒跑、名單上沒有他、不是幹部或校友）就整塊不畫。
-// 沒有公開的勾：自己填的就是願意公開（那一段話講了）。最後兩格是意願，不是同意。
-export const MINE_TEXT = ["job_title", "job_org", "field", "city", "country", "bio"];
-export const MINE_MAX = { job_title: 120, job_org: 120, field: 120, city: 80, country: 80, bio: 600 };
-export function myProfileHTML(m) {
-  if (!m) return "";
-  const v = k => esc(m[k] || "");
-  const inp = (id, k, label) => `<label><i>${T(label)}</i><input id="${id}" name="${k}" maxlength="${MINE_MAX[k]}" value="${v(k)}"></label>`;
-  return `<div data-autosave="mine">
-    <h3 class="sec-h">${T("s.myProfile")}</h3>
-    <p class="sec-note">${T("mp.note")}</p>
-    <div class="two">${inp("mjt", "job_title", "mp.jobTitle")}${inp("mjo", "job_org", "mp.jobOrg")}</div>
-    ${inp("mfd", "field", "mp.field")}
-    <div class="two">${inp("mct", "city", "mp.city")}${inp("mcn", "country", "mp.country")}</div>
-    <label><i>${T("mp.bio")}</i><textarea id="mbio" name="bio" rows="4" maxlength="${MINE_MAX.bio}">${v("bio")}</textarea></label>
-    <label class="check"><input id="mspk" name="offer_speak" type="checkbox"${m.offer_speak ? " checked" : ""}><span>${T("mp.speak")}</span></label>
-    <label class="check"><input id="mmen" name="offer_mentor" type="checkbox"${m.offer_mentor ? " checked" : ""}><span>${T("mp.mentor")}</span></label>
-    <p class="sec-note">${T("mp.offerNote")}</p>
-    <div class="autorow solo">${autosaveHint("mine")}</div>
-  </div>`;
-}
-// 那一塊畫面上現在的值 → rc_save_my_profile 的 p（八格都送，字去頭尾空白）。
-export function mineValues(box) {
-  const q = n => box && box.querySelector ? box.querySelector(`[name="${n}"]`) : null;
-  const out = {};
-  for (const k of MINE_TEXT) out[k] = String((q(k) || {}).value || "").trim();
-  out.offer_speak = !!(q("offer_speak") || {}).checked;
-  out.offer_mentor = !!(q("offer_mentor") || {}).checked;
-  return out;
-}
-
-// 畫面上那八格跟 m（資料庫現在那一份）是不是一樣。m 是 null 就是不一樣。
-export function mineSame(patch, m) {
-  if (!patch || !m) return false;
-  return MINE_TEXT.every(k => String(patch[k] || "") === String(m[k] || "").trim())
-    && !!patch.offer_speak === !!m.offer_speak && !!patch.offer_mentor === !!m.offer_mentor;
+// 還沒寫過小卡的人：城市、國家、現在念哪裡或在哪裡工作，先用「我的檔案」的那一份填好（rc_my_profile），不用再打一次。
+// 只是畫面上先填好，他改了哪一格才存。
+export function startStory(m) {
+  const p = m || {};
+  return { city: p.city || "", country: p.country || "", place: p.job_org || "" };
 }
 
 // 團隊頁上印的頭銜（2027-02-07 修）：這一屆**自己的**每一個職位用「 · 」接起來，後面接屆別，跟對外團隊頁同一個接法。
@@ -353,40 +297,6 @@ export function myTitle(rows, termId, en) {
     .sort((a, b) => (a.team ? 1 : 0) - (b.team ? 1 : 0) || String(a.team || "").localeCompare(String(b.team || "")));
   const names = mine.map(r => String((en === false ? (r.title_zh || r.title_en) : (r.title_en || r.title_zh)) || "").trim()).filter(Boolean);
   return names.length ? `${names.join(" · ")} · ${termId}` : "";
-}
-
-// 2027-02-07：幹部那一格「我同意放上公開的團隊頁」的勾拿掉了（Paul：「If they fill out their avatar, they're fine showing them」）。
-// 上面那一段話（av.cadre）直接講這張照片會放在哪裡；profiles.public_profile 由 main.js 在有大頭照的時候記成 true。
-function avatarHTML(me, cadre, intern) {
-  const btn = `<button class="avbtn" data-act="avatar" title="${esc(T("av.change"))}">${
-        me.avatar ? `<img src="${esc(me.avatar)}" alt="">`
-                  : `<span>${T("av.upload")}</span>`}</button>`;
-  if (intern) {
-    return `<h3 class="sec-h">${T("av.title")}</h3>
-    <div class="avrow">
-      ${btn}
-      <div class="avside">
-        ${T("av.intern")}
-      </div>
-    </div>`;
-  }
-  if (!cadre) {
-    return `<h3 class="sec-h">${T("av.title")}</h3>
-    <div class="avrow">
-      ${btn}
-      <div class="avside">
-        ${T("av.alumni")}
-      </div>
-    </div>`;
-  }
-  return `<h3 class="sec-h">${T("av.titleCadre")}</h3>
-    <div class="avrow">
-      ${btn}
-      <div class="avside">
-        ${T("av.cadre")}
-      </div>
-    </div>
-    <p class="sec-note" data-pub-note>${pubNote(me)}</p>`;
 }
 
 // 大頭照底下那兩句（頭銜、核可了沒）。存好之後 main.js 只換這一段的字（data-pub-note）。
@@ -501,12 +411,16 @@ export function outcomeRowHTML(o) {
     <div class="autorow">${autosaveHint("outcome")}<span class="sp"></span><button class="btn quiet" data-act="outcome-del" data-id="${v("id")}">${T("o.remove")}</button></div>
   </div>`;
 }
+// 2026-12-12：學校與工作改在「我的檔案」填，這裡不再加新的。
+// 只剩那一頁放不下的：申請過、錄取、gap year、其他這幾種，還有他自己設成「只有我看得到」或「可以連名字公開」的。
+// 這幾筆拿掉的話，他就收不回自己設過的公開，也刪不掉自己寫的，所以有才畫，沒有整塊不見。
+export const oldOutcomes = list => (Array.isArray(list) ? list : []).filter(o => ["applied", "admitted", "gap", "other"].includes(o.kind) || ["private", "public"].includes(o.visibility));
 export function outcomesHTML(outcomes) {
-  const list = Array.isArray(outcomes) ? outcomes : [];
+  const list = oldOutcomes(outcomes);
+  if (!list.length) return "";
   return `<h3 class="sec-h">${T("o.title")}</h3>
     <p class="sec-note">${T("o.lede")}</p>
-    <div data-outcomes>${list.length ? list.map(outcomeRowHTML).join("") : `<div class="empty sm">${T("o.empty")}</div>`}</div>
-    <div class="row"><button class="btn ghost sm" data-act="outcome-add">${T("o.add")}</button></div>`;
+    <div data-outcomes>${list.map(outcomeRowHTML).join("")}</div>`;
 }
 
 // 刪除帳號的確認。**打字確認，不是按兩次。**

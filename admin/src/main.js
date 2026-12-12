@@ -103,7 +103,7 @@ function render() {
     body = UI.noticeHTML(S.form, S.apps, S.noticeTo, S.msg, S.busy);
   } else if (S.view === "apps" && S.form) {
     body = UI.appsHTML(S.form, S.apps, S.questions, canEditForm(S.form),
-      S.sel, S.filter, S.pending, S.msg, S.busy, recruitCtx());
+      S.sel, S.filter, S.pending, S.msg, S.busy, recruitCtx(), S.askCh);
   } else if ((S.view === "form" || S.view === "question") && S.form) {
     body = UI.formHTML(S.form, S.questions, canEditForm(S.form),
       S.me.board === "president" ? S.teams : [], S.msg, S.busy, S.fx);
@@ -1021,7 +1021,7 @@ async function openApps(id) {
     const [{ form, questions }, apps, pending] = await (pre || Promise.all([D.loadForm(id), D.loadApplications(id), D.loadPending(id)]));
     S.form = form; S.questions = questions; S.apps = apps; S.pending = pending;
     await loadRecruit();
-    S.sel = new Set(); S.filter = "all"; S.view = "apps"; S.busy = false;
+    S.sel = new Set(); S.askCh = null; S.filter = "all"; S.view = "apps"; S.busy = false;
   } catch (e) { S.busy = false; S.msg = T("err.open") + D.says(e); }
   render();
 }
@@ -1969,6 +1969,7 @@ document.addEventListener("click", async e => {
     // checkbox 的預設行為已經把勾打上去了，這裡只同步 S。
     // **不要 preventDefault 再自己畫** —— 那會讓鍵盤操作變成兩套邏輯。
     if (S.sel.has(id)) S.sel.delete(id); else S.sel.add(id);
+    S.ask = null;   // 問到一半又改了勾選：那一句問的人數已經不對了，收起來重問（2026-12-12）
     render();
     return;
   }
@@ -1977,6 +1978,7 @@ document.addEventListener("click", async e => {
     const shown = S.filter === "all" ? S.apps : S.apps.filter(a => a.status === S.filter);
     const allOn = shown.length && shown.every(a => S.sel.has(a.id));
     for (const a of shown) { if (allOn) S.sel.delete(a.id); else S.sel.add(a.id); }
+    S.ask = null;
     render();
     return;
   }
@@ -2020,6 +2022,53 @@ document.addEventListener("click", async e => {
     } catch (err) {
       S.busy = false; S.msg = T("err.change") + D.says(err);
     }
+    render();
+    return;
+  }
+
+  // 請他補充（2027-03-19）：先打開一格寫要補充什麼，再按「寄給這 N 個人」。
+  if (act === "ask-changes") {
+    S.askCh = S.askCh ? null : { note: "" }; S.msg = ""; render();
+    const n = document.getElementById("ap-note"); if (n) n.focus();
+    return;
+  }
+  if (act === "ask-changes-close") { S.askCh = null; S.ask = null; render(); return; }
+  if (act === "ask-changes-send") {
+    const ids = [...S.sel], note = String((S.askCh && S.askCh.note) || "").trim();
+    if (!ids.length) return;
+    if (!note) { S.msg = T("err.change") + D.says("need_change_note"); render(); const el = document.getElementById("ap-note"); if (el) el.focus(); return; }
+    if (S.apps.some(a => S.sel.has(a.id) && a.status === "accepted")) { S.msg = T("err.change") + D.says("already_accepted"); render(); return; }
+    if (UI.needAsk(S, b, T("confirm.askChanges", { n: ids.length }))) return;
+    S.busy = true; S.msg = ""; render();
+    try {
+      const n = await D.askChanges(ids, note);
+      syncRecords();
+      let mailNote = "";
+      try {
+        const r = await D.sendMail();
+        mailNote = r.sent ? T("mail.sentNote", { n: r.sent }) : "";
+        if (r.failed) mailNote += T("mail.failedNote", { n: r.failed });
+      } catch (me) { mailNote = T("mail.notSent") + D.says(me); }
+      S.sel = new Set(); S.askCh = null;
+      await refreshApps();
+      S.busy = false; S.msg = T("msg.asked", { n, note: mailNote });
+    } catch (err) { S.busy = false; S.msg = T("err.change") + D.says(err); }
+    render();
+    return;
+  }
+
+  // 刪掉選起來的申請（測試、重複、亂填的）。救不回來，所以一定問一次。
+  if (act === "apps-delete") {
+    const gone = S.apps.filter(a => S.sel.has(a.id)).map(a => ({ id: a.id, user_id: a.user_id, form_id: S.form.id }));
+    if (!gone.length) return;
+    if (UI.needAsk(S, b, T("confirm.appsDelete", { n: gone.length }))) return;
+    S.busy = true; S.msg = ""; render();
+    try {
+      const { n, fileErr } = await D.deleteApplications(gone);
+      S.sel = new Set(); S.askCh = null;
+      await refreshApps();
+      S.busy = false; S.msg = fileErr ? T("err.appsFiles") + D.says(fileErr) : T("msg.appsDeleted", { n });
+    } catch (err) { S.busy = false; S.msg = T("err.delete") + D.says(err); }
     render();
     return;
   }
@@ -2190,6 +2239,8 @@ function fxReorder(ids) {
   }).catch(err => qFailed("err.reorder", err));
 }
 // 畫布最底下那一格：打 / 打開選單，/ 後面的字篩題型，Enter 加第一個，Esc 收起來。
+// 「請他補充」那一格：字記在 S，勾選別人重畫的時候不會不見。
+document.addEventListener("input", e => { if (e.target && e.target.id === "ap-note" && S.askCh) S.askCh.note = e.target.value; });
 document.addEventListener("input", e => {
   const t = e.target; if (!t || !t.dataset || !t.dataset.fxSlash || !S.form) return;
   const v = t.value;

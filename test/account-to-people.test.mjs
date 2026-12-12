@@ -12,44 +12,27 @@ const AV = "data:image/jpeg;base64,AAAA";
 const MINE = { city: "Taipei", country: "Taiwan", job_title: "Student", job_org: "Example University", field: "Robotics", bio: "A short bio.", offer_speak: true, offer_mentor: false };
 const cadre = (x = {}) => ({ id: "u1", role: "cadre", email: "a@b.c", name_en: "Demo Cadre", ...x });
 
-test("★ 設定頁：幹部與校友多一塊「我的檔案」，八格、自己一個自動儲存的容器、沒有任何公開的勾", () => {
-  ST.setLang("en");
-  const h = ST.settingsHTML(cadre(), "", false, null, [], null, null, MINE);
-  const box = h.slice(h.indexOf('<div data-autosave="mine">'), h.indexOf("data-for=\"mine\""));
-  assert.ok(box.length > 100, "那一塊在");
-  for (const [k, val] of [["job_title", "Student"], ["job_org", "Example University"], ["field", "Robotics"], ["city", "Taipei"], ["country", "Taiwan"]])
-    assert.match(box, new RegExp(`name="${k}" maxlength="${ST.MINE_MAX[k]}" value="${val}"`), k);
-  assert.match(box, /<textarea id="mbio" name="bio" rows="4" maxlength="600">A short bio\.<\/textarea>/);
-  assert.match(box, /name="offer_speak" type="checkbox" checked>/); assert.match(box, /name="offer_mentor" type="checkbox">/);
-  assert.equal((box.match(/type="checkbox"/g) || []).length, 2, "只有兩個意願，沒有同意的勾");
-  assert.doesNotMatch(box, /share_profile|share_story|contact_ok|photo|rel_/);
-  assert.doesNotMatch(box, /These are the same fields as your page in BT Records\./, "2026-12-07 Paul：這種說明句全部拿掉，留下「填了就可以公開」那兩句");
-  assert.match(box, /Leave out anything you would rather keep private\./);
-  assert.ok(h.indexOf('data-autosave="profile"') < h.indexOf('data-autosave="mine"'), "排在我的資料後面");
-  assert.match(ST.settingsHTML({ ...cadre(), role: "alumni" }, "", false, null, [], null, null, MINE), /data-autosave="mine"/, "校友也有");
-  // 沒有那一份（遷移檔還沒跑、名單上沒有他）：整塊不畫。學員、實習生、BT 的朋友就算有也不畫。
-  assert.doesNotMatch(ST.settingsHTML(cadre(), "", false, null, [], null, null, null), /data-autosave="mine"/);
-  assert.doesNotMatch(ST.settingsHTML(cadre(), "", false), /data-autosave="mine"/);
-  for (const role of ["student", "intern", "connection"]) assert.doesNotMatch(ST.settingsHTML({ ...cadre(), role }, "", false, null, [], null, null, MINE), /data-autosave="mine"/, role);
-  // 跳脫
-  assert.match(ST.myProfileHTML({ ...MINE, bio: "<b>x</b>" }), /&lt;b&gt;x&lt;\/b&gt;<\/textarea>/);
+test("★ 設定頁不問個人資料（2026-12-12 Paul：「Everybody's profile should look the same」）：名字、照片、八格都在 /profile/，每一種帳號只有一條路過去", () => {
+  for (const lang of ["zh", "en"]) {
+    ST.setLang(lang);
+    for (const role of ["cadre", "alumni", "intern", "student", "connection"]) {
+      const h = ST.settingsHTML({ ...cadre(), role }, "", false, null, [], null, null, MINE);
+      assert.match(h, new RegExp(`href="\\.\\./profile/\\?lang=${lang}"`), role);
+      assert.doesNotMatch(h, /data-autosave="mine"|name="(name_zh|name_en|bio|job_title|offer_speak)"|data-act="avatar"|type="file"/, role);
+    }
+  }
+  const m = read("settings/src/main.js");
+  assert.doesNotMatch(m, /rc_save_my_profile|avatar: url|compress\(/, "設定頁不再寫名單、也不換照片");
+  assert.match(m, /Promise\.resolve\(supabase\.rpc\("rc_my_profile"\)\)\.catch\(\(\) => \(\{ data: null \}\)\)/, "只拿來先填好校友頁的小卡；讀不到不擋整頁");
   ST.setLang("zh");
 });
 
-test("★ 我的檔案：畫面讀成整份八格；跟資料庫那一份一樣就不送（點進去又離開不算一次存）", () => {
-  const f = { job_title: { value: " Student " }, job_org: { value: "Example University" }, field: { value: "Robotics" }, city: { value: "Taipei" },
-    country: { value: "Taiwan" }, bio: { value: "A short bio." }, offer_speak: { checked: true }, offer_mentor: { checked: false } };
-  const box = { querySelector: sel => f[(sel.match(/name="([a-z_]+)"/) || [])[1]] || null };
-  const v = ST.mineValues(box);
-  assert.deepEqual(v, MINE);
-  assert.equal(ST.mineSame(v, MINE), true);
-  assert.equal(ST.mineSame({ ...v, bio: "Changed." }, MINE), false);
-  assert.equal(ST.mineSame({ ...v, offer_mentor: true }, MINE), false);
-  assert.equal(ST.mineSame(v, null), false);
-  const m = read("settings/src/main.js");
-  assert.match(m, /if \(UI\.mineSame\(patch, S\.mine\)\) return;\n    UI\.autosaveState\(box, "saving"\);\n    try \{\n      const \{ error \} = await supabase\.rpc\("rc_save_my_profile", \{ p: patch \}\);/);
-  assert.match(m, /Promise\.resolve\(supabase\.rpc\("rc_my_profile"\)\)\.catch\(\(\) => \(\{ data: null \}\)\)/, "讀不到不擋整頁");
-  assert.match(m, /if \(act === "mine" && \(cadre \|\| alumni\)\) \{/);
+test("校友頁的小卡：還沒寫過的人，城市、國家、單位先用「我的檔案」那一份填好；寫過的照他寫的", () => {
+  assert.deepEqual(ST.startStory(MINE), { city: "Taipei", country: "Taiwan", place: "Example University" });
+  assert.deepEqual(ST.startStory(null), { city: "", country: "", place: "" });
+  const me = { ...cadre(), role: "alumni" };
+  assert.match(ST.storyPageHTML(me, "", null, [], null, MINE), /id="scity" name="city" value="Taipei"/);
+  assert.match(ST.storyPageHTML(me, "", { city: "Vancouver" }, [], null, MINE), /id="scity" name="city" value="Vancouver"/);
 });
 
 test("★ 頭銜只算自己的職位，這一屆每一個都接起來；Co-President 不再看到別人的頭銜", () => {
@@ -85,7 +68,7 @@ test("★ 紀錄裡一個人的頁面：沒有另外放照片就畫他帳號的�
   const d = { person: { id: "p1", name: "Demo Person" }, profile: {}, account_avatar: AV };
   const mgr = RC.personProfileHTML(d, S, true, "");
   assert.match(mgr, new RegExp(`<img class="rc-photo" src="${AV}"`));
-  assert.match(mgr, /data-pf-own>這一張是他自己在設定頁放的大頭照。BT 在這裡放一張，就改用 BT 放的。/);
+  assert.match(mgr, /data-pf-own>這一張是他自己放的大頭照。BT 在這裡放一張，就改用 BT 放的。/);
   assert.match(mgr, /放一張照片/); assert.doesNotMatch(mgr, /data-act="pf-photo-clear"/, "大頭照不在紀錄裡，這裡拿不掉");
   // 看的人也看得到
   assert.match(RC.personProfileHTML(d, S, false, ""), new RegExp(`<img class="rc-photo" src="${AV}"`));
