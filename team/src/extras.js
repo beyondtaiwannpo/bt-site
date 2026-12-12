@@ -84,8 +84,8 @@ export const seriesLabel = (x, l) => { const n = l === "en" ? x.en : x.zh, i = n
   return l === "en" && i > 0 ? `${esc(n.slice(0, i))}<br>${esc(n.slice(i + 1))}` : esc(n); };
 export const IG_HANDLE = "beyondtaiwan";
 const SR = {
-  zh: { head: "貼文系列", hint: "點一個圓圈，看那個系列的貼文。", series: n => `${n}系列`, all: "到 Instagram 看全部", newest: "最新", open: (n, i) => `在 Instagram 打開${n}第 ${i} 則` },
-  en: { head: "Post Series", hint: "Tap a circle to see that series.", series: n => `${n} series`, all: "See all on Instagram", newest: "Newest", open: (n, i) => `Open ${n} post ${i} on Instagram` },
+  zh: { head: "貼文系列", series: n => `${n}系列`, all: "到 Instagram 看全部", newest: "最新", open: (n, i) => `在 Instagram 打開${n}第 ${i} 則` },
+  en: { head: "Post Series", series: n => `${n} series`, all: "See all on Instagram", newest: "Newest", open: (n, i) => `Open ${n} post ${i} on Instagram` },
 };
 const PH = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M4 17l5-5 4 4 2.5-2.5L20 17"/></svg>`;
 // 圖的公開網址（ig-series bucket，後台「我們的系列」傳的，見 supabase/migrations/2027-02-28-ig-series.sql）。
@@ -120,7 +120,7 @@ export function seriesHTML(l, list = SERIES, handle = IG_HANDLE, by = {}, active
   const s = SR[l], on = list.find(x => x.key === active) || list[0];
   const dots = list.map(x => `<li><button type="button" class="tm-sr-dot" data-k="${esc(x.key)}" aria-pressed="${x === on}">`
     + `<span class="tm-sr-ring"><span class="tm-sr-ic">${seriesIcon(x.icon)}</span></span><span class="tm-sr-name">${seriesLabel(x, l)}</span></button></li>`).join("");
-  return `<h4>${s.head}</h4><p class="tm-sr-hint">${s.hint}</p><ul class="tm-sr-dots">${dots}</ul>`
+  return `<h4>${s.head}</h4><ul class="tm-sr-dots">${dots}</ul>`   // 「點一個圓圈…」那一行 2026-12-12 拿掉
     + `<div class="tm-sr-panel" aria-live="polite">${seriesPanelHTML(on, l, handle, by[on.key] || [])}</div>`;
 }
 

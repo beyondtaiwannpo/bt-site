@@ -1929,6 +1929,7 @@ Paul 2026-12-06 看著「所有表單」那一頁問：「Why is internal form f
 說「design only for now with placeholders」，給的四個圓圈是 **College intro、App Timeline、Tips、Event Recaps**（中文：大學介紹、申請時程、小撇步、活動回顧），選了「everyone」：對外看得到。
 （2026-12-11：英文的 App Timeline 改成 **Application Timeline**，使用者要的。代號 `timeline` 沒變，資料庫不用動。）
 （2026-12-11：圓圈裡不放貼文的圖，改放跟系列有關的線條圖示：大學介紹是學士帽、申請時程是月曆、小撇步是燈泡、活動回顧是相機。圖示在 `team/src/extras.js` 的 `SR_ICONS`，`SERIES` 每一行的 `icon` 指到它。名字排兩行（英文第一個字一行、其餘一行），每一格一樣寬，所以圓圈之間的距離一樣。下面那一塊的貼文圖照舊。）
+（2026-12-12：標題下面那一行「點一個圓圈，看那個系列的貼文。／Tap a circle to see that series.」拿掉了，標題下面直接是圓圈。）
 （2026-12-11：大學介紹那一個系列名下面的「一所學校一篇／One university each.」拿掉了。下面那一塊的貼文每一格一樣大（原本第一則是大的），佔滿整個寬度：寬螢幕一排五格、中等四格、手機三格。**活動回顧與小撇步先拿掉了**（小撇步是同一天稍晚，使用者：「remove tips series」），現在只剩大學介紹與申請時程：`team/src/extras.js` 與 `admin/marketing/src/ui.js` 的 `SERIES` 那一行註解掉，要加回來兩邊各把 `//` 拿掉。資料庫沒動，之前放進活動回顧的貼文還在，加回來就會出現；後台「全部」裡看得到它們，系列那一格會顯示 `recaps`。）
 
 - **現在只有版面**：圓圈與九個格子都是灰底加一個圖片圖示，沒有接任何貼文。點圓圈會換下面的系列名。「到 Instagram 看全部」連到 @beyondtaiwan。
