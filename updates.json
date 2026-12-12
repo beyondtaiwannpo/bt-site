@@ -11,6 +11,23 @@
   ],
   "updates": [
     {
+      "id": "2026-12-11-other-write-in",
+      "date": "2026-12-11",
+      "kind": "new",
+      "area": {
+        "zh": "表單",
+        "en": "Forms"
+      },
+      "title": {
+        "zh": "下拉選了「其他」可以自己寫，太長的提示字會滑",
+        "en": "Write your own after picking Other; long hints slide"
+      },
+      "body": {
+        "zh": "下拉題的選項設定多一個「其他」開關，選了其他會多一格自己寫；學校種類選其他也一樣。提示字太長放不下時，點進去或滑鼠移上去，字會慢慢往左滑讓人看完。",
+        "en": "Dropdown questions get the same “Other” switch as single and multiple choice: picking Other opens a box to write in. The school kind dropdown does this too. When a hint is too long for its box, it slowly slides left on hover or tap so people can read all of it."
+      }
+    },
+    {
       "id": "2026-12-11-menu-info",
       "date": "2026-12-11",
       "kind": "better",

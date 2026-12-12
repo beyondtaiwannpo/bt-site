@@ -205,7 +205,7 @@ function boxSet(b) {
   b = (b && typeof b === "object") ? b : {};
   const kind = BOX_KINDS.includes(b.kind) ? b.kind : "short", o = {};
   if (kind !== "short") o.kind = kind;
-  if (TYPE[kind].choice) { o.options = cleanOpts(b.options); if (b.other && kind !== "dropdown") o.other = true; }
+  if (TYPE[kind].choice) { o.options = cleanOpts(b.options); if (b.other) o.other = true; }
   if (kind === "scale") {
     o.scale_min = num(b.scale_min) == null ? 1 : Math.round(num(b.scale_min));
     o.scale_max = num(b.scale_max) == null ? 5 : Math.round(num(b.scale_max));
@@ -544,8 +544,8 @@ export function validate(rawQ, value, en, required) {
     return "";
   }
   const s = String(value).trim();
-  if (q.type === "single" && s === OTHER) return say("otherEmpty", en);
-  if (q.type === "single" || q.type === "dropdown") return (q.options.includes(s) || (c.other && q.type === "single")) ? "" : say("option", en);
+  if ((q.type === "single" || q.type === "dropdown") && s === OTHER) return say("otherEmpty", en);
+  if (q.type === "single" || q.type === "dropdown") return (q.options.includes(s) || c.other) ? "" : say("option", en);
   if (q.type === "scale") { const n = num(s); return (n == null || n !== Math.round(n) || n < c.scale_min || n > c.scale_max) ? say("scale", en) : ""; }
   if (q.type === "email" && !isEmail(s)) return say("email", en);
   if (q.type === "phone" && !isPhone(s)) return say("phone", en);
@@ -575,7 +575,8 @@ function boxName(b, i, en) {
 function cellProblem(b, s, en) {
   const v = String(s == null ? "" : s).trim(), k = cellKind(b);
   if (!v || k === "yr" || k === "file") return "";
-  if (k === "lv") return lvChoices(b, en, "").some(x => x.v === v) || SCHOOL_LEVELS.includes(v) ? "" : say("option", en);
+  // 選「其他」再自己寫的（2026-12-11 稍晚）：寫的字照收，寫回名單時記成 other（lvCode）。
+  if (k === "lv") return "";
   if (k === "consent") return v === "yes" ? "" : say("option", en);
   if (k === "multi") { const list = v.split(MSEP); return list.includes(OTHER) ? say("otherEmpty", en) : validate(cellQ(b), list, en, false); }
   return validate(cellQ(b), k === "long" ? s : v, en, false);
@@ -727,7 +728,9 @@ function fieldHTML(q, value, o, id, errId, reqTag) {
     case "phone": return `<input id="${id}"${nm}${desc}${ph}${dis} type="tel" inputmode="tel" autocomplete="tel" value="${esc(v)}">`;
     case "number": return `<input id="${id}"${nm}${desc}${ph}${dis} type="text" inputmode="decimal" value="${esc(v)}">`;
     case "date": return `<input id="${id}"${nm}${desc}${dis} type="date" value="${esc(v)}">`;
-    case "dropdown": return `<select id="${id}"${nm}${desc}${dis}><option value="">${esc(say("pick", en))}</option>${q.options.map(x => `<option${x === v ? " selected" : ""}>${esc(x)}</option>`).join("")}</select>`;
+    case "dropdown": { const so = c.other ? selOther(OTHER, v, q.options, otherAttr, en, dis) : { pick: v, after: "" };
+      return `<select id="${id}"${nm}${desc}${dis}${c.other ? ` data-fxsother="${OTHER}"` : ""}><option value="">${esc(say("pick", en))}</option>${q.options.map(x => `<option${x === so.pick ? " selected" : ""}>${esc(x)}</option>`).join("")}${
+        c.other ? `<option value="${OTHER}"${so.pick === OTHER ? " selected" : ""}>${esc(say("other", en))}</option>` : ""}</select>${so.after}`; }
     case "single": case "multi": {
       const t = q.type === "single" ? "radio" : "checkbox";
       const have = asList(v);
@@ -757,6 +760,13 @@ function fieldHTML(q, value, o, id, errId, reqTag) {
     default: return `<input id="${id}"${nm}${desc}${ph}${dis} type="text" value="${esc(v)}" maxlength="${Math.min(num(c.max_len) || DEFAULT_MAX.short, DEFAULT_MAX.short)}">`;
   }
 }
+// 下拉選單的「其他」（2026-12-11 稍晚，Paul：「for others, can there be a like actual others where people can fill out their own… added to all my form editor」）：
+// 選到那一個（data-fxsother 記著是哪一個值：一般下拉是 OTHER，「學校：哪一種」是 other），緊接著的那一格打開讓人自己寫（bindGrid 那一支切 hidden）。
+// cur 是存著的值：不在選項裡的字就是當初自己寫的，選單停在「其他」、那一格放回那些字。
+function selOther(trig, cur, known, attr, en, dis) {
+  const s = String(cur == null ? "" : cur), mine = s !== "" && s !== trig && s !== OTHER && !known.includes(s), on = mine || s === trig || s === OTHER;
+  return { pick: on ? trig : s, after: `<input type="text" class="fx-selo" ${attr} aria-label="${esc(say("otherPh", en))}" placeholder="${esc(say("otherPh", en))}" value="${esc(mine ? s : "")}" maxlength="200"${dis}${on ? "" : " hidden"}>` };
+}
 // 好幾格的題：一筆一排。可以加好幾筆的題最下面有一顆「再加一筆」，每一筆右邊有一顆拿掉（只剩一筆的時候不畫）。按鈕在 bindGrid。
 // 打字的格子（短答、Email、電話、數字）、下拉與年份排在同一行；長答、單選、多選、分數、同意、上傳檔案那幾種自己佔一行，上面印那一格的名字。
 function gridHTML(q, value, o, id, errId) {
@@ -772,15 +782,19 @@ function gridHTML(q, value, o, id, errId) {
   const row = (r, ri) => `<div class="fx-grow${blocky ? " fx-gblk" : ""}" data-fxrow>${bs.map((b, bi) => { const k = kinds[bi], lab = (b.placeholder || say("boxN", en, { n: bi + 1 })) + (b.need ? (en ? " (required)" : "（必填）") : ""), brk = bi === firstYr && bi > 0 ? '<i class="fx-brk" aria-hidden="true"></i>' : "";
     const idAt = (ri === 0 && bi === 0 ? ` id="${id}"` : "") + reqA(bi), bx = ` data-fxbox="${bi}"`, phs = esc((b.placeholder || "") + (b.placeholder ? star(bi) : ""));
     // 連到「學校：哪一種」的那一格是下拉（值是 middle、high、university、other，名單上存的就是這個）；連到年份的是四位數的窄格。
-    if (k === "lv") return `<select${idAt}${nm}${bx} class="fx-lv"${desc}${dis} aria-label="${esc(lab)}"><option value="">${esc((b.placeholder || say("lvPick", en)) + star(bi))}</option>${
-      lvChoices(b, en, r[bi]).map(x => `<option value="${x.v}"${r[bi] === x.v ? " selected" : ""}>${esc(x.label)}</option>`).join("")}</select>`;
+    // 選「其他」的人多一格自己寫（「其他」那一種沒關掉才有）。
+    if (k === "lv") { const ch = lvChoices(b, en, r[bi]), ot = ch.some(x => x.v === "other"), so = ot ? selOther("other", r[bi], ch.map(x => x.v), `data-fxbother="${bi}"`, en, dis) : { pick: r[bi], after: "" };
+      return `<select${idAt}${nm}${bx} class="fx-lv"${desc}${dis} aria-label="${esc(lab)}"${ot ? ' data-fxsother="other"' : ""}><option value="">${esc((b.placeholder || say("lvPick", en)) + star(bi))}</option>${
+      ch.map(x => `<option value="${x.v}"${so.pick === x.v ? " selected" : ""}>${esc(x.label)}</option>`).join("")}</select>${so.after}`; }
     // 結束年那一格（學校的畢業年、工作的結束年）旁邊一個「現在還在念／還在做」：勾起來年份格就收起來，值是 NOW（2026-12-11）。收起來是樣式做的（:has），新加的一筆不用另外處理。
     if (k === "yr" && nowCell(b.to) && !b.nowoff) { const now = r[bi] === NOW;
       return `${brk}<span class="fx-yrw"><input${idAt}${nm}${bx} class="fx-yr" inputmode="numeric"${desc}${dis} type="text" value="${now ? "" : esc(r[bi])}" placeholder="${phs}" aria-label="${esc(lab)}" maxlength="4"><label class="fx-now"><input type="checkbox" data-fxnow="${bi}"${now ? " checked" : ""}${dis}><span>${esc(b.nowl || say(b.to === "work.to" ? "nowWork" : "nowSchool", en))}</span></label></span>`; }
     if (k === "yr") return `${brk}<input${idAt}${nm}${bx} class="fx-yr" inputmode="numeric"${desc}${dis} type="text" value="${esc(r[bi])}" placeholder="${phs}" aria-label="${esc(lab)}" maxlength="4">`;
     if (k === "short") return `<input${idAt}${nm}${bx}${desc}${dis} type="text" value="${esc(r[bi])}" placeholder="${phs}" aria-label="${esc(lab)}" maxlength="200">`;
     if (TEXTY[k]) return `<input${idAt}${nm}${bx} class="fx-gin"${desc}${dis}${TEXTY[k]} value="${esc(r[bi])}" placeholder="${phs}" aria-label="${esc(lab)}" maxlength="200">`;
-    if (k === "dropdown") return `<select${idAt}${nm}${bx} class="fx-gsel"${desc}${dis} aria-label="${esc(lab)}"><option value="">${esc((b.placeholder || say("pick", en)) + star(bi))}</option>${(b.options || []).map(x => `<option${x === r[bi] ? " selected" : ""}>${esc(x)}</option>`).join("")}</select>`;
+    if (k === "dropdown") { const so = b.other ? selOther(OTHER, r[bi], b.options || [], `data-fxbother="${bi}"`, en, dis) : { pick: r[bi], after: "" };
+      return `<select${idAt}${nm}${bx} class="fx-gsel"${desc}${dis} aria-label="${esc(lab)}"${b.other ? ` data-fxsother="${OTHER}"` : ""}><option value="">${esc((b.placeholder || say("pick", en)) + star(bi))}</option>${(b.options || []).map(x => `<option${x === so.pick ? " selected" : ""}>${esc(x)}</option>`).join("")}${
+        b.other ? `<option value="${OTHER}"${so.pick === OTHER ? " selected" : ""}>${esc(say("other", en))}</option>` : ""}</select>${so.after}`; }
     if (k === "date") return `<label class="fx-cell fx-cell-i">${b.placeholder ? `<span class="fx-clab">${esc(b.placeholder)}${b.need ? ' <span class="fx-bstar" aria-hidden="true">*</span>' : ""}</span>` : ""}<input${idAt}${nm}${bx}${desc}${dis} type="date" value="${esc(r[bi])}" aria-label="${esc(lab)}"></label>`;
     // 自己佔一行的那幾種：借一題的畫法（fieldHTML），名字每一筆每一格不一樣（單選的圓點是靠名字分組的）。
     const cid = `${id}-r${ri}-b${bi}`, cv = k === "multi" ? String(r[bi] || "").split(MSEP).filter(Boolean) : r[bi];
@@ -821,6 +835,7 @@ export function readValue(root, rawQ) {
     return g ? [...g.querySelectorAll("[data-fxrow]")].map(r => kinds.map((k, bi) => readCell(r, bi, k))) : gridRows(q, "");
   }
   const el = root.querySelector(sel);
+  if (el && el.dataset && el.dataset.fxsother === OTHER && el.value === OTHER) { const oi = root.querySelector(`[data-fxother="${cssq(q.id)}"]`); return (oi && oi.value.trim()) || OTHER; }
   return el ? el.value : "";
 }
 // 好幾格的題裡的一格：一律讀成一段字（多選是選到的用「；」接起來；選了「其他」還沒寫字記成 OTHER，驗證才說得出「寫一下是什麼」）。
@@ -834,6 +849,9 @@ function readCell(row, bi, kind) {
   if (kind === "scale") { const el = els.find(e => e.checked); return el ? el.value : ""; }
   if (kind === "consent") return els[0] && els[0].checked ? "yes" : "";
   const now = row.querySelector && row.querySelector(`[data-fxnow="${bi}"]`); if (now && now.checked) return NOW;
+  // 下拉選了「其他」：讀自己寫的那一格（一般下拉沒寫字記成 OTHER，驗證說得出「寫一下是什麼」；「學校：哪一種」沒寫字就是 other）。
+  const so = els[0] && els[0].dataset && els[0].dataset.fxsother;
+  if (so && els[0].value === so) { const oi = row.querySelector(`[data-fxbother="${bi}"]`), w = oi ? oi.value.trim().split(MSEP).join(" ") : ""; return w || so; }
   return els[0] ? els[0].value : "";
 }
 const cssq = s => String(s).replace(/["\\]/g, "\\$&");
@@ -853,9 +871,11 @@ function bindGrid(doc) {
       // 新的一筆：格子清空（單選、多選的圓點是取消勾選，不能把它的值清掉）；單選靠名字分組，所以名字換一個這一題裡沒用過的。
       const seq = g.dataset.seq = String(Number(g.dataset.seq || rows().length) + 1);
       for (const x of nu.querySelectorAll("[id]")) x.removeAttribute("id");
-      for (const x of nu.querySelectorAll(".fx-done")) x.remove();
+      for (const x of nu.querySelectorAll(".fx-done, .fx-phs")) x.remove();
       for (const i of nu.querySelectorAll("input,select,textarea")) {
         if (i.type === "radio" || i.type === "checkbox") { i.checked = false; i.removeAttribute("checked"); } else i.value = "";
+        if (i.classList.contains("fx-selo")) i.hidden = true;   // 下拉清空了，自己寫的那一格跟著收起來
+        i.classList.remove("fx-phon");
         if (i.name) i.name = i.name.replace(/-r\d+-b(\d+)$/, "-r" + seq + "-b$1");
         i.removeAttribute("aria-invalid");
       }
@@ -872,6 +892,45 @@ function bindGrid(doc) {
     if (W.Event) first.dispatchEvent(new W.Event("input", { bubbles: true }));
     if (focus) focus.focus();
   });
+  // 下拉選了「其他」：緊接著那一格打開、游標放過去；換成別的就收起來（寫過的字留著，換回來還在）。
+  doc.addEventListener("change", e => {
+    const s = e.target; if (!s || s.tagName !== "SELECT" || !s.dataset || !s.dataset.fxsother) return;
+    const w = s.nextElementSibling; if (!w || !w.classList || !w.classList.contains("fx-selo")) return;
+    const on = s.value === s.dataset.fxsother; w.hidden = !on; if (on) w.focus();
+  });
+  bindPh(doc);
+}
+// 提示字太長、格子放不下（2026-12-11 稍晚，Paul：「can there be a animation of like sliding… just shift it to the left and then people can see」）：
+// 滑鼠移上去或點進去、格子還空著的時候，提示字慢慢往左滑到看得到結尾，停一下再滑回來，一直重複到離開或開始打字。
+// 做法：原生的提示字變透明（fx-phon），上面疊一層一樣字型、一樣位置的字（fx-phs）在動。放得下的提示字什麼都不做。
+// 開了「減少動態效果」就不滑，改成滑鼠停著跳出完整的那一句（title）。
+const PH_SEL = ".fx-q input[placeholder], .fx-grid input[placeholder]";
+function bindPh(doc) {
+  const W = doc.defaultView; if (!W || !W.getComputedStyle) return;
+  const ok = i => i && i.tagName === "INPUT" && i.matches && i.matches(PH_SEL) && !/^(checkbox|radio|file|hidden)$/.test(i.type);
+  const off = i => { if (i.__fxPh) { i.__fxPh.remove(); i.__fxPh = null; } i.classList.remove("fx-phon"); };
+  const on = i => {
+    if (i.__fxPh || i.value || i.hidden || !i.placeholder || !i.offsetParent) return;
+    const cs = W.getComputedStyle(i), px = n => parseFloat(cs[n]) || 0;
+    const room = i.clientWidth - px("paddingLeft") - px("paddingRight"); if (room <= 0) return;
+    const font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const ctx = (on.cv || (on.cv = doc.createElement("canvas"))).getContext("2d"); if (!ctx) return;
+    ctx.font = font; const need = ctx.measureText(i.placeholder).width; if (need <= room + 1) return;
+    if (W.matchMedia && W.matchMedia("(prefers-reduced-motion: reduce)").matches) { if (!i.title) i.title = i.placeholder; return; }
+    const d = Math.ceil(need - room + 6);
+    let pc = ""; try { pc = W.getComputedStyle(i, "::placeholder").color; } catch (_) { /* 舊瀏覽器 */ }
+    const box = doc.createElement("span"); box.className = "fx-phs"; box.setAttribute("aria-hidden", "true");
+    Object.assign(box.style, { left: (i.offsetLeft + px("borderLeftWidth") + px("paddingLeft")) + "px", top: (i.offsetTop + px("borderTopWidth")) + "px",
+      width: room + "px", height: i.clientHeight + "px", font, letterSpacing: cs.letterSpacing, color: pc && pc !== cs.color ? pc : "GrayText" });
+    const tx = doc.createElement("span"); tx.textContent = i.placeholder;
+    tx.style.setProperty("--d", -d + "px"); tx.style.animationDuration = Math.max(6, d / 16).toFixed(1) + "s";
+    box.appendChild(tx); i.after(box); i.__fxPh = box; i.classList.add("fx-phon");
+  };
+  doc.addEventListener("focusin", e => { if (ok(e.target)) on(e.target); });
+  doc.addEventListener("mouseover", e => { if (ok(e.target)) on(e.target); });
+  doc.addEventListener("focusout", e => { const i = e.target; if (ok(i) && !i.matches(":hover")) off(i); });
+  doc.addEventListener("mouseout", e => { const i = e.target; if (ok(i) && doc.activeElement !== i) off(i); });
+  doc.addEventListener("input", e => { const i = e.target; if (!ok(i)) return; if (i.value) off(i); else if (doc.activeElement === i) on(i); });
 }
 
 // ── 10. 樣式 ──────────────────────────────────────────────────────────
@@ -925,10 +984,10 @@ export const CSS = `
 /* 可以加好幾筆的學校、工作：一筆一張淡淡的卡，兩筆不會黏在一起；拿掉這一筆的 × 排在第一行的最右邊（order），第二行留給兩個年份與那個勾。 */
 .fx-grid:has(.fx-addrow) .fx-grow:has(.fx-yr){padding:14px;border:1px solid rgba(16,42,134,.16);border-radius:14px;background:rgba(255,255,255,.35)}
 .fx-grow:has(.fx-yr) .fx-delrow{order:1}
-.fx-grow:has(.fx-yr)>:is(.fx-brk,.fx-yr,.fx-yrw){order:2}
+.fx-grow:has(.fx-yr)>:is(.fx-brk,.fx-yr,.fx-yrw){order:3}
 .fx-q .fx-now input[type=checkbox]{width:18px;height:18px;margin:0;padding:0;flex:none;accent-color:var(--bt-navy)}
 /* 手機：兩個年份平分一行，那個勾自己一行（.fx-yrw 拆開，裡面兩個直接排進這一排）。 */
-@media (max-width:560px){.fx-grow .fx-yrw{display:contents}.fx-grow:has(.fx-yr) input.fx-yr{flex:1 1 40%;width:auto;min-width:0;order:2}.fx-grow:has(.fx-yr) .fx-now{order:3;flex:1 1 100%}}
+@media (max-width:560px){.fx-grow .fx-yrw{display:contents}.fx-grow:has(.fx-yr) input.fx-yr{flex:1 1 40%;width:auto;min-width:0;order:3}.fx-grow:has(.fx-yr) .fx-now{order:4;flex:1 1 100%}.fx-grow:has(.fx-yr)>input[type=text]:not(.fx-yr){flex:1 1 100%}.fx-grow:has(.fx-yr) select.fx-lv{flex:1 1 0}}
 .fx-delrow{flex:0 0 auto;width:34px;height:34px;border-radius:50%;border:1px solid rgba(16,42,134,.3);background:none;color:var(--ink);font:400 19px/1 var(--body);cursor:pointer;display:grid;place-items:center;padding:0 0 2px}
 .fx-delrow:hover,.fx-delrow:focus-visible{background:var(--bt-navy);border-color:var(--bt-navy);color:var(--bt-cream)}
 .fx-delrow[hidden],.fx-addrow[hidden]{display:none}
@@ -949,6 +1008,16 @@ export const CSS = `
 .fx-opt:active{background:rgba(255,196,108,.26)}
 .fx-other{flex-wrap:wrap;align-items:center}
 .fx-other .fx-other-in{flex:1 1 12em;min-width:0;width:auto;padding:6px 10px;font-size:15px;margin:0}
+/* 下拉選了「其他」之後自己寫的那一格（selOther）：一般的下拉在選單下面；好幾格的題排在同一排，有年份的那幾排（學校、工作）自己一行，排在年份上面。 */
+.fx-q .fx-selo{margin-top:8px}
+.fx-q .fx-selo[hidden]{display:none}
+.fx-grow>.fx-selo{margin-top:0;flex:1 1 160px;min-width:0}
+.fx-grow:has(.fx-yr)>.fx-selo{flex:1 1 100%;order:2}
+/* 太長的提示字慢慢往左滑（bindPh）：原生的提示字透明，上面疊一層在動。 */
+.fx-phs{position:absolute;overflow:hidden;pointer-events:none;display:flex;align-items:center;white-space:nowrap;z-index:1}
+.fx-phs>span{display:block;flex:none;animation:fx-phslide 8s ease-in-out infinite}
+@keyframes fx-phslide{0%,15%{transform:translateX(0)}55%,80%{transform:translateX(var(--d))}100%{transform:translateX(0)}}
+input.fx-phon::placeholder{color:transparent}
 .fx-consent{align-items:flex-start}
 .fx-consent b{font-weight:600}
 .fx-chelp{display:block;margin:4px 0 0}
@@ -1171,7 +1240,7 @@ const E = {
   boxUp: ["往前移一格", "Move this box up"], boxDown: ["往後移一格", "Move this box down"],
   lvHead: ["填的人可以選這幾個（勾著的才看得到，名字可以改）：", "People can pick these (only ticked ones show; you can rename them):"],
   lvOn: ["填的人看得到「{x}」", "Show “{x}”"], lvName: ["「{x}」要叫什麼", "Name for “{x}”"],
-  lvNote: ["空著就用預設的名字。自己加的種類填的人照樣選得到，寫回名單時記成「其他」（名單上只收這四種）。", "Leave a name empty to use the default. Kinds you add can be picked too; on the record they are saved as “Other”, because the record only stores these four."],
+  lvNote: ["空著就用預設的名字。選「其他」的人會多一格自己寫。自己加的種類與自己寫的，寫回名單時都記成「其他」（名單上只收這四種）。", "Leave a name empty to use the default. People who pick Other get a box to write their own. Kinds you add and what people write in are saved on the record as “Other”, because the record only stores these four."],
   lvAdd: ["＋ 加一種", "+ Add a kind"],
   nowOn: ["給一個「現在還在」的勾", "Offer an “I'm still here” tick"], info: ["這是什麼？", "What's this?"],
   nowNote: ["打開之後，填的人在結束年旁邊多一個勾。勾了就不用填結束年，寫回名單時記成「沒有結束年」。關掉就沒有這個勾。", "When on, the person filling this in gets a tick next to the end year. Ticked means they are still there: no end year needed, and the record saves it without one. Turn off to hide the tick."], nowLab: ["旁邊寫", "labelled"], nowName: ["勾旁邊的字", "Text next to the tick"], lvxPh: ["新的種類，例如研究所", "New kind, e.g. Graduate school"], lvxDel: ["拿掉這一種", "Remove this kind"],
@@ -1406,7 +1475,7 @@ export function blockHTML(rawQ, rawItems, opts) {
   let bSet = "";
   if (q.type === "short" || q.type === "long") bSet += swNum("min_len", t("minLen", en), c.min_len) + swNum("max_len", t("maxLen", en), c.max_len, DEFAULT_MAX[q.type]);
   else if (q.type === "number") bSet += swNum("min", t("minNum", en), c.min) + swNum("max", t("maxNum", en), c.max);
-  else if (q.type === "single" || q.type === "multi") bSet += sw(t("otherSw", en), 'name="other"', c.other);
+  else if (q.type === "single" || q.type === "multi" || q.type === "dropdown") bSet += sw(t("otherSw", en), 'name="other"', c.other);
   else if (q.type === "file") bSet += fileSet(c, "accept", "max_mb");
   const pi = (a, icon, label, extra) => `<button type="button" class="fx-pi" data-act="${a}" data-id="${id}"${extra || ""}>${icon}<span>${esc(label)}</span></button>`;
   const op = (v, icon, label, extra) => `<button type="button" class="fx-pi" data-fx-local="box-op" data-op="${v}"${extra || ""}${dis}>${icon}<span>${esc(label)}</span></button>`;
@@ -1486,7 +1555,7 @@ export function blockHTML(rawQ, rawItems, opts) {
   const kindData = ` data-k-lv="${esc(kindSay.lv[0])}" data-k-yr="${esc(kindSay.yr[0])}" data-n-lv="${esc(kindSay.lv[1])}" data-n-yr="${esc(kindSay.yr[1])}"`;
   const optsEd = (list, kind, name, attr) => `<div class="fx-oeds${kind === "multi" ? " fx-omulti" : ""}" ${attr} data-name="${name}" data-ph="${esc(t("optPh", en))}" data-del="${esc(t("delOpt", en))}">
       ${list.map(x => optRowHTML(x, t("optPh", en), t("delOpt", en), can, name)).join("")}
-      ${kind !== "dropdown" ? `<div class="fx-oed fx-oother"><span class="fx-oltr" aria-hidden="true"></span><span>${esc(say("other", en))}</span></div>` : ""}`;
+      <div class="fx-oed fx-oother"><span class="fx-oltr" aria-hidden="true"></span><span>${esc(say("other", en))}</span></div>`;
   // 選項收在一張小卡裡：收著一行「選項：幾個，前面幾個」，點開才是一排可以改的選項加「加一個選項」。
   // 預設收著；還沒有選項或有一個是空的（剛加的題、剛按了加一個）就開著，不然他看不到要打字的地方。
   const optFold = (key, list, kind, name, attr) => foldHTML(key, IC.list, t(kind === "dropdown" ? "optsDrop" : "optsTitle", en), optSay(list, en),
@@ -1518,7 +1587,7 @@ export function blockHTML(rawQ, rawItems, opts) {
           ${k === "consent" ? "" : sw(t("req", en), 'name="xneed"', b.need, "fx-sw-req")}
           ${(k === "short" || k === "long") && !tied(b.to) ? swNum("xminlen", t("minLen", en), b.min_len) + swNum("xmaxlen", t("maxLen", en), b.max_len, DEFAULT_MAX[k]) : ""}
           ${k === "number" ? swNum("xmin", t("minNum", en), b.min) + swNum("xmax", t("maxNum", en), b.max) : ""}
-          ${k === "single" || k === "multi" ? sw(t("otherSw", en), 'name="xother"', b.other) : ""}${k === "file" ? fileSet(b, "xaccept", "xmaxmb") : ""}
+          ${k === "single" || k === "multi" || k === "dropdown" ? sw(t("otherSw", en), 'name="xother"', b.other) : ""}${k === "file" ? fileSet(b, "xaccept", "xmaxmb") : ""}
           ${sep}
           ${op("up:" + (i + 1), IC.up, t("boxUp", en))}
           ${op("down:" + (i + 1), IC.down, t("boxDown", en), i === extras.length - 1 ? " disabled" : "")}

@@ -2876,6 +2876,21 @@ Paul 傳了 `/profile/` 的截圖：「上面都刪掉」，換成他寫的開�
 
 怎麼驗證：用一條個人連結打開，最上面是深藍的那張卡，按「登入」會到登入頁，登入完回到這一頁；加 `&lang=en` 看英文版。
 
+## 下拉選單的「其他」可以自己寫；太長的提示字會滑（2026-12-11 稍晚，`shared/forms.js`，沒有動資料庫）
+
+Paul 傳了兩張截圖（「學校：哪一種」選到「其他 Other」、學校名稱的提示字被切掉），原話：「for choices, for others, can there be a like actual others where people can fill out their own… added to all my form editor」，
+與「for placeholder, if I fill it out too much… can there be a animation of like sliding… it just shift it to the left and then people can see」。
+
+- **下拉的「其他」**：選了「其他」，下面多一格讓人自己寫（「寫一下是什麼」），換成別的選項就收起來，寫過的字留著。
+  - 一般的下拉題，與好幾格的題裡的下拉格：選項設定裡多一個開關「多一個『其他』可以自己寫」，跟單選、多選同一個開關。選了其他沒寫字會被擋（「選了『其他』就寫一下是什麼」）。存起來的答案就是他寫的字，條件邏輯裡的「其他」照樣算得到。
+  - 「學校：哪一種」那一格：「其他」那一種沒關掉，選到就多一格自己寫，不用另外開。寫的字留在答案裡，**寫回名單時照舊記成「其他」**（名單那一欄只收四種），所以個人連結下次打開，那一格是「其他」、自己寫的那一格是空的。
+  - 學校、工作那幾排：自己寫的那一格自己一行，排在名稱與種類下面、年份上面。手機上名稱一行、種類加 × 一行（以前種類那一格比旁邊的窄）。
+- **太長的提示字會滑**：滑鼠移上去或點進一格、還沒打字的時候，提示字放不下的話會慢慢往左滑到看得到結尾，停一下再滑回來，一直重複到離開或開始打字。放得下的不動。
+  做法是原生的提示字變透明，上面疊一層一樣字型、一樣顏色的字在動（`bindPh`）。開了「減少動態效果」的人不滑，滑鼠停著會跳出完整的那一句。所有用這支引擎的表單都有（報名、回饋、內部表單、個人連結、後台預覽）。
+
+驗證：單元測試多一支 `test/select-other.test.mjs`（五條）；本機瀏覽器在後台預覽試過選其他、打字、再加一筆（新的一筆那一格是收著的）、滑鼠移上去與點進去會滑、離開與打字就停；
+排版量過寬的與手機寬度，同一行中線差零，滑動的那一層跟格子的中線差 0.3px。
+
 ## 個人連結的照片傳到名單上、名單多兩格：暱稱與怎麼認識 BT（2026-12-11 稍晚，遷移檔 `2027-03-09-profile-photo-nickname.sql`，還沒在正式 Supabase 跑）
 
 Paul 的原話：「For the personal link about you form, the file that I choose needed to be saved to records as their avatar… there are a couple of the questions that don't [have a record field]. For example… 昵称… how do you know BT?… people records… do that.」
