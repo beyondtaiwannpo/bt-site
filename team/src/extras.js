@@ -55,15 +55,16 @@ export function postsHTML(key, list, covers, l) {
 export const igScale = w => Math.max(1, Math.round((Number(w) || 0) / 540 * 1000) / 1000);
 export const igEmbedSrc = handle => "https://www.instagram.com/" + encodeURIComponent(String(handle || "").trim()) + "/embed/";
 
-// ── 我們的系列／Our series（2026-12-10，使用者給的設計圖；**現在只有版面，格子都是灰色的佔位**）──
+// ── 貼文系列／Post Series（2026-12-11 從「我們的系列／Our series」改名；2026-12-10，使用者給的設計圖；**現在只有版面，格子都是灰色的佔位**）──
 // 上面一排圓圈，點一個，下面換成那個系列：系列名、「到 Instagram 看全部」、最新一篇放大加八格。
 // 使用者說「design only for now with placeholders」，選了「everyone」：對外看得到，還沒有接任何貼文。
 // 不寫「幾篇」：沒有真的數字就不寫。之後要接真的貼文，再決定資料從哪裡來。
 // 系列的名字與順序在這裡改。note 是系列名下面那一句，可以空著。icon 是圓圈裡的圖示（下面 SR_ICONS 的名字）。
 export const SERIES = [
-  { key: "college",  zh: "大學介紹", en: "College intro", noteZh: "一所學校一篇。", noteEn: "One university each.", icon: "college" },
+  { key: "college",  zh: "大學介紹", en: "College intro", noteZh: "", noteEn: "", icon: "college" },
   { key: "timeline", zh: "申請時程", en: "Application Timeline",  noteZh: "", noteEn: "", icon: "calendar" },
-  { key: "tips",     zh: "小撇步",   en: "Tips",          noteZh: "", noteEn: "", icon: "bulb" },
+  // 小撇步先拿掉（2026-12-11 使用者：「remove tips series」），跟活動回顧一樣，要加回來把 // 拿掉，後台那一份也一樣。
+  // { key: "tips",     zh: "小撇步",   en: "Tips",          noteZh: "", noteEn: "", icon: "bulb" },
   // 活動回顧先拿掉（2026-12-11 使用者：「remove events recap for now」）。要加回來，把下一行的 // 拿掉，
   // admin/marketing/src/ui.js 的 SERIES 也一樣。資料庫不用動，之前放進這個系列的貼文還在，加回來就會出現。
   // { key: "recaps",   zh: "活動回顧", en: "Event Recaps",  noteZh: "", noteEn: "", icon: "camera" },
@@ -83,8 +84,8 @@ export const seriesLabel = (x, l) => { const n = l === "en" ? x.en : x.zh, i = n
   return l === "en" && i > 0 ? `${esc(n.slice(0, i))}<br>${esc(n.slice(i + 1))}` : esc(n); };
 export const IG_HANDLE = "beyondtaiwan";
 const SR = {
-  zh: { head: "我們的系列", hint: "點一個圓圈，看那個系列的貼文。", series: n => `${n}系列`, all: "到 Instagram 看全部", newest: "最新", open: (n, i) => `在 Instagram 打開${n}第 ${i} 則` },
-  en: { head: "Our series", hint: "Tap a circle to see that series.", series: n => `${n} series`, all: "See all on Instagram", newest: "Newest", open: (n, i) => `Open ${n} post ${i} on Instagram` },
+  zh: { head: "貼文系列", hint: "點一個圓圈，看那個系列的貼文。", series: n => `${n}系列`, all: "到 Instagram 看全部", newest: "最新", open: (n, i) => `在 Instagram 打開${n}第 ${i} 則` },
+  en: { head: "Post Series", hint: "Tap a circle to see that series.", series: n => `${n} series`, all: "See all on Instagram", newest: "Newest", open: (n, i) => `Open ${n} post ${i} on Instagram` },
 };
 const PH = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M4 17l5-5 4 4 2.5-2.5L20 17"/></svg>`;
 // 圖的公開網址（ig-series bucket，後台「我們的系列」傳的，見 supabase/migrations/2027-02-28-ig-series.sql）。

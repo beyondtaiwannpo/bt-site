@@ -153,7 +153,7 @@ export const AREAS = [
   // 大學介紹貼文與 IG（2026-11-29 Paul：「what is the purpose of marketing tab? … it's not a project nor tool and it doesn't live under marketing」）：
   //   原本自己一行畫在「我的工作區」最下面、標「指派」，跟上面 Teams 裡的 Marketing 是兩個地方。它是 Marketing Team 的工具，
   //   所以畫在 Marketing Team 那一行底下（跟錢在 Sponsorship 底下同一個做法）。誰看得到沒有變（ITEMS 的 who）。
-  { key: "marketing", sec: "team", team: "Marketing Team", label: { zh: "貼文與 IG", en: "Posts & Instagram" }, hint: { zh: "大學介紹貼文、IG", en: "College posts, Instagram" } },
+  { key: "marketing", sec: "team", team: "Marketing Team", label: { zh: "貼文與 IG", en: "Posts & Instagram" }, hint: { zh: "貼文系列", en: "Post Series" } },
   // 這幾行不畫在側欄：人與權限與搜尋在頂欄，錢在 Sponsorship 那一行底下（teamRowsHTML）。
   // 人與權限只有 Co-President 與 Senior Adviser 的頂欄有；被派進「申請」工作區的一般幹部頂欄沒有，所以照舊畫在「我的工作區」最後（railHTML）。
   { key: "search",    sec: "top",  label: { zh: "搜尋",     en: "Search" },     hint: { zh: "會議紀錄、回饋表一次找", en: "Meeting notes and feedback at once" } },
@@ -218,10 +218,12 @@ export const ITEMS = [
   // 2026-11-28 Paul 拆成兩邊：送單與「我送過的」在整個 BT（每一位幹部），大家送來的那一面在 Marketing Team 底下（需求工作區裡的人）。
   { group: "forms",     key: "request",    area: "request",   who: "cadre",  label: { zh: "跟 Marketing 提需求", en: "Marketing request" } },
   { group: "forms",     key: "requests",   area: "rqqueue",   who: "ws:custom:marketing-requests", ws: "custom:marketing-requests", label: { zh: "大家送來的需求", en: "Requests from people" } },
-  { group: "marketing", key: "posts",      area: "marketing", who: "ws:res:Marketing Team|custom:marketing-requests", ws: "res:Marketing Team", label: { zh: "大學介紹貼文", en: "College intro posts" } },
   // 我們的系列（2026-12-11）：一則一則加 IG 貼文（連結、圖、系列），團隊頁 Marketing 的「我們的系列」放那幾張圖。
-  { group: "marketing", key: "series",     area: "marketing", who: "ws:res:Marketing Team|custom:marketing-requests", ws: "res:Marketing Team", label: { zh: "我們的系列", en: "Our series" } },
-  { group: "marketing", key: "ig",         area: "marketing", who: "ws:res:Marketing Team|custom:marketing-requests", ws: "res:Marketing Team", label: { zh: "Instagram", en: "Instagram" } },
+  { group: "marketing", key: "series",     area: "marketing", who: "ws:res:Marketing Team|custom:marketing-requests", ws: "res:Marketing Team", label: { zh: "貼文系列", en: "Post Series" } },
+  // 2026-12-11 使用者：「just leave the Our series tab」（之後改名叫「貼文系列／Post Series」）。大學介紹貼文與 Instagram 這兩格先收起來（程式與資料都還在，
+  //   直接打 /admin/marketing/#posts 還進得去）。要放回來：把下面兩行的 // 拿掉，再把下面「行銷」導覽那兩段頭尾的註解記號拿掉。
+  // { group: "marketing", key: "posts",      area: "marketing", who: "ws:res:Marketing Team|custom:marketing-requests", ws: "res:Marketing Team", label: { zh: "大學介紹貼文", en: "College intro posts" } },
+  // { group: "marketing", key: "ig",         area: "marketing", who: "ws:res:Marketing Team|custom:marketing-requests", ws: "res:Marketing Team", label: { zh: "Instagram", en: "Instagram" } },
   // 對外網站（2026-11-27 第二版：一個要派人的工作區 custom:website）。這一行只畫給被派進去的人與 Co-President、Senior Adviser（AREAS 的 areaWho）。
   //   歷史之路與 BT 島：被派進對外網站「改」以上的人改得動（資料庫 can_edit_history()、can_edit_island_post() 2027-01-23 起多認這一格）。
   //   資源庫、BT 島的貼文、BT 島：某個 team「改」以上的人改自己 team 的那一份，入口在他那個 team 那一行底下；在這幾頁上方那一排照樣看得到這三頁。
@@ -1521,6 +1523,7 @@ export const TOURS = [
   ] },
 
   // ── 行銷 ──
+  /* 2026-12-11 大學介紹貼文那一格收起來，它的兩段導覽跟著收（放回來時拿掉這一段頭尾的註解記號）。
   { id: "college-post", page: "marketing:posts", when: ".cp-wrap", steps: [
     { at: "#cp-status", t: { zh: "這一篇在哪一步", en: "Where this post stands" },
       b: { zh: "順序是：填六張投影片與照片、每個數字點來源確認、送去核可、別人核可、下載、發到 IG、標成已發。", en: "The order: fill the six slides and photos, check each number against its source, send for approval, get approved, download, post on Instagram, mark as posted." } },
@@ -1543,14 +1546,16 @@ export const TOURS = [
     { at: "[data-act='cp-archived']", t: { zh: "封存的", en: "Archived posts" },
       b: { zh: "封存的貼文收在這裡，封存之後那所學校可以重開一篇。", en: "Archived posts are kept here; archiving frees the school name for a new post." } },
   ] },
+  */
   { id: "ig-series", page: "marketing:series", steps: [
-    { at: AT_HEAD, t: { zh: "我們的系列", en: "Our series" },
-      b: { zh: "團隊頁 Marketing 的「我們的系列」放的是這裡加的貼文，每個系列放最新加的 9 則。", en: "Our series on the team page shows the posts added here: the 9 most recently added in each series." } },
+    { at: AT_HEAD, t: { zh: "貼文系列", en: "Post Series" },
+      b: { zh: "團隊頁 Marketing 的「貼文系列」放的是這裡加的貼文，每個系列照發文日期放最新的 9 則。", en: "Post Series on the team page shows the posts added here: the 9 newest by posted date in each series." } },
     { at: [".main .sr-add", ".main .section"], t: { zh: "加一則", en: "Add a post" },
       b: { zh: "貼上那一則 Instagram 的連結、選那一則的封面圖、選系列，按「加進系列」。圖會自動縮小存一份，Instagram 的圖幾天就過期，所以要自己傳。", en: "Paste the Instagram post link, choose its cover picture and a series, then press Add to series. The picture is shrunk and saved; Instagram's own picture links expire in a few days, so it has to be uploaded." } },
     { at: [".main .sr-grid", ".main .empty"], t: { zh: "換系列或拿掉", en: "Change or remove" },
       b: { zh: "每一格下面可以換系列。「拿掉」會從團隊頁拿掉，圖也會刪掉。", en: "Change a post's series under its picture. Remove takes it off the team page and deletes its picture." } },
   ] },
+  /* 2026-12-11 Instagram 那一格收起來，它的導覽跟著收。
   { id: "instagram", page: "marketing:ig", steps: [
     { at: AT_HEAD, t: { zh: "BT 的 Instagram 連線", en: "BT's Instagram connection" },
       b: { zh: "網站用這個連線讀 BT 的 IG。連著的時候不用管它，權杖剩不到五十天會自己換新。", en: "The site reads BT's Instagram through this connection. While it is connected there is nothing to do; the token renews itself under 50 days." } },
@@ -1559,6 +1564,7 @@ export const TOURS = [
     { at: ".main .page-head .actions [data-act='ig-check']", t: { zh: "再檢查一次", en: "Check again" },
       b: { zh: "出現錯誤 190 代表權杖失效，請 Co-President 換一個新的。", en: "Error 190 means the token has expired; ask a Co-President to put in a new one." } },
   ] },
+  */
 
   // ── 人與權限 ──
   { id: "person", page: "people:roster", when: "[data-autosave='person-save']", steps: [

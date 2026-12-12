@@ -15,7 +15,7 @@ const VIEWS = ["ig", "series", "posts", "post"];
 
 let S = {
   user: null, me: null, down: false, busy: false, msg: "",
-  view: "ig",
+  view: "series",    // 2026-12-11 上面那一排只剩「我們的系列」，一進來就是它
   ig: null,          // ig_status() 回的那一包
   loaded: false,
   // 大學介紹貼文（2026-11-27）
@@ -72,7 +72,7 @@ async function boot(retried) {
     if (!S.user) { render(); return; }
     S.me = await D.loadMe(S.user.id);
     if (!S.me || S.me.role !== "cadre" || !UI.canViewMkt(S.me)) { render(); return; }
-    setView(location.hash.slice(1) || "ig");
+    setView(location.hash.slice(1) || "series");
     paintShell(S.view === "post" ? "posts" : S.view);
     UI.bindAutosave(root(), onAutosave);
     await load();
@@ -191,7 +191,7 @@ async function signPhotos(p) {
 function setView(key) {
   key = String(key || "").split("=")[0];
   if (key.startsWith("post/")) { S.view = "post"; S.postId = key.slice(5); }
-  else { S.view = VIEWS.includes(key) && key !== "post" ? key : "ig"; S.postId = null; }
+  else { S.view = VIEWS.includes(key) && key !== "post" ? key : "series"; S.postId = null; }
 }
 function openTab(key) {
   const before = S.view;
