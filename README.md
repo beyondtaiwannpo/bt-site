@@ -1908,7 +1908,7 @@ Meta 說這種連線（Instagram API with Unified login）**一定要掛在一�
   SQL Editor 會跳「Potential issue detected」：那是 `drop policy if exists`（重建自己的四條圖片權限）與 `revoke`，不刪任何資料，按 Run query。**不需要** Instagram 連線。
 - 發文日期（2026-12-11 加，幹部：「add the posted on date field」）：`supabase/migrations/2027-03-01-series-posted-on.sql`。原本照「加進後台的時間」排，一次補加好幾則舊貼文順序就反過來。
   表多一欄 `posted_on`；`series_add` 多一個必填的日期（舊的四參數那一支拿掉）；新的 `series_set_date` 改日期；清單與對外那一支照 `series_day()`（有填用填的，沒填用加進來那天，台北時間）排。日期只收 2010-10-06 到明天，打錯年份會擋（`bad_date`）。
-  ⚠ **還沒在正式 Supabase 跑過。** 要先跑過 2027-02-28 那一支。SQL Editor 會跳「Potential issue detected」，那是 `drop function`（換掉兩支函式的舊版本），按 Run query。跑之前後台「加一則」會說發文日期那一欄還不在；團隊頁照舊照加進來的時間排，不會壞。
+  **2026-12-11 已在正式 Supabase 跑過，驗收表全部 PASS。** 前提是 2027-02-28 那一支跑過。SQL Editor 會跳「Potential issue detected」，那是 `drop function`（換掉兩支函式的舊版本），按 Run query。跑之前後台「加一則」會說發文日期那一欄還不在；團隊頁照舊照加進來的時間排，不會壞。
   ⚠ 跑過這一支之後**不要再重跑 2027-02-28 那一支**（它會把 `public_ig_series` 換回舊版而失敗）。要重跑就只重跑 2027-03-01。
   排序的規則前端也各寫一次（`team/src/extras.js` 的 `groupSeries`、`admin/marketing/src/ui.js` 的 `seriesSort`），`test/team-extras.test.mjs` 比對兩邊。
 - 誰能做什麼：看清單是看得到 Marketing 那幾頁的人（`mkt_can_view`）；加、換、拿掉是 Marketing「改」以上或 Co-President、Senior Adviser（`mkt_can_edit`）。
