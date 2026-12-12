@@ -510,7 +510,7 @@ export const MINE = {
   "tm.pasteGo":       { zh: "存這 {n} 人", en: "Save {n} {n:person|people}" },
   "tm.pasteNote":     { zh: "同一個中英文名、而且還沒有帳號的，會對到既有那一筆（同一個人跨兩屆貼兩次不會變兩個人）。只對到一半的會變成第二筆，名單上會提示，再合併。", en: "A line whose Chinese and English names match an existing record without an account reuses that record (the same person pasted for two terms stays one person). A partial match becomes a second record; the roster flags it for merging." },
   "tm.end":           { zh: "結束這一屆", en: "End this term" },
-  "tm.endNote":       { zh: "按下去之後：{term} 變成已結束、建下一屆、留下的人在新的一屆複製一筆職位、沒留下的人變成校友（登得進來、填得了故事，但後台、護照、時間看板都看不到了，指派全部清掉）。三步，最後一步要把新屆別代號打一次。", en: "What happens: {term} ends, the next term is created, people you keep get a copied position in the new term, everyone else becomes an alumnus (can still sign in and write their story, but loses the admin, passport and availability; all assignments are cleared). Three steps; the last asks you to type the new term id." },
+  "tm.endNote":       { zh: "按下去之後：{term} 變成已結束、建下一屆、留下的人在新的一屆複製一筆職位、沒留下的人變成校友（登得進來、改得了自己的檔案，但後台、護照、時間看板都看不到了，指派全部清掉）。三步，最後一步要把新屆別代號打一次。", en: "What happens: {term} ends, the next term is created, people you keep get a copied position in the new term, everyone else becomes an alumnus (can still sign in and edit their profile, but loses the admin, passport and availability; all assignments are cleared). Three steps; the last asks you to type the new term id." },
   "tm.endStart":      { zh: "結束 {term}", en: "End {term}" },
   "tm.step1":         { zh: "第 1 步：下一屆", en: "Step 1: the next term" },
   "tm.step2":         { zh: "第 2 步：誰留下", en: "Step 2: who stays" },

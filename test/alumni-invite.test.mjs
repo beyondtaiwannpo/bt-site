@@ -195,25 +195,23 @@ test("錯誤訊息：三件事分開講", () => {
   assert.match(says(new Error("invite_pending")), /活著|還沒過期|還在/);
 });
 
-test("★ 校友的歡迎卡：故事沒填或沒勾同意就出現，關掉過就不出現，幹部與學員沒有", () => {
+test("★ 校友的歡迎卡：第一次登入就出現，關掉過就不出現，幹部與學員沒有", () => {
   const me = { role: "alumni", email: "a@example.com", name_zh: "陳回來", alumni_welcome_dismissed_at: null };
-  assert.equal(showWelcome(me, null), true);
-  assert.equal(showWelcome(me, { quote: "x", public_story: false }), true);
-  assert.equal(showWelcome(me, { quote: "x", public_story: true }), false);
-  assert.equal(showWelcome({ ...me, alumni_welcome_dismissed_at: "2026-11-07T00:00:00Z" }, null), false);
-  assert.equal(showWelcome({ ...me, role: "cadre" }, null), false);
-  assert.equal(showWelcome({ ...me, role: "student" }, null), false);
-  const h = welcomeHTML(me, null);
+  assert.equal(showWelcome(me), true);
+  assert.equal(showWelcome({ ...me, alumni_welcome_dismissed_at: "2026-11-07T00:00:00Z" }), false);
+  assert.equal(showWelcome({ ...me, role: "cadre" }), false);
+  assert.equal(showWelcome({ ...me, role: "student" }), false);
+  const h = welcomeHTML(me);
   assert.match(h, /class="welcome"/);
   assert.match(h, /歡迎回來/);
-  assert.match(h, /\.\.\/alumni\//); assert.match(h, /\.\.\/events\//);
+  assert.doesNotMatch(h, /\.\.\/alumni\//); assert.match(h, /\.\.\/events\//);
   assert.match(h, /data-act="welcome-dismiss"/);
-  assert.match(h, /三件事|三個/);
-  const page = settingsHTML(me, "", false, null);
+  assert.match(h, /兩件事/);
+  const page = settingsHTML(me, "");
   assert.ok(page.indexOf('class="welcome"') > -1 && page.indexOf('class="welcome"') < page.indexOf('class="langrow"'), "卡在最上面");
-  assert.doesNotMatch(settingsHTML({ ...me, role: "cadre" }, "", false, null), /class="welcome"/);
+  assert.doesNotMatch(settingsHTML({ ...me, role: "cadre" }, ""), /class="welcome"/);
   settingsLang("en");
-  assert.match(welcomeHTML(me, null), /Welcome back/);
+  assert.match(welcomeHTML(me), /Welcome back/);
   settingsLang("zh");
 });
 
@@ -223,7 +221,7 @@ test("變動都要有英文版：新加的字典鍵中英都有", () => {
     assert.match(src, new RegExp(`"${k.replace(".", "\\.")}":\\s*\\{ zh: ".+", en: ".+" \\}`), k);
   }
   const s2 = readFileSync(new URL("../settings/src/strings.js", import.meta.url), "utf8");
-  for (const k of ["w.title", "w.dismiss", "w.story", "w.events", "w.contact"]) {
+  for (const k of ["w.title", "w.dismiss", "w.events", "w.contact"]) {
     assert.match(s2, new RegExp(`"${k.replace(".", "\\.")}":\\s*\\{ zh: ".+", en: ".+" \\}`), k);
   }
 });

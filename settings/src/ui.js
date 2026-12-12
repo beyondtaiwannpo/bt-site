@@ -1,6 +1,6 @@
 // 設定頁的畫面。**esc 是自己的一份**（資料夾之間不互相依賴）。
 //
-// 這一頁只管帳號的事：語言、學員報名要用的學校年級、公開校友頁的小卡、刪帳號、登出。幹部沒有這一頁，見下面「幹部的兩個分頁」。
+// 這一頁只管帳號的事：語言、學員報名要用的學校年級、刪帳號、登出。幹部沒有這一頁，見下面「幹部的兩個分頁」。
 // 2026-12-12 起名字、大頭照、聯絡方式、學校、工作都在 /profile/（我的檔案），每一種帳號同一頁。**不要在這裡再問一次**，
 // 兩個地方都能改的東西遲早會不一樣。
 //
@@ -75,39 +75,6 @@ export function teamPickHTML(cur) {
   </fieldset>`;
 }
 
-// 島上的 16 個起飛點。**這 16 個縣市跟 scripts/taiwan/cities.json 是同一組**
-// （test/alumni-story.test.mjs 比對的是兩邊排序後的集合，所以守的是
-//  「有沒有多一個或少一個」，**不是順序**。下面這個順序是給人看的，
-//  由北到南再繞回東部，改順序不會有任何測試變紅）。
-// 填錯或填了表上沒有的縣市，那個人只會**安靜地不出現**在航線圖上，
-// 所以這裡是選單不是文字框，資料庫那邊還有一條 check constraint。
-// 縣市名是資料（存進資料庫、畫在圖上），不翻。
-export const COUNTIES = ["台北", "桃園", "新竹", "苗栗", "台中", "彰化", "南投",
-                         "雲林", "嘉義", "台南", "高雄", "屏東", "宜蘭", "花蓮",
-                         "台東", "基隆"];
-
-// 必填的六格加一句話。**英文是選填的** —— /alumni/ 沒有英文就顯示中文那一份。
-const STORY_NEED = [
-  ["bt_role", "story.btRole"],
-  ["school", "story.school"], ["county", "story.county"], ["city", "story.city"],
-  ["country", "story.country"], ["place", "story.place"], ["quote", "story.quote"], ["note", "story.note"],
-];
-
-export function storyMissing(story) {
-  const s = story || {};
-  return STORY_NEED.filter(([k]) => !String(s[k] || "").trim()).map(([, key]) => T(key));
-}
-
-// 狀態一句話。**「勾了但還沒核可」跟「已經公開」要看得出差別** ——
-// 看不出來的話，那個人會以為自己已經在網站上了。
-export function storyStatus(story) {
-  const s = story || {};
-  // 2027-02-07：沒有勾了，沒公開就是還沒填齊。把還缺哪幾格講出來，不然他不知道差什麼。
-  if (!s.public_story) { const miss = storyMissing(s); return T("story.st.private") + (miss.length ? T("m.storyMissing") + miss.join(T("punct.list")) : ""); }
-  if (!s.story_approved) return T("story.st.pending");
-  return T("story.st.live");
-}
-
 // 中英切換（2026-10-19）：兩顆小按鈕，現在的那一顆亮著。字面「中文」「English」刻意不翻。
 // main.js 接 data-act="lang"。
 export function langSwitchHTML() {
@@ -115,26 +82,14 @@ export function langSwitchHTML() {
   return `<div class="langrow" role="group" aria-label="${esc(T("lang.label"))}"><span class="langlbl">${T("lang.label")}</span>${b("zh")}${b("en")}</div>`;
 }
 
-// ⚠ **這一頁有三種人，不是兩種**（2026-09-11 修）。
-// 原本只有 cadre / 不是 cadre 兩分法，校友於是掉進學員那一條，
-// 看到的是「你的名字 / 就讀學校 / 年級」—— 那是問高中生的 ——
-// 而存檔那條路在任何故事程式碼之前就被「姓名、學校、年級三個都要填」擋住，
-// **校友的故事一個字都存不進去**。畫面對不對跟存不存得起來是同一件事的兩半，
-// 所以 ui.js 與 main.js 的分法必須一致：幹部 / 校友 / 學員。
-// 校友的歡迎卡（2026-11-07）。只給校友；故事還沒填或還沒勾同意才出現；按掉過（profiles.alumni_welcome_dismissed_at 有值）就不再出現。
-// 故事一勾同意，卡就自己不見，不用按。
-export function showWelcome(me, story) {
-  if (!me || me.role !== "alumni") return false;
-  if (me.alumni_welcome_dismissed_at) return false;
-  return !(story && story.public_story);
-}
-export function welcomeHTML(me, story) {
-  if (!showWelcome(me, story)) return "";
+// 校友的歡迎卡（2026-11-07）。只給校友；按掉過（profiles.alumni_welcome_dismissed_at 有值）就不再出現。
+export const showWelcome = me => !!me && me.role === "alumni" && !me.alumni_welcome_dismissed_at;
+export function welcomeHTML(me) {
+  if (!showWelcome(me)) return "";
   return `<div class="welcome" role="region" aria-label="${esc(T("w.title"))}">
     <h3>${T("w.title")}</h3>
     <p>${T("w.lede")}</p>
     <ol>
-      <li>${T("w.story")}</li>
       <li>${T("w.events")}</li>
       <li>${T("w.contact")}</li>
     </ol>
@@ -170,10 +125,7 @@ export { searchTz, labelOf };
 
 // ── 幹部的兩個分頁（2026-12-12）──
 // Paul：「right now it feels like 2 different things… I only need one profile」。幹部的檔案與設定合成 /profile/ 一頁，
-// 團隊頁與設定是那一頁的兩個分頁，由 profile/src/staff.js 叫這兩支畫、存。幹部打開 /settings/ 會被帶過去（main.js），只有小卡那一頁（#story）還在這裡。
-const storyLinkHTML = href => `<h3 class="sec-h">${T("st.title")}</h3>
-    <p class="sec-note">${T("st.cardNote")}</p>
-    <div class="row"><a class="btn ghost sm" href="${href}">${T("st.open")}</a></div>`;
+// 團隊頁與設定是那一頁的兩個分頁，由 profile/src/staff.js 叫這兩支畫、存。幹部打開 /settings/ 會被帶過去（main.js）。
 export const staffTeamHTML = me => `<div data-autosave="profile" data-id="${esc(me.id || "")}">
     ${teamPickHTML(me.team)}
     <p class="sec-note">${T("av.cadre")}</p>
@@ -181,23 +133,21 @@ export const staffTeamHTML = me => `<div data-autosave="profile" data-id="${esc(
     <div class="autorow solo">${autosaveHint("profile")}</div>
   </div>`;
 export const staffAccountHTML = (me, tz) => `${tzHTML(me, tz)}
-    ${storyLinkHTML("../settings/#story")}
     <div class="danger"><p class="sec-note">${T("s.leave")}</p></div>
     <div class="signout-row"><button class="btn ghost" data-act="signout">${T("common.signout")}</button></div>`;
 
 // 這一頁給學員、校友、實習生、BT 的朋友。幹部的在上面那兩支。
-export function settingsHTML(me, msg, busy, story, outcomes, tz, founder, mine) {
+export function settingsHTML(me, msg) {
   const alumni = me.role === "alumni";
   const intern = me.role === "intern";
   const student = !alumni && !intern && !["connection", "cadre"].includes(me.role);
   const v = k => esc(me[k] || "");
   // data-autosave="profile"：學員的學校年級，改了就存進 profiles。刪帳號是不可逆的，所以是按鈕。
-  // busy、outcomes、tz、founder、mine 這幾個參數留著不用，呼叫的地方與測試都還傳它們。
   return `<div class="card">
     <h2>${T("s.title")}</h2>
     <div class="sub">${esc(me.email || "")}</div>
     ${msg ? `<div class="wnote big">${esc(msg)}</div>` : ""}
-    ${welcomeHTML(me, story)}
+    ${welcomeHTML(me)}
 
     ${langSwitchHTML()}
     ${/* 2026-12-12 Paul：「Everybody's profile should look the same… my detail, Chinese name, English name, and then avatar」那幾格搬到「我的檔案」，
@@ -224,11 +174,6 @@ export function settingsHTML(me, msg, busy, story, outcomes, tz, founder, mine) 
     </label>
     <div class="autorow solo">${autosaveHint("profile")}</div>
     </div>` : ""}
-    ${alumni ? storyLinkHTML("#story") : ""}
-    ${/* 2026-11-27 Paul：設定只留我的資料、語言、大頭照與公開頁、時區。
-         創辦人、我的故事、我現在在哪搬到「我的故事」（同一個資料夾的 #story，storyPageHTML，頂欄有一項）。
-         護照那一段拿掉（Paul：「there's a passport. I don't need that to be there」）：幹部護照在側欄「我的護照」；
-         Internship 的幹部那一顆「實習生進度牆」搬到側欄的「護照」那一行底下（shared/rail.js 的 internwall）。實習生自己的那一段留著，他沒有側欄。 */ ""}
     ${intern ? `<h3 class="sec-h">${T("s.internPassport")}</h3>
     <div class="row"><a class="btn ghost sm" href="../intern-passport/">${T("s.goIntern")}</a></div>` : ""}
 
@@ -241,47 +186,11 @@ export function settingsHTML(me, msg, busy, story, outcomes, tz, founder, mine) 
   </div>`;
 }
 
-// 公開校友頁的小卡（/settings/#story）：2026-11-27 到 2026-12-12 叫「我的故事」，在頂欄有一項；現在從設定點進來，想出現在校友頁的人才填。
-// 只有幹部與校友（學員沒有故事，main.js 不讓他進這一頁）。
-export function storyPageHTML(me, msg, story, outcomes, founder, mine) {
-  const fd = founderHTML(founder);
-  return `<div class="card">
-    <h2>${T("st.title")}</h2>
-    <div class="sub">${T("st.pageSub")}</div>
-    <p class="sec-note"><a href="${me.role === "cadre" ? "../profile/#settings" : "#"}">${T("st.back")}</a></p>
-    ${msg ? `<div class="wnote big">${esc(msg)}</div>` : ""}
-    ${fd}
-    <div data-autosave="story" data-id="${esc(me.id || "")}">${storyHTML(me, story || startStory(mine), !!fd)}
-    <div class="autorow solo">${autosaveHint("story")}</div>
-    </div>
-    ${outcomesHTML(outcomes)}
-    <datalist id="schools"></datalist>
-  </div>`;
-}
-
 // 誰看得到實習生進度牆（2026-10-24 起看指派）：被派進 intern-passport 工作區的幹部，
 // 以及 Co-President 與 Senior Adviser。me.ws 是 my_access() 回的 { 工作區: 等級 }，跟資料庫的 is_internship_team() 同一條規則。
 export function internshipStaff(me) {
   return me.role === "cadre" &&
     (me.board_role === "president" || me.board_role === "senior_adviser" || !!((me.ws || {})["intern-passport"]));
-}
-
-// 創辦人（2026-11-24，supabase/migrations/2027-01-04-founders.sql）。f 是 my_founder() 回的 { founder, consent }。
-// **沒被標成創辦人的人完全看不到這一段**（回空字串），遷移檔還沒跑的時候 f 是 null，也一樣不出現。
-// 2027-02-07（Paul 2026-12-02：「Take away the consent thing… take away all the consent. People don't know what that's for.」）：
-// 那個「我同意」的勾拿掉了，換成一段話講清楚會放在哪裡。資料庫的 founders.consent 還在：main.js 在本人下一次存資料或換大頭照的時候
-// 替他叫 set_founder_consent(true)（那一支只有本人叫得動），所以底下那一行分「已經在了」與「下一次存了就會出現」。
-export function founderHTML(f) {
-  if (!f || !f.founder) return "";
-  return `<h3 class="sec-h">${T("fd.title")}</h3>
-    <p class="sec-note" data-fdr-note>${T("fd.note")}</p>`;
-}
-
-// 還沒寫過小卡的人：城市、國家、現在念哪裡或在哪裡工作，先用「我的檔案」的那一份填好（rc_my_profile），不用再打一次。
-// 只是畫面上先填好，他改了哪一格才存。
-export function startStory(m) {
-  const p = m || {};
-  return { city: p.city || "", country: p.country || "", place: p.job_org || "" };
 }
 
 // 團隊頁上印的頭銜（2027-02-07 修）：這一屆**自己的**每一個職位用「 · 」接起來，後面接屆別，跟對外團隊頁同一個接法。
@@ -311,122 +220,6 @@ export function pubNote(me) {
   return `${me.title ? T("av.titleIs", { title: esc(me.title) }) : T("av.noTitle")}<br>${me.public_approved ? T("av.approved") : T("av.pending")}`;
 }
 
-// 「我的故事」。幹部與校友都有，學員沒有（高中生還沒出發）。
-//
-// 欄位順序**照 /alumni/ 卡片上的順序**：名字、從哪裡、到哪裡、那一句話、介紹。
-// 填的時候就看得出成品長什麼樣，不用另外做預覽。
-// 「在 BT 做過什麼」（2026-11-16，BT 島）：六選一，跟資料庫的 check constraint 一模一樣
-// （supabase/migrations/2026-12-28-alumni-bt-role.sql）。/island/ 用它讓校友走去他以前的那座島。
-export const BT_ROLES = ["cadre", "speaker", "mentor", "intern", "ambassador", "student"];
-
-// head = false：「我的故事」那一頁上面已經有同一個大標，這一塊就不再畫一次（上面有創辦人那一塊的時候才畫，分得出兩段）。
-export function storyHTML(me, story, head = true) {
-  const s = story || {};
-  const v = k => esc(s[k] || "");
-  return `${head ? `<h3 class="sec-h">${T("st.title")}</h3>` : ""}
-    <p class="sec-note">${T("st.lede")}</p>
-    <label><i>${T("st.name")}</i><input id="sname" name="display_name" value="${v("display_name")}"
-      placeholder="${esc(me.name_zh || me.name_en || "")}">
-      </label>
-    <p class="sec-note">${T("st.nameNote")}</p>
-    <div class="two">
-      <label><i>${T("st.btRole")}</i><select id="sbtrole" name="bt_role">
-        <option value="">${T("s.pick")}</option>
-        ${BT_ROLES.map(r => `<option value="${r}"${s.bt_role === r ? " selected" : ""}>${T("st.btRole." + r)}</option>`).join("")}
-      </select></label>
-      <label><i>${T("st.btTeam")}</i><select id="sbtteam" name="bt_team">
-        <option value="">${T("st.btTeamAny")}</option>
-        ${TEAMS.map(tm => `<option${s.bt_team === tm ? " selected" : ""}>${esc(tm)}</option>`).join("")}
-      </select></label>
-    </div>
-    <p class="sec-note">${T("st.btNote")}</p>
-    <div class="two">
-      <label><i>${T("st.school")}</i><input id="sschool" name="school" list="schools" value="${v("school")}"
-        autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
-        placeholder="${esc(T("s.schoolPh"))}"></label>
-      <label><i>${T("st.county")}</i><select id="scounty" name="county">
-        <option value="">${T("s.pick")}</option>
-        ${COUNTIES.map(c => `<option${s.county === c ? " selected" : ""}>${esc(c)}</option>`).join("")}
-      </select></label>
-    </div>
-    <p class="sec-note">${T("st.countyNote")}</p>
-    <div class="two">
-      <label><i>${T("st.city")}</i><input id="scity" name="city" value="${v("city")}" placeholder="Vancouver"></label>
-      <label><i>${T("st.country")}</i><input id="scountry" name="country" value="${v("country")}" placeholder="${esc(T("st.countryPh"))}"></label>
-    </div>
-    <label><i>${T("st.place")}</i><input id="splace" name="place" value="${v("place")}" placeholder="UBC"></label>
-    <label><i>${T("st.quote")}</i><input id="squote" name="quote" value="${v("quote")}"
-      placeholder="${esc(T("st.quotePh"))}"></label>
-    <p class="sec-note">${T("st.quoteNote")}</p>
-    <label><i>${T("st.note")}</i><input id="snote" name="note" value="${v("note")}"
-      placeholder="${esc(T("st.notePh"))}"></label>
-    <details class="enfold"><summary>${T("st.en")}</summary>
-      <p class="sec-note">${T("st.enNote")}</p>
-      <div class="two">
-        <label><i>${T("st.schoolEn")}</i><input id="sschoolen" name="school_en" value="${v("school_en")}"></label>
-        <label><i>${T("st.countryEn")}</i><input id="scountryen" name="country_en" value="${v("country_en")}"></label>
-      </div>
-      <label><i>${T("st.quoteEn")}</i><input id="squoteen" name="quote_en" value="${v("quote_en")}"></label>
-      <label><i>${T("st.noteEn")}</i><input id="snoteen" name="note_en" value="${v("note_en")}"></label>
-    </details>
-    ${/* 2027-02-07：「我同意」的勾拿掉了。填齊就是願意公開（main.js 填齊了才送 public_story = true），這一段話講會放在哪裡、怎麼拿下來。 */ ""}
-    <p class="sec-note" data-story-public>${T("st.publicNote")}</p>
-    <p class="sec-note" data-story-status>${esc(storyStatus(s))}</p>`;
-}
-
-// ── 我的去向（2026-11-08，BT Records 計畫 Phase 4）──
-// 幹部與校友自己填「現在在哪」。一筆一個 data-autosave="outcome" 容器（data-id 是 rc_outcomes.id），
-// 改了哪一格就 rc_save_outcome(那一筆, {那一格}) 存哪一格；「加一筆」先在資料庫建一列空的再畫出來，
-// 「刪掉這一筆」是不可逆的，所以留按鈕加 confirm。學員沒有這一區：高中生還沒出發，他的去向由 Mentorship 記。
-// 八種狀態與四種可見範圍跟資料庫的 check constraint 一模一樣（supabase/migrations/2026-12-01-records.sql 的 rc_outcomes）。
-export const OUTCOME_KINDS = ["applied", "admitted", "enrolled", "transferred", "graduated", "working", "gap", "other"];
-export const OUTCOME_VIS = ["private", "internal", "aggregate", "public"];
-// 存進去之前把一格的值整理好：year 要是 2000 到 2100 的整數，不然存 null；文字去頭尾空白；選單只收清單裡的值。
-export function cleanOutcome(fields) {
-  const f = fields || {};
-  const out = {};
-  if ("kind" in f) out.kind = OUTCOME_KINDS.includes(f.kind) ? f.kind : "other";
-  if ("visibility" in f) out.visibility = OUTCOME_VIS.includes(f.visibility) ? f.visibility : "internal";
-  for (const k of ["institution", "country", "major", "note"]) if (k in f) out[k] = String(f[k] || "").trim();
-  if ("year" in f) {
-    const y = parseInt(String(f.year || "").trim(), 10);
-    out.year = Number.isInteger(y) && y >= 2000 && y <= 2100 ? y : null;
-  }
-  return out;
-}
-export function outcomeRowHTML(o) {
-  const v = k => esc(o[k] == null ? "" : o[k]);
-  const sel = (name, list, cur, pre) => `<select name="${name}">${list.map(x => `<option value="${esc(x)}"${cur === x ? " selected" : ""}>${esc(T(pre + x))}</option>`).join("")}</select>`;
-  return `<div class="outcome" data-autosave="outcome" data-id="${v("id")}">
-    <div class="two">
-      <label><i>${T("o.kind")}</i>${sel("kind", OUTCOME_KINDS, o.kind || "enrolled", "okind.")}</label>
-      <label><i>${T("o.year")}</i><input name="year" type="number" inputmode="numeric" min="2000" max="2100" value="${v("year")}" placeholder="${esc(String(new Date().getFullYear()))}"></label>
-    </div>
-    <div class="two">
-      <label><i>${T("o.institution")}</i><input name="institution" maxlength="120" value="${v("institution")}" placeholder="UBC"></label>
-      <label><i>${T("o.country")}</i><input name="country" maxlength="60" value="${v("country")}" placeholder="Canada"></label>
-    </div>
-    <div class="two">
-      <label><i>${T("o.major")}</i><input name="major" maxlength="80" value="${v("major")}" placeholder="Economics"></label>
-      <label><i>${T("o.visibility")}</i>${sel("visibility", OUTCOME_VIS, o.visibility || "internal", "ovis.")}</label>
-    </div>
-    <label><i>${T("o.note")}</i><input name="note" maxlength="300" value="${v("note")}"></label>
-    ${o.source && o.source !== "self" ? `<p class="mini">${T("o.byOthers")}</p>` : ""}
-    <div class="autorow">${autosaveHint("outcome")}<span class="sp"></span><button class="btn quiet" data-act="outcome-del" data-id="${v("id")}">${T("o.remove")}</button></div>
-  </div>`;
-}
-// 2026-12-12：學校與工作改在「我的檔案」填，這裡不再加新的。
-// 只剩那一頁放不下的：申請過、錄取、gap year、其他這幾種，還有他自己設成「只有我看得到」或「可以連名字公開」的。
-// 這幾筆拿掉的話，他就收不回自己設過的公開，也刪不掉自己寫的，所以有才畫，沒有整塊不見。
-export const oldOutcomes = list => (Array.isArray(list) ? list : []).filter(o => ["applied", "admitted", "gap", "other"].includes(o.kind) || ["private", "public"].includes(o.visibility));
-export function outcomesHTML(outcomes) {
-  const list = oldOutcomes(outcomes);
-  if (!list.length) return "";
-  return `<h3 class="sec-h">${T("o.title")}</h3>
-    <p class="sec-note">${T("o.lede")}</p>
-    <div data-outcomes>${list.map(outcomeRowHTML).join("")}</div>`;
-}
-
 // 刪除帳號的確認。**打字確認，不是按兩次。**
 // 按兩次擋不住誤按，因為誤按的人第二次也會按。
 // 打「刪除」或「delete」都算（2026-10-19 英文版加的，中文那條不變）。
@@ -448,18 +241,8 @@ export function deleteHTML(msg, busy) {
   </div>`;
 }
 
-// 存檔失敗的那一句話。**要說得出是哪一半沒存到。**
-//
-// 「我的資料」與「我的故事」是兩張表、兩句話。前一句成功、後一句失敗的時候，
-// 只說「存不起來」是假的：他會以為整頁都沒存到，於是把已經存好的東西再改一次，
-// 而真正失敗的那一半他完全不知道。
-const SAYS = [
-];
-export function saveFailMessage(profileSaved, err) {
-  let why = (err && (err.message || err.code)) || String(err || "");
-  for (const [code, key] of SAYS) if (why.includes(code)) { why = T(key); break; }
-  return profileSaved ? T("sf.half", { why }) : T("err.save", { why });
-}
+// 存檔失敗的那一句話。失敗一定要說話，而且講得出原因。
+export const saveFailMessage = err => T("err.save", { why: (err && (err.message || err.code)) || String(err || "") });
 
 export function downHTML() {
   return `<div class="card">

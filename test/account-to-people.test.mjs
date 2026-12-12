@@ -16,23 +16,15 @@ test("★ 設定頁不問個人資料（2026-12-12 Paul：「Everybody's profile
   for (const lang of ["zh", "en"]) {
     ST.setLang(lang);
     for (const role of ["alumni", "intern", "student", "connection"]) {
-      const h = ST.settingsHTML({ ...cadre(), role }, "", false, null, [], null, null, MINE);
+      const h = ST.settingsHTML({ ...cadre(), role }, "");
       assert.match(h, new RegExp(`href="\\.\\./profile/\\?lang=${lang}"`), role);
       assert.doesNotMatch(h, /data-autosave="mine"|name="(name_zh|name_en|bio|job_title|offer_speak)"|data-act="avatar"|type="file"/, role);
     }
   }
   const m = read("settings/src/main.js");
   assert.doesNotMatch(m, /rc_save_my_profile|avatar: url|compress\(/, "設定頁不再寫名單、也不換照片");
-  assert.match(m, /Promise\.resolve\(supabase\.rpc\("rc_my_profile"\)\)\.catch\(\(\) => \(\{ data: null \}\)\)/, "只拿來先填好校友頁的小卡；讀不到不擋整頁");
+  assert.doesNotMatch(m, /rc_my_profile|rc_my_outcomes|my_founder/, "這一頁用不到就不要查");
   ST.setLang("zh");
-});
-
-test("校友頁的小卡：還沒寫過的人，城市、國家、單位先用「我的檔案」那一份填好；寫過的照他寫的", () => {
-  assert.deepEqual(ST.startStory(MINE), { city: "Taipei", country: "Taiwan", place: "Example University" });
-  assert.deepEqual(ST.startStory(null), { city: "", country: "", place: "" });
-  const me = { ...cadre(), role: "alumni" };
-  assert.match(ST.storyPageHTML(me, "", null, [], null, MINE), /id="scity" name="city" value="Taipei"/);
-  assert.match(ST.storyPageHTML(me, "", { city: "Vancouver" }, [], null, MINE), /id="scity" name="city" value="Vancouver"/);
 });
 
 test("★ 頭銜只算自己的職位，這一屆每一個都接起來；Co-President 不再看到別人的頭銜", () => {

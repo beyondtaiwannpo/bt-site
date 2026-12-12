@@ -229,7 +229,7 @@ export const MINE = {
   "stories.approvedAt": { zh: "核可於：{d}", en: "Approved: {d}" },
   "stories.updatedAt":  { zh: "內容最後改過：{d}", en: "Last edited: {d}" },
   "stories.empty":    { zh: "還沒有人勾同意", en: "Nobody has given consent yet" },
-  "stories.emptyHint":{ zh: "幹部與校友到設定的「公開校友頁的小卡」填齊，就會出現在這裡等核可。", en: "Cadres and alumni show up here for approval once they complete their Alumni page card under Settings." },
+  "stories.emptyHint":{ zh: "設定裡填寫校友頁的地方 2026-12-12 拿掉了，不會再有新的送來。", en: "The form for this was removed from Settings on 2026-12-12, so nothing new will arrive." },
   // 資源
   "res.published":    { zh: "已發布", en: "Published" },
   "res.draft":        { zh: "還在寫", en: "Draft" },

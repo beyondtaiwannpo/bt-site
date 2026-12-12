@@ -1,4 +1,4 @@
-// 放上帳號的那一張小照片（profiles.avatar）：頂欄、團隊頁、進度牆、校友頁用的都是它。
+// 放上帳號的那一張小照片（profiles.avatar）：頂欄、團隊頁、進度牆用的都是它。
 // 2026-12-12 從 settings/src/main.js 搬過來：照片現在只有「我的檔案」這一頁換得了。名單上的大張（people bucket）照舊走 main.js 的 putPhoto。
 // 把選到的照片縮小、壓成一段 data URL 存進 profiles.avatar。
 //

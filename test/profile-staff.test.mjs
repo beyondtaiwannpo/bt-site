@@ -32,7 +32,7 @@ test("★ 每一個分頁最上面都一樣：照片、名字、email、語言�
       assert.doesNotMatch(h, /[—–]|undefined|NaN|\{\w+\}/); assert.doesNotMatch(h, /data-nav="(signout|tour|lang)"/, "那一排連結只給別的帳號");
     }
     assert.match(all[2], /data-autosave="profile"/); assert.match(all[2], /value="Marketing Team" checked/); assert.match(all[2], /Associate · 2026-27/);
-    assert.match(all[3], /data-act="tz-change"/); assert.match(all[3], /href="\.\.\/settings\/#story"/); assert.match(all[3], /data-act="signout"/);
+    assert.match(all[3], /data-act="tz-change"/); assert.doesNotMatch(all[3], /#story|alumni/); assert.match(all[3], /data-act="signout"/);
     for (const h of all.slice(2)) { assert.doesNotMatch(h, /id="pf-form"|data-nav="save"/, "改了就存，不在表單裡，也沒有儲存"); }
     for (const h of all.slice(0, 2)) assert.match(h, /data-nav="save"/);
   }
@@ -46,9 +46,9 @@ test("★ 名字裡的字會跳脫；草稿不記「他是幹部」", () => {
   P.draftSave("", s, 1, "", { setItem() { throw new Error("沒有 token 不該記"); } });
 });
 
-test("★ 舊的設定網址帶到這一頁，而且不會來回跳；小卡那一頁留著", () => {
+test("★ 舊的設定網址帶到這一頁，而且不會來回跳", () => {
   const m = read("settings/src/main.js");
-  assert.match(m, /if \(S\.me\.role === "cadre" && S\.view !== "story"\) \{ location\.replace\(`\.\.\/profile\/\?lang=\$\{lang\(\)\}#settings`\); return; \}/);
+  assert.match(m, /if \(S\.me\.role === "cadre"\) \{ location\.replace\(`\.\.\/profile\/\?lang=\$\{lang\(\)\}#settings`\); return; \}/);
   for (const f of ["profile/src/main.js", "profile/src/staff.js"]) assert.doesNotMatch(read(f), /location\.(replace|href)[^\n]*settings\//, f);
   assert.match(read("passport/src/strings.js"), /\.\.\/profile\/#team/); assert.match(read("availability/src/ui.js"), /\.\.\/profile\/#settings/);
 });

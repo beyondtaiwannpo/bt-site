@@ -91,16 +91,14 @@ function allEn(label, M, screens) {
 
 test("★ /settings/ 每一個畫面用英文畫出來不剩中文", () => {
   const cadre = { role: "cadre", board_role: "member", email: "a@x.io", name_zh: "", name_en: "Paul", team: "Marketing Team, Odd Team", avatar: "", public_profile: true, public_approved: false, title: "", ws: {} };
-  const story = { display_name: "", school: "X High", county: "", city: "NYC", country: "US", place: "NYU", quote: "q", note: "n", public_story: true, story_approved: false };
   allEn("settings", SETTINGS, {
     cadre: () => SETTINGS.staffTeamHTML(cadre) + SETTINGS.staffAccountHTML(cadre, {}),
-    director: () => SETTINGS.staffTeamHTML({ ...cadre, board_role: "director", public_approved: true }) + SETTINGS.storyPageHTML(cadre, "Saved.", { ...story, story_approved: true }, [], null),
+    director: () => SETTINGS.staffTeamHTML({ ...cadre, board_role: "director", public_approved: true }),
     alumni: () => SETTINGS.settingsHTML({ ...cadre, role: "alumni" }, "", false, null),
-    outcomes: () => SETTINGS.settingsHTML({ ...cadre, role: "alumni" }, "", false, null, [{ id: "o1", kind: "enrolled", institution: "UBC", country: "Canada", major: "Econ", year: 2024, note: "", visibility: "internal", source: "mentorship" }]),
     intern: () => SETTINGS.settingsHTML({ ...cadre, role: "intern" }, "", false, null),
     student: () => SETTINGS.settingsHTML({ role: "student", email: "s@x.io", name_zh: "", school: "", grade: "", newsletter_opt_in: false }, "", false, null),
     del: () => SETTINGS.deleteHTML("", false) + SETTINGS.deleteHTML("x", true),
-    other: () => SETTINGS.downHTML() + SETTINGS.saveFailMessage(true, new Error("team_locked")) + SETTINGS.saveFailMessage(false, new Error("boom")) + SETTINGS.storyMissing({}).join(","),
+    other: () => SETTINGS.downHTML() + SETTINGS.saveFailMessage(new Error("boom")),
   });
 });
 

@@ -52,28 +52,11 @@ test("★ 團隊頁：不再問創辦人那一支，也不畫創辦人", () => {
   for (const f of ["team/index.html", "team/src/main.js", "team/src/reel.js"]) assert.doesNotMatch(readFileSync(f, "utf8"), /#leadership|data-team="leadership"/, f);
 });
 
-test("★ 設定頁：沒被標成創辦人的人完全看不到那一段；被標的人看到的是「不會出現在公開的頁面上」，背後不記同意", async () => {
-  // 2026-11-27：創辦人那一段跟著故事搬到「我的故事」那一頁（storyPageHTML），設定那一頁不再有。
-  const { settingsHTML, storyPageHTML, founderHTML } = await import("../settings/src/ui.js");
-  assert.equal(founderHTML(null), ""); assert.equal(founderHTML({ founder: false, consent: false }), "");
-  const me = { id: "u1", role: "alumni", email: "a@b.c" };
-  // 2027-02-07（Paul 2026-12-02：「take away all the consent」）：沒有勾了，換成一段話；本人下一次存資料的時候 main.js 替他記。
-  const on = storyPageHTML(me, "", null, [], { founder: true, consent: false });
-  assert.doesNotMatch(on, /id="fdr"|type="checkbox"/, "創辦人那一段沒有任何勾");
-  assert.match(on, /data-fdr-note>A Co-President marked you as a BT founder\. The public team page does not list founders right now, so this mark does not put you on any public page\./);
-  assert.equal(storyPageHTML(me, "", null, [], { founder: true, consent: true }), on, "以前記過同意的人看到的是同一段話");
-  assert.doesNotMatch(on, /#leadership|as a Founder/);
-  assert.doesNotMatch(storyPageHTML(me, "", null, [], null), /data-fdr-note/);
-  assert.doesNotMatch(storyPageHTML(me, "", null, [], { founder: false }), /data-fdr-note/);
-  assert.doesNotMatch(settingsHTML(me, "", false, null, [], null, { founder: true, consent: false }), /data-fdr-note/, "設定那一頁沒有這一段了");
-  // 學員進不了「我的故事」那一頁（settings/src/main.js 的 teller），設定頁也沒有這一段。
-  assert.doesNotMatch(settingsHTML({ ...me, role: "student" }, "", false, null, [], null, { founder: true, consent: false }), /data-fdr-note/, "學員沒有這一段");
-  assert.match(readFileSync("settings/src/main.js", "utf8"), /S\.view === "story" && teller/);
-  const main = readFileSync("settings/src/main.js", "utf8");
-  // 畫面上講的是「不會出現在公開的頁面上」，所以不准在背後替他記一筆同意公開。
-  assert.doesNotMatch(main, /rpc\("set_founder_consent"|await founderOn\(\)|async function founderOn/);
-  assert.doesNotMatch(main, /id !== "fdr"/);
-  assert.match(main, /Promise\.resolve\(supabase\.rpc\("my_founder"\)\)\.catch\(\(\) => \(\{ data: null \}\)\)/, "讀不到不擋整頁");
+// 2026-12-12：創辦人那一段跟著「公開校友頁的小卡」那一頁一起拿掉了。它原本也只講「這個標記不會讓你出現在任何公開的頁面上」。
+test("★ 設定頁沒有創辦人那一段，也不在背後替他記同意", async () => {
+  const { settingsHTML } = await import("../settings/src/ui.js");
+  for (const role of ["alumni", "student"]) assert.doesNotMatch(settingsHTML({ id: "u1", role, email: "a@b.c" }, ""), /data-fdr-note|創辦人|[Ff]ounder/, role);
+  assert.doesNotMatch(readFileSync("settings/src/main.js", "utf8"), /set_founder_consent|my_founder/);
 });
 
 test("★ 後台：只有「標」與「取消」，沒有任何地方能替他同意；狀態載不到那一段就不出現", async () => {

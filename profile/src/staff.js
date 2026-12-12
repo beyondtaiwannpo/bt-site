@@ -2,7 +2,7 @@
 // Paul：「right now it feels like 2 different things… I want it to be embedded into what we have, which is the setting, how that look,
 // and there's gonna be different tab up there, and I only need one profile」。
 // 一張卡，樣子照設定那一頁：最上面是照片、名字、email、語言，底下一排分頁。「我的檔案」與題目那幾頁還是 ui.js、record.js 畫的（跟別的帳號同一份），
-// 這一支多兩個分頁：團隊頁（team、團隊頁的現況）、設定（時區、校友頁的小卡、離開、登出）。改了就存，不用按儲存。
+// 這一支多兩個分頁：團隊頁（team、團隊頁的現況）、設定（時區、離開、登出）。改了就存，不用按儲存。
 //
 // 這一支只有幹部登入的時候 main.js 才載（import()），拿連結的人與其他帳號不會載到。
 // 畫面用設定那一頁的純函式（settings/src/ui.js），字與 team 的清單只有那一份；settings/src/main.js 不能 import，它一載就開始跑那一頁。

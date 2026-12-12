@@ -1,9 +1,9 @@
-// 「我的故事」（2026-09-11）。幹部與校友填，Co-President 核可，出現在 /alumni/ 上。
+// 校友頁 /alumni/ 與後台的核可（2026-09-11）。設定裡填小卡的地方 2026-12-12 拿掉了（Paul：「we are not using that anymore」），
+// 所以這裡守的是：沒有任何入口回得去、以前送來的照舊只有 Co-President 核可得了。
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { COUNTIES, BT_ROLES, storyMissing, storyStatus, storyHTML, settingsHTML,
-         saveFailMessage , setLang as settingsLang, storyPageHTML, staffTeamHTML, staffAccountHTML } from "../settings/src/ui.js";
+import { settingsHTML, saveFailMessage, setLang as settingsLang, staffTeamHTML, staffAccountHTML } from "../settings/src/ui.js";
 // 登入後的頁面 2026-10-19 起有中英切換，字典預設英文；這一支斷言的是中文，所以先切成中文。
 settingsLang("zh");
 import { alumniStoriesHTML, tabsHTML, railHTML, shellHTML, setLang } from "../admin/site/src/ui.js";
@@ -11,107 +11,17 @@ import { alumniStoriesHTML, tabsHTML, railHTML, shellHTML, setLang } from "../ad
 setLang("zh");
 import { says } from "../admin/site/src/data.js";
 
-const FULL = {
-  display_name: "張 O 睿", school: "高雄中學", county: "高雄", city: "Vancouver",
-  country: "加拿大", place: "UBC", quote: "現在換我回去講。", note: "第一次接觸 BT 是在高雄的一場講座。",
-  bt_role: "speaker", bt_team: "Curriculum Team",
-  public_story: false, story_approved: false,
-};
-
-// 縣市填錯的後果特別安靜：那個人只會不出現在圖上，沒有任何錯誤訊息。
-// 所以選單的 16 個必須跟島上的點完全一樣。
-test("★ 縣市清單跟 scripts/taiwan/cities.json 完全一致", () => {
-  const cities = JSON.parse(readFileSync(new URL("../scripts/taiwan/cities.json", import.meta.url), "utf8"));
-  assert.deepEqual([...COUNTIES].sort(), Object.keys(cities).sort());
-});
-
-test("必填缺了會被指出來，而且講的是人看得懂的名字", () => {
-  assert.deepEqual(storyMissing(FULL), []);
-  assert.deepEqual(storyMissing({ ...FULL, county: "" }), ["縣市"]);
-  // 「在 BT 做過什麼」要公開就一定要填（島上靠它走路）；team 可以不填
-  assert.deepEqual(storyMissing({ ...FULL, bt_role: "" }), ["在 BT 做過什麼"]);
-  assert.deepEqual(storyMissing({ ...FULL, bt_team: "" }), []);
-  assert.deepEqual(storyMissing({ ...FULL, quote: "", city: "" }), ["現在的城市", "一句話"]);
-});
-
-// 英文是選填的，沒有就顯示中文那一份（/alumni/ 本來就是這樣）。
-test("英文欄位不填也算填齊了", () => {
-  assert.deepEqual(storyMissing({ ...FULL, quote_en: "", note_en: "" }), []);
-});
-
-test("四種狀態各有一句話", () => {
-  // 2027-02-07：沒有「我同意」的勾了，沒公開就是還沒填齊，而且講出缺哪幾格。
-  assert.match(storyStatus({ ...FULL, public_story: false }), /還沒填齊/);
-  assert.match(storyStatus({ ...FULL, quote: "", public_story: false }), /還沒填的：.*那一句話|還沒填的：/);
-  assert.match(storyStatus({ ...FULL, public_story: true, story_approved: false }), /等 Co-President/);
-  assert.match(storyStatus({ ...FULL, public_story: true, story_approved: true }), /已經在公開的校友頁上/);
-});
-
-test("畫得出每一格，而且值會填回去", () => {
-  const h = storyHTML({ role: "alumni", name_zh: "張小睿" }, FULL);
-  assert.match(h, /張 O 睿/);
-  assert.match(h, /高雄中學/);
-  assert.match(h, /UBC/);
-  assert.match(h, /現在換我回去講/);
-  // 16 個縣市都要在選單裡
-  for (const c of COUNTIES) assert.match(h, new RegExp(">" + c + "<"));
-  // 「在 BT 做過什麼」六選一，跟資料庫的 check 同一組；填過的值要選回去；team 六個都在
-  for (const r of BT_ROLES) assert.match(h, new RegExp('value="' + r + '"'));
-  assert.deepEqual(BT_ROLES, ["cadre", "speaker", "mentor", "intern", "ambassador", "student"]);
-  assert.match(h, /value="speaker" selected/);
-  assert.match(h, /<option selected>Curriculum Team</);
-  assert.match(h, /BT 島/);
-});
-
-// 名字沒填就用 profiles 的中文姓名，不要逼他再打一次。
-test("公開顯示的名字空著時，提示帶的是他的中文姓名", () => {
-  const h = storyHTML({ role: "alumni", name_zh: "張小睿" }, { ...FULL, display_name: "" });
-  assert.match(h, /張小睿/);
-});
-
-// ⚠ 高中生還沒出發，這一區對他沒有意義。
-test("★ 學員看不到「我的故事」這一區", () => {
-  const h = settingsHTML({ role: "student", email: "a@b.c" }, "", false, null);
-  assert.equal(/#story|校友頁/.test(h), false);
-});
-
-// 2026-11-27 從設定搬到自己一頁（/settings/#story，storyPageHTML）；2026-12-12 改叫「公開校友頁的小卡」，從設定點進去。
-test("★ 幹部與校友都看得到", () => {
-  for (const role of ["cadre", "alumni"]) {
-    const me = { role, email: "a@b.c" };
-    assert.match(storyPageHTML(me, "", FULL, [], null), /公開校友頁的小卡/);
-    const way = role === "cadre" ? staffAccountHTML(me, {}) : settingsHTML(me, "", false, FULL);
-    assert.match(way, /<a class="btn ghost sm" href="[^"]*#story">/, `${role}：設定有一條路進去`);
-    assert.match(storyPageHTML(me, "", FULL, [], null), role === "cadre" ? /href="\.\.\/profile\/#settings"/ : /href="#"/, `${role}：回得去`);
-    assert.match(storyPageHTML(me, "", FULL, [], null), /data-autosave="story"/);
-    assert.doesNotMatch(settingsHTML(me, "", false, FULL), /data-autosave="story"/, `${role}：設定那一頁不再有故事那一塊`);
+// 2026-12-12：公開校友頁的小卡整個拿掉。每一種帳號的設定都沒有，舊網址 #story 也沒有東西可以開。
+test("★ 小卡拿掉了：每一種帳號的設定都沒有，程式裡也沒有任何地方寫那張表", () => {
+  for (const l of ["zh", "en"]) {
+    settingsLang(l);
+    const all = ["alumni", "intern", "student", "connection"].map(role => settingsHTML({ role, email: "a@b.c" }, ""));
+    all.push(staffTeamHTML({ role: "cadre" }) + staffAccountHTML({ role: "cadre" }, {}));
+    for (const h of all) assert.doesNotMatch(h, /#story|\.\.\/alumni\/|校友頁|[Aa]lumni page|小卡|data-autosave="(story|outcome)"/);
   }
-});
-
-// 同意的時候要看得到自己正在公開什麼，逐項列出來，不是一句「公開個人資料」。
-test("★ 同意那一句逐項列出會公開的東西", () => {
-  const h = storyHTML({ role: "alumni", name_zh: "張小睿" }, FULL);
-  for (const w of ["名字", "大頭照", "在 BT 做過什麼", "高中", "城市", "一句話", "介紹"]) assert.match(h, new RegExp(w));
-});
-
-// 離島現在不在島的資料裡。選不到就要說為什麼，不然那個人會以為是壞掉。
-test("★ 離島的人看得到一句說明", () => {
-  const h = storyHTML({ role: "alumni", name_zh: "張小睿" }, FULL);
-  assert.match(h, /澎湖|金門|馬祖/);
-});
-
-// ⚠ alumni_stories 是欄位層級授權，id 只有 INSERT 權限、沒有 UPDATE 權限。
-// .upsert() 展開後會把 id 塞進 UPDATE 的 SET 清單，整句被資料庫拒絕
-//（症狀是「按了存起來，畫面什麼都沒發生」，2026-09-02 已經被同一件事咬過一次）。
-// 所以這裡**不准出現 .upsert()**，要分成 insert / update 兩條路，
-// 而且兩句都要是字面物件——check.sh 那條欄位對帳守門是用比對式讀原始碼的，
-// `.update(patch)` 這種寫法它看不懂，會靜靜地跳過那個寫入點。
-test("★ settings/src/main.js 寫 alumni_stories 分 insert / update 兩條路，都用字面物件，不用 upsert", () => {
-  const src = readFileSync(new URL("../settings/src/main.js", import.meta.url), "utf8");
-  assert.equal(/\.from\("alumni_stories"\)[\s\S]{0,80}?\.upsert\(/.test(src), false);
-  assert.match(src, /\.from\("alumni_stories"\)[\s\S]{0,80}?\.insert\(\{/);
-  assert.match(src, /\.from\("alumni_stories"\)[\s\S]{0,80}?\.update\(\{/);
-  assert.equal(/\.from\("alumni_stories"\)[\s\S]{0,80}?\.(?:insert|update|upsert)\(\s*[^{\s]/.test(src), false);
+  settingsLang("zh");
+  for (const f of ["settings/src/main.js", "settings/src/ui.js", "settings/src/strings.js", "profile/src/staff.js", "profile/src/record.js"])
+    assert.doesNotMatch(readFileSync(new URL("../" + f, import.meta.url), "utf8"), /alumni_stories|#story|storyPageHTML|photoAlumni|rc_save_outcome/, f);
 });
 
 // ── 校友的設定頁：整條路在中段斷掉（2026-09-11 總審查的 C1 與 I2）──────
@@ -127,7 +37,7 @@ const STUDENT = { role: "student", name_zh: "小明", email: "a@b.c" };
 const CADRE = { role: "cadre", name_zh: "王平", email: "a@b.c" };
 
 test("★ 校友的設定頁不可以出現「年級」與「就讀學校」（那是問高中生的）", () => {
-  const h = settingsHTML(ALUM, "", false, FULL);
+  const h = settingsHTML(ALUM, "");
   assert.equal(/id="grade"/.test(h), false, "校友看到了年級那一格");
   assert.equal(/id="school"/.test(h), false, "校友看到了「就讀學校」那一格");
   assert.equal(/年級/.test(h), false);
@@ -137,12 +47,12 @@ test("★ 校友的設定頁不可以出現「年級」與「就讀學校」（�
 });
 
 // 2026-12-12：名字與大頭照搬到 /profile/（每一種帳號同一頁），設定這裡只指路。照片會出現在哪裡，寫在那一頁的照片底下。
-test("★ 校友的設定頁不問名字與大頭照；照片會放上校友頁這件事寫在「我的檔案」", () => {
-  const h = settingsHTML(ALUM, "", false, FULL);
+test("★ 校友的設定頁不問名字與大頭照；照片會出現在哪裡寫在「我的檔案」", () => {
+  const h = settingsHTML(ALUM, "");
   assert.doesNotMatch(h, /id="nzh"|id="nen"|data-act="avatar"|id="pub"/);
   assert.match(h, /href="\.\.\/profile\//);
   const rec = readFileSync(new URL("../profile/src/record.js", import.meta.url), "utf8");
-  for (const k of ["photoTeam", "photoIntern", "photoAlumni"]) assert.match(rec, new RegExp(k), k);
+  for (const k of ["photoTeam", "photoIntern"]) assert.match(rec, new RegExp(k), k);
 });
 
 // 三分法的另外兩份**一個字都不可以變**。這一條是上面那些改動的安全網。
@@ -158,7 +68,7 @@ test("★ 幹部與學員各自的畫面沒有變", () => {
   assert.doesNotMatch(c, /href="\.\.\/passport\/"/);
   assert.doesNotMatch(c, /data-autosave="story"/);
 
-  const s = settingsHTML(STUDENT, "", false, null);
+  const s = settingsHTML(STUDENT, "");
   assert.match(s, /id="school"/); assert.match(s, /id="grade"/); assert.match(s, /id="nl"/);
   assert.equal(/data-act="avatar"/.test(s), false);
   assert.equal(/#story/.test(s), false);
@@ -180,18 +90,9 @@ test("★ 設定頁寫 profiles 只剩學員的學校年級那一句；幹部的
   assert.ok(sites.some(x => /school: patch\.school, grade: patch\.grade/.test(x) && !/public_profile/.test(x)));
 });
 
-// ⚠ 失敗一定要說話，而且要說實話。profiles 存好了、故事那一句才失敗的時候，
-// 只說「存不起來」會讓他以為整頁都沒存到，於是把已經存好的東西再改一次。
-test("★ 只有後半失敗的時候，訊息說得出是哪一半", () => {
-  const both = saveFailMessage(false, new Error("網路斷了"));
-  assert.match(both, /存不起來/);
-  assert.match(both, /網路斷了/);
-  assert.equal(/小卡/.test(both), false);
-
-  const half = saveFailMessage(true, new Error("permission denied"));
-  assert.match(half, /你的資料存起來了/);
-  assert.match(half, /校友頁的小卡/);
-  assert.match(half, /permission denied/);
+test("★ 存不起來的時候講得出原因", () => {
+  assert.match(saveFailMessage(new Error("網路斷了")), /存不起來：網路斷了/);
+  assert.match(saveFailMessage({ code: "42501" }), /42501/);
 });
 
 // ── 第三把鑰匙：Co-President 在 /admin/ 核可（2026-09-11）─────────────
@@ -245,7 +146,7 @@ test("等核可的排在已經公開的前面", () => {
 test("★ 一個人都沒勾的時候說清楚下一步在哪", () => {
   const h = alumniStoriesHTML([], "", false);
   assert.match(h, /還沒有人/);
-  assert.match(h, /設定的「公開校友頁的小卡」/, "2026-12-12 起從設定點進去");
+  assert.match(h, /拿掉了，不會再有新的送來/, "填的地方 2026-12-12 拿掉了，不要叫人去設定找");
 });
 
 test("★ 校友頁分頁只有 Co-President 看得到", () => {

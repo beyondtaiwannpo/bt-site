@@ -50,7 +50,7 @@ export const FEATURES = [
   // 這個檔案的檔頭一直寫著「之後開放給學員的功能只要在 roles 加 student，
   // 列就自動長出來，不用另外設計一條路徑」—— 就是這一刻。
   // 2026-12-12：「我的故事」那一項拿掉了（Paul：「everybody's profile should look the same」）。頂欄只有「我的檔案」，
-  // 公開校友頁那張小卡照舊在 /settings/#story，從設定那一頁進去。
+  // 公開校友頁的小卡同一天稍晚也從設定拿掉了（Paul：「we are not using that anymore」）。
   // 人與權限（2026-11-27 從側欄搬到頂欄，Paul：「that's only senior advisor accessible… on the left tab menu, which is kind of confusing」）。
   // boards 是**唯一一個照職級過濾的項目**：Co-President 與 Senior Adviser 才畫（跟 /admin/people/ 開頁那一句、資料庫的 is_senior() 同一條）。
   // 檔頭說「不要加 board_role 的過濾」講的是「後台」那一項（一般幹部也要進得去自己 team 的申請）；這一項本來就只開給這兩種人，畫給別人只會多一個點了被彈回來的入口。
@@ -62,7 +62,7 @@ export const FEATURES = [
   { key: "myprofile",    label: { zh: "我的檔案", en: "My profile" }, href: "/profile/",    roles: ["cadre", "student", "alumni", "intern", "connection"],
     title: { zh: "我的檔案", en: "My profile" },   desc: { zh: "名字、大頭照、聯絡方式、學校、工作，還有你同意的事", en: "Name, photo, contact details, schools, work, and what you agree to" } },
   { key: "settings",     label: { zh: "設定", en: "Settings" },     href: "/settings/",     roles: ["cadre", "student", "alumni", "intern", "connection"],
-    title: { zh: "設定", en: "Settings" },         desc: { zh: "語言、team、時區、公開的團隊頁與校友頁、刪除帳號", en: "Language, teams, time zone, the public team and alumni pages, deleting your account" } },
+    title: { zh: "設定", en: "Settings" },         desc: { zh: "語言、team、時區、公開的團隊頁、刪除帳號", en: "Language, teams, time zone, the public team page, deleting your account" } },
   // 2026-10-17：實習生護照（方案 C，docs/2026-10-15-實習生護照盤點與設計.md）。
   // roles 只有 intern。Internship team 的幹部也看得到那一頁的進度牆，
   // 但這裡**不放 cadre**：那會讓其他五個 team 的幹部多一個點了被彈回來的入口，

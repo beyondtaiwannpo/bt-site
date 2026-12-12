@@ -11,6 +11,24 @@
   ],
   "updates": [
     {
+      "id": "2026-12-12-no-alumni-card",
+      "date": "2026-12-12",
+      "kind": "better",
+      "area": {
+        "zh": "設定",
+        "en": "Settings"
+      },
+      "title": {
+        "zh": "設定裡的校友頁小卡拿掉了",
+        "en": "The alumni page card is gone from Settings"
+      },
+      "body": {
+        "zh": "「公開校友頁的小卡」沒有在用了，所以從設定拿掉，不用再填。你的名字、照片、學校和工作照舊在「我的檔案」改。",
+        "en": "We no longer use the alumni page card, so it has been removed from Settings and there is nothing to fill in. Your name, photo, schools and work are still edited on My profile."
+      },
+      "link": "profile/"
+    },
+    {
       "id": "2026-12-12-one-cadre-page",
       "date": "2026-12-12",
       "kind": "better",

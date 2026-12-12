@@ -26,7 +26,6 @@ export const RTX = {
   // 2026-12-12：每一種帳號都在這裡放照片（以前幹部、校友、實習生在設定頁）。幹部的會上公開的團隊頁，上傳之前要講清楚。
   photoTeam: ["這張照片會放上任何人都看得到的團隊頁，也會出現在幹部的進度牆。", "This photo goes on the public Team page, which anyone can see, and on the cadre progress wall."],
   photoIntern: ["這張照片會出現在實習生的進度牆，不會放上公開的頁面。", "This photo shows on the intern progress wall, not on a public page."],
-  photoAlumni: ["你填了校友頁的話，這張照片會跟著出現在公開的校友頁。", "If you fill in your alumni page card, this photo shows with it on the public alumni page."],
   lang: ["English", "中文"],
   btNote: ["這一塊是 BT 記的，這裡不能改。有不對的地方，寫信到 main@beyondtaiwannpo.com。", "BT keeps this part, so it cannot be changed here. If something is wrong, write to main@beyondtaiwannpo.com."],
   btNone: ["現在還沒有紀錄。之後你參加 BT 的活動，會出現在這裡。", "Nothing here yet. BT events you take part in will show up here."],
@@ -138,7 +137,7 @@ function rowsHTML(kind, s, v) {
 export function recordHTML(s, v) {
   const en = v.en, er = v.errors || {}, rec = s.rec, up = (v.up || {}).rec, nu = rec.photo;
   const f = (p, o) => UI.fieldHTML(p, s, er, en, o);
-  const m = v.meta || {}, where = { cadre: "photoTeam", intern: "photoIntern", alumni: "photoAlumni" }[(m.me || {}).role];
+  const m = v.meta || {}, where = { cadre: "photoTeam", intern: "photoIntern" }[(m.me || {}).role];
   const photo = `<div class="pf-pic"><span class="pf-l">${esc(rt("photo", en))}</span><label class="btn ghost pf-file">${esc(rt(up ? "photoUp" : photoNow(m) || nu ? "photoPick" : "photoAdd", en))}<input type="file" data-rec-photo accept="image/jpeg,image/png,image/webp"${up || v.busy ? " disabled" : ""}></label>
     <p class="pf-h">${esc(rt(nu ? "photoNew" : "photoNote", en, { n: PHOTO_MAX_MB }))}${where ? ` ${esc(rt(where, en))}` : ""}</p><p class="pf-err" role="alert"${er["rec.photo"] ? "" : " hidden"}>${er["rec.photo"] ? esc(UI.errorText(er["rec.photo"], en)) : ""}</p></div>`;
   const job = ["job_title", "job_org"].some(k => str(s[k]).trim() || UI.isLinked(s, k)) ? f("job_title") + f("job_org") : "";

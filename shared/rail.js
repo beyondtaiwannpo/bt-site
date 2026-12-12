@@ -1176,7 +1176,7 @@ export const TOURS = [
       b: { zh: "「進度牆」看每一位幹部蓋到哪裡。", en: "The progress wall shows how far every cadre has got." } },
   ] },
 
-  // ── 我的檔案（/profile/，幹部的檔案與設定合成這一頁，2026-12-12）與公開校友頁的小卡（/settings/#story）。沒有側欄，右下角那一顆由 mountHelp 掛（2026-11-28）──
+  // ── 我的檔案（/profile/，幹部的檔案與設定合成這一頁，2026-12-12）。沒有側欄，右下角那一顆由 mountHelp 掛（2026-11-28）──
   { id: "my-profile", page: "profile:me", steps: [
     { at: ".pf-tabs", t: { zh: "檔案和設定都在這一頁", en: "Your profile and settings are one page" },
       b: { zh: "上面一排是分頁。「我的檔案」和問卷那幾頁改完要按「儲存」；「團隊頁」和「設定」改了就存。點右上角你的名字也會到這裡。", en: "Use the tabs to move around. My profile and the question pages need Save; Team page and Settings save as you change them. Your name at the top right brings you here." } },
@@ -1190,18 +1190,6 @@ export const TOURS = [
       b: { zh: "按「改」或「設定」，打你住的城市，點一個就存。時間看板與會議信的時間都照這個時區，搬家記得回來改。", en: "Press Change or Set, type your city and click one to save. Availability and meeting emails use this time zone; update it if you move." } },
     { at: ".signout-row", t: { zh: "登出", en: "Sign out" },
       b: { zh: "在「設定」的最下面。借別人的電腦用完記得按。", en: "At the bottom of Settings. Press it when you are done on someone else's computer." } },
-  ] },
-  { id: "my-story", page: "settings:story", steps: [
-    { at: ".card > h2", t: { zh: "公開校友頁的小卡", en: "Alumni page card" },
-      b: { zh: "想出現在公開校友頁的航線圖才要填。改了就存，填齊之後送去等 Co-President 核可。", en: "Only needed if you want to appear on the public alumni route map. It saves as you type, and goes to a Co-President once it is complete." } },
-    { at: "#sname", t: { zh: "先填名字與在 BT 做過什麼", en: "Start with name and role" },
-      b: { zh: "照校友頁卡片的順序填。名字想遮字就寫成「張 O 睿」，空著就用你的姓名。再選在 BT 做過什麼、哪一個 team。", en: "Fill it in the order of the alumni card. To mask your name write it like 張 O 睿; blank uses your name. Then pick your BT role and team." } },
-    { at: "#sschool", t: { zh: "從哪裡飛到哪裡", en: "Where you flew from and to" },
-      b: { zh: "填你的高中，縣市會自己帶。再填現在的城市、國家與學校或公司。航線圖就是從你的高中畫到現在的城市。", en: "Type your high school and the county fills in. Then your current city, country and school or workplace. The map draws a line between them." } },
-    { at: "#squote", t: { zh: "一句話與一段介紹", en: "A line and an intro" },
-      b: { zh: "寫給之後的高中生看。英文版在下面那一塊，點開再填，沒填的話英文頁用中文。", en: "Write for future high school students. The English versions are in the section below; open it to fill them in." } },
-    { at: "[data-story-status]", t: { zh: "現在公開了沒", en: "Is it public yet?" },
-      b: { zh: "這一行寫還缺什麼、在等核可、或已經在校友頁上。想拿下來，把那一句話清空就好。", en: "This line says what is missing, whether it is waiting for approval, or that it is live. To take it down, clear the line." } },
   ] },
 
   // ── 搜尋（/admin/search/）──
@@ -1915,7 +1903,7 @@ export const TOURS = [
   ] },
   { id: "site-stories", page: "site:stories", steps: [
     { at: AT_HEAD, t: { zh: "校友故事", en: "Alumni stories" },
-      b: { zh: "決定誰出現在對外的 /alumni/ 航線圖上。小卡是校友自己在設定裡的「公開校友頁的小卡」寫的，填齊就是願意公開。", en: "Decide who appears on the public /alumni/ route map. Alumni fill in their own Alumni page card under Settings; a complete card means they are happy to be public." } },
+      b: { zh: "決定誰出現在對外的 /alumni/ 航線圖上。2026-12-12 起設定裡沒有填寫的地方了，這裡只剩以前送來的。", en: "Decide who appears on the public /alumni/ route map. Since 2026-12-12 there is no form for it in Settings, so only earlier submissions appear here." } },
     { at: [".main .section .note", ".main .section"], t: { zh: "核可之前看三件事", en: "Three checks before approving" },
       b: { zh: "真的是 BT 校友嗎、這段字能用 BT 的名義放出去嗎、他說在 BT 做過的事是真的嗎。", en: "Are they really BT alumni, is the text fine under BT's name, and did they really do what they say?" } },
     { at: [".main input[data-act='approve-story']", ".main .section .empty"], t: { zh: "核可", en: "Approve" },
@@ -2234,10 +2222,10 @@ function tKey(e) {
   if (!typing && e.key === "ArrowRight") { e.preventDefault(); tGo(1); }
   else if (!typing && e.key === "ArrowLeft") { e.preventDefault(); tGo(-1); }
 }
-// 不在側欄、但有自己的導覽的頁（2026-11-28）：我的護照（在頂欄）、我的檔案（含設定）、校友頁的小卡。test/tour.test.mjs 要求每一頁都有一段。
-export const OFF_RAIL_PAGES = ["passport:", "profile:me", "settings:story"];
-// 沒有側欄的幹部頁（我的檔案、校友頁的小卡，2026-11-28 Paul：「started on the tour for every new pages」）也要有右下角那兩顆：
-//   「怎麼用」與「回報問題、許願功能」。那一頁的 main.js 每次重畫叫這一支，page 寫成 tourPage(group, tab) 那一種（例如 settings:story）。
+// 不在側欄、但有自己的導覽的頁（2026-11-28）：我的護照（在頂欄）、我的檔案（含設定）。test/tour.test.mjs 要求每一頁都有一段。
+export const OFF_RAIL_PAGES = ["passport:", "profile:me"];
+// 沒有側欄的幹部頁（我的檔案，2026-11-28 Paul：「started on the tour for every new pages」）也要有右下角那兩顆：
+//   「怎麼用」與「回報問題、許願功能」。那一頁的 main.js 每次重畫叫這一支，page 寫成 tourPage(group, tab) 那一種（例如 profile:me）。
 export function mountHelp(group, tab, me, L) {
   if (typeof document !== "undefined" && me && me.role === "cadre") { mountFeedback(L); mountTour(group, tab, me, L); }
 }
