@@ -52,8 +52,8 @@ export const MINE = {
   "sent.note":        { zh: "沒收到的話，先看一下垃圾郵件匣。連結大約一小時內有效，過期了再回來要一次就好。", en: "If it does not arrive, check your spam folder. The link works for about an hour. If it expires, come back and ask for another." },
   "sent.help":        { zh: "試了幾次都收不到？寄信到 main@beyondtaiwannpo.com，我們直接幫你處理。", en: "Still nothing after a few tries? Write to main@beyondtaiwannpo.com and we will sort it out." },
   // 註冊完等確認信
-  "check.title":      { zh: "去收一封信", en: "Check your email" },
-  "check.sub":        { zh: "我們寄了一封確認信到 <b>{email}</b>。點裡面的連結就完成註冊。", en: "We sent a confirmation email to <b>{email}</b>. Click the link inside to finish signing up." },
+  "check.title":      { zh: "驗證信已傳送", en: "Verification email sent" },
+  "check.sub":        { zh: "我們寄了一封驗證信到 <b>{email}</b>。點裡面的連結就完成註冊。", en: "We sent a verification email to <b>{email}</b>. Click the link inside to finish signing up." },
   "check.yourEmail":  { zh: "你的信箱", en: "your inbox" },
   "check.note":       { zh: "沒收到的話先看垃圾郵件匣。信可能要等一兩分鐘。", en: "If it does not arrive, check your spam folder. It can take a minute or two." },
   "check.done":       { zh: "我點過了，去登入", en: "I clicked it, take me to sign in" },

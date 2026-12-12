@@ -48,6 +48,8 @@
 <link rel="modulepreload" href="../vendor/supabase-js.js">
 <link rel="modulepreload" href="../shared/supabase-config.js">
 <link rel="modulepreload" href="./src/ui.js">
+<link rel="modulepreload" href="./src/record.js">
+<link rel="modulepreload" href="./src/tour.js">
 
 <script>
   /* 語言：預設中文，網址上有 ?lang=en 才是英文（這一頁的讀者多半是台灣人，在國外的也是）。
@@ -131,7 +133,7 @@ html[data-lang="zh"] .pf-card h2{font-family:var(--han);font-weight:900;font-siz
 }
 .pf-f{margin:0 0 18px;min-width:0}
 .pf-l{display:block;font-weight:600;font-size:16px;line-height:1.5;margin:0 0 5px;color:var(--ink)}
-.pf-f input[type=text],.pf-f input[type=email],.pf-f input[type=tel],.pf-f textarea{
+.pf-f input[type=text],.pf-f input[type=url],.pf-f input[type=email],.pf-f input[type=tel],.pf-f textarea{
   display:block;width:100%;font-family:var(--body);font-size:16px;color:var(--ink);padding:12px 14px;
   border:1px solid rgba(16,42,134,.28);border-radius:12px;background:rgba(255,255,255,.8);
   transition:border-color var(--dur-2) var(--ease),background var(--dur-2) var(--ease)}
@@ -147,10 +149,48 @@ html[data-lang="zh"] .pf-card h2{font-family:var(--han);font-weight:900;font-siz
 .pf-opt b{display:block;font-weight:600}
 .pf-opt .pf-oh{display:block;font-size:14px;line-height:1.55;color:rgba(16,42,134,.82);margin-top:3px}
 .pf-bad .pf-opt{border-color:var(--bt-navy);border-width:2px}
-/* 2026-12-11：.pf-rows、.pf-row、.pf-del、.pf-empty（「學經歷」那一頁一筆一筆的框與「拿掉這一筆」）拿掉了，那一頁整頁拿掉了。 */
+/* 2026-12-11：.pf-rows、.pf-row、.pf-rm、.pf-empty（「學經歷」那一頁一筆一筆的框與「拿掉這一筆」）拿掉了，那一頁整頁拿掉了。 */
 .pf-photo{display:flex;gap:14px;align-items:center;margin:4px 0 6px}
 .pf-photo img{width:72px;height:72px;flex:none;border-radius:999px;object-fit:cover;background:rgba(255,196,108,.35)}
 .pf-photo .pf-h{margin:0;min-width:0}
+/* ── 登入的人的「我的檔案」（2026-12-11，src/record.js）── 排法跟後台一個人的那一頁一樣，一塊一條線。 */
+.pf-wide-page main{max-width:980px}
+.pf-me{display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px;margin:0 0 22px}
+.pf-me-pic{width:84px;height:84px;flex:none;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:rgba(16,42,134,.12);color:var(--bt-navy);font:700 34px/1 var(--display)}
+.pf-me-pic img{width:100%;height:100%;object-fit:cover;display:block}
+.pf-me-t{flex:1 1 260px;min-width:0}
+.pf-me h1{margin:0 0 4px;overflow-wrap:anywhere}
+.pf-me p{margin:0;font-size:15.5px;line-height:1.6}
+.pf-me-nav{display:flex;flex-wrap:wrap;gap:4px 18px}
+.pf-me-nav a,.pf-me-nav button{display:inline-flex;align-items:center;min-height:44px;margin:0;padding:0;border:0;background:none;color:var(--ink);font:600 15px/1.2 var(--body);text-decoration:underline;text-underline-offset:4px}
+.pf-sec + .pf-sec{margin-top:30px;padding-top:26px;border-top:1px solid rgba(16,42,134,.14)}
+.pf-pic{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 20px}
+.pf-pic .pf-l{flex:0 0 100%;margin:0}
+.pf-pic p{margin:0}
+.pf-file{position:relative;overflow:hidden;padding:13px 22px}
+.pf-file input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+.pf-file:focus-within{outline:var(--ring);outline-offset:var(--ring-gap)}
+.pf-tags{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px;padding:0}
+.pf-tags li{padding:6px 14px;border-radius:999px;background:rgba(255,196,108,.34);font-size:15px;line-height:1.5}
+.pf-evs{list-style:none;margin:0;padding:0}
+.pf-evs li{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;padding:9px 0;border-top:1px solid rgba(16,42,134,.1);font-size:16px;line-height:1.5}
+.pf-evs li:first-child{border-top:0}
+.pf-evs b{font-weight:600}
+.pf-evs span{font-size:14.5px;color:rgba(16,42,134,.82)}
+.pf-none{margin:0 0 14px;font-size:16px}
+.pf-rrows{list-style:none;margin:0 0 14px;padding:0}
+.pf-rrow{padding:16px 16px 12px;margin:0 0 12px;border:1px solid rgba(16,42,134,.16);border-radius:16px;background:rgba(255,255,255,.5)}
+.pf-rgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+.pf-rgrid .pf-c-name,.pf-rgrid .pf-c-level,.pf-rgrid .pf-c-org,.pf-rgrid .pf-c-title{grid-column:1 / -1}
+.pf-rgrid .pf-f{margin-bottom:12px}
+@media (min-width:760px){
+  .pf-rgrid{grid-template-columns:minmax(0,2.4fr) minmax(0,1.6fr) minmax(0,.8fr) minmax(0,.8fr)}
+  .pf-rgrid .pf-c-name,.pf-rgrid .pf-c-level,.pf-rgrid .pf-c-org,.pf-rgrid .pf-c-title{grid-column:auto}
+}
+.pf-f select{display:block;width:100%;height:50px;font-family:var(--body);font-size:16px;color:var(--ink);padding:0 12px;border:1px solid rgba(16,42,134,.28);border-radius:12px;background:rgba(255,255,255,.8)}
+.pf-rgrid input[type=text]{height:50px}
+.pf-f input[readonly]{background:rgba(16,42,134,.06);border-style:dashed}
+.pf-rm{min-height:44px;padding:0;border:0;background:none;color:var(--ink);font:600 15px/1.2 var(--body);text-decoration:underline;text-underline-offset:4px}
 .pf-save{margin-top:26px;padding-top:22px;border-top:1px solid rgba(16,42,134,.14)}
 .pf-nav{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:26px}
 .pf-oh a{color:inherit}
@@ -164,6 +204,51 @@ html[data-lang="zh"] .pf-card h2{font-family:var(--han);font-weight:900;font-siz
 .pf-accnav{margin:4px 0 12px}
 .pf-self{margin:-4px 0 16px}
 .pf-self a,.pf-wrong a{color:var(--ink);font-weight:600}
+/* ── 第一次登入的導覽（2026-12-11，src/tour.js）── 暗的那一層是洞外面的大陰影，所以洞一滑、亮的地方就跟著走。 */
+#pf-tour{position:fixed;inset:0;z-index:1000;overflow:hidden}
+.t-hole{position:absolute;left:0;top:0;border-radius:18px;box-shadow:0 0 0 200vmax rgba(16,42,134,.72),inset 0 0 0 3px var(--bt-orange);opacity:0;transition:transform .5s cubic-bezier(.3,.7,.2,1),width .5s cubic-bezier(.3,.7,.2,1),height .5s cubic-bezier(.3,.7,.2,1),opacity .3s}
+#pf-tour.t-on .t-hole{opacity:1}
+#pf-tour.t-none{background:rgba(16,42,134,.72)}
+#pf-tour.t-none .t-hole{visibility:hidden}
+.t-card{position:absolute;left:0;top:0;width:min(380px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;padding:18px 20px 16px;border-radius:20px;background:#fffdf8;color:var(--ink);box-shadow:0 18px 50px rgba(16,42,134,.4)}
+/* 第一張小卡直接出現在中間，之後才滑。 */
+#pf-tour.t-on .t-card{transition:transform .5s cubic-bezier(.3,.7,.2,1)}
+.t-card h2{margin:14px 0 6px;font-size:21px;line-height:1.35;outline:0;overflow-wrap:anywhere}
+.t-card p{margin:0;font-size:16px;line-height:1.65}
+.t-dots{display:flex;gap:7px;margin:14px 0 12px}
+.t-dots i{width:8px;height:8px;border-radius:999px;background:rgba(16,42,134,.2);transition:width .3s,background .3s}
+.t-dots i.on{width:22px;background:var(--bt-orange)}
+.t-nav{display:flex;align-items:center;gap:8px}
+.t-nav span{flex:1}
+.t-nav .btn{min-height:44px;margin:0;padding:11px 18px;font-size:15.5px}
+.t-skip{min-height:44px;padding:0;border:0;background:none;color:var(--ink);font:600 15px/1.2 var(--body);text-decoration:underline;text-underline-offset:4px}
+/* 小卡上的示範：一隻手點過去，東西跟著變。每一段 3.2 秒，一直重複。 */
+.t-scene{position:relative;height:96px;border-radius:14px;background:rgba(255,196,108,.24);overflow:hidden}
+.t-scene i,.t-scene b{position:absolute;display:block}
+.t-hand{left:50%;top:50%;width:22px;height:22px;margin:-4px 0 0 2px;border-radius:50%;background:rgba(255,255,255,.9);border:3px solid var(--bt-navy);animation:t-hand 3.2s ease-in-out infinite}
+.t-ring{left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;border:3px dashed rgba(16,42,134,.45);background:rgba(255,255,255,.7)}
+.t-face{left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:radial-gradient(circle at 50% 38%,var(--bt-cream) 0 12px,transparent 12.5px),radial-gradient(circle at 50% 108%,var(--bt-cream) 0 27px,transparent 27.5px),var(--bt-navy);animation:t-pop 3.2s ease-in-out infinite}
+.ts-hi .t-face{animation:t-hello 3.2s ease-in-out infinite}
+.t-box{left:50%;top:50%;width:190px;height:42px;margin:-21px 0 0 -95px;border-radius:11px;border:2px solid rgba(16,42,134,.4);background:#fff}
+.t-box b{left:13px;top:13px;height:12px;width:120px;border-radius:6px;background:var(--bt-navy);transform-origin:left;animation:t-type 3.2s ease-in-out infinite}
+.ts-type .t-hand{margin-left:58px}
+.t-row,.t-plus{left:50%;width:190px;height:20px;margin-left:-95px;border-radius:7px;background:rgba(16,42,134,.22)}
+.t-row{top:14px}
+.t-row.t-new{top:40px;background:var(--bt-navy);transform-origin:top;animation:t-new 3.2s ease-in-out infinite}
+.t-plus{top:66px;width:92px;margin-left:-46px;background:var(--bt-orange)}
+.ts-rows .t-hand{top:66px;margin-top:2px}
+.t-tick{left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -84px;border-radius:9px;border:3px solid var(--bt-navy);background:#fff}
+.t-tick::after{content:"";position:absolute;left:9px;top:2px;width:8px;height:15px;border:solid var(--bt-navy);border-width:0 4px 4px 0;transform:rotate(43deg);animation:t-check 3.2s ease-in-out infinite}
+.t-line{left:50%;top:50%;width:112px;height:12px;margin:-6px 0 0 -34px;border-radius:6px;background:rgba(16,42,134,.3)}
+.ts-tick .t-hand{margin-left:-70px}
+.t-btn{left:50%;top:50%;width:120px;height:42px;margin:-21px 0 0 -60px;border-radius:999px;background:var(--bt-orange);animation:t-press 3.2s ease-in-out infinite}
+@keyframes t-hand{0%{transform:translate(64px,44px);opacity:0}22%{opacity:1}36%{transform:none}44%{transform:scale(.72)}52%{transform:none}80%{transform:none;opacity:1}100%{transform:translate(64px,44px);opacity:0}}
+@keyframes t-pop{0%,44%{transform:scale(0);opacity:0}58%{transform:scale(1.08);opacity:1}64%,92%{transform:none;opacity:1}100%{transform:none;opacity:0}}
+@keyframes t-hello{0%,100%{transform:none}25%{transform:rotate(-8deg) scale(1.04)}60%{transform:rotate(8deg) scale(1.04)}}
+@keyframes t-type{0%,46%{transform:scaleX(0)}80%,100%{transform:none}}
+@keyframes t-new{0%,46%{transform:scaleY(0);opacity:0}60%,92%{transform:none;opacity:1}100%{opacity:0}}
+@keyframes t-check{0%,44%{opacity:0}48%,74%{opacity:1}80%,100%{opacity:0}}
+@keyframes t-press{0%,40%{transform:none}45%{transform:scale(.93)}54%,100%{transform:none}}
 footer{margin-top:clamp(56px,9vh,120px);padding:28px var(--gut) 40px;font-size:13.5px;line-height:1.7;opacity:.85}
 footer p{margin:0 0 6px}
 footer a{color:var(--ink);font-weight:600}

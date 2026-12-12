@@ -21,6 +21,7 @@
 // 2026-12-11：「學經歷」那個分頁拿掉了（Paul 選「整頁拿掉」），學校與工作改成表單編輯器裡的題目。現在是「關於我」，後面一套題目一個分頁。
 
 import * as F from "../../shared/forms.js";
+import * as R from "./record.js";
 
 export const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 export const MAIL = "main@beyondtaiwannpo.com";
@@ -103,6 +104,7 @@ export const CONSENT = {
 
 // 畫面上其他的字：[中文, 英文]。{x} 是要代入的值。
 export const TX = {
+  s_record: ["我的檔案", "My profile"],   // 2026-12-11：登入的人的第一個分頁（./record.js）
   title: ["感謝您願意成為 BT 的一份子。", "Thank you for being part of BT."],
   s_about: ["關於我", "About me"], s_story: ["你的故事", "Your story"], s_empty: ["你在 BT 的資料", "Your details with BT"], s_consent: ["同意與意願", "Consent"],
   emptyNote: ["現在沒有要請你填的東西。有問題的話寫信到 main@beyondtaiwannpo.com。", "There is nothing for you to fill in right now. If you have a question, write to main@beyondtaiwannpo.com."], s_alumni: ["校友頁", "Alumni page"],
@@ -254,6 +256,10 @@ export const ERR = {
   row_need_org: ["這一筆少了公司或單位的名字。補上去，或是把這一筆拿掉。", "This entry has no organisation name. Add one, or remove the entry."],
   years_backwards: ["結束的年份不能比開始的早。", "The end year cannot be before the start year."],
   // 2027-03-09：照片沒有寫進名單（傳完太久才存、或那張不是這條連結傳的）。其他的在這之前已經存好了。
+  photo_type: ["照片要是 JPG、PNG 或 WebP。", "The photo needs to be a JPG, PNG or WebP."],
+  photo_big: ["照片太大了，最多 5 MB。", "That photo is too large. The limit is 5 MB."],
+  photo_fail: ["照片沒傳上去，再選一次試試看。", "The photo did not upload. Please choose it again."],
+  photo_many: ["今天換照片的次數已經到上限了，明天再傳一次就好。", "You have changed your photo too many times today. Please upload it again tomorrow."],
   bad_photo: ["其他的都存好了，只有照片沒有存進名單。再選一次照片，然後按儲存。",
               "Everything else was saved, but the photo did not reach your record. Please choose the photo again and press Save."],
   network: ["連不上 BT 的資料庫，所以還沒存進去。你打的內容都還在，確認網路之後再按一次儲存。",
@@ -267,7 +273,7 @@ export function parseError(err) {
   const tl = m.match(/too_long:([a-z0-9_.]+)/);
   if (tl) return { code: "too_long", field: tl[1] };
   // too_many_rows 要排在 too_many 前面：後者是前者的開頭。
-  for (const c of ["bad_link", "need_name", "bad_email", "too_many_rows", "too_many", "bad_list", "bad_year", "years_backwards", "row_need_school", "row_need_org", "bad_photo", "need_age", "under_18", "need_email", "need_school", "bad_grad_year", "need_agree"]) if (m.includes(c)) return { code: c, field: "" };
+  for (const c of ["photo_type", "photo_big", "photo_fail", "photo_many", "bad_link", "need_name", "bad_email", "too_many_rows", "too_many", "bad_list", "bad_year", "years_backwards", "row_need_school", "row_need_org", "bad_photo", "need_age", "under_18", "need_email", "need_school", "bad_grad_year", "need_agree"]) if (m.includes(c)) return { code: c, field: "" };
   if (m.includes("too_long")) return { code: "too_long", field: "" };
   if (/failed to fetch|networkerror|load failed|network request failed|fetch failed|no_client/i.test(m)) return { code: "network", field: "" };
   return { code: "unknown", field: "" };
@@ -327,10 +333,32 @@ export const showsStory = () => false;
 // 這個人的檔案有哪幾個分頁：一套題目一個。「關於我」那一頁 2026-12-11 拿掉了（Paul：「Delete that」，名字、聯絡方式這些要問就放進題目裡、寫回名單）。
 // 一套題目都沒有、也不是校友或幹部的人，剩一頁說「現在沒有要填的」。
 export function tabsOf(state) {
-  const tabs = setOrder(state).map(x => ({ k: "set", set: x }))
+  const own = state && state.rec ? setOrder(state).filter(x => inputsOf(x).some(q => !covered(state).has(q.id))) : setOrder(state);
+  const tabs = (state && state.rec ? [{ k: "record" }] : []).concat(own.map(x => ({ k: "set", set: x })))
     .concat(state && state.alumni ? [{ k: "alumni" }] : [])    // 2027-02-10：校友多一頁，排最後（main.js 在登入的校友身上才放 state.alumni）
     .concat(state && state.member ? [{ k: "member" }] : []);   // 2027-02-12：幹部多一頁（main.js 在登入的幹部身上才放 state.member）
   return tabs.length ? tabs : [{ k: state && state.join ? "about" : "empty" }];
+}
+// 登入的人的「我的檔案」那一頁已經有的題目（名字、聯絡方式、學校、工作…）：問卷那幾頁不再畫第二次，也不擋必填。
+// 一題的每一格都寫回名單才算；只有幾格寫回的照舊畫。
+export function covered(state) {
+  const lk = linkedBoxes(state), out = new Set();
+  for (const q of setInputs(state)) if (F.rowLinkOf(q) || lk.filter(l => l.q.id === q.id).length >= F.boxesOf(q).length) out.add(q.id);
+  return out;
+}
+// 登入的人：把名單上的學校、工作、標籤放進狀態（rows 是 rc_public_profile_rows、info 是 rc_my_record）。
+// 資料庫少了哪一支存不了就不放，畫面照舊是問卷那幾頁。
+export const withRecord = (s, rows, info) => (rows && rows.v && s.ctV && s.aboutV ? Object.assign(s, { rec: R.recFrom(rowsIn(rows), info) }) : s);
+export const recDraft = R.recDraft;
+// 「同意」那幾個勾在第幾個分頁（導覽要指給他看），沒有就 0。
+export const consentAt = s => tabsOf(s).findIndex(x => x.k === "set" && hasFlags(x.set)) + 1;
+// 「我的檔案」那一頁的格子讀回狀態，再把同一格名單的題目答案跟著換掉（不然下一頁會拿舊的蓋回來）。不在那一頁就原樣回。
+export function readRecord(fields, state) {
+  const all = Array.from(fields || []);
+  if (!state.rec || !all.some(f => f && f.name === "rec.on")) return state;
+  const s = clone(readForm(all, state)); s.rec = R.readRecRows(all, s.rec);
+  for (const l of linkedBoxes(s)) if (l.path !== F.PHOTO_LINK.v) boxSet(s, l.q, l.box, pathGet(s, l.path));
+  return s;
 }
 // ── 先填「關於你」，後面的才打開（2026-12-11 深夜）────────────────────────
 // Paul：「in order for us to create a login link, they have to fill out the email… So create that order sequence as well」。
@@ -489,6 +517,7 @@ function legacyRows(s) {
 }
 // 要送給 rc_public_profile_rows_save 的那一份。表單裡沒有這兩種題目（或都被藏起來）就回 null，不用叫。
 export function rowsPayload(state) {
+  if (state && state.rec) return R.recRows(state.rec);
   const rq = rowQs(state), out = {};
   for (const kind of ROW_KINDS) if (rq[kind] && !rq[kind].hidden) out[kind] = gridToRows(rq[kind], (state.answers || {})[rq[kind].q.id]);
   return Object.keys(out).length ? out : null;
@@ -516,17 +545,18 @@ function legacyOut(s, rp) {
 }
 // 這兩題的檢查：一筆有寫東西就要有名字（學校要校名，工作要公司或職稱）、年份要是 1950 到 2100 的四位數、結束年不能比開始年早。
 function rowErrors(s, en) {
-  const rq = rowQs(s), out = {};
+  const rq = s.rec ? {} : rowQs(s), out = {};
   for (const kind of ROW_KINDS) {
-    if (!rq[kind] || rq[kind].hidden) continue;
+    if (!s.rec && (!rq[kind] || rq[kind].hidden)) continue;
     let code = "";
-    for (const r of gridToRows(rq[kind], (s.answers || {})[rq[kind].q.id])) {
+    for (const r of s.rec ? R.cleanRows(kind, s.rec[kind]) : gridToRows(rq[kind], (s.answers || {})[rq[kind].q.id])) {
       if (kind === "schools" ? !r.name : !(r.org || r.title)) code = code || (kind === "schools" ? "row_need_school" : "row_need_org");
       else if (len(r.name || r.org) > LIMITS.institution || len(r.title) > LIMITS.title) code = code || "too_long:row";
       else if (!yearOk(r.from) || !yearOk(r.to)) code = code || "bad_year";
       else if (r.from && r.to && Number(r.from) > Number(r.to)) code = code || "years_backwards";
     }
-    if (code) out["ans." + rq[kind].q.id] = "fx:" + errorText(code, !!en);
+    if (code && s.rec) out["rec." + kind] = code;
+    else if (code) out["ans." + rq[kind].q.id] = "fx:" + errorText(code, !!en);
   }
   return out;
 }
@@ -551,7 +581,7 @@ export function linkedBoxes(state) {
 export function aboutPayload(state) {
   const s = state || {};
   if (!s.aboutV) return null;
-  const ks = ABOUT_KEYS.filter(k => isLinked(s, k));
+  const ks = ABOUT_KEYS.filter(k => s.rec || isLinked(s, k));
   return ks.length ? Object.assign({}, obj(ks, k => str(s[k]).trim())) : null;
 }
 // ── 照片那一格（2027-03-09，Paul：「the file that I choose needed to be saved to records as their avatar」）──
@@ -585,6 +615,7 @@ export function photoPath(slot, file) {
 }
 // 存的時候要寫進名單的那一張：照片那一格現在的值是剛傳好的路徑才回它（沒換照片、或那一題被條件邏輯藏起來就回 ""）。
 export function photoAnswer(state) {
+  if (state && state.rec && state.rec.photo) return PHOTO_PATH_RE.test(state.rec.photo) ? state.rec.photo : "";
   const p = photoBox(state); if (!p) return "";
   const set = (state.sets || []).find(x => inputsOf(x).some(q => String(q.id) === String(p.q.id)));
   if (set && setEval(state, set).hidden.has(p.q.id)) return "";
@@ -595,7 +626,7 @@ export function photoAnswer(state) {
 export function contactsPayload(state) {
   const s = state || {};
   if (!s.ctV) return null;
-  const ks = EXTRA_CONTACTS.filter(k => isLinked(s, "contacts." + k));
+  const ks = EXTRA_CONTACTS.filter(k => s.rec || isLinked(s, "contacts." + k));
   return ks.length ? { contacts: obj(ks, k => str((s.contacts || {})[k]).trim()) } : null;
 }
 export const isLinked = (state, path) => linkedBoxes(state).some(l => l.path === path);
@@ -617,9 +648,10 @@ function pullLinked(s) {
   return s;
 }
 // 題目的格子 → 名單那一格（setField 只認得它認得的路徑，回新的一份）。
-function pushLinked(state) {
+// only：只寫這幾題（登入的人：畫面上真的有的那幾題。沒畫出來的，名單那一份才是對的）。
+function pushLinked(state, only) {
   let s = state;
-  for (const l of linkedBoxes(state)) s = setField(s, l.path, boxGet(s, l.q, l.box).trim());
+  for (const l of linkedBoxes(state)) if (!only || only.has(l.q.id)) s = setField(s, l.path, boxGet(s, l.q, l.box).trim());
   return s;
 }
 // ── 一套故事題（2027-01-26）────────────────────────────────────────────
@@ -636,15 +668,15 @@ const setEval = (s, set) => F.evaluate((set && set.questions) || [], s.answers |
 // 兩套用同一個代號的題目是同一題（資料庫只存一份）：在這一套改了，另一套那一題跟著改，不然存的時候排前面的那一套會把它蓋回去。
 export function readSet(root, state) {
   if (!hasSets(state) || !root) return state;
-  const s = clone(state), all = setInputs(s);
+  const s = clone(state), all = setInputs(s), seen = new Set();
   for (const q of all) if (root.querySelector(`[data-fx="${String(q.id).replace(/"/g, "")}"]`)) {
     // 整題上傳的題：畫面上沒有值可讀（引擎的 readValue 回 null），答案是傳完記下來的路徑（putFile），這裡不動。
     if (q.type === "file") continue;
-    const v = F.readValue(root, q);
+    const v = F.readValue(root, q); seen.add(q.id);
     s.answers[q.id] = v;
     for (const o of all) if (o.id !== q.id && o.type === q.type && storyKey(o) === storyKey(q)) s.answers[o.id] = Array.isArray(v) ? clone(v) : v;
   }
-  return pushLinked(s);
+  return pushLinked(s, s.rec ? seen : null);
 }
 // ── 上傳檔案（2027-03-08，supabase/migrations/2027-03-08-uploads-everywhere.sql）──────────────
 // 檔案放在私人的 rc-uploads，路徑是 <那一套>/<這條連結的雜湊>/<題目>-<亂數>.<副檔名>。
@@ -771,7 +803,7 @@ export function stepOf(path, state) {
   const p = String(path || "").split(".");
   // 內建的六題那一頁排在每一套題目後面（沒有題目的人就是第 2 頁）。
   if (p[0] === "ans") {
-    const id = p.slice(1).join("."), i = setOrder(state).findIndex(x => inputsOf(x).some(q => String(q.id) === id));
+    const id = p.slice(1).join("."), i = tabsOf(state).findIndex(x => x.k === "set" && inputsOf(x.set).some(q => String(q.id) === id));
     return 1 + Math.max(i, 0);
   }
   return 1;
@@ -782,17 +814,19 @@ export function stepOf(path, state) {
 export function validate(state, step, en) {
   const s = state || blank(), errors = {};
   // 名字只在有題目連到名單上的名字那一格的時候才查（「關於我」拿掉之後，沒有那一題的人改不了名字，擋了他也沒地方填）。
-  if (len(s.name_en) === 0 && len(s.name_zh) === 0 && (asksName(s) || isLinked(s, "name_en") || isLinked(s, "name_zh"))) errors.name_en = "need_name";
+  if (len(s.name_en) === 0 && len(s.name_zh) === 0 && (s.rec || asksName(s) || isLinked(s, "name_en") || isLinked(s, "name_zh"))) errors.name_en = "need_name";
   for (const k of TEXT_KEYS) if (len(s[k]) > LIMITS[k]) errors[k] = "too_long:" + k;
   for (const k of ALL_CONTACTS) if (len(s.contacts[k]) > LIMITS.contact) errors["contacts." + k] = "too_long:contacts." + k;
   if (len(s.contacts.email) > 0 && !isEmail(s.contacts.email)) errors["contacts.email"] = "bad_email";
   if (hasSets(s)) for (const set of s.sets) { const fx = F.validateAll(setEval(s, set), s.answers || {}, !!en, null); for (const id of Object.keys(fx)) errors["ans." + id] = "fx:" + fx[id]; }
+  // 登入的人：已經在「我的檔案」那一頁的題目不照題目的規矩擋（必填、格式），那幾格照名單的規矩查。
+  if (s.rec) for (const id of covered(s)) delete errors["ans." + id];
   // 2026-12-11：原本那四串（國中、高中、學歷、經歷）畫面上沒有了，不再檢查（查出來他也看不到、改不了）。換成「學校」「工作」那兩題。
   { const re = rowErrors(s, en); for (const k of Object.keys(re)) if (!errors[k]) errors[k] = re[k]; }
   if (s.ask && !str(s.contacts.email).trim()) errors["contacts.email"] = "need_email";
   // 名單那一格搬進題目之後（「關於我」不再畫那一格），它的錯要掛在那一題上，不然他看不到是哪裡不對。
   // 名字至少要一個：中英兩格只要有一格連出去，就掛在那一題。
-  const lk = linkedBoxes(s), nameQ = lk.find(l => l.path === "name_en") || lk.find(l => l.path === "name_zh");
+  const lk = s.rec ? [] : linkedBoxes(s), nameQ = lk.find(l => l.path === "name_en") || lk.find(l => l.path === "name_zh");
   for (const l of lk.concat(nameQ && errors.name_en === "need_name" ? [Object.assign({}, nameQ, { path: "name_en" })] : [])) {
     if (!errors[l.path]) continue;
     if (!errors["ans." + l.q.id]) errors["ans." + l.q.id] = "fx:" + errorText(errors[l.path], !!en);
@@ -841,6 +875,8 @@ export function dateText(v, en) {
   const m = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Taipei", month: "numeric" }).format(d);
   return `${p.year} 年 ${m} 月 ${p.day} 日（${WD_ZH[p.weekday] || ""}）`;
 }
+// 台灣那一天，印成 2023-10-21。
+export function dayText(v) { const d = new Date(v); return !v || isNaN(d) ? "" : new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei", year: "numeric", month: "2-digit", day: "2-digit" }).format(d); }
 // 「你會在某一場分享」那幾句。過去的場次換成「分享過」；now 是給測試固定時間用的。
 export function eventLines(events, en, now) {
   const at = now == null ? Date.now() : new Date(now).getTime();
@@ -881,6 +917,7 @@ export function draftSave(token, state, step, base, store) {
   try {
     // 題目、校友頁與幹部那一頁的狀態、後面的分頁打開了沒，都不進草稿，每次都照資料庫那一份
     const s = clone(state || blank()); for (const k of ["ask", "join", "open", "files", "over18", "sets", "alumni", "member", "hasMore"]) delete s[k];
+    if (s.rec) s.rec = R.recKeep(s.rec);
     if (ss(store)) ss(store).setItem(draftKey(token), JSON.stringify({ state: s, step: Number(step) || 1, base: str(base) }));
   } catch (e) { /* 存不了就算了 */ }
 }
@@ -902,6 +939,7 @@ export function draftLoad(token, base, store) {
     // 一套故事題的答案：只收字、一串字、好幾格的一列一列（main.js 再對回這一條連結現在那一套的題目，對不到的不用）。題目本身不從草稿拿。
     const a = d.state.answers && typeof d.state.answers === "object" ? d.state.answers : {};
     for (const [k, v] of Object.entries(a).slice(0, 200)) if (typeof v === "string" || (Array.isArray(v) && v.every(x => typeof x === "string" || (Array.isArray(x) && x.every(y => typeof y === "string"))))) s.answers[k] = v;   // 好幾格的題是「一筆一列、一列好幾格」（2026-12-11 以前漏收，重新整理那幾格就空了）
+    if (d.state.rec && typeof d.state.rec === "object") s.rec = d.state.rec;   // main.js 用 recDraft 一格一格收
     const step = Number(d.step);
     // 有幾個分頁要看這個人有幾套題目，這裡不知道；main.js 載進來的時候再照實際的分頁數收。
     return { state: s, step: step >= 1 && step <= 40 ? Math.floor(step) : 1 };
@@ -929,6 +967,9 @@ function field(path, value, errors, en, o) {
 }
 // 這一格已經搬進某一套題目（linkedBoxes）就不在這裡再畫一次：同一格資料只留一個地方填。
 const text = (path, state, errors, en, o) => isLinked(state, path) ? "" : field(path, path.split(".").reduce((a, k) => (a == null ? "" : a[k]), state), errors, en, Object.assign({ label: lab(path, en), max: LIMITS[path] }, o || {}));
+
+// 「我的檔案」那一頁的一格：不管題目有沒有問，一律畫。
+export const fieldHTML = (path, state, errors, en, o) => field(path, pathGet(state, path), errors, en, Object.assign({ label: lab(path, en), max: LIMITS[path] }, o || {}));
 
 // 一個勾。o：{ title, help }
 function tick(path, on, errors, en, o) {
@@ -975,7 +1016,14 @@ function setHTML(set, s, v) {
   };
   // 公開連結不收檔案，上傳的格子不畫。整題都不畫的話那一題就不印。
   const hideOf = it => (F.isGrid(it) ? F.boxesOf(it) : [{}]).map((b, i) => (s.join && F.isGrid(it) && F.cellKind(b) === "file" ? i : -1)).filter(i => i >= 0);
-  const items = e.items.filter(it => it.type !== "page" && !(F.isInput(it) && hideOf(it).length >= F.boxesOf(it).length)).map(it => {
+  // 登入的人：「我的檔案」已經有的題目不畫；底下一題都沒剩的標題與說明也不畫。
+  const cov = s.rec ? covered(s) : null, gone = new Set(cov || []);
+  if (cov) e.items.forEach((it, i) => {
+    if (F.isInput(it)) return;
+    const rest = e.items.slice(i + 1), stop = rest.findIndex(x => x.type === "heading" || x.type === "page");
+    if (!rest.slice(0, stop < 0 ? rest.length : stop).some(x => F.isInput(x) && !cov.has(x.id))) gone.add(it.id);
+  });
+  const items = e.items.filter(it => it.type !== "page" && !gone.has(it.id) && !(F.isInput(it) && hideOf(it).length >= F.boxesOf(it).length)).map(it => {
     const code = (v.errors || {})["ans." + it.id];
     const h = F.questionHTML(it, (s.answers || {})[it.id], Object.assign({ en, err: code ? errorText(code, en) : "", required: e.required.has(it.id),
       uploading: !!up[it.id], fileName: names[it.id] || "", hideBox: hideOf(it), upMap: up, nameMap: names }, photoOpts(it)));
@@ -1003,7 +1051,7 @@ function memberHTML(s, v) {
     <p class="pf-h">${esc(t("memberNote", en))}</p>
     <div class="pf-nav"><a class="btn" href="../settings/">${esc(t("memberGo", en))}</a> <a class="btn ghost" href="../settings/#story">${esc(t("memberStory", en))}</a></div>`;
 }
-const tabHTML = (tab, s, v) => (tab.k === "about" ? "" : tab.k === "set" ? setHTML(tab.set, s, v)
+const tabHTML = (tab, s, v) => (tab.k === "about" ? "" : tab.k === "record" ? R.recordHTML(s, v) : tab.k === "set" ? setHTML(tab.set, s, v)
   : tab.k === "alumni" ? alumniHTML(s, v) : tab.k === "member" ? memberHTML(s, v) : `<p class="pf-lead">${mail(t("emptyNote", v.en))}</p>`);
 // 最後一頁最下面的登入：先存這一頁，再到登入頁（main.js 的 save(true)）。個人連結與公開連結同一塊，email 就是第一頁填的那一個。
 function loginHTML(s, v) {
@@ -1040,12 +1088,12 @@ export function formHTML(state, view) {
   const s = state || blank(), tabs = tabsOf(s), step = isLocked(s) ? 1 : Math.min(Math.max(Number(v.step) || 1, 1), tabs.length), en = v.en;
   const tab = tabs[step - 1], next = !(v.meta && v.meta.self) && tabs[step] && !READ_ONLY.includes(tabs[step].k) ? tabLabel(tabs[step], en) : "";
   const noSave = READ_ONLY.includes(tab.k), ask = s.ask && step === 1 && !noSave;
-  return `${selfBarHTML(v.meta, en)}
-    ${heroHTML(v)}
+  return `${s.rec ? R.recHeadHTML(s, v) : `${selfBarHTML(v.meta, en)}
+    ${heroHTML(v)}`}
     ${stepsHTML(step, en, s)}
     <div id="pf-msg">${v.msg ? `<div class="warn" role="alert">${mail(v.msg)}</div>` : v.ok ? `<div class="pf-ok" role="status">${esc(v.ok)}</div>` : ""}</div>
     <form id="pf-form" class="pf-card" novalidate>
-      <h2 id="pf-h" tabindex="-1">${esc(tabLabel(tab, en))}</h2>
+      ${tab.k === "record" ? "" : `<h2 id="pf-h" tabindex="-1">${esc(tabLabel(tab, en))}</h2>`}
       ${ask ? askHTML(s, v) : ""}${tabHTML(tab, s, v)}
       ${noSave ? "" : saveBarHTML(s, v, next)}
     </form>

@@ -231,7 +231,7 @@ async function main() {
     if (await until(`document.body.innerText.includes("密碼至少要 6 個字")`, "密碼太短被擋")) ok("密碼太短：GoTrue 真的回 weak_password，畫面翻成「密碼至少要 6 個字」");
     await setv("ap", "internpass");
     await click('[data-act="do-signup"]');
-    if (await until(`document.body.innerText.includes("去收一封信")`, "註冊完等確認信的畫面")) ok("註冊完畫面說「去收一封信」（email 確認是開的）");
+    if (await until(`document.body.innerText.includes("驗證信已傳送")`, "註冊完等確認信的畫面")) ok("註冊完畫面說「驗證信已傳送」（email 確認是開的）");
     await has("intern1@example.com", "畫面上寫了寄去哪個信箱");
     const m = await mailFor(sb.mail, "intern1@example.com", "確認");
     expect(!!m, "收信匣裡有確認信");
