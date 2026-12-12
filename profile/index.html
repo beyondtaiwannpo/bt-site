@@ -94,7 +94,7 @@ a{color:var(--ink)}
 .pf-tabs button{display:flex;align-items:center;min-height:44px;padding:8px 18px;border:1px solid rgba(16,42,134,.2);border-radius:999px;background:rgba(255,255,255,.5);color:var(--ink);font:500 15px/1.2 var(--body);cursor:pointer;transition:border-color var(--dur-2) var(--ease),background var(--dur-2) var(--ease)}
 .pf-tabs button:hover{border-color:var(--bt-navy)}
 .pf-tabs button[aria-current]{border-color:var(--bt-navy);background:var(--bt-navy);color:var(--bt-cream);font-weight:600}
-/* 每一個分頁最上面那一行：這一頁填的東西會出現在哪裡。 */
+/* 每一個分頁最上面那一行：這一頁填的東西會出現在哪裡。2026-12-11 晚上起只剩給講者的那幾套有（答案會公開在活動頁上）。 */
 .pf-shows{margin:0 0 18px;padding:10px 14px;border-left:3px solid var(--bt-teal,#97b7c9);background:rgba(151,183,201,.16);border-radius:0 10px 10px 0;font-size:15px;line-height:1.65}
 /* 存好了那一句（登入的人留在原地、拿連結的人換到下一頁的時候）。 */
 .pf-alumni{margin:0 0 18px;font-size:16.5px;line-height:1.7;font-weight:600}
@@ -107,9 +107,24 @@ html[data-lang="zh"] .pf-card h2{font-family:var(--han);font-weight:900;font-siz
 .pf-card h2:focus{outline:none}
 .pf-sub{font:600 17px/1.4 var(--body);margin:28px 0 6px;padding-top:20px;border-top:1px solid rgba(16,42,134,.14);color:var(--bt-navy)}
 .pf-lead{margin:0 0 18px;font-size:16px;line-height:1.7}
-.pf-hello p{margin:0 0 10px;font-size:16px;line-height:1.7}
-.pf-hello .pf-hi{font-weight:600;font-size:18px}
-.pf-hello .pf-ev,.pf-hello .pf-again{background:rgba(255,232,197,.7);border-left:3px solid var(--bt-orange);border-radius:0 10px 10px 0;padding:10px 14px}
+/* ── 最上面那一塊（2026-12-11 晚上 Paul：「right now this thing looks really plain」）──
+   深藍底、米白字、一條橘色的小標，右上角兩圈淡淡的軌道線（純 CSS，沒有圖）。登入那一段是一張半透明的小卡，橘色的鈕。 */
+.pf-hero{position:relative;overflow:hidden;isolation:isolate;margin:0 0 22px;padding:clamp(26px,5vw,48px) clamp(22px,4.6vw,48px);
+  border-radius:26px;background:radial-gradient(120% 95% at 100% 0%,rgba(151,183,201,.3),transparent 62%),radial-gradient(80% 70% at 0% 100%,rgba(255,196,108,.12),transparent 60%),var(--bt-navy);color:var(--bt-cream);
+  box-shadow:0 22px 50px rgba(16,42,134,.22)}
+.pf-hero::before,.pf-hero::after{content:"";position:absolute;z-index:-1;border-radius:50%;border:1px solid rgba(255,196,108,.28);pointer-events:none}
+.pf-hero::before{width:340px;height:340px;right:-120px;top:-150px}
+.pf-hero::after{width:220px;height:220px;right:-50px;top:-80px;border-color:rgba(237,229,216,.18)}
+.pf-hero .pf-eyebrow{margin:0 0 10px;font:700 13px/1 var(--display);letter-spacing:.16em;text-transform:uppercase;color:var(--bt-orange)}
+.pf-hero h1{color:var(--bt-cream);margin:0 0 18px;max-width:20em}
+.pf-hero p{margin:0 0 14px;font-size:16.5px;line-height:1.8;max-width:36em;color:rgba(237,229,216,.94)}
+.pf-hero .pf-thanks{margin:18px 0 0;font-weight:500;color:var(--bt-cream)}
+.pf-login{display:flex;align-items:center;gap:16px 20px;flex-wrap:wrap;margin:18px 0 0;padding:16px 18px;border-radius:16px;
+  background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.16)}
+.pf-login p{flex:1 1 300px;margin:0;font-size:15px;line-height:1.7}
+.pf-login .pf-login-btn{flex:none;background:var(--bt-orange);border-color:var(--bt-orange);color:var(--bt-navy);padding:12px 26px}
+.pf-login .pf-login-btn:hover{background:var(--bt-cream);border-color:var(--bt-cream);color:var(--bt-navy)}
+.pf-self + .pf-hero{margin-top:10px}
 .pf-h{font-size:14px;line-height:1.6;color:rgba(16,42,134,.82);margin:0 0 8px;overflow-wrap:anywhere}
 .pf-n{white-space:nowrap;font-variant-numeric:tabular-nums}
 .pf-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:0 18px}

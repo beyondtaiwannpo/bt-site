@@ -49,7 +49,7 @@ test("★ 每一套題目的分頁最上面寫會出現在哪裡：講者的會�
   const sp = P.formHTML(s, { step: 1, en: true }), pr = P.formHTML(s, { step: 2, en: true });
   assert.match(sp, /<h2 id="pf-h" tabindex="-1">Speaker questions<\/h2>/);
   assert.match(sp, /data-shows="showsSpeaker"><b>Where this shows:<\/b> Your answers appear with your name on the public page of the event you speak at\./);
-  assert.match(pr, /data-shows="showsInternal"><b>Where this shows:<\/b> BT&#39;s team only\. Nothing here is put on a public page automatically\./);
+  assert.doesNotMatch(pr, /data-shows=|Where this shows/, "一般的那一句拿掉了（2026-12-11 晚上 Paul：全部刪掉）");
   // 一頁只畫那一套的題目
   assert.ok(sp.includes(`data-fx="${A1}"`) && !sp.includes(`data-fx="${B1}"`));
   assert.ok(pr.includes(`data-fx="${B1}"`) && !pr.includes(`data-fx="${A1}"`));

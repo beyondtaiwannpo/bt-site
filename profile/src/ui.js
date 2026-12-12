@@ -103,7 +103,7 @@ export const CONSENT = {
 
 // 畫面上其他的字：[中文, 英文]。{x} 是要代入的值。
 export const TX = {
-  title: ["你在 Beyond Taiwan 的資料", "Your details with Beyond Taiwan"],
+  title: ["感謝您願意成為 BT 的一份子。", "Thank you for being part of BT."],
   s_about: ["關於我", "About me"], s_story: ["你的故事", "Your story"], s_empty: ["你在 BT 的資料", "Your details with BT"], s_consent: ["同意與意願", "Consent"],
   emptyNote: ["現在沒有要請你填的東西。有問題的話寫信到 main@beyondtaiwannpo.com。", "There is nothing for you to fill in right now. If you have a question, write to main@beyondtaiwannpo.com."], s_alumni: ["校友頁", "Alumni page"],
   // 2027-02-10：校友才有的最後一個分頁。故事本身照舊在 /settings/#story 寫（另一張表、要 Co-President 核可），這一頁講它會出現在哪裡、現在的狀態。
@@ -132,21 +132,17 @@ export const TX = {
                "If you speak at a BT event, your name, photo and title appear on that event's page. Everything else on this page (where you live, your bio, contact details) stays inside BT."],
   showsSpeaker: ["你的答案會跟名字一起，出現在你分享的那一場活動頁上。不想公開的就不要寫。",
                  "Your answers appear with your name on the public page of the event you speak at. Leave out anything you would rather keep private."],
-  showsInternal: ["只有 BT 內部看得到，不會自動放上任何對外的頁面。你在「同意與意願」勾了可以引用，BT 才會引用在貼文與給學生看的材料裡。",
-                  "BT's team only. Nothing here is put on a public page automatically. BT quotes it in posts and materials for students only if you tick that box under Consent."],
   showsStory: ["你在 BT 的活動分享的話，這幾題的答案會出現在那一場的活動頁上。其他時候只有 BT 內部看得到。",
                "If you speak at a BT event, these answers appear on that event's page. Otherwise only BT's team sees them."],
   saveNext: ["儲存，接著填「{next}」", "Save and continue to {next}"],
   saved: ["存好了。", "Saved."], savedNext: ["存好了。接著是「{next}」。", "Saved. Next: {next}."],
-  hello: ["{name}，你好。", "Hello {name},"], helloPlain: ["你好。", "Hello,"],
-  who: ["Beyond Taiwan（BT）是學生自己在經營的非營利組織，幫台灣的公立高中生申請國外的大學。",
-        "Beyond Taiwan (BT) is a student-run non-profit that helps students from Taiwan's public high schools apply to universities abroad."],
-  why: ["BT 想把每一位幫過忙的人記清楚：介紹你的時候才不會講錯，學生有問題的時候，也知道可以請教誰。所以想請你看一下 BT 手上的資料對不對，再補幾件事。",
-        "We want to keep an accurate record of the people who help us, so that we introduce you correctly and know who to ask when a student has a question. Please check what we have about you and add a few things."],
-  time: ["大概花 10 分鐘。沒有標「必填」的都可以跳過。", "It takes about ten minutes. Anything not marked required can be skipped."],
-  how: ["每一頁最下面都有「儲存」，按了才會送出。之後再打開同一條連結，看得到你存過的內容，隨時可以回來改。",
-        "Each section has a Save button at the bottom, and nothing is sent until you press it. Open this same link again later to see what you saved and change it."],
-  again: ["你上次是 {date}存的，下面是當時的內容，可以直接改。", "You last saved on {date}. What you saved is below, and you can change any of it."],
+  // 2026-12-11 Paul 給的開頭（原本那段「你好、BT 是誰、為什麼問、要多久、每一頁都有儲存、上次什麼時候存的、你會在哪一場分享」整段換掉）。
+  intro1: ["以下是一份簡短的問卷，目的是讓 BT 的成員更認識您。我們越了解您走過的歷程，越能為學生媒合走過相同道路的前輩。",
+           "This is a short questionnaire to help the BT team get to know you. The more we know about the path you have taken, the better we can match students with people who have walked the same road."],
+  intro2: ["此連結還包含了一份登入功能，以後可以透過此 email 來 BT 網站進行登入，可以隨時更改您的答案與查看我們的最新活動喔。",
+           "This link also comes with a sign-in: later you can sign in to the BT website with this email to change your answers any time and see our latest events."],
+  intro3: ["再次感謝您願意花時間填寫此問卷，您的寶貴時間與分享對我們來說意義重大。",
+           "Thank you again for taking the time to fill this in. Your time and your story mean a lot to us."],
   evNext: ["你會在「{title}」分享，日期是台灣時間 {date}。", "You are speaking at {title} on {date} (Taiwan time)."],
   evNextNoDate: ["你會在「{title}」分享。", "You are speaking at {title}."],
   evPast: ["你在「{title}」分享過，那一天是 {date}。", "You spoke at {title} on {date}."],
@@ -874,18 +870,20 @@ function tick(path, on, errors, en, o) {
 
 // 每一個分頁最上面那一行：這一頁填的東西會出現在哪裡（Paul：「Even I don't know… what's going to show up where」）。
 const showsHTML = (key, en) => `<p class="pf-shows" data-shows="${key}"><b>${esc(t("showsH", en))}</b> ${esc(t(key, en))}</p>`;
-// 分頁上面那一段招呼（2026-12-11 稍晚，原本在「關於我」那一頁最上面；那一頁拿掉之後搬到每一頁都看得到的地方）：
-// 他是誰、BT 為什麼問、要花多久、他會在哪一場分享、上次什麼時候存的。登入的人（改自己的那一份）不用再看一次「BT 是誰、為什麼問」。
-// 「關於我」原本的名字、照片、現在在做什麼、所在地、介紹、聯絡方式那幾格都拿掉了（Paul 選「Just delete them」）：要問就在題目裡加一格、選「寫回名單」。
-function helloHTML(s, v) {
-  const en = v.en, m = v.meta || {}, name = str(en ? (s.name_en || s.name_zh) : (s.name_zh || s.name_en)).trim();
-  const saved = dateText(m.done_at, en);
-  return `<div class="pf-hello">
-      <p class="pf-hi">${esc(name ? t("hello", en, { name }) : t("helloPlain", en))}</p>
-      ${m.self ? "" : `<p>${esc(t("who", en))}</p><p>${esc(t("why", en))}</p><p>${esc(t("time", en))}</p><p>${esc(t("how", en))}</p>`}
-      ${eventLines(m.events, en, m.now).map(x => `<p class="pf-ev">${esc(x)}</p>`).join("")}
-      ${saved ? `<p class="pf-again">${esc(t("again", en, { date: saved }))}</p>` : ""}
-    </div>`;
+// 最上面那一塊（2026-12-11 晚上 Paul 換掉）：標題、三段開頭、一顆登入。原本的「你好、BT 是誰、為什麼問、要多久、
+// 每一頁都有儲存、上次什麼時候存的、你會在哪一場分享」整段拿掉（Paul：「上面都刪掉」）。eventLines 留著沒畫。
+// 登入的人（改自己的那一份）只看標題，最上面那一行 selfBarHTML 已經說他登入了。
+// 登入那顆帶 ?next=profile：登入之後回到這一頁，沒有 token 就是他自己的那一份（main.js 的 rc_my_profile_link）。
+function heroHTML(v) {
+  const en = v.en, m = v.meta || {};
+  return `<header class="pf-hero">
+      <p class="pf-eyebrow">Beyond Taiwan</p>
+      <h1>${esc(t("title", en))}</h1>
+      ${m.self ? "" : `<p>${esc(t("intro1", en))}</p>
+      <div class="pf-login"><p>${esc(t("intro2", en))}</p>
+        <a class="btn pf-login-btn" href="../app/?next=profile&amp;lang=${en ? "en" : "zh"}">${esc(t("signIn", en))}</a></div>
+      <p class="pf-thanks">${esc(t("intro3", en))}</p>`}
+    </header>`;
 }
 
 // 2026-12-11：「學經歷」那一頁的畫面（backgroundHTML，還有它用的 rowsHTML、schoolListHTML）拿掉了。
@@ -910,7 +908,8 @@ function setHTML(set, s, v) {
       uploading: !!up[it.id], fileName: names[it.id] || "", upMap: up, nameMap: names }, photoOpts(it)));
     return e.hidden.has(it.id) ? h.replace(/^<div class="fx-q/, '<div hidden class="fx-q') : h;
   }).join("");
-  return `${hasFlags(set) ? "" : showsHTML((set.for_labels || []).includes("speaker") ? "showsSpeaker" : "showsInternal", en)}
+  // 2026-12-11 晚上：一般那一句「只有 BT 內部看得到…」拿掉（Paul：「全部刪掉」）。給講者的那幾套照舊有，那一句講的是答案會公開在活動頁上。
+  return `${hasFlags(set) || !(set.for_labels || []).includes("speaker") ? "" : showsHTML("showsSpeaker", en)}
     <p class="pf-lead">${esc(set.intro || t("storyLeadSet", en))}</p>
     <div class="fx-form pf-set" lang="${set.lang === "en" ? "en" : "zh-Hant"}">${items}</div>`;
 }
@@ -957,9 +956,8 @@ export function formHTML(state, view) {
   const s = state || blank(), tabs = tabsOf(s), step = Math.min(Math.max(Number(v.step) || 1, 1), tabs.length), en = v.en;
   const tab = tabs[step - 1], next = !(v.meta && v.meta.self) && tabs[step] && !READ_ONLY.includes(tabs[step].k) ? tabLabel(tabs[step], en) : "";
   const noSave = READ_ONLY.includes(tab.k);
-  return `<h1>${esc(t("title", en))}</h1>
-    ${selfBarHTML(v.meta, en)}
-    ${helloHTML(s, v)}
+  return `${selfBarHTML(v.meta, en)}
+    ${heroHTML(v)}
     ${stepsHTML(step, en, s)}
     <div id="pf-msg">${v.msg ? `<div class="warn" role="alert">${mail(v.msg)}</div>` : v.ok ? `<div class="pf-ok" role="status">${esc(v.ok)}</div>` : ""}</div>
     <form id="pf-form" class="pf-card" novalidate>

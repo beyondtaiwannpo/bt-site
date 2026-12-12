@@ -21,7 +21,7 @@ const KEY = "bt-next";
 // 2026-11-09：對外三頁（申請、資源、活動）也進表。申請那一頁要帶表單 id，所以多一種鑰匙「apply:<uuid>」：
 // 冒號後面只收 uuid 的形狀，其他一律對不到；拼出來的網址是我們自己寫死的 ../apply/?f=，值只進 query。
 // 在這之前 /apply/ 送的是一條路徑（"/apply/?f=…"），對不到表，所以學員登入完停在 dashboard，要自己再找一次那份表單。
-const PUBLIC_NEXT = { apply: "../apply/", resources: "../resources/", events: "../events/", feedback: "../feedback/" };
+const PUBLIC_NEXT = { apply: "../apply/", resources: "../resources/", events: "../events/", feedback: "../feedback/", profile: "../profile/" };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // 一把鑰匙對到一條網址；對不到回 null。
 export function resolveKey(k) {

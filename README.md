@@ -2864,6 +2864,18 @@ Paul 傳了一張個人連結「學校經歷」的截圖：「can you layout tha
 現在 `shared/forms.js` 在編輯器（`:where(.fx-canvas) label`）與表單（`:where(.fx-q) label`）把那個下邊距拿掉，開關的軌道（`.fx-sw i`）也是。
 之後改排版，在瀏覽器量一次：每一排「置中對齊」的，同一行裡每一個東西的中線差不能超過 2px，三個後台的編輯與預覽、收著與打開都量。這一次量完是零。
 
+## 個人連結最上面那一塊換掉了，多一顆登入（2026-12-11 晚上）
+
+Paul 傳了 `/profile/` 的截圖：「上面都刪掉」，換成他寫的開頭，標題改成「感謝您願意成為 BT 的一份子。」，「會出現在哪裡：只有 BT 內部看得到…」那一句也刪掉；「right now this thing looks really plain」，還有「where's the logging button」。
+
+- **最上面那一塊**（`profile/src/ui.js` 的 `heroHTML`，字串 `title`、`intro1` 到 `intro3`）：深藍底的一張卡，橘色小標 Beyond Taiwan、標題、Paul 寫的三段。中間那一段（以後可以用這個 email 登入）放在一張半透明的小卡裡，右邊一顆橘色的「登入」。手機上那顆鈕掉到字的下面。
+- **拿掉的**：「你好」、BT 是誰、為什麼問、大概多久、每一頁都有儲存、上次什麼時候存的、你會在哪一場分享，還有一般題目最上面那一行「會出現在哪裡」。**給講者的那一套照舊有那一行**，因為它講的是答案會跟名字一起公開在活動頁上，拿掉的話填的人不知道會公開。
+- **登入那一顆**連到 `/app/?next=profile`。`app/src/nav.js` 的 `PUBLIC_NEXT` 多了 `profile`，登入之後回到 `/profile/`，網址上沒有連結的話就是他自己的那一份。已經登入的人不畫開頭三段與這顆鈕，只看標題。
+- **用字**：這四句是 Paul 親手寫的，用「您」；頁面其他地方照舊用「你」。只改了一個錯字（隨食 改成 隨時）。測試裡「不用您」那一條對這四句放行。
+- 英文版是照中文意思寫的，Paul 還沒看過。
+
+怎麼驗證：用一條個人連結打開，最上面是深藍的那張卡，按「登入」會到登入頁，登入完回到這一頁；加 `&lang=en` 看英文版。
+
 ## 個人連結的照片傳到名單上、名單多兩格：暱稱與怎麼認識 BT（2026-12-11 稍晚，遷移檔 `2027-03-09-profile-photo-nickname.sql`，還沒在正式 Supabase 跑）
 
 Paul 的原話：「For the personal link about you form, the file that I choose needed to be saved to records as their avatar… there are a couple of the questions that don't [have a record field]. For example… 昵称… how do you know BT?… people records… do that.」

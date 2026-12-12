@@ -394,26 +394,22 @@ test("草稿只放這個分頁（sessionStorage 的位置），存成功就清�
   assert.match(main, /UI\.draftClear\(token\(\)\)/); assert.ok(main.indexOf("UI.draftClear(token())") > main.indexOf("rc_public_profile_save"), "存成功之後才清");
 });
 
-test("每一頁上面那一段招呼：用名字打招呼、說 BT 是誰、為什麼問、大概多久；有活動就說哪一場哪一天（台灣時間，帶星期）；「關於我」的格子都拿掉了", () => {
+test("每一頁最上面那一塊（2026-12-11 晚上 Paul 換掉）：標題、三段開頭、登入那一顆；你好、BT 是誰、上次存的、你會在哪一場都拿掉了", () => {
   const s = P.fromServer(WITH_SETS);
   const zh = P.formHTML(s, { step: 1, en: false, meta: metaOf(SERVER) }), en = P.formHTML(s, { step: 1, en: true, meta: metaOf(SERVER) });
-  assert.match(zh, /<div class="pf-hello">\s*<p class="pf-hi">測試講者，你好。<\/p>/); assert.match(en, /<p class="pf-hi">Hello Test Speaker,<\/p>/);
-  assert.match(zh, /學生自己在經營的非營利組織/); assert.match(en, /student-run non-profit/);
-  // 2026-12-11 稍晚：名字不再是這一頁寫死的必填（沒有那一格了），那一句改成講「沒有標必填的都可以跳過」
-  assert.match(zh, /<p>大概花 10 分鐘。沒有標「必填」的都可以跳過。<\/p>/); assert.match(en, /<p>It takes about ten minutes\. Anything not marked required can be skipped\.<\/p>/);
-  assert.doesNotMatch(zh + en, /只有名字一定要填|Only your name is required/);
-  assert.match(zh, /看得到你存過的內容，隨時可以回來改/); assert.match(en, /see what you saved and change it/);
-  // 2027-01-03T01:00Z 是台灣的 1 月 3 日星期日
-  assert.match(zh, /<p class="pf-ev">你會在「寒假探索營（假）」分享，日期是台灣時間 2027 年 1 月 3 日（日）。<\/p>/);
-  assert.match(en, /You are speaking at Winter Camp \(fake\) on Sunday, 3 January 2027 \(Taiwan time\)\./);
-  assert.match(zh, /<p class="pf-again">你上次是 2027 年 1 月 1 日（五）存的，下面是當時的內容，可以直接改。<\/p>/); assert.match(en, /You last saved on Friday, 1 January 2027\./);
-  // ★ 那一段在分頁那一排上面，每一個分頁都有（題目的每一頁、校友頁、沒有題目的那一頁），一頁只有一段
+  assert.match(zh, /<header class="pf-hero">\s*<p class="pf-eyebrow">Beyond Taiwan<\/p>\s*<h1>感謝您願意成為 BT 的一份子。<\/h1>/); assert.match(en, /<h1>Thank you for being part of BT\.<\/h1>/);
+  assert.match(zh, /<p>以下是一份簡短的問卷，目的是讓 BT 的成員更認識您。我們越了解您走過的歷程，越能為學生媒合走過相同道路的前輩。<\/p>/);
+  assert.match(zh, /此連結還包含了一份登入功能，以後可以透過此 email 來 BT 網站進行登入，可以隨時更改您的答案與查看我們的最新活動喔。/);
+  assert.match(zh, /<p class="pf-thanks">再次感謝您願意花時間填寫此問卷，您的寶貴時間與分享對我們來說意義重大。<\/p>/);
+  // 登入那一顆：登入之後回到這一頁（?next=profile），語言跟著走
+  assert.match(zh, /<a class="btn pf-login-btn" href="\.\.\/app\/\?next=profile&amp;lang=zh">登入<\/a>/); assert.match(en, /href="\.\.\/app\/\?next=profile&amp;lang=en">Sign in<\/a>/);
+  assert.doesNotMatch(zh + en, /你好|Hello|非營利組織|non-profit|大概花 10 分鐘|你會在「|You are speaking at|你上次是|You last saved|pf-hello|pf-ev|pf-again/);
+  // ★ 那一塊在分頁那一排上面，每一個分頁都有，一頁只有一塊
   const alum = Object.assign(P.fromServer(WITH_SETS), { alumni: { state: "none" } });
   for (const [state, n] of [[s, 2], [alum, 3], [P.fromServer(SERVER), 1]]) for (let step = 1; step <= n; step++) {
     const h = P.formHTML(state, { step, en: false, meta: metaOf(SERVER) });
-    assert.equal((h.match(/class="pf-hello"/g) || []).length, 1, `第 ${step} 頁`);
-    assert.ok(h.indexOf('class="pf-hello"') < h.indexOf('class="pf-tabs"') && h.indexOf('class="pf-tabs"') < h.indexOf('id="pf-form"'), "招呼、分頁、表單");
-    assert.match(h, /測試講者，你好。/); assert.match(h, /你會在「寒假探索營（假）」分享/);
+    assert.equal((h.match(/class="pf-hero"/g) || []).length, 1, `第 ${step} 頁`);
+    assert.ok(h.indexOf('class="pf-hero"') < h.indexOf('class="pf-tabs"') && h.indexOf('class="pf-tabs"') < h.indexOf('id="pf-form"'), "最上面、分頁、表單");
   }
   // 台灣已經是隔天、UTC 還在前一天的時間，印的是台灣那一天
   assert.equal(P.dateText("2027-01-02T16:30:00Z", false), "2027 年 1 月 3 日（日）"); assert.equal(P.dateText("2027-01-02T16:30:00Z", true), "Sunday, 3 January 2027");
@@ -422,13 +418,9 @@ test("每一頁上面那一段招呼：用名字打招呼、說 BT 是誰、為�
   assert.deepEqual(P.eventLines(SERVER.events, true, "2027-02-01T00:00:00Z"), ["You spoke at Winter Camp (fake) on Sunday, 3 January 2027."]);
   assert.deepEqual(P.eventLines([{ title_zh: "", title_en: "Info Session (fake)", starts_at: null }], false, NOW), ["你會在「Info Session (fake)」分享。"]);
   assert.deepEqual(P.eventLines([], true, NOW), []); assert.deepEqual(P.eventLines(undefined, true, NOW), []);
-  const bare = P.formHTML(s, { step: 1, en: true, meta: { events: [] } });
-  assert.doesNotMatch(bare, /You are speaking at|You last saved on|pf-ev|pf-again/);
-  // 沒有名字就不硬叫
-  assert.match(P.formHTML(P.blank(), { step: 1, en: false }), /<p class="pf-hi">你好。<\/p>/);
-  // 登入的人不用再看一次 BT 是誰，招呼與活動那幾句照舊
+  // 登入的人只看標題：開頭三段與登入那一顆都不畫（最上面那一行已經說他登入了）
   const self = P.formHTML(s, { step: 1, en: false, meta: Object.assign(metaOf(SERVER), { self: true }) });
-  assert.doesNotMatch(self, /學生自己在經營的非營利組織|大概花 10 分鐘/); assert.match(self, /測試講者，你好。/); assert.match(self, /你會在「寒假探索營（假）」分享/);
+  assert.match(self, /<h1>感謝您願意成為 BT 的一份子。<\/h1>/); assert.doesNotMatch(self, /以下是一份簡短的問卷|pf-login|再次感謝/);
   // ★「關於我」那一頁整個拿掉了（Paul：「delete 關於我」）：名字、現在、所在地、介紹、聯絡方式那幾格與兩個意願的勾，哪一頁都不畫。
   // 要問就在題目裡加一格、選「寫回名單」：名字、email、介紹在 ABOUT 那一套裡，帶著名單上現在的值。
   const pages = allSteps(s, false) + allSteps(s, true) + allSteps(alum, false) + allSteps(P.fromServer(SERVER), false) + allSteps(P.fromServer(SERVER), true);
@@ -445,7 +437,7 @@ test("每一頁上面那一段招呼：用名字打招呼、說 BT 是誰、為�
   // 資料庫裡的字先逃脫再印（名字在招呼裡、介紹在連過去的那一題裡）
   const evil = P.fromServer(Object.assign({}, WITH_SETS, { person: { name_en: '<img src=x onerror="1">' }, profile: { bio: "</textarea><script>", job_org: '"><i>evil', story: { why_bt: '"><i>evil' } }, contacts: {} }));
   const eh = allSteps(evil, true);
-  assert.doesNotMatch(eh, /<img src=x|<script>|"><i>evil/); assert.match(eh, /Hello &lt;img src=x/); assert.match(eh, /&quot;&gt;&lt;i&gt;evil/); assert.match(eh, /&lt;\/textarea&gt;&lt;script&gt;/);
+  assert.doesNotMatch(eh, /<img src=x|<script>|"><i>evil/); assert.match(eh, /&quot;&gt;&lt;i&gt;evil/); assert.match(eh, /&lt;\/textarea&gt;&lt;script&gt;/);
 });
 
 test("分頁：一套題目一頁，每一頁都有儲存，沒有上一步下一步；沒有題目的人只有一頁、沒有儲存；「學經歷」「關於我」都拿掉了", () => {
@@ -458,7 +450,8 @@ test("分頁：一套題目一頁，每一頁都有儲存，沒有上一步下�
       assert.equal((h.match(/data-go="/g) || []).length, 2, "兩個分頁都點得到");
       assert.equal((h.match(/<h2 /g) || []).length, 1, "一次只有一頁");
       assert.doesNotMatch(h, /data-nav="back"|data-nav="next"|Step \d of|第 \d 步/); assert.equal((h.match(/data-nav="save"/g) || []).length, 1, "每一頁都有儲存");
-      assert.equal((h.match(/data-shows="/g) || []).length, 1, "每一頁最上面一行寫會出現在哪裡");
+      // 一般的題目不再寫會出現在哪裡（2026-12-11 晚上 Paul：全部刪掉）；給講者的那一套照舊有一行（答案會公開在活動頁上）
+      assert.ok((h.match(/data-shows="/g) || []).length <= 1 && !/data-shows="(?!showsSpeaker")/.test(h));
       // 拿連結的人一頁一頁往下存：不是最後一頁的那顆鈕寫著接著是哪一頁
       assert.equal(/Save and continue to |儲存，接著填「/.test(h), step < 2);
       // 每一個有 id 的 input 與 textarea 都有對得上的 label（一題好幾格的，後面幾格沒有 id，用 aria-label）
@@ -540,7 +533,7 @@ test("每一句都有中英兩版，沒有破折號與 emoji；用「你」不�
   for (const [k, pair] of pairs) {
     assert.equal(pair.length, 2, k); assert.ok(pair[0] !== "" && pair[1] !== "", k + " 兩版都要有字");
     assert.doesNotMatch(pair[0] + pair[1], /[—–]|\p{Extended_Pictographic}/u, k);
-    assert.doesNotMatch(pair[1], /[一-鿿]/, k + " 的英文版裡有中文"); assert.doesNotMatch(pair[0], /您/, k);
+    assert.doesNotMatch(pair[1], /[一-鿿]/, k + " 的英文版裡有中文"); if (!["title", "intro1", "intro2", "intro3"].includes(k)) assert.doesNotMatch(pair[0], /您/, k); // 最上面那一塊是 Paul 親手寫的，用「您」
   }
   for (const [k, [zh, en]] of Object.entries(P.CONSENT)) { assert.equal(zh.length, 2, k); assert.equal(en.length, 2, k); assert.doesNotMatch(zh.join("") + en.join(""), /[—–]|您|\p{Extended_Pictographic}/u, k); }
   assert.deepEqual(Object.keys(P.CONSENT), P.FLAGS);
