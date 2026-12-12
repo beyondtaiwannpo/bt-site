@@ -1074,7 +1074,7 @@ document.addEventListener("click", async e => {
     S.dir = null; await Promise.all([loadBoot(), loadDir()]); S.msg = T("msg.merged"); render(); return;
   }
   if (act === "forget") {
-    if (UI.needAsk(S, b, T("person.forgetAsk"))) return;
+    if (UI.needAsk(S, b, T(b.dataset.login ? "person.forgetBothAsk" : "person.forgetAsk"))) return;
     const ok = await run("err.forget", () => D.forgetPerson(b.dataset.id));
     if (ok === undefined) return;
     await D.removePersonFolder(b.dataset.id);

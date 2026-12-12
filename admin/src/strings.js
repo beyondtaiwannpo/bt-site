@@ -453,6 +453,8 @@ export const MINE = {
   "mt.editNote":      { zh: "從行事曆排、已經寄過邀請的會：改了標題、時間、議程或名單，停手 10 分鐘後會寄一封更新給名單上的人與 BT 主帳號，大家日曆上那一筆跟著改；被拿掉的人收到取消。回覆過的人保留。", en: "For meetings scheduled from the Calendar that already sent invites: 10 minutes after you stop editing the title, time, agenda or list, everyone on the list and the BT main account get an update and their calendar entry changes; anyone taken off gets a cancellation. Existing replies are kept." },
   "mt.details":       { zh: "這一場", en: "Details" },
   // 記一場會議打到一半自動存成草稿（2026-12-03）。草稿在這台電腦的瀏覽器，不在資料庫。
+  "mt.left":          { zh: "還沒記完：{title}", en: "Unfinished log: {title}" },
+  "mt.leftNoTitle":   { zh: "還沒有標題", en: "no title yet" },
   "mt.draftNote":     { zh: "草稿存在這台電腦了（{t}）。", en: "Draft saved on this computer ({t})." },
   "mt.draftClear":    { zh: "重新開始", en: "Start over" },
   "confirm.mtDraftClear": { zh: "清掉這份草稿？打的字會一起不見。", en: "Clear this draft? What you typed goes too." },

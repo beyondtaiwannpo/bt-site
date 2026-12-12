@@ -52,6 +52,7 @@ async function openTeam() {
 function ctx() {
   return { me: S.me, tz: S.tz, now: new Date(), name: S.name, senior: S.senior, ws: S.ws, board: S.board, w: S.w, people: S.data ? S.data.people : [], forms: S.data ? S.data.forms : [], pairs: S.pairs || [], feedback: S.feedback || [],
     busy: S.busy, reasonFor: S.reasonFor, changing: S.changing, linked: S.linked, linkedMsg: S.linkedMsg,
+    mtDraft: mtDraft(),
     canSchedule: S.senior || Object.entries(S.ws).some(([k, v]) => k.startsWith("res:") && ["edit", "manage"].includes(v)) };
 }
 
@@ -88,8 +89,26 @@ function openSch(key, min, minutes, opt) {
   const sc = scopes(); if (!sc.length) return;
   S.sch = { key, min, minutes: Math.max(30, Math.min(minutes || 60, 1440 - min)), scope: sc.includes(S.cal.team) ? S.cal.team : sc[0], required: "1",
     title: o.title || "", agenda: "", message: "", doc: "", ticked: [], q: "", msg: "", pre: !!o.pre };
+  // 上次打到一半的放回來（2026-12-12）。連結自己帶標題的（護照後台的「排會」）是另一場，不放。
+  const dr = o.title || o.fresh ? null : schDraftLoad();
+  if (dr) {
+    Object.assign(S.sch, dr, { scope: sc.includes(dr.scope) ? dr.scope : S.sch.scope, restored: true });
+    if (dr.ticked.length) S.sch.pre = false;   // 他勾好的人照舊，不重新替他勾
+  }
+  S.sch.linked = !!o.title;
   preTick();
 }
+// 排會的草稿（純函式在 schedule.js）。讀寫都包 try：無痕視窗存不了，照樣排得了會。
+function schDraftLoad() { try { return SCH.draftUnpack(store().getItem(SCH.draftKey(S.me))); } catch (e) { return null; } }
+function schDraftClear() { try { store().removeItem(SCH.draftKey(S.me)); } catch (e) { /* 同上 */ } }
+function schDraftStore() {
+  if (!S.sch || S.sch.linked) return;   // 連結帶標題進來的那一場不蓋掉他自己的草稿
+  const p = SCH.draftPack(S.sch);
+  if (!p) { schDraftClear(); return; }
+  try { store().setItem(SCH.draftKey(S.me), JSON.stringify(p)); } catch (e) { /* 同上 */ }
+}
+// 後台「記一場會議」打到一半、還沒按「記下來」的那一份（鑰匙跟 admin/src/ui.js 的 mtDraftKey 同一個，test/meeting-draft.test.mjs 比對）。
+function mtDraft() { try { return UI.mtDraftOf(store().getItem(UI.MT_DRAFT_KEY + S.me)); } catch (e) { return null; } }
 function preTick() {
   const d = S.sch; if (!d || !d.pre || !S.avail || S.avail.failed) return;
   d.pre = false;
@@ -241,11 +260,12 @@ function onClick(e) {
   if (act === "day-team") { S.cal.team = el.dataset.v || ""; render(); return; }
   if (act === "day-pick") { if (!ctx().canSchedule) return; openSch(S.cal.at, Number(el.dataset.m), 60, { pre: true }); render(); return; }
   if (act === "sch-close") { if (S.busy) return; S.sch = null; render(); return; }
+  if (act === "sch-restart") { if (S.busy || !S.sch) return; schDraftClear(); openSch(S.sch.key, S.sch.min, S.sch.minutes, { fresh: true, pre: true }); render(); const f = document.getElementById("sch-title"); if (f) f.focus(); return; }
   if (act === "sch-all" || act === "sch-none") {
     if (!S.sch) return;
     const shown = S.avail && S.avail.members ? S.avail.members.filter(m => SCH.matches(m, S.sch.q)).map(m => m.id) : [];
     S.sch.ticked = act === "sch-all" ? [...new Set(S.sch.ticked.concat(shown))] : [];
-    render(); return;
+    schDraftStore(); render(); return;
   }
   if (act === "sch-send") { sendSch(); return; }
 }
@@ -257,7 +277,7 @@ function onSchInput(e) {
   const t = e.target;
   if (t.name === "sch-member") {
     const on = new Set(S.sch.ticked); if (t.checked) on.add(t.value); else on.delete(t.value);
-    S.sch.ticked = [...on]; schCount(); return;
+    S.sch.ticked = [...on]; schDraftStore(); schCount(); return;
   }
   const k = t.dataset && t.dataset.sch; if (!k) return;
   if (k === "end" || k === "min" || k === "key") {
@@ -278,6 +298,7 @@ function onSchInput(e) {
     const nb = document.getElementById("sch-nobody"); if (nb) nb.hidden = any;
     return;
   }
+  schDraftStore();
   if (e.type === "change" && k === "scope") { S.sch.msg = ""; render(); }
 }
 function schCount() {
@@ -298,6 +319,7 @@ async function sendSch() {
     await D.scheduleMeeting({ scope: d.scope, title: d.title.trim(), starts: start.toISOString(), ends: end.toISOString(), agenda: (d.agenda || "").trim(),
       message: (d.message || "").trim(), doc: (d.doc || "").trim() || null, attendees: d.ticked, required: d.required !== "0" });
     const n = d.ticked.length;
+    if (!d.linked) schDraftClear();   // 排好了才清；沒排成（下面的 catch）留著
     S.sch = null;
     await reload();
     S.busy = false; render();

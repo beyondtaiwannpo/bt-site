@@ -8286,6 +8286,33 @@ done
 chk "★ 掛學員的是學員，掛講者的照舊是來賓" "OSspeaker:guest,OSstudent:student" "select string_agg(name_en || ':' || kind, ',' order by name_en) from public.people where name_en in ('OSstudent', 'OSspeaker')"
 chk "★ 名單上看到的標籤是現在的學員，只有一個" "student:true" "select string_agg((l->>'label') || ':' || (l->>'current'), ',') from public.people pe, jsonb_array_elements(public.rc_labels_of(pe.id)) l where pe.name_en = 'OSstudent'"
 
+echo "── 有帳號的 BT 朋友與學員一次刪掉（2027-03-17-forget-with-account.sql）──"
+FAM=supabase/migrations/2027-03-17-forget-with-account.sql
+FAN=0
+for k in connection student alumni intern cadre; do
+  FAN=$((FAN+1)); FAU="fa000000-0000-0000-0000-00000000000${FAN}"
+  psql -d "${DB}" -X -q -v ON_ERROR_STOP=1 -c "insert into auth.users (id, email) values ('${FAU}', 'fa-${k}@example.com') on conflict do nothing;" \
+    -c "insert into public.profiles (id, name_en, role) values ('${FAU}', 'FA${k}', '${k}') on conflict (id) do update set name_en = excluded.name_en, role = excluded.role;" \
+    -c "delete from public.people where profile_id = '${FAU}'; insert into public.people (id, name_en, email, profile_id) values ('fb000000-0000-0000-0000-00000000000${FAN}', 'FA${k}', 'fa-${k}@example.com', '${FAU}');" >/dev/null
+done
+chkraise "（跑之前）BT 的朋友有帳號就刪不掉" "has_account" "perform set_config('test.uid','${PAUL}',true); perform public.forget_person('fb000000-0000-0000-0000-000000000001');"
+for i in 1 2; do
+  js=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${FAM}" 2>&1 || true)
+  if echo "${js}" | grep -q "OVERALL|||PASS$" && ! echo "${js}" | grep -q "|FAIL"; then echo "  ok   那一支驗收表全 PASS（第 ${i} 次跑）"; pass=$((pass+1)); else echo "  FAIL 那一支第 ${i} 次跑："; echo "${js}" | head -12; fail=$((fail+1)); fi
+done
+chkraise "★ Director 刪不了" "not_president" "perform set_config('test.uid','${DIR}',true); perform public.forget_person('fb000000-0000-0000-0000-000000000001');"
+for i in 1 2; do
+  chkas "${PAUL}" "★ 第 ${i} 種（1 BT 的朋友、2 學員）：帳號、名字、email 都不在了，列留著" "0|0||true|1" \
+    "select public.forget_person('fb000000-0000-0000-0000-00000000000${i}'); select (select count(*) from auth.users where id = 'fa000000-0000-0000-0000-00000000000${i}')||'|'||(select count(*) from public.profiles where id = 'fa000000-0000-0000-0000-00000000000${i}')||'|'||coalesce(name_en, '')||coalesce(email, '')||'|'||(forgotten_at is not null and profile_id is null)||'|'||(select count(*) from public.rc_log where what = 'person_forget' and ref = pe.id) from public.people pe where id = 'fb000000-0000-0000-0000-00000000000${i}'"
+done
+for i in 3 4 5; do
+  chkraise "★ 第 ${i} 種（3 校友、4 實習生、5 幹部）照舊擋" "has_account" "perform set_config('test.uid','${PAUL}',true); perform public.forget_person('fb000000-0000-0000-0000-00000000000${i}');"
+done
+chk "★ 刪掉之後舊名字沒有留在別名裡" "0" "select count(*) from public.rc_identities where person_id::text like 'fb000000-%' and value in ('FAconnection', 'FAstudent')"
+psql -d "${DB}" -X -q -c "update public.people set name_en = 'FAalumni2' where id = 'fb000000-0000-0000-0000-000000000003';" >/dev/null
+chk "還在的人改名字，舊名字照舊記下來" "FAalumni" "select value from public.rc_identities where person_id = 'fb000000-0000-0000-0000-000000000003' and source = 'renamed'"
+chk "★ 被擋的三個人帳號與名字都還在" "3" "select count(*) from public.people pe join auth.users u on u.id = pe.profile_id where pe.id::text like 'fb000000-%' and pe.name_en is not null and pe.forgotten_at is null"
+
 echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi
 exit "$fail"
