@@ -12999,5 +12999,5 @@ Paul：每一個功能都要最快、最安全，讀資料庫不要等三秒。�
 - 前端只改「什麼時候問」：開哪一頁先問那一頁要的，不相干的同一輪問，畫面先畫、其他的回來再補。一場活動、報名審核、紀錄的人與記分卡、個人連結、/apply/ 從 1 到 1.8 秒降到 0.4 到 0.8 秒。
 - 報名審核的答案只拿那一份表單的（以前整包拿回來，這條同時是隱私修正）。
 - /team/ 不再載 supabase-js；首頁 29 張大學 logo 換成 webp（1.2 MB 變 280 KB），加一所大學的方法沒變。
-- 兩支遷移檔還沒在正式 Supabase 跑：`2027-03-11-speed-policies-indexes.sql`（只改怎麼算，不改誰看得到什麼）、`2027-03-12-security-tightening.sql`（照片檔案區不能被列出、面試連結只收 https、intern_groups 只能讀，**會改可見範圍，要 Paul 點頭**）。
+- `2027-03-11-speed-policies-indexes.sql`（只改怎麼算，不改誰看得到什麼）2026-12-11 晚上 Paul 在正式 Supabase 跑過，全部 PASS。還沒跑的是 `2027-03-12-security-tightening.sql`（照片檔案區不能被列出、面試連結只收 https、intern_groups 只能讀，**會改可見範圍，要 Paul 點頭**）。
 - 程式碼裡守著新寫法的測試：`test/fast-directory.test.mjs`、`test/event-speakers-tickets.test.mjs`、`test/programmes-home-past-teams.test.mjs` 等；`scripts/db/smoke.sh` 最後兩段跑這兩支遷移檔。
