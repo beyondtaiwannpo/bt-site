@@ -2327,7 +2327,10 @@ export function personHTML(d, S) {
   const hsHTML = inProfile && p.kind !== "member" ? sectionHTML(T("pp.hsTitle"), `<div data-autosave="pp-save" data-part="hs">${hsCheckHTML(p.kind === "student", false, true)}<div class="form-foot">${autosaveHint("pp-save")}</div></div>${hsN ? `<div class="${hsN.key === "auto" ? "mini" : "note"}" data-hs-note="${hsN.key}">${esc(hsNoteText(hsN))}</div>` : ""}`, { id: "rc-hs" }) : "";
   // 帳號已經寫「已畢業」而那一格還勾著：這一句也放在分頁外面，打開這個人就看得到（不然要點進「設定」才知道）。
   const hsTop = manage && hsN && hsN.key === "grad" ? `<div class="note" data-hs-top>${esc(hsNoteText(hsN))}</div>` : "";
-  const forget = pres && !p.forgotten_at ? sectionHTML(T("person.remove"), `<div class="mini">${esc(T(p.has_account ? "person.removeAccount" : "person.removeHint"))}</div>${p.has_account ? "" : `<div class="form-foot"><button class="btn quiet sm" data-act="forget" data-id="${esc(p.id)}">${esc(T("person.forget"))}</button></div>`}`) : "";
+  // 2026-12-11（2027-03-17-forget-with-account.sql）：BT 的朋友與學員有帳號也在這裡一次刪掉（帳號與紀錄一起）。
+  // 幹部、校友、實習生有護照與故事，照舊先去「人與權限」移除；那一句帶一條連結直接過去。
+  const ownLogin = p.has_account && ["connection", "student"].includes(p.role), elsewhere = p.has_account && !ownLogin;
+  const forget = pres && !p.forgotten_at ? sectionHTML(T("person.remove"), `<div class="mini">${esc(T(elsewhere ? "person.removeAccount" : ownLogin ? "person.removeBoth" : "person.removeHint"))}</div><div class="form-foot">${elsewhere ? `<a class="btn quiet sm" href="/admin/people/#person=${esc(p.id)}">${esc(T("person.removeGo"))}</a>` : `<button class="btn quiet sm" data-act="forget" data-id="${esc(p.id)}"${ownLogin ? ' data-login="1"' : ""}>${esc(T(ownLogin ? "person.forgetBoth" : "person.forget"))}</button>`}</div>`) : "";
   // 順序：他是誰（標籤、基本資料、個人檔案）→ 他在 BT 做過什麼 → 他自己寫的與同意的 → 當講者的活動 → 個人連結與聯絡方式（傳連結要用）→ 原本的時間軸。
   // 已經移除的人那幾塊不畫：個人檔案、標籤、連結在移除時一起清掉了。
   const network = !net ? `<div class="note">${esc(T("net.noSql"))}</div>` : p.forgotten_at ? "" : null;

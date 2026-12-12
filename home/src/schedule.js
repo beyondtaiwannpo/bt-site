@@ -51,6 +51,26 @@ export function lenText(minutes) {
 // 結束時間可以選的：開始之後每半小時，到那一天的 24:00 為止。
 export const endChoices = min => { const out = []; for (let e = +min + 30; e <= 1440; e += 30) out.push(e); return out; };
 
+// ── 排會打到一半的草稿（2026-12-12，跟後台「記一場會議」同一個做法）──
+// 按到背景、按取消、按 Esc、換頁、重新整理，打的字都還在；排好了或按「重新開始」才清。存在這台電腦的 localStorage，一人一格，放 14 天。
+// 日期與時間不存：下次是他重新點一個時間打開的，照他點的。沒打過字就不算草稿（先勾好的人是系統勾的）。
+export const draftKey = me => "bt.home.schDraft.v1." + (me || "anon");
+const DRAFT_TEXT = ["title", "agenda", "message", "doc"], DRAFT_DAYS = 14;
+export function draftPack(d, now) {
+  if (!d || !DRAFT_TEXT.some(k => String(d[k] || "").trim())) return null;
+  const out = { v: 1, at: (now || new Date()).toISOString(), scope: String(d.scope || ""), required: d.required === "0" ? "0" : "1", ticked: (d.ticked || []).map(String) };
+  for (const k of DRAFT_TEXT) out[k] = String(d[k] || "");
+  return out;
+}
+// 壞掉的、別的版本的、過期的都回 null（當成沒有草稿）。
+export function draftUnpack(raw, now) {
+  let o; try { o = JSON.parse(raw); } catch (x) { return null; }
+  if (!o || o.v !== 1 || !((now || new Date()) - new Date(o.at) < DRAFT_DAYS * 86400000)) return null;
+  const d = { scope: typeof o.scope === "string" ? o.scope : "", required: o.required === "0" ? "0" : "1", ticked: Array.isArray(o.ticked) ? o.ticked.map(String) : [] };
+  for (const k of DRAFT_TEXT) d[k] = typeof o[k] === "string" ? o[k] : "";
+  return DRAFT_TEXT.some(k => d[k].trim()) ? d : null;
+}
+
 // sch = { key, min, minutes, scope, required, title, agenda, message, doc, ticked: [id], q, msg }
 // ctx = { key, rows: [{min, at}], free: Map, members, filled: Set | null, failed, scopes, now, today }
 // 2026-11-27 Paul：「if I press the 8th, it just pop up to schedule a meeting… starts at 9 and then ends at what time, and then the length is automatically gonna appear」。
@@ -80,6 +100,7 @@ export function scheduleHTML(sch, ctx, busy) {
     <button type="button" class="x" data-act="sch-close" aria-label="${esc(T("m.close"))}">×</button>
     <h2>${T("sch.title")}</h2>
     <p class="sub">${esc(dateLabel(d.key))}・<button type="button" class="lnk" data-act="sch-day">${T("sch.dayView")}</button></p>
+    ${d.restored ? `<div class="wnote" id="sch-draft">${T("sch.restored")} <button type="button" class="lnk" data-act="sch-restart"${dis}>${T("sch.restart")}</button></div>` : ""}
     <div class="when">
       <label class="dt"><i>${T("sch.date")}</i><input type="date" id="sch-key" data-sch="key" value="${esc(d.key)}"${ctx.today ? ` min="${esc(ctx.today)}"` : ""}${dis}></label>
       <label><i>${T("sch.start")}</i><select id="sch-min" data-sch="min"${dis}>${starts}</select></label>

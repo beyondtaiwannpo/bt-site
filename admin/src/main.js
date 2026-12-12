@@ -112,7 +112,7 @@ function render() {
   } else if (S.view === "meetings") {
     // #meetings/new（2026-11-26）：記一場會議自己一頁，首頁那一顆鈕連過來。S.view 還是 meetings，勾人與範本那幾支照舊認得。
     body = S.mtNew ? UI.meetingNewHTML(UI.mtScopes(S.me, S.teams), S.mtDraft, S.cadres, S.msg, S.busy, S.mtpl)
-      : UI.meetingsListHTML(S.meetings || [], S.me, UI.mtScopes(S.me, S.teams), S.mtDraft, S.cadres, S.msg, S.busy, S.mtQ);
+      : UI.meetingsListHTML(S.meetings || [], S.me, UI.mtScopes(S.me, S.teams), S.mtDraft, S.cadres, S.msg, S.busy, S.mtQ, mtDraftLoad());
   } else if (S.view === "mtemplates") {
     body = UI.mtplPageHTML(S.mtpl, ["board"].concat(S.teams && S.teams.length ? S.teams : UI.TEAM_LABELS), S.mtplEd, S.msg, S.busy, UI.canEditWs(S.me, "custom:meeting-templates"));
   } else if (S.view === "meeting" && S.mtSel) {

@@ -276,10 +276,22 @@ const rqSt = s => !s || s === "new" ? "submitted" : s === "done" ? "published" :
 const dayStart = d => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(d || "").slice(0, 10)); return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], 15, 59)) : null; };
 const evTitle = e => (lang() === "zh" ? (e.title_zh || e.title_en) : (e.title_en || e.title_zh)) || e.slug || "";
 const A = (href) => withLang(href, lang());
+// 後台「記一場會議」打到一半的草稿（2026-12-12，Paul：「if I just forget about it, all the meeting information… is gone」）。
+// 草稿在這台電腦的 localStorage，後台寫、這裡只讀標題與時間，讓他回到首頁就看到還有一份沒記完。壞掉的當成沒有。
+export const MT_DRAFT_KEY = "bt.admin.mtDraft.v1.";
+export function mtDraftOf(raw) {
+  let o; try { o = JSON.parse(raw); } catch (x) { return null; }
+  if (!o || typeof o !== "object" || o.v !== 1) return null;
+  const at = new Date(o.at);
+  return { title: typeof o.title === "string" ? o.title.trim() : "", at: isNaN(at) ? null : at };
+}
 export function waitingList(items, ctx) {
   const now = ctx.now, me = { id: ctx.me, role: "cadre", board: ctx.board || (ctx.senior ? "president" : "member"), ws: ctx.ws || {} };
   const sen = !!ctx.senior, w = ctx.w || {}, out = [];
   const push = (o) => out.push(o);
+  // 0. 你自己記到一半的會議：排在最前面。
+  if (ctx.mtDraft) push({ kind: "mtdraft", due: null, first: true, tag: T("w.mtDraft"), title: ctx.mtDraft.title || T("w.mtDraftNoTitle"),
+    sub: ctx.mtDraft.at ? T("w.mtDraftSub", { date: dateLabel(dayKey(ctx.mtDraft.at, ctx.tz)) }) : T("w.mtDraftSub0"), href: A("/admin/#meetings/new") });
   // 1. 等你回覆的會：卡片照舊（到／不能到直接按），日期是開會那天。
   for (const it of needsReply(items, now)) if (it.id !== ctx.linked) push({ kind: "rsvp", due: it.start, it });
   // 2. 發給你的內部表單（tf_todo）與該填的活動回饋（rc_my_feedback 還沒填的）。
@@ -333,7 +345,7 @@ export function waitingList(items, ctx) {
   }
   // 照日期排：有日期的在前、越早越上面；沒有日期的（等核可、回饋）排在後面，照原本的順序。
   return out.map((o, i) => ({ o, i })).sort((a, b) => {
-    const x = a.o.due ? +a.o.due : Infinity, y = b.o.due ? +b.o.due : Infinity;
+    const x = a.o.first ? 0 : a.o.due ? +a.o.due : Infinity, y = b.o.first ? 0 : b.o.due ? +b.o.due : Infinity;
     return x - y || a.i - b.i;
   }).map(z => z.o);
 }
