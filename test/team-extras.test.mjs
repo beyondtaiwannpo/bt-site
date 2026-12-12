@@ -175,3 +175,43 @@ test("★ 我們的系列放真的貼文（2026-12-11）：後台一則一則加
   assert.deepEqual(UI.fitWidth(1080, 1350), { w: 720, h: 900 });
   assert.deepEqual(UI.fitWidth(600, 750), { w: 600, h: 750 }, "小的不放大");
 });
+
+test("★ 我們的系列照發文日期排（2026-12-11）：補加舊貼文順序不會反過來；後台與團隊頁同一個規則", async () => {
+  // 加進來的時間跟發文日期故意相反：最晚加的是最舊的貼文。
+  const rows = [
+    { series: "tips", permalink: "https://www.instagram.com/p/OLD/", image_path: "o.webp", added_at: "2026-12-11T09:00:00Z", posted_on: "2025-03-01" },
+    { series: "tips", permalink: "https://www.instagram.com/p/NEW/", image_path: "n.webp", added_at: "2026-12-10T09:00:00Z", posted_on: "2026-11-20" },
+    { series: "tips", permalink: "https://www.instagram.com/p/MID/", image_path: "m.webp", added_at: "2026-12-09T09:00:00Z", posted_on: "2026-06-01" },
+    { series: "tips", permalink: "https://www.instagram.com/p/SAME/", image_path: "s.webp", added_at: "2026-12-11T10:00:00Z", posted_on: "2026-11-20" },
+  ];
+  const want = ["SAME", "NEW", "MID", "OLD"];   // 同一天（11-20）的，後加的在前面
+  assert.deepEqual(groupSeries(rows).tips.map(p => p.permalink.split("/")[4]), want, "團隊頁照發文日期");
+  const UI = await import("../admin/marketing/src/ui.js");
+  assert.deepEqual(UI.seriesSort(rows).map(p => p.permalink.split("/")[4]), want, "後台照發文日期");
+  assert.deepEqual(UI.seriesFilter(rows, "tips").map(p => p.permalink.split("/")[4]), want, "篩過之後也是");
+  // 資料庫還沒跑新的那一支（沒有 posted_on），就照加進來的時間，跟以前一樣。
+  const old = rows.map(({ posted_on, ...r }) => r);
+  assert.deepEqual(groupSeries(old).tips.map(p => p.permalink.split("/")[4]), ["SAME", "OLD", "NEW", "MID"]);
+  assert.equal(UI.seriesDay({ added_at: "2026-12-11T09:00:00Z" }), "2026-12-11");
+  assert.equal(UI.todayISO(new Date(2027, 0, 5)), "2027-01-05");
+  // 後台：表單有日期、每一格可以改日期，改了叫 series_set_date。
+  const main = readFileSync(new URL("../admin/marketing/src/main.js", import.meta.url), "utf8");
+  const data = readFileSync(new URL("../admin/marketing/src/data.js", import.meta.url), "utf8");
+  const ui = readFileSync(new URL("../admin/marketing/src/ui.js", import.meta.url), "utf8");
+  assert.match(ui, /id="sr-date" type="date"/);
+  assert.match(ui, /data-act="sr-date"/);
+  assert.match(main, /D\.seriesAdd\(id, link, series, path, day\)/);
+  assert.match(main, /t\.dataset\.act === "sr-date"[\s\S]{0,200}D\.seriesSetDate/);
+  assert.match(data, /rpc\("series_add", \{[^}]*p_posted_on: day \}\)/);
+  assert.match(data, /rpc\("series_set_date"/);
+  // 資料庫：新的一支有門、擋怪日期、舊的四參數版本拿掉、團隊頁那一支照日期排。
+  const sql = readFileSync(new URL("../supabase/migrations/2027-03-01-series-posted-on.sql", import.meta.url), "utf8");
+  for (const fn of ["series_add", "series_set_date"]) {
+    const body = sql.slice(sql.indexOf(`create or replace function public.${fn}(`));
+    assert.match(body.slice(0, 700), /if not public\.mkt_can_edit\(\) then raise exception 'not_marketing_editor'/, fn + " 第一句要是門");
+    assert.match(body.slice(0, 900), /if not public\.series_date_ok\(p_posted_on\) then raise exception 'bad_date'/, fn + " 要擋怪日期");
+  }
+  assert.match(sql, /drop function if exists public\.series_add\(uuid, text, text, text\);/);
+  assert.match(sql, /partition by p\.series order by public\.series_day\(p\) desc, p\.added_at desc/);
+  assert.match(sql, /revoke all on function public\.series_set_date\(uuid, date\) from public, anon;/);
+});

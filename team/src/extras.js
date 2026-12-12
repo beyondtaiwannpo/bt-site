@@ -74,14 +74,17 @@ const SR = {
 const PH = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M4 17l5-5 4 4 2.5-2.5L20 17"/></svg>`;
 // 圖的公開網址（ig-series bucket，後台「我們的系列」傳的，見 supabase/migrations/2027-02-28-ig-series.sql）。
 export const seriesImg = path => SUPABASE_URL + "/storage/v1/object/public/ig-series/" + encodeURIComponent(String(path || ""));
-// public_ig_series() 回的每一列（series、permalink、image_path、added_at）分到各系列，最新加的在前面。
+// public_ig_series() 回的每一列（series、permalink、image_path、added_at、posted_on）分到各系列，
+// 照發文日期排，新的在前面；同一天的，後加的在前面（跟後台 admin/marketing/src/ui.js 的 seriesSort 同一個規則）。
+// 資料庫還沒跑 2027-03-01-series-posted-on.sql 的時候沒有 posted_on，就用 added_at，等於照加進來的時間排。
+const srDay = r => String(r.posted_on || r.added_at || "").slice(0, 10);
 export function groupSeries(rows) {
   const out = {};
   for (const r of rows || []) {
     if (!r || !r.series || !r.image_path || !/^https:\/\/(www\.)?instagram\.com\//.test(r.permalink || "")) continue;
     (out[r.series] = out[r.series] || []).push(r);
   }
-  for (const k of Object.keys(out)) out[k].sort((a, b) => String(b.added_at || "").localeCompare(String(a.added_at || ""))).splice(9);
+  for (const k of Object.keys(out)) out[k].sort((a, b) => srDay(b).localeCompare(srDay(a)) || String(b.added_at || "").localeCompare(String(a.added_at || ""))).splice(9);
   return out;
 }
 // 一個系列那一塊。posts 是那個系列加好的貼文（最多 9 則）：有就放圖，點了開那一則 Instagram；沒有就是九個灰格子。
