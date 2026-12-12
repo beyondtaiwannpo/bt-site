@@ -1877,7 +1877,41 @@ Paul 2026-12-06 看著「所有表單」那一頁問：「Why is internal form f
 - **現在只有版面**：圓圈與九個格子都是灰底加一個圖片圖示，沒有接任何貼文。點圓圈會換下面的系列名。「到 Instagram 看全部」連到 @beyondtaiwan。
 - **不寫「幾篇」**：沒有真的數字就不寫（設計圖上的「24 posts」拿掉了）。系列名下面那一句（例如「One university each.」）可以有可以沒有。
 - **改名字、加系列、換順序**：`team/src/extras.js` 的 `SERIES`。版面在 `team/index.html` 的 `.tm-sr-*`。手機上圓圈一排左右滑、最新那一格放在最上面。
-- 之後要放真的貼文，要先決定資料從哪裡來（之前試過從 Instagram 自己抓，使用者要先停，見這一天的對話）。
+- ~~之後要放真的貼文，要先決定資料從哪裡來。~~ 2026-12-11 做了，見下一節「我們的系列放真的貼文」。
+
+## 團隊頁「我們的系列」放真的貼文（2026-12-11）
+
+幹部給的三個條件：有圖、可以一張一張看、點了開那一則 Instagram；手動的事越少越好；只要圖，不要 Instagram 的框。
+
+**怎麼用（Marketing 的人）**
+1. 後台側欄 Marketing → 貼文與 IG → 上方那一排「我們的系列」。
+2. 「加一則」：貼上那一則 Instagram 的連結（貼文或 Reel 都可以，網址後面的追蹤參數會自己去掉）、選那一則的封面圖、選系列，按「加進系列」。
+3. 團隊頁 Marketing 的「我們的系列」每個系列放最新加的 9 則，點圖開那一則 Instagram。圓圈裡放那個系列最新的一張。一個系列還沒有貼文就是九個灰格子。
+4. 下面的清單可以換系列，「拿掉」會從團隊頁拿掉、圖也刪掉。
+
+**為什麼要自己傳圖**
+Instagram 給的圖片網址大約 4 天就失效（2026-12-11 量過：網址裡的 `oe=` 是到期時間），嵌入框又一定帶著 Instagram 的框與字。
+所以圖存一份在網站這邊：後台把傳的圖縮成 720 寬（約 60 到 80 KB，Safari 存成 jpg），放進公開的 `ig-series` bucket。50 則大約 4 MB，免費方案 1 GB。
+
+**為什麼不是自動從 Instagram 拉（試過，卡住了）**
+先做的是「Instagram 的貼文每天自己進來，後台只要選系列」。那要一個接上 Meta 的 app。
+2026-12-11 幹部用自己的 Facebook 開了一個叫「BT Site」的 Meta app（還沒發布，不收費，留著沒關係），走到連 Instagram 那一步，
+Meta 說這種連線（Instagram API with Unified login）**一定要掛在一個 business portfolio 底下**。BT 的 Facebook 粉專與 business portfolio 在別人手上，這一屆的幹部進不去。
+自己開一個新的 portfolio 會讓 BT 的 Meta 帳號分在兩個人手上，那是 Co-President 的決定，不是網站的決定。所以改成現在這樣手動加（幹部：「let's do three」），自動那一套沒有留下來。
+之後要改回自動：先請擁有 Beyond Taiwan business portfolio 的人把負責的幹部加成 admin，再把那個 app 掛上去，照 `docs/2026-10-29-instagram-setup.md` 走。
+另一個不用 portfolio 的做法是 Behold（現成的 Instagram feed 服務，只要登入一次 @beyondtaiwan，一個月 10 美元、最多 50 則），沒選，因為多一個要每年交接的付費帳號。
+⚠ 自動那一套就算接上了，也只能自動「拿貼文」，系列還是要人選：我們這種連線拿不到 caption（Meta 文件寫 caption 只給 Facebook Login），沒辦法看 hashtag 自動分。
+
+**檔案**
+- 資料庫：`supabase/migrations/2027-02-28-ig-series.sql`（表 `series_posts`、bucket `ig-series`、後台四支 `series_list`／`series_add`／`series_move`／`series_remove`、對外一支 `public_ig_series`）。
+  ⚠ **還沒在正式 Supabase 跑過**，也還沒在本機的 smoke 跑過（這台電腦沒有 Postgres 伺服器；smoke 裡已經寫好那一段）。要先跑過 `2026-11-27-college-posts.sql`。
+  ⚠ 它是新增資料表的遷移檔，照 GOALS.md 要 Paul 點頭才跑。**不需要** Instagram 連線。
+- 誰能做什麼：看清單是看得到 Marketing 那幾頁的人（`mkt_can_view`）；加、換、拿掉是 Marketing「改」以上或 Co-President、Senior Adviser（`mkt_can_edit`）。
+  連結只收 instagram.com 的一則貼文或 Reel（資料庫 `series_clean_link`），同一則不能加兩次。對外的 `public_ig_series()` 沒登入叫得動。
+- 後台：`admin/marketing/src/ui.js` 的 `seriesPageHTML`、`main.js` 的 `addSeries`，側欄那一格與導覽在 `shared/rail.js`。
+- 團隊頁：`team/src/extras.js` 的 `groupSeries`、`seriesPanelHTML`、`seriesHTML`。有圖就只放真的，不補灰格子。問不到資料庫（四秒）就留灰格子。
+- **加一個系列**：`team/src/extras.js` 的 `SERIES` 與 `admin/marketing/src/ui.js` 的 `SERIES` 各加一行（代號、中文、英文要一樣，`test/team-extras.test.mjs` 會比對），資料庫不用改。
+
 
 ## 團隊頁 Curriculum：「過往活動」改成「我們辦過的活動」（2026-12-10）
 

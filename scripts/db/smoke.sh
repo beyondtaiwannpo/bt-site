@@ -7467,5 +7467,36 @@ if echo "${ns2}" | grep -q "OVERALL.*PASS" && ! echo "${ns2}" | grep -q "|FAIL";
 chk "重跑之後一列都沒少" "1" "select count(*) from public.notify_signups"
 chkas "${PAUL}" "★ 管紀錄的人移除得了" "true|0" "select public.ml_notify_remove((select id from public.notify_signups limit 1))::text || '|' || (select count(*) from public.notify_signups)"
 echo
+echo "── 團隊頁「我們的系列」放真的貼文：後台一則一則加，對外只回加好的（2027-02-28-ig-series.sql）──"
+# 這一段在守：那張表誰都直接讀不到、對外那一支沒登入叫得動、加／換／拿掉只有 Marketing「改」以上、連結只收 instagram.com 的一則貼文、圖的路徑只收 <id>.webp／.jpg。
+IGM=supabase/migrations/2027-02-28-ig-series.sql
+SA=11111111-1111-4111-8111-111111111111
+SB=22222222-2222-4222-8222-222222222222
+ig1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${IGM}" 2>&1 || true)
+if echo "${ig1}" | grep -q "OVERALL.*PASS" && ! echo "${ig1}" | grep -q "|FAIL"; then echo "  ok   我們的系列那一支驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 我們的系列那一支驗收表：${ig1}" | head -20; fail=$((fail+1)); fi
+chkraise "★ 沒登入直接讀那張表被擋" "permission denied" "set local role anon; perform 1 from public.series_posts;"
+chkraise "★ 登入的 Co-President 直接讀那張表也被擋（只能透過函式）" "permission denied" "perform set_config('test.uid','${PAUL}',true); set local role authenticated; perform 1 from public.series_posts;"
+chkrole anon "" "★ 沒登入叫得動對外那一支，一開始一則都沒有" "0" "select count(*) from public.public_ig_series()"
+chkraise "★ 沒登入叫不到後台的清單" "permission denied" "set local role anon; perform public.series_list();"
+chkraise "★ 學員叫不到後台的清單（not_marketing）" "not_marketing" "perform set_config('test.uid','${STU}',true); set local role authenticated; perform public.series_list();"
+chkraise "★ 學員加不了（not_marketing_editor）" "not_marketing_editor" "perform set_config('test.uid','${STU}',true); set local role authenticated; perform public.series_add('${SA}', 'https://www.instagram.com/p/AAAAA/', 'tips', '${SA}.webp');"
+chkraise "★ 不是 instagram.com 的連結被擋（bad_link）" "bad_link" "perform set_config('test.uid','${PAUL}',true); set local role authenticated; perform public.series_add('${SA}', 'https://evil.example/p/AAAAA/', 'tips', '${SA}.webp');"
+chkraise "★ 帳號首頁不是一則貼文，被擋（bad_link）" "bad_link" "perform set_config('test.uid','${PAUL}',true); set local role authenticated; perform public.series_add('${SA}', 'https://www.instagram.com/beyondtaiwan/', 'tips', '${SA}.webp');"
+chkraise "★ 圖的路徑不是這一則的被擋（need_image）" "need_image" "perform set_config('test.uid','${PAUL}',true); set local role authenticated; perform public.series_add('${SA}', 'https://www.instagram.com/p/AAAAA/', 'tips', '${SB}.webp');"
+chkraise "★ 系列代號長得不對被擋（bad_series）" "bad_series" "perform set_config('test.uid','${PAUL}',true); set local role authenticated; perform public.series_add('${SA}', 'https://www.instagram.com/p/AAAAA/', 'Tips!', '${SA}.webp');"
+chkas "${PAUL}" "Co-President 加得了（連結帶帳號名與追蹤參數）" "" "select public.series_add('${SA}', 'https://www.instagram.com/beyondtaiwan/p/AAAAA/?igsh=xyz', 'tips', '${SA}.webp')::text"
+chk "連結收乾淨了" "https://www.instagram.com/p/AAAAA/" "select permalink from public.series_posts where id = '${SA}'"
+chkraise "★ 同一則加第二次被擋（already_added）" "already_added" "perform set_config('test.uid','${PAUL}',true); set local role authenticated; perform public.series_add('${SB}', 'https://www.instagram.com/p/AAAAA/', 'college', '${SB}.webp');"
+chkas "${PAUL}" "Safari 存的 jpg 也收、Reel 也收" "" "select public.series_add('${SB}', 'https://www.instagram.com/reels/BBBBB/', 'college', '${SB}.jpg')::text"
+chkrole anon "" "★ 對外那一支回加好的兩則" "college|${SB}.jpg|https://www.instagram.com/reel/BBBBB/,tips|${SA}.webp|https://www.instagram.com/p/AAAAA/" "select string_agg(series || '|' || image_path || '|' || permalink, ',' order by series) from public.public_ig_series()"
+chkraise "★ 學員換不了系列（not_marketing_editor）" "not_marketing_editor" "perform set_config('test.uid','${STU}',true); set local role authenticated; perform public.series_move('${SA}', 'recaps');"
+chkas "${PAUL}" "換系列" "" "select public.series_move('${SA}', 'recaps')::text"
+chkraise "★ 學員拿不掉（not_marketing_editor）" "not_marketing_editor" "perform set_config('test.uid','${STU}',true); set local role authenticated; perform public.series_remove('${SA}');"
+chkas "${PAUL}" "拿掉，回圖的路徑（後台拿去刪圖）" "${SA}.webp" "select public.series_remove('${SA}')"
+chkrole anon "" "★ 拿掉的那一則對外就不見了" "college" "select string_agg(series, ',') from public.public_ig_series()"
+ig2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${IGM}" 2>&1 || true)
+if echo "${ig2}" | grep -q "OVERALL.*PASS" && ! echo "${ig2}" | grep -q "|FAIL"; then echo "  ok   重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後：${ig2}" | head -20; fail=$((fail+1)); fi
+chk "重跑之後那一則還在" "college" "select string_agg(series, ',') from public.series_posts"
+echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi
 exit "$fail"

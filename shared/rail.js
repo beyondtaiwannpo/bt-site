@@ -219,6 +219,8 @@ export const ITEMS = [
   { group: "forms",     key: "request",    area: "request",   who: "cadre",  label: { zh: "跟 Marketing 提需求", en: "Marketing request" } },
   { group: "forms",     key: "requests",   area: "rqqueue",   who: "ws:custom:marketing-requests", ws: "custom:marketing-requests", label: { zh: "大家送來的需求", en: "Requests from people" } },
   { group: "marketing", key: "posts",      area: "marketing", who: "ws:res:Marketing Team|custom:marketing-requests", ws: "res:Marketing Team", label: { zh: "大學介紹貼文", en: "College intro posts" } },
+  // 我們的系列（2026-12-11）：一則一則加 IG 貼文（連結、圖、系列），團隊頁 Marketing 的「我們的系列」放那幾張圖。
+  { group: "marketing", key: "series",     area: "marketing", who: "ws:res:Marketing Team|custom:marketing-requests", ws: "res:Marketing Team", label: { zh: "我們的系列", en: "Our series" } },
   { group: "marketing", key: "ig",         area: "marketing", who: "ws:res:Marketing Team|custom:marketing-requests", ws: "res:Marketing Team", label: { zh: "Instagram", en: "Instagram" } },
   // 對外網站（2026-11-27 第二版：一個要派人的工作區 custom:website）。這一行只畫給被派進去的人與 Co-President、Senior Adviser（AREAS 的 areaWho）。
   //   歷史之路與 BT 島：被派進對外網站「改」以上的人改得動（資料庫 can_edit_history()、can_edit_island_post() 2027-01-23 起多認這一格）。
@@ -1540,6 +1542,14 @@ export const TOURS = [
       b: { zh: "每一篇寫著現在在哪一步，點進去繼續填、送審或下載。", en: "Each post shows its stage; open it to keep filling it in, send it for approval or download it." } },
     { at: "[data-act='cp-archived']", t: { zh: "封存的", en: "Archived posts" },
       b: { zh: "封存的貼文收在這裡，封存之後那所學校可以重開一篇。", en: "Archived posts are kept here; archiving frees the school name for a new post." } },
+  ] },
+  { id: "ig-series", page: "marketing:series", steps: [
+    { at: AT_HEAD, t: { zh: "我們的系列", en: "Our series" },
+      b: { zh: "團隊頁 Marketing 的「我們的系列」放的是這裡加的貼文，每個系列放最新加的 9 則。", en: "Our series on the team page shows the posts added here: the 9 most recently added in each series." } },
+    { at: [".main .sr-add", ".main .section"], t: { zh: "加一則", en: "Add a post" },
+      b: { zh: "貼上那一則 Instagram 的連結、選那一則的封面圖、選系列，按「加進系列」。圖會自動縮小存一份，Instagram 的圖幾天就過期，所以要自己傳。", en: "Paste the Instagram post link, choose its cover picture and a series, then press Add to series. The picture is shrunk and saved; Instagram's own picture links expire in a few days, so it has to be uploaded." } },
+    { at: [".main .sr-grid", ".main .empty"], t: { zh: "換系列或拿掉", en: "Change or remove" },
+      b: { zh: "每一格下面可以換系列。「拿掉」會從團隊頁拿掉，圖也會刪掉。", en: "Change a post's series under its picture. Remove takes it off the team page and deletes its picture." } },
   ] },
   { id: "instagram", page: "marketing:ig", steps: [
     { at: AT_HEAD, t: { zh: "BT 的 Instagram 連線", en: "BT's Instagram connection" },
