@@ -13,8 +13,7 @@ import { T, lang, setLang, pickLang, STORE_KEY } from "./strings.js";
 // S.story：`null` 代表「還沒查」或「這個人沒有故事那一列」，`{}` 會讓人以為
 // 查過了但是空的 —— 學員完全不會發那個查詢，所以 `null` 才是誠實的初始值。
 // S.outcomes：我的去向（rc_my_outcomes()），學員不查所以是 []。
-let S = { user: null, me: null, story: null, outcomes: [], down: false, busy: false, msg: "", view: "main",
-  tz: { edit: false, q: "", results: [], guess: null } };   // 時區選擇的狀態（2026-11-08）
+let S = { user: null, me: null, story: null, outcomes: [], down: false, busy: false, msg: "", view: "main" };
 const root = () => document.getElementById("bt-root");
 
 function render() {
@@ -30,13 +29,15 @@ function render() {
   if (S.down) { el.innerHTML = UI.downHTML(); return; }
   if (!S.user) { location.replace("../app/?next=" + encodeURIComponent("/settings/")); return; }
   if (!S.me) { el.innerHTML = UI.downHTML(); return; }
+  // 2026-12-12：幹部的設定是 /profile/ 的一個分頁（profile/src/staff.js），這個資料夾只剩他的校友頁小卡。舊書籤、舊連結帶過去。
+  if (S.me.role === "cadre" && S.view !== "story") { location.replace(`../profile/?lang=${lang()}#settings`); return; }
 
   if (S.view === "delete") { el.innerHTML = nav + UI.deleteHTML(S.msg, S.busy); return; }
   // 公開校友頁的小卡（#story，2026-11-27 到 2026-12-12 叫「我的故事」）只給幹部與校友；學員打開這個網址看到的是設定。
   const teller = S.me.role === "cadre" || S.me.role === "alumni";
   el.innerHTML = nav + (S.view === "story" && teller
     ? UI.storyPageHTML(S.me, S.msg, S.story, S.outcomes, S.founder, S.mine)
-    : UI.settingsHTML(S.me, S.msg, S.busy, S.story, S.outcomes, S.tz, S.founder, S.mine));
+    : UI.settingsHTML(S.me, S.msg, S.busy, S.story, S.outcomes, null, S.founder, S.mine));
   mountHelp("settings", S.view === "story" && teller ? "story" : "settings", S.me, lang());
 
   // 學校清單學員的 #school 跟幹部/校友「我的故事」那格的 #sschool 共用同一份
@@ -154,15 +155,9 @@ async function boot() {
     // 2026-11-06 後台速度：原本四層（profiles → my_access → terms → positions），現在一層全部同時發。
     //   - 「我是誰」走 shared/auth.js 的 whoAmI(…, true)：fresh，**這一頁不吃分頁快取**，因為它就是改自己資料的地方，
     //     要看到的是資料庫現在的值；查完它會把新值寫回快取，別的頁面接著用。
-    //   - terms 與 positions 不用等 profiles：positions 的 RLS 只給自己那幾列，先全拿回來再挑這一屆的。
-    //     學員會多發這兩個查詢（RLS 擋掉，回來是空的），換到的是幹部每次少兩趟往返。
-    const [whoRes, storyRes, termRes, posRes, welRes, outRes, fdrRes, mineRes] = await Promise.all([
+    const [whoRes, storyRes, welRes, outRes, fdrRes, mineRes] = await Promise.all([
       AUTH.whoAmI(S.user.id, true),
       Promise.resolve(storyQ).catch(err => ({ data: null, error: err })),
-      Promise.resolve(supabase.from("terms").select("id").eq("status", "current").maybeSingle()).catch(() => ({ data: null })),
-      // 2027-02-07：只拿**自己的**職位（people!inner 那一段把別人的濾掉）。positions 的 RLS 讓 Co-President 與 Senior Adviser 讀得到每一個人的，
-      // 以前沒有濾，他們在這一頁看到的是查回來第一列，也就是別人的頭銜。
-      Promise.resolve(supabase.from("positions").select("title_zh, title_en, term_id, team, people!inner(profile_id)").eq("people.profile_id", S.user.id)).catch(() => ({ data: null })),
       // 2026-11-07 校友的歡迎卡按掉了沒。欄位不在 whoAmI 那一份裡（那一份是六個頁面共用的分頁快取），這裡自己多問一欄；讀不到就當沒按過。
       Promise.resolve(supabase.from("profiles").select("alumni_welcome_dismissed_at").eq("id", S.user.id).maybeSingle()).catch(() => ({ data: null })),
       // 2026-11-08 我的去向（rc_my_outcomes()，只回本人那幾筆）。紀錄那支遷移檔還沒跑、或讀不到，就當作空的，不擋整頁。
@@ -173,16 +168,6 @@ async function boot() {
       Promise.resolve(supabase.rpc("rc_my_profile")).catch(() => ({ data: null })),
     ]);
     S.me = { ...(whoRes.row || {}), email: S.user.email, alumni_welcome_dismissed_at: (welRes && welRes.data && welRes.data.alumni_welcome_dismissed_at) || null };
-    // 2026-10-24：幹部多讀兩樣，都是「有就有、沒有也不擋整頁」：
-    //   - 我被派進哪幾個工作區（my_access()），決定要不要畫「實習生的進度牆」那顆按鈕；
-    //   - 這一屆我的職位（positions，RLS 只給自己那幾列），團隊頁印的頭銜就是它，這裡只顯示不給改。
-    if (S.me.role === "cadre") {
-      S.me.ws = whoRes.ws || {};
-      const term = termRes && termRes.data;
-      // 這一屆自己的每一個職位接起來（UI.myTitle），跟對外團隊頁印的一樣。
-      S.me.title = UI.myTitle((posRes && posRes.data) || [], term && term.id);
-      S.me.leadOnly = UI.leadOnly((posRes && posRes.data) || [], term && term.id);
-    }
     // 「我的故事」是另一張表。學員沒有這一區，所以查回來的東西直接丟掉。
     if (S.me.role === "cadre" || S.me.role === "alumni") {
       S.outcomes = Array.isArray(outRes && outRes.data) ? outRes.data : [];
@@ -209,24 +194,6 @@ async function boot() {
 
 const val = id => { const el = document.getElementById(id); return el ? el.value.trim() : null; };
 
-// 勾起來的 team 收成一個逗號字串（2026-09-10，一個人可以在好幾個 team）。
-// 一個都沒勾的話回空字串，上面會轉成 null —— **不要回一個逗號**，
-// 那會讓那個人在畫面上多出一個沒有名字的 team。
-function pickedTeams() {
-  const boxes = document.querySelectorAll('input[name="team"]:checked');
-  return [...boxes].map(b => b.value.trim()).filter(Boolean).join(", ");
-}
-
-// 時區搜尋：打字就換清單（只換清單那一塊，不重畫整頁，不然輸入框會失焦）。
-document.addEventListener("input", e => {
-  if (!e.target || e.target.id !== "tzq") return;
-  S.tz.q = e.target.value; S.tz.results = UI.searchTz(S.tz.q);
-  const list = document.querySelector(".tzlist");
-  if (list) list.innerHTML = UI.tzListHTML(S.tz.results, S.tz.q);
-});
-// 瀏覽器猜到的時區。猜不到就回 null，**不要退回一個預設值**（理由見 availability/src/tz.js 同名函式）。
-function detectTz() { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || null; } catch (e) { return null; } }
-
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-act]");
   if (!b) return;
@@ -237,22 +204,6 @@ document.addEventListener("click", async e => {
   if (act === "signout") { await AUTH.signOut(); location.replace("../app/"); return; }
   if (act === "back") { S.view = viewOfHash(); S.msg = ""; render(); return; }
   if (act === "ask-delete") { S.view = "delete"; S.msg = ""; render(); return; }
-  // 時區（2026-11-08 從看板搬過來）：選了就存進 profiles.tz，存完清掉「我是誰」的快取，看板下一次開就讀到新的。
-  if (act === "tz-change") { S.tz = { edit: true, q: "", results: [], guess: detectTz() }; render(); const q = document.getElementById("tzq"); if (q) q.focus(); return; }
-  if (act === "tz-cancel") { S.tz = { edit: false, q: "", results: [], guess: null }; render(); return; }
-  if (act === "tz-pick") {
-    if (S.busy) return;
-    S.busy = true;
-    try {
-      const { error } = await supabase.from("profiles").update({ tz: b.dataset.tz }).eq("id", S.user.id);
-      if (error) throw error;
-      S.me = { ...S.me, tz: b.dataset.tz };
-      AUTH.forgetMe();
-      S.tz = { edit: false, q: "", results: [], guess: null }; S.busy = false; render();
-      UI.toast(T("tz.saved", { tz: UI.labelOf(b.dataset.tz) }));
-    } catch (err) { console.error("設定時區失敗。真正的原因：", err); S.busy = false; UI.toast(T("tz.fail") + (err.message || err)); }
-    return;
-  }
   // 校友的歡迎卡（2026-11-07）：按掉就記在帳號上（dismiss_alumni_welcome()，只寫自己那一列），換裝置也不會再跳出來。
   if (act === "welcome-dismiss") {
     try {
@@ -299,8 +250,7 @@ document.addEventListener("click", async e => {
 
 // ── 自動儲存（2026-11-06，Paul：「希望每一格都像 Workspaces 那一頁一樣，改了就存」）──
 // 兩個容器各自存：data-autosave="profile" 存 profiles、data-autosave="story" 存 alumni_stories。
-// 讀欄位仍然照 id（val / pickedTeams / getElementById），不用 formValues：team 那幾個 checkbox 同名，
-// formValues 會把它們收成一個布林，而 pickedTeams() 本來就是為這件事寫的。
+// 讀欄位仍然照 id（val / getElementById），不用 formValues。
 //
 // ⚠ **三種人，不是兩種**（總審查 C1，2026-09-11）。原本只有
 // cadre / 不是 cadre 兩分法，校友掉進「不是 cadre」那一條，
@@ -315,58 +265,40 @@ document.addEventListener("click", async e => {
 // 欄位權限，而它是用比對式讀原始碼的 —— `.update(patch)` 它看不懂，
 // 會靜靜地漏掉這幾條寫入路徑。**寫成看得懂的樣子，是為了讓守門守得到。**
 //
-// 存成功**不 render()**：使用者可能還在打字，畫面上已經是他打的字。只換兩個小地方的字
-//（公開勾選底下那兩句 data-pub-note、故事狀態那一句 data-story-status）加左下角一條 toast。
+// 存成功**不 render()**：使用者可能還在打字，畫面上已經是他打的字。只換一個小地方的字
+//（故事狀態那一句 data-story-status）加左下角一條 toast。
 // 存失敗也不重畫、不清欄位，小字變「沒存進去」，再改一下就會再存一次。
 const dirty = UI.dirtyTracker();
 async function onAutosave(act, box) {
   if (!S.user || !S.me) return;
   const cadre = S.me.role === "cadre";
   const alumni = S.me.role === "alumni";
-  // 2026-12-12：名字與大頭照搬到 /profile/ 了，所以這裡只剩幹部的 team 與學員的學校、年級。校友、實習生、BT 的朋友沒有 profile 這個容器。
+  // 2026-12-12：名字與大頭照搬到 /profile/ 了，幹部的 team 與時區在 profile/src/staff.js，所以這裡只剩學員的學校、年級。其他人沒有 profile 這個容器。
   const key = act + ":" + S.user.id;
 
   if (act === "profile") {
-    let patch;
-    if (cadre) {
-      patch = {
-        // 2026-10-24 起 team 只是標籤，每個人自己勾。頭銜從後台的職位算，這裡不再送 public_title。
-        team: pickedTeams() || null,
-        // 2027-02-07：沒有勾了。有大頭照就是願意放上團隊頁；已經是 true 的不會被這裡改回 false（要下架是 Co-President 取消核可）。
-        public_profile: !!(S.me.public_profile || S.me.avatar),
-      };
-    } else {
-      const school = val("school"), grade = val("grade");
-      // 學員這兩格必填（報名表要用），少一格就不存。小字變「沒存進去」加一句說哪兩格，他填齊下一格就會再存。
-      if (!school || !grade) { UI.autosaveState(box, "failed"); UI.toast(T("m.two")); return; }
-      patch = {
-        school: school,
-        grade: grade,
-        newsletter_opt_in: !!(document.getElementById("nl") || {}).checked,
-      };
-    }
+    const school = val("school"), grade = val("grade");
+    // 學員這兩格必填（報名表要用），少一格就不存。小字變「沒存進去」加一句說哪兩格，他填齊下一格就會再存。
+    if (!school || !grade) { UI.autosaveState(box, "failed"); UI.toast(T("m.two")); return; }
+    const patch = {
+      school: school,
+      grade: grade,
+      newsletter_opt_in: !!(document.getElementById("nl") || {}).checked,
+    };
     const fp = JSON.stringify(patch);
     if (!dirty.changed(key, fp)) return;          // 值沒變就不送（離開欄位又停 800 毫秒會觸發兩次）
     UI.autosaveState(box, "saving");
     try {
-      const { error } = cadre
-        ? await supabase.from("profiles").update({
-            team: patch.team, public_profile: patch.public_profile,
-          }).eq("id", S.user.id)
-        : await supabase.from("profiles").update({
-            school: patch.school, grade: patch.grade,
-            newsletter_opt_in: patch.newsletter_opt_in,
-          }).eq("id", S.user.id);
+      const { error } = await supabase.from("profiles").update({
+        school: patch.school, grade: patch.grade,
+        newsletter_opt_in: patch.newsletter_opt_in,
+      }).eq("id", S.user.id);
       if (error) throw error;
       dirty.mark(key, fp);
       S.me = { ...S.me, ...patch };
       AUTH.forgetMe(); // 名字、team 改了，別的頁面的側欄要跟著變
-      const note = box.querySelector("[data-pub-note]");
-      if (note) note.innerHTML = UI.pubNote(S.me);
       UI.autosaveState(box, "saved");
-      const notes = [];
-      if (cadre && patch.public_profile && !S.me.public_approved) notes.push(T("m.pendingTeam"));
-      UI.toast(T("m.saved", { notes: notes.join(T("punct.sent")) }).trim());
+      UI.toast(T("m.saved", { notes: "" }).trim());
     } catch (err) {
       // ⚠ 失敗一定要說話。存檔失敗卻畫出一模一樣的畫面，使用者會再改一次。
       console.error("設定頁自動存檔失敗（我的資料）：", err);

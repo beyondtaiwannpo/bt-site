@@ -74,7 +74,7 @@ test("★ 側欄每一頁都有導覽，一頁好幾種畫面時挑對那一段"
   assert.equal(pick("records:people", "#rc-person-tabs"), "record-person");
   assert.equal(pick("records:forms", ".main .rc-setnote", ".main a.subtab[data-act='sub']"), "question-set", "個人連結的故事題不是回饋表");
   assert.equal(pick("records:forms", ".main a.subtab[data-act='sub']"), "feedback-form");
-  assert.equal(pick("settings:settings"), "settings");
+  assert.equal(pick("profile:me"), "my-profile");
   assert.equal(pick("settings:story"), "my-story");
   assert.equal(pick("teamforms:build", ".main a.subtab[data-act='sub']"), "internal-form");
   assert.equal(pick("people:roster", "[data-autosave='person-save']"), "person");

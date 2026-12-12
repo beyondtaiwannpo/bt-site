@@ -12,6 +12,7 @@
      ── 登入的人（2026-12-12）──
      網址上沒有連結、這台瀏覽器有登入，就是他自己的「我的檔案」：每一種帳號同一頁，名字與大頭照也在這裡改。
      頂欄（shared/nav.js）與帳號（shared/auth.js）是確定有登入才載的，拿連結的人不會載到。
+     幹部的設定也在這一頁（src/staff.js，多「團隊頁」與「設定」兩個分頁），一樣確定是幹部才載。
      ── 拿連結的人這一頁不碰 auth ──
      讀用 rc_public_profile(token)，存用 rc_public_profile_save(token, p)，兩支是開給 anon 的。
      資料庫那一半在 supabase/migrations/2027-01-03-people-network.sql；畫面與每一句字在 src/ui.js，載入與存檔在 src/main.js。
@@ -213,6 +214,65 @@ html[data-lang="zh"] .pf-card h2{font-family:var(--han);font-weight:900;font-siz
 .pf-accnav{margin:4px 0 12px}
 .pf-self{margin:-4px 0 16px}
 .pf-self a,.pf-wrong a{color:var(--ink);font-weight:600}
+/* ── 幹部：檔案與設定合成一頁（2026-12-12，src/staff.js）──
+   Paul：「embedded into what we have, which is the setting, how that look」。整頁一張米白的卡，字級、小標、格子、按鈕照設定那一頁（settings/index.html）。
+   只有 body.pf-one 才套；拿連結的人與其他帳號是上面那一套。 */
+.pf-one main{max-width:940px;padding:0 12px}
+.pf-one #pf-bar .btnav{width:calc(100% - 24px);max-width:916px}
+.pf-one #pf-root{background:var(--paper);border:1px solid rgba(16,42,134,.18);border-radius:18px;padding:24px 22px;box-shadow:0 10px 30px rgba(16,42,134,.07);font-size:15px;line-height:1.55}
+.pf-one .pf-me{gap:12px 18px;margin:0 0 18px}
+.pf-one .pf-me-t{flex-basis:170px}
+.pf-one .pf-me-pic{width:64px;height:64px;font-size:26px}
+.pf-one h1,html[data-lang="zh"] .pf-one h1{font-family:var(--display);font-weight:700;font-size:30px;line-height:1.1;letter-spacing:.03em;margin:0 0 2px}
+.pf-one .pf-me p{font-size:13.5px;color:rgba(16,42,134,.8);overflow-wrap:anywhere}
+.pf-one .langrow{display:flex;gap:6px;align-items:center}
+.pf-one .langrow .langlbl{font-size:12.5px;color:rgba(16,42,134,.75);margin-right:4px}
+.pf-one .langrow .lang{min-height:32px;min-width:0;padding:0 14px;border:1px solid rgba(16,42,134,.3);background:rgba(255,255,255,.55);color:var(--ink);font:600 13px/1 var(--body)}
+.pf-one .langrow .lang.on{background:var(--bt-navy);color:var(--bt-cream);border-color:var(--bt-navy)}
+.pf-one .langrow .lang:not(.on):hover{background:rgba(255,255,255,.9);border-color:var(--bt-navy)}
+.pf-one .pf-tabs{margin:0 0 20px;padding:0 0 18px;border-bottom:1px solid rgba(16,42,134,.14)}
+.pf-one .pf-tabs button{min-height:40px;padding:6px 16px;font-size:14px}
+.pf-one .pf-card{background:none;border:0;border-radius:0;padding:0;box-shadow:none}
+.pf-one .pf-card h2,html[data-lang="zh"] .pf-one .pf-card h2,.pf-one .sec-h{font-family:var(--display);font-size:20px;font-weight:700;letter-spacing:.03em;line-height:1.25;margin:0 0 10px;color:rgba(16,42,134,.92)}
+.pf-one .sec-h{margin:30px 0 6px}
+.pf-one .pf-own>h2{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}   /* 分頁的名字就在正上方，這一行只給讀螢幕的人 */
+.pf-one .pf-own>h2+.sec-h{margin-top:0}
+.pf-one footer{max-width:940px;margin-left:auto;margin-right:auto;padding-left:34px;padding-right:34px}
+.pf-one .pf-lead,.pf-one .sec-note{font-size:13.5px;line-height:1.65;color:rgba(16,42,134,.82);margin:0 0 14px}
+.pf-one .pf-h,.pf-one .mini{font-size:13px}
+.pf-one .pf-l,.pf-one label i,.pf-one .teams legend{display:block;font-style:normal;font-size:11px;font-weight:700;letter-spacing:.14em;line-height:1.5;text-transform:uppercase;color:rgba(16,42,134,.8);margin:0 0 5px;padding:0}
+.pf-one .pf-f{margin-bottom:14px}
+.pf-one input[name="rec.on"]+.pf-h{margin-bottom:16px}
+.pf-one .pf-keep{margin:14px 0 0}
+.pf-one .pf-f input[type=text],.pf-one .pf-f input[type=url],.pf-one .pf-f input[type=email],.pf-one .pf-f input[type=tel],.pf-one .pf-f textarea,.pf-one .pf-f select,.pf-one #tzq{width:100%;font-family:var(--body);font-size:15px;color:var(--ink);padding:8px 10px;border:1px solid rgba(16,42,134,.28);border-radius:12px;background:rgba(255,255,255,.7)}
+.pf-one .pf-f input[type=text],.pf-one .pf-f input[type=url],.pf-one .pf-f input[type=email],.pf-one .pf-f input[type=tel],.pf-one .pf-f select,.pf-one #tzq{height:44px}
+.pf-one .pf-f input[readonly]{background:rgba(16,42,134,.06)}
+.pf-one .btn{font-family:var(--display);font-size:16px;letter-spacing:.1em;text-transform:uppercase;padding:13px 22px}
+.pf-one .btn.sm{font-size:14px;padding:9px 14px}
+.pf-one .btn.quiet{background:none;border:0;color:rgba(16,42,134,.8);text-transform:none;letter-spacing:0;font-family:var(--body);text-decoration:underline;padding:9px 4px}
+.pf-one .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.pf-one .teams{border:0;margin:0 0 16px;padding:0;min-width:0}
+.pf-one .teams legend{margin-bottom:8px}
+.pf-one .tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:2px 14px}
+.pf-one .check{display:flex;gap:11px;align-items:flex-start;padding:8px 0;font-size:14.5px;line-height:1.6;cursor:pointer}
+.pf-one .check input{width:19px;height:19px;flex:none;margin:2px 0 0;accent-color:var(--bt-navy);cursor:pointer}
+.pf-one .check:hover{background:rgba(255,232,197,.5);border-radius:10px}
+.pf-one .tzrow{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0 0 10px;font-size:15px}
+.pf-one .tzlist{display:grid;gap:6px;margin-top:8px}
+.pf-one .tzitem{text-align:left;padding:10px 12px;border:1px solid rgba(16,42,134,.22);border-radius:2px;background:rgba(255,255,255,.7);color:var(--ink);font:inherit}
+.pf-one .tzitem b{display:block;font-family:var(--display);font-size:18px;font-weight:600}
+.pf-one .tzitem span{font-size:12px;color:rgba(16,42,134,.75)}
+.pf-one .tzitem:hover{border-color:var(--bt-orange);background:rgba(255,232,197,.6)}
+.pf-one .wnote{font-size:13.5px;padding:10px 14px;margin:0 0 14px;background:rgba(255,196,108,.25);border-radius:12px}
+.pf-one .empty.sm{padding:14px 0;text-align:center;font-size:14px;color:rgba(16,42,134,.78)}
+.pf-one .danger{margin-top:30px;border-top:1px solid rgba(16,42,134,.14);padding-top:18px}
+.pf-one .signout-row{margin-top:4px}
+.pf-one .autorow{min-height:20px}
+.autosave{font-size:13px;color:rgba(16,42,134,.62);white-space:nowrap}
+.autosave:empty{display:none}
+.autosave.saved{color:var(--bt-navy);font-weight:600}
+.autosave.failed{color:var(--ink);font-weight:600;border-left:3px solid var(--bt-orange);padding-left:8px;white-space:normal}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--bt-navy);color:var(--bt-cream);padding:10px 18px;border-radius:2px;font-size:13px;font-weight:500;z-index:60;box-shadow:0 6px 22px rgba(16,42,134,.3);max-width:min(560px,calc(100vw - 32px))}
 /* ── 第一次登入的導覽（2026-12-11，src/tour.js）── 暗的那一層是洞外面的大陰影，所以洞一滑、亮的地方就跟著走。 */
 #pf-tour{position:fixed;inset:0;z-index:1000;overflow:hidden}
 .t-hole{position:absolute;left:0;top:0;border-radius:18px;box-shadow:0 0 0 200vmax rgba(16,42,134,.72),inset 0 0 0 3px var(--bt-orange);opacity:0;transition:transform .5s cubic-bezier(.3,.7,.2,1),width .5s cubic-bezier(.3,.7,.2,1),height .5s cubic-bezier(.3,.7,.2,1),opacity .3s}

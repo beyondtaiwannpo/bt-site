@@ -2,14 +2,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { settingsHTML, tzHTML, tzListHTML, searchTz, setLang } from "../settings/src/ui.js";
+import { settingsHTML, staffAccountHTML, tzHTML, tzListHTML, searchTz, setLang } from "../settings/src/ui.js";
 import * as AVAIL from "../availability/src/ui.js";
 
 setLang("zh");
 const CADRE = { id: "u1", role: "cadre", email: "c@x.io", name_zh: "小安", name_en: "Ann", tz: "America/Detroit", ws: {} };
 
-test("★ 幹部的設定頁有時區那一區，印現在的時區與「改」；學員、校友、實習生沒有", () => {
-  const h = settingsHTML(CADRE, "", false, null, []);
+// 2026-12-12：幹部的設定併進 /profile/ 的「設定」分頁（profile/src/staff.js 叫 staffAccountHTML 畫）。
+test("★ 幹部的「設定」分頁有時區那一區，印現在的時區與「改」；學員、校友、實習生的設定頁沒有", () => {
+  const h = staffAccountHTML(CADRE, {});
   assert.match(h, /<h3 class="sec-h">時區<\/h3>/);
   assert.match(h, /你在：底特律 \/ Detroit/); assert.match(h, /data-act="tz-change">改</);
   assert.doesNotMatch(h, /id="tzq"/, "沒按「改」之前不出現搜尋框");
@@ -37,12 +38,12 @@ test("搜尋清單：有結果一列一顆、沒結果說找不到、沒打字�
   assert.equal(from(a), from(b), "兩份別名要一模一樣（check.sh 也守）");
 });
 
-test("★ 看板不再有「改時區」的按鈕，改成連到設定頁；第一次沒時區的那一張還在", () => {
+test("★ 看板不再有「改時區」的按鈕，改成連到「設定」分頁；第一次沒時區的那一張還在", () => {
   const ui = readFileSync("availability/src/ui.js", "utf8"), main = readFileSync("availability/src/main.js", "utf8");
   assert.doesNotMatch(ui, /data-act="change-tz"/); assert.doesNotMatch(main, /act === "change-tz"/);
-  assert.match(ui, /href="\.\.\/settings\/"/);
+  assert.match(ui, /href="\.\.\/profile\/#settings"/);
   assert.match(AVAIL.tzSetupHTML("Asia/Taipei", "", [], ""), /id="tzq"/);
-  const sm = readFileSync("settings/src/main.js", "utf8");
+  const sm = readFileSync("profile/src/staff.js", "utf8");
   for (const act of ["tz-change", "tz-cancel", "tz-pick"]) assert.match(sm, new RegExp(`act === "${act}"`), act);
   assert.match(sm, /forgetMe\(\)/, "存完要清「我是誰」的快取，看板才讀得到新時區");
 });

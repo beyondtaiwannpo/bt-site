@@ -120,7 +120,7 @@ export const MINE = {
   "setup.nameZh":     { zh: "中文名 / Name", en: "Chinese name" },
   "setup.nameEn":     { zh: "英文名 / Name in English（會印在機讀碼上）", en: "English name (printed in the machine-readable zone)" },
   "setup.team":       { zh: "所屬團隊 / Team", en: "Team" },
-  "setup.teamNote":   { zh: "要選好幾個 team 的話到<a href=\"../settings/\">設定</a>。", en: "To pick several teams go to <a href=\"../settings/\">Settings</a>." },
+  "setup.teamNote":   { zh: "要選好幾個 team 的話到<a href=\"../profile/#team\">我的檔案的團隊頁</a>。", en: "To pick several teams go to <a href=\"../profile/#team\">Team page on My profile</a>." },
   "setup.motto":      { zh: "護照上的一句話 / Your line（選填）", en: "Your line (optional)" },
   "setup.mottoPh":    { zh: "你無法選擇你從未看見的東西。", en: "You cannot choose what you have never seen." },
   "setup.note":       { zh: "送出後，你的姓名、團隊、大頭照與蓋章紀錄會出現在全體進度牆上，<b>其他 BT 幹部看得到，包含你的大頭照</b>。你寫的心得和上傳的活動照片只留在你自己的護照裡，<b>其他幹部看不到</b>。", en: "After you submit, your name, team, avatar and stamps appear on the progress wall, <b>visible to other BT cadres, including your avatar</b>. The notes you write and the photos you upload stay in your own passport. <b>Other cadres cannot see them</b>." },

@@ -104,6 +104,7 @@ export const CONSENT = {
 
 // 畫面上其他的字：[中文, 英文]。{x} 是要代入的值。
 export const TX = {
+  s_team: ["團隊頁", "Team page"], s_settings: ["設定", "Settings"], s_nomine: ["我的檔案", "My profile"],   // 2026-12-12：幹部多的兩個分頁（./staff.js）；s_nomine 是名單上還沒有他
   s_record: ["我的檔案", "My profile"],   // 2026-12-11：登入的人的第一個分頁（./record.js）
   title: ["感謝您願意成為 BT 的一份子。", "Thank you for being part of BT."],
   s_about: ["關於我", "About me"], s_story: ["你的故事", "Your story"], s_empty: ["你在 BT 的資料", "Your details with BT"], s_consent: ["同意與意願", "Consent"],
@@ -316,7 +317,9 @@ export const showsStory = () => false;
 export function tabsOf(state) {
   const own = state && state.rec ? setOrder(state).filter(x => inputsOf(x).some(q => !covered(state).has(q.id))) : setOrder(state);
   const tabs = (state && state.rec ? [{ k: "record" }] : []).concat(own.map(x => ({ k: "set", set: x })));
-  return tabs.length ? tabs : [{ k: state && state.join ? "about" : "empty" }];
+  // 幹部（state.staff，main.js 放的）：檔案與設定是同一頁，所以後面多團隊頁與設定兩個分頁（./staff.js 畫）。
+  const own0 = tabs.length ? tabs : [{ k: state && state.join ? "about" : state && state.staff ? "nomine" : "empty" }];
+  return state && state.staff ? own0.concat([{ k: "team" }, { k: "settings" }]) : own0;
 }
 // 登入的人的「我的檔案」那一頁已經有的題目（名字、聯絡方式、學校、工作…）：問卷那幾頁不再畫第二次，也不擋必填。
 // 一題的每一格都寫回名單才算；只有幾格寫回的照舊畫。
@@ -365,7 +368,7 @@ function setOrder(state) {
 const asksMail = s => !!(s && s.ask) && !isLinked(s, "contacts.email");
 const asksName = s => !!(s && s.join) && !(isLinked(s, "name_zh") || isLinked(s, "name_en"));
 // 這幾種分頁只講狀態、給一條路，沒有東西可以存（沒有儲存那一顆，也不會是「接著是哪一頁」的那一頁）。
-const READ_ONLY = ["empty"];
+const READ_ONLY = ["empty", "nomine", "team", "settings"];
 // ── 同意與意願那五個勾（2026-12-11 稍晚）────────────────────────────────
 // Paul：「I need another form that has the consent, which is gonna also be set up to everyone」，五個勾都要（他選「Five tick boxes」）。
 // 做法：題目裡「同意勾選」那一種題，代號是 FLAGS 其中一個（share_profile、offer_speak…），那一題就是那個勾。
@@ -891,9 +894,10 @@ export function hashToken(token) {
 export const draftKey = token => "bt.pf.draft." + hashToken(token);
 const ss = store => store || (typeof sessionStorage !== "undefined" ? sessionStorage : null);
 export function draftSave(token, state, step, base, store) {
+  if (!token) return;   // 名單還沒接上的幹部沒有 token，也沒有東西要記
   try {
     // 題目、校友頁與幹部那一頁的狀態、後面的分頁打開了沒，都不進草稿，每次都照資料庫那一份
-    const s = clone(state || blank()); for (const k of ["ask", "join", "open", "files", "over18", "sets", "hasMore"]) delete s[k];
+    const s = clone(state || blank()); for (const k of ["staff", "ask", "join", "open", "files", "over18", "sets", "hasMore"]) delete s[k];
     if (s.rec) s.rec = R.recKeep(s.rec);
     if (ss(store)) ss(store).setItem(draftKey(token), JSON.stringify({ state: s, step: Number(step) || 1, base: str(base) }));
   } catch (e) { /* 存不了就算了 */ }
@@ -1013,6 +1017,7 @@ function setHTML(set, s, v) {
     ${hasFlags(set) ? `<p class="pf-note" data-under18${under18Shown(s) ? "" : " hidden"}>${esc(t("under18Note", en))}</p>` : ""}`;
 }
 const tabHTML = (tab, s, v) => (tab.k === "about" ? "" : tab.k === "record" ? R.recordHTML(s, v) : tab.k === "set" ? setHTML(tab.set, s, v)
+  : tab.k === "team" || tab.k === "settings" ? ((v.staff || {})[tab.k] || "") : tab.k === "nomine" ? `<p class="pf-lead">${mail(t("noMine", v.en))}</p>`
   : `<p class="pf-lead">${mail(t("emptyNote", v.en))}</p>`);
 // 最後一頁最下面的登入：先存這一頁，再到登入頁（main.js 的 save(true)）。個人連結與公開連結同一塊，email 就是第一頁填的那一個。
 function loginHTML(s, v) {
@@ -1049,15 +1054,17 @@ export function formHTML(state, view) {
   const s = state || blank(), tabs = tabsOf(s), step = isLocked(s) ? 1 : Math.min(Math.max(Number(v.step) || 1, 1), tabs.length), en = v.en;
   const tab = tabs[step - 1], next = !(v.meta && v.meta.self) && tabs[step] && !READ_ONLY.includes(tabs[step].k) ? tabLabel(tabs[step], en) : "";
   const noSave = READ_ONLY.includes(tab.k), ask = s.ask && step === 1 && !noSave;
-  return `${s.rec ? R.recHeadHTML(s, v) : `${selfBarHTML(v.meta, en)}
+  // 幹部的團隊頁與設定改了就存，不在 pf-form 裡，main.js 讀格子的時候不會讀到它們。
+  const own = tab.k === "team" || tab.k === "settings";
+  return `${v.staff ? v.staff.head : s.rec ? R.recHeadHTML(s, v) : `${selfBarHTML(v.meta, en)}
     ${heroHTML(v)}`}
     ${stepsHTML(step, en, s)}
     <div id="pf-msg">${v.msg ? `<div class="warn" role="alert">${mail(v.msg)}</div>` : v.ok ? `<div class="pf-ok" role="status">${esc(v.ok)}</div>` : ""}</div>
-    <form id="pf-form" class="pf-card" novalidate>
+    ${own ? '<div class="pf-card pf-own">' : '<form id="pf-form" class="pf-card" novalidate>'}
       ${tab.k === "record" ? "" : `<h2 id="pf-h" tabindex="-1">${esc(tabLabel(tab, en))}</h2>`}
       ${ask ? askHTML(s, v) : ""}${tabHTML(tab, s, v)}
       ${noSave ? "" : saveBarHTML(s, v, next)}
-    </form>
+    ${own ? "</div>" : "</form>"}
     ${noSave ? "" : `<p class="mini pf-keep">${esc(t("keep", en))}</p>`}`;
 }
 

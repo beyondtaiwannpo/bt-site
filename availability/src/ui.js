@@ -267,7 +267,7 @@ export function mineHTML(S) {
       <span class="mini">${esc(S.mineMsg || "")}</span>
     </div>
     <div class="wnote" style="margin-top:14px">${T("mn.tz", { tz: esc(labelOf(S.myTz)) })}
-      <a class="btn quiet sm" href="../settings/">${T("mn.changeIn")}</a><br>
+      <a class="btn quiet sm" href="../profile/#settings">${T("mn.changeIn")}</a><br>
       ${T("mn.tzNote")}</div>
   </div>`;
 }

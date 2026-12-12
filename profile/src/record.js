@@ -18,6 +18,7 @@ const KINDS = ["schools", "work"];
 
 export const RTX = {
   hello: ["這是你在 BT 的檔案。直接改，改完按最下面的「儲存」。", "This is your record with BT. Change anything you like, then press Save at the bottom."],
+  helloStaff: ["改完按最下面的「儲存」。", "Press Save at the bottom when you are done."],
   events: ["看活動", "Events"], settings: ["設定", "Settings"], how: ["怎麼用", "How it works"], out: ["登出", "Sign out"],
   h_profile: ["個人資料", "Profile"], h_bt: ["你和 BT", "You and BT"], h_contacts: ["聯絡方式", "Contact"], h_schools: ["學校", "Schools"], h_work: ["工作", "Work"],
   photo: ["大頭照", "Photo"], photoPick: ["換照片", "Change photo"], photoAdd: ["放照片", "Add a photo"], photoUp: ["上傳中…", "Uploading…"],
@@ -95,16 +96,20 @@ export function photoProblem(file) {
 }
 
 // ── 畫面 ──
-const nameOf = (s, en) => (en ? [s.name_en, s.name_zh] : [s.name_zh, s.name_en]).map(x => str(x).trim()).find(Boolean) || "";
+export const nameOf = (s, en) => (en ? [s.name_en, s.name_zh] : [s.name_zh, s.name_en]).map(x => str(x).trim()).find(Boolean) || "";
 // 大頭照：剛傳的先，再來是名單上的，都沒有就用帳號上原本那一張（以前在設定頁傳的，存成 data URL）。
 const AV_OK = /^(https?:|blob:)|^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/;
 const photoNow = m => [m.photo_url, (m.me || {}).avatar].map(str).find(x => AV_OK.test(x)) || "";
+export function facePic(s, v, name) {
+  const src = (v.thumbs || {})[(s.rec || {}).photo] || photoNow(v.meta || {});
+  return `<div class="pf-me-pic">${AV_OK.test(src) ? `<img src="${esc(src)}" alt="">` : `<span aria-hidden="true">${esc([...str(name)][0] || "?")}</span>`}</div>`;
+}
+// 幹部的最上面不是這一段，是 ./staff.js 的 headHTML（檔案與設定合成一頁）。
 // m.me 是他的帳號（main.js 放的）。有站台頂欄的時候，幹部的頂欄沒有登出，所以這裡留著；其他人的頂欄本來就有，不畫第二顆。
 export function recHeadHTML(s, v) {
-  const en = v.en, name = nameOf(s, en), m = v.meta || {}, nu = (v.thumbs || {})[s.rec.photo], src = nu || photoNow(m), L = `?lang=${en ? "en" : "zh"}`;
-  const pic = AV_OK.test(src) ? `<img src="${esc(src)}" alt="">` : `<span aria-hidden="true">${esc([...name][0] || "?")}</span>`;
+  const en = v.en, name = nameOf(s, en), m = v.meta || {}, L = `?lang=${en ? "en" : "zh"}`;
   const out = !m.me || m.me.role === "cadre" ? `<button type="button" data-nav="signout">${esc(rt("out", en))}</button>` : "";
-  return `<header class="pf-me"><div class="pf-me-pic">${pic}</div><div class="pf-me-t"><h1>${esc(name)}</h1><p>${esc(rt("hello", en))}</p></div>
+  return `<header class="pf-me">${facePic(s, v, name)}<div class="pf-me-t"><h1>${esc(name)}</h1><p>${esc(rt("hello", en))}</p></div>
     <nav class="pf-me-nav"><button type="button" data-nav="tour">${esc(rt("how", en))}</button><a href="../events/${L}">${esc(rt("events", en))}</a><a href="../settings/${L}">${esc(rt("settings", en))}</a>${m.me ? `<button type="button" data-nav="lang" lang="${en ? "zh-Hant" : "en"}">${esc(rt("lang", en))}</button>` : ""}${out}</nav></header>`;
 }
 const sec = (k, en, body, note) => `<section class="pf-sec" aria-labelledby="pf-s-${k}"><h2 id="${k === "profile" ? "pf-h" : "pf-s-" + k}"${k === "profile" ? ' tabindex="-1"' : ""}>${esc(rt("h_" + k, en))}</h2>${note ? `<p class="pf-h">${mail(note)}</p>` : ""}${body}</section>`.replace(`aria-labelledby="pf-s-profile"`, 'aria-labelledby="pf-h"');
@@ -139,7 +144,7 @@ export function recordHTML(s, v) {
   const job = ["job_title", "job_org"].some(k => str(s[k]).trim() || UI.isLinked(s, k)) ? f("job_title") + f("job_org") : "";
   const mails = ["email", "phone", "line", "ig", "linkedin", "website", "facebook", "wechat", "whatsapp"];
   const plain = { email: { type: "email", mode: "email", plain: true }, phone: { type: "tel", mode: "tel" }, website: { plain: true, mode: "url" } };
-  return `<input type="hidden" name="rec.on" value="1">
+  return `<input type="hidden" name="rec.on" value="1">${v.staff ? `<p class="pf-h">${esc(rt("helloStaff", en))}</p>` : ""}
     ${sec("profile", en, `${photo}<div class="pf-grid" id="pf-tour-name">${f("name_zh", { lang: "zh-Hant" })}${f("name_en", { lang: "en" })}${f("nickname")}${f("how_known")}${f("city")}${f("country")}${job}${f("field", { wide: true })}${f("bio", { wide: true, area: true, rows: 4, counter: true })}</div>`)}
     ${labelsHTML(rec, en)}
     ${sec("contacts", en, `<div class="pf-grid">${mails.map(k => f("contacts." + k, Object.assign({ max: UI.LIMITS.contact }, plain[k] || { plain: true }))).join("")}</div>`, rt("contactsNote", en))}

@@ -331,8 +331,8 @@ test("★ 設定頁的 team 勾選：每一格都開著、本來就有的照樣�
 });
 
 test("★ 設定頁存檔：team 一律送勾的那幾格，不再送 public_title", () => {
-  const src = readFileSync("settings/src/main.js", "utf8");
-  assert.match(src, /team: pickedTeams\(\) \|\| null/);
+  const src = readFileSync("profile/src/staff.js", "utf8");   // 2026-12-12：幹部的設定併進 /profile/
+  assert.match(src, /join\(", "\) \|\| null;/); assert.match(src, /\.update\(\{ team: team, public_profile: shown \}\)\.eq\("id", X\.api\.uid\)/);
   assert.doesNotMatch(src.replace(/\/\/[^\n]*/g, ""), /public_title/);
 });
 

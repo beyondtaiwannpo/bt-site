@@ -32,6 +32,9 @@ const SCENES = {
   tick: '<i class="t-tick"></i><i class="t-line"></i><i class="t-hand"></i>',
   save: '<i class="t-btn"></i><i class="t-hand"></i>',
 };
+// 幹部最上面沒有「怎麼用」那一顆，再看一次是右下角的那一顆。
+const STAFF_SAVE = ["按了才算數。「團隊頁」和「設定」那兩個分頁改了就存。想知道更多，按右下角的「怎麼用」。", "Nothing on these pages changes until you do. Team page and Settings save as you change them. For more help, press “How to use” at the bottom right."];
+export const staffSteps = steps => steps.map(s => (s.k === "save" ? Object.assign({}, s, { p: STAFF_SAVE }) : s));
 export function cardHTML(steps, i, en, name) {
   const s = steps[i], last = i === steps.length - 1, e = UI.esc;
   const h = s.k === "hi" && !name ? (en ? "Welcome" : "歡迎") : say(s.h, en, { name });

@@ -25,6 +25,7 @@ import * as Tour from "./tour.js";
 // 2026-12-12：me 是他的帳號（shared/auth.js 的 whoAmI：role、avatar、名字…），只有登入的人有。avatar 是這一次選的照片縮好的小張（{ path, url }），存的時候放上帳號。owe 是名單存好了、帳號還沒跟上的那一張，下一次存再試。
 // 2027-03-08：up 是正在上傳的那幾格、names 是傳好的檔名（畫面上給他看，只在記憶體）、hash 是連結的 sha256（上傳的資料夾，算一次就記著）。
 // 2027-03-09：thumbs 是照片那一格剛傳好的那幾張（路徑 → people bucket 的公開網址，只在記憶體，畫小圖用）。
+let Staff = null;   // ./staff.js，只有幹部登入才載
 const S = { view: "loading", data: null, form: UI.blank(), step: 1, errors: {}, msg: "", ok: "", busy: false, offline: false, base: "", self: false, tok: "", account: null, mine: "", uid: "", me: null, avatar: null, owe: null, up: {}, names: {}, hash: "", key: "", thumbs: {} };
 const tabCount = () => UI.tabsOf(S.form).length;
 const root = () => document.getElementById("pf-root");
@@ -48,7 +49,25 @@ function render() {
   else if (S.view === "nomine") el.innerHTML = UI.noMineHTML(isEn());
   else if (S.view === "fail") el.innerHTML = UI.loadFailHTML(isEn(), S.offline);
   else if (S.view === "done") el.innerHTML = UI.doneHTML(S.form, meta(), isEn());
-  else if (S.view === "form") el.innerHTML = UI.formHTML(S.form, { step: S.step, en: isEn(), errors: S.errors, msg: S.msg, ok: S.ok, busy: S.busy, meta: meta(), up: S.up, names: S.names, thumbs: S.thumbs });
+  else if (S.view === "form") {
+    const v = { step: S.step, en: isEn(), errors: S.errors, msg: S.msg, ok: S.ok, busy: S.busy, meta: meta(), up: S.up, names: S.names, thumbs: S.thumbs };
+    if (Staff) v.staff = Staff.view(S.form, v);
+    el.innerHTML = UI.formHTML(S.form, v);
+    if (Staff) Staff.help(isEn());
+  }
+}
+// 幹部：檔案與設定是同一頁（./staff.js）。團隊頁與設定那兩個分頁在網址後面記 #team、#settings，重新整理、從別頁點進來都停在那一頁。
+const tabAt = n => (UI.tabsOf(S.form)[n - 1] || {}).k || "", own = k => k === "team" || k === "settings";
+const hashStep = () => { const k = location.hash.slice(1); return own(k) ? UI.tabsOf(S.form).findIndex(x => x.k === k) + 1 : 0; };
+function markTab() { if (Staff) try { const k = tabAt(S.step); history.replaceState(null, "", location.pathname + location.search + (own(k) ? "#" + k : "")); } catch (e) { /* 換不了網址不影響填寫 */ } }
+async function staff(email) {
+  if (!S.me || S.me.role !== "cadre") return;
+  try {
+    // whoIs 要問資料庫現在的值（fresh）：核可了沒、team、時區都畫在這一頁，不能是快取裡的。
+    const m = await import("./staff.js");
+    const ready = m.start({ uid: S.uid, email: email || "", me: () => S.me, patch: p => { S.me = Object.assign({}, S.me, p); }, render, signOut, lang: l => { if ((l === "en") !== isEn()) document.getElementById("lang").click(); } });
+    Staff = m; await ready;
+  } catch (e) { console.error("/profile/ 幹部的團隊頁與設定載不進來，檔案照樣能改：", UI.parseError(e).code); }
 }
 // 登入的人：最上面換成站台的頂欄（shared/nav.js），不然點右上角的大頭照進來就回不去首頁與工作區。拿連結的人照舊只有 logo。
 // 這一頁的連結都是 no-referrer，頂欄的連結也一樣；token 不會出現在頂欄（它只拿得到角色、名字、大頭照）。
@@ -111,7 +130,7 @@ function sync() {
 }
 // 填到一半的內容：停手 300 毫秒才寫一次；換步、離開分頁時馬上寫。
 let draftTimer = 0;
-function keep() { clearTimeout(draftTimer); draftTimer = 0; if (S.view === "form" && !S.left) UI.draftSave(token(), S.form, S.step, S.base); }
+function keep() { clearTimeout(draftTimer); draftTimer = 0; if (S.view === "form" && !S.left) UI.draftSave(token(), S.form, own(tabAt(S.step)) ? 1 : S.step, S.base); }
 function keepSoon() { clearTimeout(draftTimer); draftTimer = setTimeout(keep, 300); }
 
 // 換分頁：不檢查、不存，打到一半的留在狀態與草稿裡（存的時候每一次都送整份，別頁改過的也一起存）。
@@ -120,7 +139,7 @@ function go(step) {
   // 第一頁還沒存好：後面的點不開，講為什麼（已經寫在分頁底下，這裡讓讀螢幕的人也聽得到）。
   if (UI.isLocked(S.form) && step > 1) { S.step = 1; S.ok = ""; S.msg = UI.lockText(S.form, isEn()); keep(); render(); window.scrollTo(0, 0); return; }
   S.step = Math.min(Math.max(step, 1), tabCount()); S.msg = ""; S.ok = "";
-  keep(); render(); land();
+  keep(); markTab(); render(); land();
 }
 
 async function load() {
@@ -220,7 +239,7 @@ async function accountFor() {
 const opened = () => { const d = S.data || {}; return !!((d.profile || {}).done_at && (d.contacts || {}).email); };
 function mineForm(f) {
   if (!S.self) return Object.assign(f, { ask: true, open: opened() });
-  const s = UI.withRecord(f, S.rows, S.info), me = S.me || {};
+  const s = Object.assign(UI.withRecord(f, S.rows, S.info), Staff ? { staff: true } : {}), me = S.me || {};
   if (!String(s.name_zh || "").trim() && !String(s.name_en || "").trim()) Object.assign(s, { name_zh: me.name_zh || "", name_en: me.name_en || "" });
   return s;
 }
@@ -230,7 +249,8 @@ async function mine() {
   try { session = ((await supabase.auth.getSession()).data || {}).session; } catch (e) { return ""; }
   if (!session) return "";
   S.uid = (session.user || {}).id || "";
-  const [{ data, error }] = await Promise.all([supabase.rpc("rc_my_profile_link"), whoIs(S.uid)]);
+  const email = (session.user || {}).email;
+  const [{ data, error }] = await Promise.all([supabase.rpc("rc_my_profile_link"), whoIs(S.uid, true).then(() => staff(email))]);
   if (error) { S.mine = UI.parseError(error).code; return ""; }
   if (!data || !data.token) { S.mine = "no_record"; return ""; }
   return data.token;
@@ -241,6 +261,8 @@ async function boot() {
     // 網址上沒有 token，或短到不可能是真的（資料庫發的是 64 個字）：登入的人改自己的那一份；沒登入就說連結不對。
     if (urlToken().length < 32) {
       const mt = supabase ? await mine() : "";
+      // 幹部的名單還沒接上：檔案那一頁說明怎麼辦，團隊頁與設定照樣能用。
+      if (!mt && Staff) { S.self = true; S.form = Object.assign(UI.blank(), { staff: true }); S.step = hashStep() || 1; S.view = "form"; langLink(); render(); return; }
       if (!mt) { S.view = S.mine ? "nomine" : "wrong"; render(); return; }
       S.tok = mt; S.self = true; langLink();
     }
@@ -256,8 +278,9 @@ async function boot() {
     if (draft) { S.form = mineForm(Object.assign(draft.state, { over18: S.form.over18, hasMore: S.form.hasMore, rowsV: S.form.rowsV, ctV: S.form.ctV, aboutV: S.form.aboutV, education: S.form.education, career: S.form.career, middle: draft.state.middle || S.form.middle, high: draft.state.high || S.form.high, sets: S.form.sets, answers: Object.assign({}, S.form.answers, draft.state.answers) })); if (rec) S.form.rec = rec; S.step = Math.min(draft.step, tabCount()); }
     // 草稿裡有剛傳好、還沒存的照片：小圖照它的公開網址畫回來（S.thumbs 只在記憶體，重新整理就沒了）。
     { const ph = UI.photoAnswer(S.form); if (ph) S.thumbs = { [ph]: supabase.storage.from("people").getPublicUrl(ph).data.publicUrl }; }
+    S.step = hashStep() || S.step;
     S.view = "form"; render();
-    if (S.form.rec && !Tour.seen(S.uid)) tour();
+    if (S.form.rec && !Tour.seen(S.uid) && !own(tabAt(S.step))) tour();
   } catch (e) {
     console.error("/profile/ 載入失敗：", UI.parseError(e).code);
     S.view = "fail"; S.offline = navigator.onLine === false; render();
@@ -410,7 +433,8 @@ function onRow(b) {
 function tour() {
   if (S.step !== 1) go(1);
   const n = [S.form.name_zh, S.form.name_en], name = (isEn() ? n.reverse() : n).map(x => String(x || "").trim()).find(Boolean) || "";
-  Tour.open({ steps: Tour.stepsFor(UI.consentAt(S.form)), en: isEn(), name, onEnd: () => Tour.markSeen(S.uid) });
+  const steps = Tour.stepsFor(UI.consentAt(S.form));
+  Tour.open({ steps: Staff ? Tour.staffSteps(steps) : steps, en: isEn(), name, onEnd: () => Tour.markSeen(S.uid) });
 }
 async function signOut() {
   S.left = true; UI.draftClear(token());
@@ -467,6 +491,7 @@ document.addEventListener("submit", e => { e.preventDefault(); });
 // 離開或切到別的分頁：把還沒寫的草稿寫掉。
 // 按了「儲存並登入」離開：草稿已經清掉，離開的那一刻不要再寫回去（S.left）。按上一頁回來就照常。
 window.addEventListener("pageshow", e => { if (e.persisted && S.left) { S.left = false; S.busy = false; render(); } });
+window.addEventListener("hashchange", () => { const n = Staff && S.view === "form" ? hashStep() : 0; if (n && n !== S.step) go(n); });
 window.addEventListener("pagehide", () => { sync(); keep(); });
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { sync(); keep(); } });
 
@@ -487,7 +512,7 @@ document.addEventListener("bt-lang", () => {
   if (S.msg) S.msg = "";
   S.ok = "";
   try { history.replaceState(null, "", UI.langHref(urlToken(), isEn() ? "en" : "zh")); } catch (e) { /* 換不了網址不影響填寫 */ }
-  langLink(); render();
+  langLink(); markTab(); render();
 });
 UI.ensureFx(document);
 if (joinToken()) bootJoin();

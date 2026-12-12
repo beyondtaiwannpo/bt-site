@@ -1185,7 +1185,8 @@ done
 # 2027-02-07：settings/src/main.js 從 5 個變 6 個 —— 幹部傳大頭照那一句多記 public_profile（公開的勾拿掉了，放了大頭照就是願意）。
 # 2026-12-12：名字與大頭照從設定搬到 /profile/（每一種帳號同一頁）。settings 剩 3 個（幹部的 team、學員的學校年級、時區），
 #   profile/src/main.js 多 3 個（名字、幹部的大頭照、其他人的大頭照），都在 syncAccount 裡，只寫自己那一列。
-PROFILE_WRITE_FILES="passport/src/data.js:4 app/src/main.js:1 settings/src/main.js:3 profile/src/main.js:3"
+# 同一天稍晚：幹部的設定併進 /profile/，team 與時區那兩句從 settings/src/main.js 搬到 profile/src/staff.js。settings 剩學員那一句。
+PROFILE_WRITE_FILES="passport/src/data.js:4 app/src/main.js:1 settings/src/main.js:1 profile/src/main.js:3 profile/src/staff.js:2"
 
 profileCols=$(node -e '
   const fs = require("fs");

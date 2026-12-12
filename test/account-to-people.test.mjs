@@ -15,7 +15,7 @@ const cadre = (x = {}) => ({ id: "u1", role: "cadre", email: "a@b.c", name_en: "
 test("★ 設定頁不問個人資料（2026-12-12 Paul：「Everybody's profile should look the same」）：名字、照片、八格都在 /profile/，每一種帳號只有一條路過去", () => {
   for (const lang of ["zh", "en"]) {
     ST.setLang(lang);
-    for (const role of ["cadre", "alumni", "intern", "student", "connection"]) {
+    for (const role of ["alumni", "intern", "student", "connection"]) {
       const h = ST.settingsHTML({ ...cadre(), role }, "", false, null, [], null, null, MINE);
       assert.match(h, new RegExp(`href="\\.\\./profile/\\?lang=${lang}"`), role);
       assert.doesNotMatch(h, /data-autosave="mine"|name="(name_zh|name_en|bio|job_title|offer_speak)"|data-act="avatar"|type="file"/, role);
@@ -56,10 +56,10 @@ test("★ 頭銜只算自己的職位，這一屆每一個都接起來；Co-Pres
   assert.equal(ST.myTitle([], "2026-27"), ""); assert.equal(ST.myTitle(rows, null), ""); assert.equal(ST.myTitle(null, "2026-27"), "");
   assert.equal(ST.myTitle([{ term_id: "2026-27", title_en: "", title_zh: "副會長", team: null }], "2026-27"), "副會長 · 2026-27", "沒有英文就用中文");
   // 查的那一句只拿自己的：people!inner 加 profile_id 的條件。以前沒有濾，Co-President 讀得到每一個人的職位，拿到的是第一列。
-  const m = read("settings/src/main.js");
-  assert.match(m, /supabase\.from\("positions"\)\.select\("title_zh, title_en, term_id, team, people!inner\(profile_id\)"\)\.eq\("people\.profile_id", S\.user\.id\)/);
-  assert.match(m, /S\.me\.title = UI\.myTitle\(\(posRes && posRes\.data\) \|\| \[\], term && term\.id\);/);
-  assert.doesNotMatch(m, /\.find\(p => p\.term_id === term\.id\)/);
+  const m = read("profile/src/staff.js");   // 2026-12-12：幹部的設定併進 /profile/
+  assert.match(m, /supabase\.from\("positions"\)\.select\("title_zh, title_en, term_id, team, people!inner\(profile_id\)"\)\.eq\("people\.profile_id", api\.uid\)/);
+  assert.match(m, /X\.title = SET\.myTitle\(rows, id\);/);
+  assert.doesNotMatch(m, /\.find\(p => p\.term_id ===/);
 });
 
 test("★ 紀錄裡一個人的頁面：沒有另外放照片就畫他帳號的大頭照；BT 放了就用 BT 的；大頭照沒有「拿掉」那一顆", () => {

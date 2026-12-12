@@ -11,6 +11,24 @@
   ],
   "updates": [
     {
+      "id": "2026-12-12-one-cadre-page",
+      "date": "2026-12-12",
+      "kind": "better",
+      "area": {
+        "zh": "我的檔案",
+        "en": "My profile"
+      },
+      "title": {
+        "zh": "檔案和設定合成一頁了",
+        "en": "Your profile and settings are now one page"
+      },
+      "body": {
+        "zh": "點右上角你的名字，檔案、同意、團隊頁、設定都在同一頁，用上面的分頁切換。時區、team、語言、登出都還在。「團隊頁」和「設定」改了就存，其他分頁改完要按「儲存」。",
+        "en": "Click your name at the top right. Your profile, consent, team page and settings are tabs on one page. Time zone, teams, language and signing out are all still there. Team page and Settings save as you change them; the other tabs need Save."
+      },
+      "link": "profile/"
+    },
+    {
       "id": "2026-12-12-same-profile",
       "date": "2026-12-12",
       "kind": "better",

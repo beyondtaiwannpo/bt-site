@@ -1,6 +1,6 @@
 // 設定頁的畫面。**esc 是自己的一份**（資料夾之間不互相依賴）。
 //
-// 這一頁只管帳號的事：語言、team、時區、學員報名要用的學校年級、公開校友頁的小卡、刪帳號、登出。
+// 這一頁只管帳號的事：語言、學員報名要用的學校年級、公開校友頁的小卡、刪帳號、登出。幹部沒有這一頁，見下面「幹部的兩個分頁」。
 // 2026-12-12 起名字、大頭照、聯絡方式、學校、工作都在 /profile/（我的檔案），每一種帳號同一頁。**不要在這裡再問一次**，
 // 兩個地方都能改的東西遲早會不一樣。
 //
@@ -168,15 +168,31 @@ export function tzListHTML(results, q) {
 }
 export { searchTz, labelOf };
 
+// ── 幹部的兩個分頁（2026-12-12）──
+// Paul：「right now it feels like 2 different things… I only need one profile」。幹部的檔案與設定合成 /profile/ 一頁，
+// 團隊頁與設定是那一頁的兩個分頁，由 profile/src/staff.js 叫這兩支畫、存。幹部打開 /settings/ 會被帶過去（main.js），只有小卡那一頁（#story）還在這裡。
+const storyLinkHTML = href => `<h3 class="sec-h">${T("st.title")}</h3>
+    <p class="sec-note">${T("st.cardNote")}</p>
+    <div class="row"><a class="btn ghost sm" href="${href}">${T("st.open")}</a></div>`;
+export const staffTeamHTML = me => `<div data-autosave="profile" data-id="${esc(me.id || "")}">
+    ${teamPickHTML(me.team)}
+    <p class="sec-note">${T("av.cadre")}</p>
+    <p class="sec-note" data-pub-note>${pubNote(me)}</p>
+    <div class="autorow solo">${autosaveHint("profile")}</div>
+  </div>`;
+export const staffAccountHTML = (me, tz) => `${tzHTML(me, tz)}
+    ${storyLinkHTML("../settings/#story")}
+    <div class="danger"><p class="sec-note">${T("s.leave")}</p></div>
+    <div class="signout-row"><button class="btn ghost" data-act="signout">${T("common.signout")}</button></div>`;
+
+// 這一頁給學員、校友、實習生、BT 的朋友。幹部的在上面那兩支。
 export function settingsHTML(me, msg, busy, story, outcomes, tz, founder, mine) {
-  const cadre = me.role === "cadre";
   const alumni = me.role === "alumni";
   const intern = me.role === "intern";
-  const student = !cadre && !alumni && !intern && me.role !== "connection";
-  const teller = cadre || alumni;                // 誰有公開校友頁那張小卡
+  const student = !alumni && !intern && !["connection", "cadre"].includes(me.role);
   const v = k => esc(me[k] || "");
-  // data-autosave="profile"：幹部的 team、學員的學校年級，改了就存進 profiles。刪帳號是不可逆的，所以是按鈕。
-  // busy、outcomes、founder、mine 這幾個參數留著不用，呼叫的地方與測試都還傳它們。
+  // data-autosave="profile"：學員的學校年級，改了就存進 profiles。刪帳號是不可逆的，所以是按鈕。
+  // busy、outcomes、tz、founder、mine 這幾個參數留著不用，呼叫的地方與測試都還傳它們。
   return `<div class="card">
     <h2>${T("s.title")}</h2>
     <div class="sub">${esc(me.email || "")}</div>
@@ -208,17 +224,7 @@ export function settingsHTML(me, msg, busy, story, outcomes, tz, founder, mine) 
     </label>
     <div class="autorow solo">${autosaveHint("profile")}</div>
     </div>` : ""}
-    ${cadre ? `<div data-autosave="profile" data-id="${esc(me.id || "")}">
-    <h3 class="sec-h">${T("s.teamPage")}</h3>
-    ${teamPickHTML(me.team)}
-    <p class="sec-note">${T("av.cadre")}</p>
-    <p class="sec-note" data-pub-note>${pubNote(me)}</p>
-    <div class="autorow solo">${autosaveHint("profile")}</div>
-    </div>` : ""}
-    ${cadre ? tzHTML(me, tz) : ""}
-    ${teller ? `<h3 class="sec-h">${T("st.title")}</h3>
-    <p class="sec-note">${T("st.cardNote")}</p>
-    <div class="row"><a class="btn ghost sm" href="#story">${T("st.open")}</a></div>` : ""}
+    ${alumni ? storyLinkHTML("#story") : ""}
     ${/* 2026-11-27 Paul：設定只留我的資料、語言、大頭照與公開頁、時區。
          創辦人、我的故事、我現在在哪搬到「我的故事」（同一個資料夾的 #story，storyPageHTML，頂欄有一項）。
          護照那一段拿掉（Paul：「there's a passport. I don't need that to be there」）：幹部護照在側欄「我的護照」；
@@ -227,9 +233,7 @@ export function settingsHTML(me, msg, busy, story, outcomes, tz, founder, mine) 
     <div class="row"><a class="btn ghost sm" href="../intern-passport/">${T("s.goIntern")}</a></div>` : ""}
 
     <div class="danger">
-      ${cadre
-        ? `<p class="sec-note">${T("s.leave")}</p>`
-        : `<button class="btn quiet" data-act="ask-delete">${T("s.delete")}</button>`}
+      <button class="btn quiet" data-act="ask-delete">${T("s.delete")}</button>
     </div>
     ${/* 2026-11-27 Paul：「click Paul and then goes directly into settings, and then sign out will be like on the bottom of the page」。
          幹部頂欄右上角的名字直接連到這一頁，登出放在這一頁最下面（每一種人都畫，學員、校友、實習生的頂欄照舊也有一顆）。 */ ""}
@@ -244,7 +248,7 @@ export function storyPageHTML(me, msg, story, outcomes, founder, mine) {
   return `<div class="card">
     <h2>${T("st.title")}</h2>
     <div class="sub">${T("st.pageSub")}</div>
-    <p class="sec-note"><a href="#">${T("st.back")}</a></p>
+    <p class="sec-note"><a href="${me.role === "cadre" ? "../profile/#settings" : "#"}">${T("st.back")}</a></p>
     ${msg ? `<div class="wnote big">${esc(msg)}</div>` : ""}
     ${fd}
     <div data-autosave="story" data-id="${esc(me.id || "")}">${storyHTML(me, story || startStory(mine), !!fd)}

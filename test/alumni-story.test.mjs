@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { COUNTIES, BT_ROLES, storyMissing, storyStatus, storyHTML, settingsHTML,
-         saveFailMessage , setLang as settingsLang, storyPageHTML } from "../settings/src/ui.js";
+         saveFailMessage , setLang as settingsLang, storyPageHTML, staffTeamHTML, staffAccountHTML } from "../settings/src/ui.js";
 // 登入後的頁面 2026-10-19 起有中英切換，字典預設英文；這一支斷言的是中文，所以先切成中文。
 settingsLang("zh");
 import { alumniStoriesHTML, tabsHTML, railHTML, shellHTML, setLang } from "../admin/site/src/ui.js";
@@ -80,7 +80,9 @@ test("★ 幹部與校友都看得到", () => {
   for (const role of ["cadre", "alumni"]) {
     const me = { role, email: "a@b.c" };
     assert.match(storyPageHTML(me, "", FULL, [], null), /公開校友頁的小卡/);
-    assert.match(settingsHTML(me, "", false, FULL), /<a class="btn ghost sm" href="#story">/, `${role}：設定那一頁有一條路進去`);
+    const way = role === "cadre" ? staffAccountHTML(me, {}) : settingsHTML(me, "", false, FULL);
+    assert.match(way, /<a class="btn ghost sm" href="[^"]*#story">/, `${role}：設定有一條路進去`);
+    assert.match(storyPageHTML(me, "", FULL, [], null), role === "cadre" ? /href="\.\.\/profile\/#settings"/ : /href="#"/, `${role}：回得去`);
     assert.match(storyPageHTML(me, "", FULL, [], null), /data-autosave="story"/);
     assert.doesNotMatch(settingsHTML(me, "", false, FULL), /data-autosave="story"/, `${role}：設定那一頁不再有故事那一塊`);
   }
@@ -145,7 +147,7 @@ test("★ 校友的設定頁不問名字與大頭照；照片會放上校友頁�
 
 // 三分法的另外兩份**一個字都不可以變**。這一條是上面那些改動的安全網。
 test("★ 幹部與學員各自的畫面沒有變", () => {
-  const c = settingsHTML(CADRE, "", false, FULL);
+  const c = staffTeamHTML(CADRE) + staffAccountHTML(CADRE, {});   // 2026-12-12 起是 /profile/ 的兩個分頁
   assert.doesNotMatch(c, /id="nzh"|id="nen"/, "名字在「我的檔案」");
   assert.match(c, /所屬 team/);
   // 2027-02-07：公開的勾拿掉了（Paul：「Take away the consent thing」），大頭照那一段直接講會放上公開的團隊頁。
@@ -166,13 +168,15 @@ test("★ 幹部與學員各自的畫面沒有變", () => {
 // ⚠ 存檔那條路也要認得三種人，不然畫面對了、按下去還是被擋。
 // 這一條的形狀跟 check.sh 那條欄位對帳守門一樣（讀原始碼），理由也一樣：
 // 每一句 update 都寫成字面物件，看得懂才守得到。
-test("★ 設定頁寫 profiles 只有三句：幹部的 team、學員的學校年級、時區；誰都不在這裡改名字", () => {
+// 2026-12-12：幹部的 team 與時區兩句搬到 profile/src/staff.js（幹部的設定併進 /profile/）。
+test("★ 設定頁寫 profiles 只剩學員的學校年級那一句；幹部的 team 與時區在 /profile/；誰都不在這兩個地方改名字", () => {
+  const st = readFileSync(new URL("../profile/src/staff.js", import.meta.url), "utf8").match(/\.from\("profiles"\)\.update\(\{[^}]*\}\)\.eq\("id", X\.api\.uid\)/g) || [];
+  assert.equal(st.length, 2); for (const x of st) assert.doesNotMatch(x, /name_zh|name_en|avatar:/, x);
   const src = readFileSync(new URL("../settings/src/main.js", import.meta.url), "utf8")
     .split("\n").filter(l => !/^\s*\/\//.test(l)).join("\n");
   const sites = src.match(/\.from\("profiles"\)[\s\S]{0,80}?\.update\(\{[\s\S]*?\}\)/g) || [];
-  assert.equal(sites.length, 3);
+  assert.equal(sites.length, 1);
   for (const x of sites) assert.doesNotMatch(x, /name_zh|name_en|avatar:/, x);
-  assert.ok(sites.some(x => /team: patch\.team, public_profile: patch\.public_profile/.test(x)));
   assert.ok(sites.some(x => /school: patch\.school, grade: patch\.grade/.test(x) && !/public_profile/.test(x)));
 });
 

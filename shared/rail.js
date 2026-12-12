@@ -1172,22 +1172,20 @@ export const TOURS = [
       b: { zh: "「進度牆」看每一位幹部蓋到哪裡。", en: "The progress wall shows how far every cadre has got." } },
   ] },
 
-  // ── 設定與公開校友頁的小卡（/settings/、/settings/#story，沒有側欄，右下角那一顆由 mountHelp 掛，2026-11-28）──
-  { id: "settings", page: "settings:settings", steps: [
-    { at: ".card > h2", t: { zh: "這一頁管帳號的事", en: "This page is for your account" },
-      b: { zh: "語言、team、時區、公開校友頁的小卡、登出都在這裡。每一格改了就存，不用按儲存。", en: "Language, teams, time zone, your alumni page card and signing out live here. Each field saves as you change it." } },
-    { at: "a[href^='../profile/']", t: { zh: "名字和大頭照在「我的檔案」", en: "Name and photo are on My profile" },
-      b: { zh: "名字、大頭照、聯絡方式、學校、工作都在那一頁改。點右上角你的名字也會到。", en: "Change your name, photo, contact details, schools and work there. Clicking your name at the top right takes you to the same page." } },
+  // ── 我的檔案（/profile/，幹部的檔案與設定合成這一頁，2026-12-12）與公開校友頁的小卡（/settings/#story）。沒有側欄，右下角那一顆由 mountHelp 掛（2026-11-28）──
+  { id: "my-profile", page: "profile:me", steps: [
+    { at: ".pf-tabs", t: { zh: "檔案和設定都在這一頁", en: "Your profile and settings are one page" },
+      b: { zh: "上面一排是分頁。「我的檔案」和問卷那幾頁改完要按「儲存」；「團隊頁」和「設定」改了就存。點右上角你的名字也會到這裡。", en: "Use the tabs to move around. My profile and the question pages need Save; Team page and Settings save as you change them. Your name at the top right brings you here." } },
     { at: ".langrow", t: { zh: "換語言", en: "Switch language" },
       b: { zh: "按「中文」或「English」，整個後台跟著換。選一次就記在這台電腦的瀏覽器，換一台要再選一次。", en: "Press 中文 or English and the whole site switches. It is remembered in this browser; on another computer, pick again." } },
-    { at: "fieldset.teams", t: { zh: "你在哪幾個 team", en: "Your teams" },
+    { go: "#pf-root [data-tab='team']", at: "fieldset.teams", t: { zh: "你在哪幾個 team", en: "Your teams" },
       b: { zh: "勾你在的 team，可以勾好幾個。這是你的資料；側欄上的 team 照 Co-President 派給你的工作區，不看這裡。", en: "Tick every team you are on. This is your profile; the teams in your side menu follow the workspaces a Co-President gives you." } },
     { at: "[data-pub-note]", t: { zh: "你在團隊頁上的樣子", en: "How you show on the team page" },
       b: { zh: "這裡寫團隊頁上會印什麼頭銜、Co-President 核可了沒。照片用的是「我的檔案」那一張。", en: "This says which title the team page prints and whether a Co-President has approved you. The photo is the one on My profile." } },
-    { at: ["[data-act='tz-change']", "#tzq"], t: { zh: "設你的時區", en: "Set your time zone" },
+    { go: "#pf-root [data-tab='settings']", at: ["[data-act='tz-change']", "#tzq"], t: { zh: "設你的時區", en: "Set your time zone" },
       b: { zh: "按「改」或「設定」，打你住的城市，點一個就存。時間看板與會議信的時間都照這個時區，搬家記得回來改。", en: "Press Change or Set, type your city and click one to save. Availability and meeting emails use this time zone; update it if you move." } },
     { at: ".signout-row", t: { zh: "登出", en: "Sign out" },
-      b: { zh: "在這一頁最下面。借別人的電腦用完記得按。", en: "At the very bottom of this page. Press it when you are done on someone else's computer." } },
+      b: { zh: "在「設定」的最下面。借別人的電腦用完記得按。", en: "At the bottom of Settings. Press it when you are done on someone else's computer." } },
   ] },
   { id: "my-story", page: "settings:story", steps: [
     { at: ".card > h2", t: { zh: "公開校友頁的小卡", en: "Alumni page card" },
@@ -2220,9 +2218,9 @@ function tKey(e) {
   if (!typing && e.key === "ArrowRight") { e.preventDefault(); tGo(1); }
   else if (!typing && e.key === "ArrowLeft") { e.preventDefault(); tGo(-1); }
 }
-// 不在側欄、但有自己的導覽的頁（2026-11-28）：我的護照（在頂欄）、設定、我的故事。test/tour.test.mjs 要求每一頁都有一段。
-export const OFF_RAIL_PAGES = ["passport:", "settings:settings", "settings:story"];
-// 沒有側欄的幹部頁（設定、我的故事，2026-11-28 Paul：「started on the tour for every new pages」）也要有右下角那兩顆：
+// 不在側欄、但有自己的導覽的頁（2026-11-28）：我的護照（在頂欄）、我的檔案（含設定）、校友頁的小卡。test/tour.test.mjs 要求每一頁都有一段。
+export const OFF_RAIL_PAGES = ["passport:", "profile:me", "settings:story"];
+// 沒有側欄的幹部頁（我的檔案、校友頁的小卡，2026-11-28 Paul：「started on the tour for every new pages」）也要有右下角那兩顆：
 //   「怎麼用」與「回報問題、許願功能」。那一頁的 main.js 每次重畫叫這一支，page 寫成 tourPage(group, tab) 那一種（例如 settings:story）。
 export function mountHelp(group, tab, me, L) {
   if (typeof document !== "undefined" && me && me.role === "cadre") { mountFeedback(L); mountTour(group, tab, me, L); }

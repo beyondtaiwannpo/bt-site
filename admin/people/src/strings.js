@@ -315,7 +315,7 @@ export const MINE = {
   "err.posTeamDup":   { zh: "同一個 team 填了兩筆職位，一個 team 只能一筆。", en: "Two positions for the same team. One per team." },
   "pe.history":       { zh: "歷屆：", en: "Past terms: " },
   "pe.teams":         { zh: "team 標籤（可以選好幾個）", en: "Team labels (pick as many as apply)" },
-  "pe.teamsNote":     { zh: "只是標籤：時間看板篩選、團隊頁分組用。不長出任何權限，本人在設定頁也勾得了。", en: "Labels only: for the availability filter and team page grouping. They grant nothing; the person can tick them under Settings too." },
+  "pe.teamsNote":     { zh: "只是標籤：時間看板篩選、團隊頁分組用。不長出任何權限，本人在「我的檔案」的團隊頁也勾得了。", en: "Labels only: for the availability filter and team page grouping. They grant nothing; the person can tick them under Settings too." },
   "pe.ws":            { zh: "在哪幾個工作區", en: "Workspaces" },
   "pe.noWs":          { zh: "沒有被派進任何工作區，後台只看得到首頁與自己的東西。", en: "Not in any workspace; the admin shows only the home page and their own things." },
   "pe.dup":           { zh: "可能是同一個人", en: "Possible duplicate" },

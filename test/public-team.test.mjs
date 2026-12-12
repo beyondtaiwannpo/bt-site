@@ -3,7 +3,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { peopleHTML, initial, toPerson, teamKey, byTeam } from "../team/src/ui.js";
-import { settingsHTML, setLang as settingsLang } from "../settings/src/ui.js";
+import { settingsHTML, staffTeamHTML, staffAccountHTML, setLang as settingsLang } from "../settings/src/ui.js";
+// 2026-12-12：幹部的設定是 /profile/ 的「團隊頁」與「設定」兩個分頁（profile/src/staff.js）。
+const staffHTML = me => staffTeamHTML(me) + staffAccountHTML(me, {});
 // 登入後的頁面 2026-10-19 起有中英切換，字典預設英文；這一支斷言的是中文，所以先切成中文。
 settingsLang("zh");
 import { publicTeamHTML, tabsHTML, railHTML, shellHTML, setLang } from "../admin/site/src/ui.js";
@@ -160,7 +162,7 @@ const cadre = (extra = {}) => ({ role: "cadre", name_zh: "王平", email: "a@b.c
 // 2027-02-07（Paul 2026-12-02：「If they fill out their avatar, they're fine showing them. So take away all the consent.」）：
 // 勾拿掉了，後果照舊講在大頭照旁邊，而且講怎麼不出現。
 test("★ 放大頭照之前就講清楚後果：公開網頁、任何人看得到、會被搜尋引擎收錄", () => {
-  const h = settingsHTML(cadre(), "", false);
+  const h = staffHTML(cadre());
   assert.match(h, /任何人都看得到/);
   assert.match(h, /搜尋引擎/);
   assert.match(h, /不想出現在公開的頁面上，跟 Co-President 說一聲就好/);
@@ -170,26 +172,26 @@ test("★ 放大頭照之前就講清楚後果：公開網頁、任何人看得�
 // ⚠ 這是搬到設定頁的**理由本身**：設定的地方要跟後果的地方在同一個畫面上。
 // 2026-12-12：換照片搬到 /profile/ 了，那一句跟著照片一起搬過去（photoTeam）；設定頁留著 team 與團隊頁的現況。
 test("★ 大頭照與「會放在哪裡」在同一個畫面上，沒有另外的勾", () => {
-  const h = settingsHTML(cadre({ avatar: "data:image/jpeg;base64,x" }), "", false);
+  const h = staffHTML(cadre({ avatar: "data:image/jpeg;base64,x" }));
   const rec = readFileSync(new URL("../profile/src/record.js", import.meta.url), "utf8");
   assert.match(rec, /photoTeam: \[[^\n]*團隊頁/, "照片底下就講它會放上公開的團隊頁");
   assert.doesNotMatch(h, /id="pub"|name="public_profile"/, "公開的勾拿掉了");
   assert.match(h, /公開團隊頁/);
   // main.js：有大頭照就記 public_profile，而且不會把已經是 true 的改回 false；幹部傳大頭照那一句一起記。
-  const m = readFileSync(new URL("../settings/src/main.js", import.meta.url), "utf8");
-  assert.match(m, /public_profile: !!\(S\.me\.public_profile \|\| S\.me\.avatar\),/);
+  const m = readFileSync(new URL("../profile/src/staff.js", import.meta.url), "utf8");
+  assert.match(m, /shown = !!\(m\.public_profile \|\| m\.avatar\)/);
   assert.match(readFileSync(new URL("../profile/src/main.js", import.meta.url), "utf8"), /\.update\(\{ avatar: avatar, public_profile: true \}\)\.eq\("id", S\.uid\)/);
   assert.doesNotMatch(m, /getElementById\("pub"\)/);
 });
 
 test("打勾之後才印頭銜（從後台的職位算，這裡不給改），而且說出還要等核可", () => {
-  assert.doesNotMatch(settingsHTML(cadre(), "", false), /團隊頁上會印/);
-  assert.doesNotMatch(settingsHTML(cadre({ public_profile: true }), "", false), /id="ptitle"/, "自由文字的頭銜那一格拿掉了（2026-10-24）");
-  const on = settingsHTML(cadre({ public_profile: true, title: "Director, Curriculum Team · 2026-27" }), "", false);
+  assert.doesNotMatch(staffHTML(cadre()), /團隊頁上會印/);
+  assert.doesNotMatch(staffHTML(cadre({ public_profile: true })), /id="ptitle"/, "自由文字的頭銜那一格拿掉了（2026-10-24）");
+  const on = staffHTML(cadre({ public_profile: true, title: "Director, Curriculum Team · 2026-27" }));
   assert.match(on, /團隊頁上會印：Director, Curriculum Team · 2026-27/);
-  assert.match(settingsHTML(cadre({ public_profile: true }), "", false), /這一屆還沒有你的職位/);
+  assert.match(staffHTML(cadre({ public_profile: true })), /這一屆還沒有你的職位/);
   assert.match(on, /還要等 Co-President 核可/);
-  assert.match(settingsHTML(cadre({ public_profile: true, public_approved: true }), "", false),
+  assert.match(staffHTML(cadre({ public_profile: true, public_approved: true })),
     /已經在公開的團隊頁上了/);
 });
 
@@ -205,7 +207,7 @@ test("★ 學員的設定頁沒有公開那一塊，也沒有大頭照", () => {
 test("★ 學員的設定頁上找得到刪除帳號；幹部那一頁沒有（換屆交接的事）", () => {
   assert.match(settingsHTML({ role: "student", name_zh: "小明" }, "", false),
     /data-act="ask-delete"/);
-  const c = settingsHTML(cadre(), "", false);
+  const c = staffHTML(cadre());
   assert.doesNotMatch(c, /data-act="ask-delete"/);
   assert.match(c, /換屆交接/, "幹部要知道為什麼自己刪不了，而不是找不到按鈕");
 });

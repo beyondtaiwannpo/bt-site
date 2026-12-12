@@ -93,8 +93,8 @@ test("★ /settings/ 每一個畫面用英文畫出來不剩中文", () => {
   const cadre = { role: "cadre", board_role: "member", email: "a@x.io", name_zh: "", name_en: "Paul", team: "Marketing Team, Odd Team", avatar: "", public_profile: true, public_approved: false, title: "", ws: {} };
   const story = { display_name: "", school: "X High", county: "", city: "NYC", country: "US", place: "NYU", quote: "q", note: "n", public_story: true, story_approved: false };
   allEn("settings", SETTINGS, {
-    cadre: () => SETTINGS.settingsHTML(cadre, "", false, story),
-    director: () => SETTINGS.settingsHTML({ ...cadre, board_role: "director", public_approved: true }, "Saved.", true, { ...story, story_approved: true }),
+    cadre: () => SETTINGS.staffTeamHTML(cadre) + SETTINGS.staffAccountHTML(cadre, {}),
+    director: () => SETTINGS.staffTeamHTML({ ...cadre, board_role: "director", public_approved: true }) + SETTINGS.storyPageHTML(cadre, "Saved.", { ...story, story_approved: true }, [], null),
     alumni: () => SETTINGS.settingsHTML({ ...cadre, role: "alumni" }, "", false, null),
     outcomes: () => SETTINGS.settingsHTML({ ...cadre, role: "alumni" }, "", false, null, [{ id: "o1", kind: "enrolled", institution: "UBC", country: "Canada", major: "Econ", year: 2024, note: "", visibility: "internal", source: "mentorship" }]),
     intern: () => SETTINGS.settingsHTML({ ...cadre, role: "intern" }, "", false, null),
