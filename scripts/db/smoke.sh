@@ -8099,6 +8099,36 @@ bk=$(psql -d "${DB}" -X -A -t -q -f "${BROKEN}" 2>&1 || true)
 if echo "${bk}" | grep -q "OVERALL.*FAIL"; then echo "  ok   ★ 破壞測試：發號碼拿掉一天 10 個的上限，驗收表變紅"; pass=$((pass+1)); else echo "  FAIL 拿掉上限驗收表沒變紅"; fail=$((fail+1)); fi
 ph3=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${PHM}" 2>&1 || true)
 if echo "${ph3}" | grep -q "OVERALL.*PASS"; then echo "  ok   破壞測試之後裝回正確的那一版"; pass=$((pass+1)); else echo "  FAIL 裝回正確版沒過：${ph3}" | head -5; fail=$((fail+1)); fi
+echo "── Instagram 網址不再切成 https:、名單上的名字先（2027-03-10-name-and-ig-fix.sql）──"
+# Paul 2026-12-11 晚上：Instagram 貼一條網址存進去只剩「https:」；改了名字，名單上印的還是帳號上的「testing」。
+NIM=supabase/migrations/2027-03-10-name-and-ig-fix.sql
+NIA=$(psql -d "${DB}" -X -A -t -q -c "insert into public.people (name_zh, name_en, kind) values ('改名甲', 'Old Name Smoke', 'guest') returning id" | head -1 | tr -d ' \n')
+NIP=$(psql -d "${DB}" -X -A -t -q -c "select pr.id from public.profiles pr where not exists (select 1 from public.people pe where pe.profile_id = pr.id) limit 1" | head -1 | tr -d ' \n')
+psql -d "${DB}" -X -A -t -q -c "update public.profiles set name_en = 'acct smoke name' where id = '${NIP}'; update public.people set profile_id = '${NIP}' where id = '${NIA}';" >/dev/null 2>&1 || true
+ni1=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${NIM}" 2>&1 || true)
+if echo "${ni1}" | grep -q "OVERALL.*PASS" && ! echo "${ni1}" | grep -q "|FAIL"; then echo "  ok   名字與 Instagram 那一支驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 名字與 Instagram 那一支驗收表："; echo "${ni1}" | head -12; fail=$((fail+1)); fi
+ni2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${NIM}" 2>&1 || true)
+if echo "${ni2}" | grep -q "OVERALL.*PASS" && ! echo "${ni2}" | grep -q "|FAIL"; then echo "  ok   重跑一次也全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後："; echo "${ni2}" | head -10; fail=$((fail+1)); fi
+chk "★ 貼一條不是 instagram.com 的網址，整條留著" "https://www.accupass.com/biz/event/123" "select public.rc_contact_norm('ig', 'https://www.accupass.com/biz/event/123/')"
+chk "instagram.com 的網址照舊留帳號名稱" "paul.w" "select public.rc_contact_norm('ig', 'https://instagram.com/paul.w?utm_source=x')"
+chk "只打帳號名稱照舊" "paul.w" "select public.rc_contact_norm('ig', 'paul.w')"
+chk "★ 有帳號的人，名單上印的是名單上的名字" "OldNameSmoke" "select public.rc_person_name('${NIA}')"
+chk "帳號上的名字記成別名" "1" "select count(*) from public.rc_identities where person_id = '${NIA}' and kind = 'name_en' and value = 'acct smoke name'"
+psql -d "${DB}" -X -A -t -q -c "update public.people set name_en = 'Popo Smoke', name_zh = '王小明測' where id = '${NIA}';" >/dev/null 2>&1 || true
+chk "★ 改名之後印新的名字" "PopoSmoke" "select public.rc_person_name('${NIA}')"
+chk "★ 舊的中英文名字都記成別名" "2" "select count(*) from public.rc_identities where person_id = '${NIA}' and source = 'renamed' and value in ('Old Name Smoke', '改名甲')"
+psql -d "${DB}" -X -A -t -q -c "update public.people set kind = kind where id = '${NIA}';" >/dev/null 2>&1 || true
+chk "名字沒變的更新不多記一筆" "2" "select count(*) from public.rc_identities where person_id = '${NIA}' and source = 'renamed'"
+psql -d "${DB}" -X -A -t -q -c "update public.people set name_en = null where id = '${NIA}';" >/dev/null 2>&1 || true
+chk "名單上的英文名字空了，印中文名字" "王小明測" "select public.rc_person_name('${NIA}')"
+chkrole anon "" "★ anon 叫不到 rc_person_name" "f" "select has_function_privilege('anon', 'public.rc_person_name(uuid)', 'execute')"
+# 破壞測試：名字的順序換回帳號先，驗收表要變紅
+sed "s/select coalesce(nullif(trim(coalesce(pe.name_en, '')), ''), nullif(trim(coalesce(pe.name_zh, '')), ''),/select coalesce(nullif(trim(coalesce(pr.name_en, pe.name_en, '')), ''), nullif(trim(coalesce(pe.name_zh, '')), ''),/" "${NIM}" > "${BROKEN}"
+bk=$(psql -d "${DB}" -X -A -t -q -f "${BROKEN}" 2>&1 || true)
+if echo "${bk}" | grep -q "OVERALL.*FAIL"; then echo "  ok   ★ 破壞測試：名字換回帳號先，驗收表變紅"; pass=$((pass+1)); else echo "  FAIL 名字換回帳號先驗收表沒變紅：${bk}" | head -5; fail=$((fail+1)); fi
+ni3=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${NIM}" 2>&1 || true)
+if echo "${ni3}" | grep -q "OVERALL.*PASS"; then echo "  ok   破壞測試之後裝回正確的那一版"; pass=$((pass+1)); else echo "  FAIL 裝回正確版沒過：${ni3}" | head -5; fail=$((fail+1)); fi
+
 echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi
 exit "$fail"
