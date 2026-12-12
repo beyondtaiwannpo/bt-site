@@ -92,7 +92,7 @@ test("★ 新的那一支還沒跑：暱稱、怎麼認識 BT、照片那一格�
   assert.equal(s.answers["q-nick"], "舊的答案");
   assert.equal(P.toPayload(s, SERVER.profile).story.nick, "舊的答案", "答案照舊在故事裡");
   const m = read("profile/src/main.js");
-  assert.match(m, /if \(UI\.isPhotoAt\(S\.form, qid, box, row\)\) \{[\s\S]*?storage\.from\("people"\)\.upload\(path, file, \{ upsert: false[\s\S]*?\} else \{[\s\S]*?storage\.from\("rc-uploads"\)\.upload\(path, file, \{ upsert: false/,
+  assert.match(m, /async function putPhoto\(file\) \{[\s\S]*?storage\.from\("people"\)\.upload\(path, file, \{ upsert: false[\s\S]*?if \(UI\.isPhotoAt\(S\.form, qid, box, row\)\) \{\s*path = await putPhoto\(file\);\s*\} else \{[\s\S]*?storage\.from\("rc-uploads"\)\.upload\(path, file, \{ upsert: false/,
     "照片那一格進 people（不覆蓋），其他的照舊進 rc-uploads");
 });
 

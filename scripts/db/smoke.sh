@@ -8286,6 +8286,26 @@ done
 chk "★ 掛學員的是學員，掛講者的照舊是來賓" "OSspeaker:guest,OSstudent:student" "select string_agg(name_en || ':' || kind, ',' order by name_en) from public.people where name_en in ('OSstudent', 'OSspeaker')"
 chk "★ 名單上看到的標籤是現在的學員，只有一個" "student:true" "select string_agg((l->>'label') || ':' || (l->>'current'), ',') from public.people pe, jsonb_array_elements(public.rc_labels_of(pe.id)) l where pe.name_en = 'OSstudent'"
 
+echo "── 登入的人看自己那一份紀錄（2027-03-16-my-record.sql）──"
+MRM=supabase/migrations/2027-03-16-my-record.sql
+for i in 1 2; do
+  js=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${MRM}" 2>&1 || true)
+  if echo "${js}" | grep -q "OVERALL|||PASS$" && ! echo "${js}" | grep -q "|FAIL"; then echo "  ok   那一支驗收表全 PASS（第 ${i} 次跑）"; pass=$((pass+1)); else echo "  FAIL 那一支第 ${i} 次跑："; echo "${js}" | head -12; fail=$((fail+1)); fi
+done
+MRU='3a000000-0000-0000-0000-000000000001'; MRO='3a000000-0000-0000-0000-000000000002'
+psql -d "${DB}" -X -q -v ON_ERROR_STOP=1 -c "insert into auth.users (id, email) values ('${MRU}', 'mr1@example.com'), ('${MRO}', 'mr2@example.com') on conflict do nothing;" \
+  -c "insert into public.profiles (id, name_en, role) values ('${MRU}', 'MR1', 'connection'), ('${MRO}', 'MR2', 'connection') on conflict (id) do update set role = excluded.role;" \
+  -c "delete from public.people where profile_id = '${MRU}'; insert into public.people (id, name_en, kind, profile_id) values ('3b000000-0000-0000-0000-000000000001', 'MR1', 'student', '${MRU}');" \
+  -c "delete from public.people where profile_id = '${MRO}';" \
+  -c "insert into public.rc_schools (person_id, school, source) values ('3b000000-0000-0000-0000-000000000001', 'MR Admin School', 'admin'), ('3b000000-0000-0000-0000-000000000001', 'MR Self School', 'self');" \
+  -c "insert into public.events (slug, team, workspace_id, title_zh, title_en, status) values ('mr-pub', 'curriculum', 'custom:records', 'MR公開', 'MR public', 'published'), ('mr-draft', 'curriculum', 'custom:records', 'MR草稿', 'MR draft', 'draft'), ('mr-off', 'curriculum', 'custom:records', 'MR取消', 'MR off', 'published') on conflict (slug) do nothing;" \
+  -c "insert into public.rc_participation (person_id, event_id, role, status) select '3b000000-0000-0000-0000-000000000001', id, 'student', case when slug = 'mr-off' then 'cancelled' else 'attended' end from public.events where slug like 'mr-%';" >/dev/null
+chkas "${MRU}" "★ 只看得到公開過的活動（草稿、取消的不回）" "MRpublic:student" "select string_agg((e->>'title_en') || ':' || (e->>'role'), ',') from jsonb_array_elements(public.rc_my_record()->'events') e"
+chkas "${MRU}" "★ 標籤在，BT 寫的補充說明不在" "t|f" "select jsonb_array_length(public.rc_my_record()->'labels') > 0, public.rc_my_record()::text like '%detail%'"
+chkas "${MRU}" "BT 記的那一所拿不掉，自己填的拿得掉" '["mradminschool"]' "select public.rc_my_record()->'kept'->'schools'"
+chkas "${MRO}" "★ 名單上沒有他的人拿到空的，不會拿到別人的" "t" "select public.rc_my_record() is null"
+chkraise "★ 沒登入的人叫不動" "permission denied" "set local role anon; perform public.rc_my_record();"
+
 echo "── 有帳號的 BT 朋友與學員一次刪掉（2027-03-17-forget-with-account.sql）──"
 FAM=supabase/migrations/2027-03-17-forget-with-account.sql
 FAN=0

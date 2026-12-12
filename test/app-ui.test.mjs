@@ -344,7 +344,7 @@ test("★ 送出中：按鈕鎖住而且字會變", () => {
 // ⚠ 開了 email 確認之後，註冊成功但不會登入。舊版在這裡什麼都不說。
 test("★ 註冊完有一頁告訴他去收信，而且說得出寄到哪個信箱", () => {
   const h = authHTML("check", "", "wang@example.com");
-  assert.match(h, /去收一封信/);
+  assert.match(h, /驗證信已傳送/);
   assert.match(h, /wang@example\.com/);
   assert.match(h, /垃圾郵件匣/, "收不到的第一個原因要講");
   assert.match(h, /data-act="switch-auth" data-m="in"/, "要有一條回登入的路");

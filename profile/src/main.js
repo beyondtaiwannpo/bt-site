@@ -16,6 +16,8 @@
 import { supabase } from "../../shared/supabase.js";
 import * as UI from "./ui.js";
 import * as Join from "./join.js";
+import * as R from "./record.js";
+import * as Tour from "./tour.js";
 
 // view：loading（HTML 裡那一句）、form、done、wrong（連結不對）、fail（載不進來）
 // self：登入的人改自己的那一份（沒有網址上的 token）。tok：那時候跟資料庫要來的那一條。account：存完之後開帳號那一步的結果。
@@ -37,6 +39,7 @@ const meta = () => { const d = S.data || {}, pf = d.profile || {}; return { even
 
 function render() {
   const el = root(); if (!el) return;
+  document.body.classList.toggle("pf-wide-page", !!(S.form && S.form.rec));
   if (S.view === "closed") el.innerHTML = Join.closedHTML(isEn());
   else if (S.view === "sent") el.innerHTML = Join.sentHTML(S.form.contacts.email, isEn());
   else if (S.view === "wrong") el.innerHTML = UI.wrongLinkHTML(isEn());
@@ -57,7 +60,7 @@ function land() {
 // 畫面上的格子讀回 S.form（畫面上只有現在這一步的格子，別步的值留在 S.form 裡不動）。
 function sync() {
   const f = document.getElementById("pf-form");
-  if (S.view === "form" && f) S.form = UI.readSet(f, UI.readForm(f.elements, S.form));
+  if (S.view === "form" && f) S.form = UI.readSet(f, UI.readRecord(f.elements, UI.readForm(f.elements, S.form)));
 }
 // 填到一半的內容：停手 300 毫秒才寫一次；換步、離開分頁時馬上寫。
 let draftTimer = 0;
@@ -78,14 +81,16 @@ async function load() {
   // 那兩題照原本那幾段的資料畫、照原本的路存（UI.fromServer 的第二個參數）。
   // 同一天稍晚：Facebook、WeChat、WhatsApp 三種聯絡方式也另外問一支（2027-03-02-profile-more-contacts.sql），一樣是沒有就 null。
   // 2027-03-09：暱稱與「怎麼認識 BT」也另外問一支（2027-03-09-profile-photo-nickname.sql）。有它才算「照片那一格傳得到名單上」（UI.photoBox）。
-  const [{ data, error }, rows, more, about] = await Promise.all([
+  // 2026-12-11：登入的人多問一支 rc_my_record（標籤、參加過的活動，2027-03-16-my-record.sql），沒有就少那一塊。
+  const [{ data, error }, rows, more, about, info] = await Promise.all([
     supabase.rpc("rc_public_profile", { p_token: token() }),
     supabase.rpc("rc_public_profile_rows", { p_token: token() }).then(r => (r.error ? null : r.data), () => null),
     supabase.rpc("rc_public_profile_contacts", { p_token: token() }).then(r => (r.error ? null : r.data), () => null),
     supabase.rpc("rc_public_profile_about", { p_token: token() }).then(r => (r.error ? null : r.data), () => null),
+    S.self ? supabase.rpc("rc_my_record").then(r => (r.error ? null : r.data), () => null) : null,
   ]);
   if (error) throw error;
-  S.rows = rows || null; S.more = more || null; S.about = about || null;
+  S.rows = rows || null; S.more = more || null; S.about = about || null; S.info = info || null;
   return data && data.person ? data : null;
 }
 // 存這一頁。leave 是「儲存並登入」那一顆：存好就到登入頁。
@@ -179,7 +184,7 @@ async function selfTabs(uid) {
 // 把校友頁、幹部那兩格放回表單的狀態（從資料庫或草稿重建之後都要放一次）。
 // ask：拿連結的人（沒有登入）。open：第一頁以前就存過、有 email，後面的分頁一開始就是開的。
 const opened = () => { const d = S.data || {}; return !!((d.profile || {}).done_at && (d.contacts || {}).email); };
-const withAlumni = f => Object.assign(f, S.self ? {} : { ask: true, open: opened() }, S.alumni ? { alumni: S.alumni } : {}, S.member ? { member: S.member } : {});
+const withAlumni = f => Object.assign(S.self ? UI.withRecord(f, S.rows, S.info) : f, S.self ? {} : { ask: true, open: opened() }, S.alumni ? { alumni: S.alumni } : {}, S.member ? { member: S.member } : {});
 // 登入的人：跟資料庫要他自己的那一條。沒登入、名單上沒有他、他是幹部，都回空字串（S.mine 記為什麼）。
 async function mine() {
   let session = null;
@@ -210,10 +215,12 @@ async function boot() {
     const draft = UI.draftLoad(token(), S.base);
     // 草稿裡沒有題目（每次照資料庫那一份）；答案疊在資料庫那一份上面，草稿比較舊的那幾題不會把存過的蓋成空的。
     // 滿 18 歲了沒、後面的分頁開了沒，也照資料庫那一份。
-    if (draft) { S.form = withAlumni(Object.assign(draft.state, { over18: S.form.over18, hasMore: S.form.hasMore, rowsV: S.form.rowsV, ctV: S.form.ctV, aboutV: S.form.aboutV, education: S.form.education, career: S.form.career, middle: draft.state.middle || S.form.middle, high: draft.state.high || S.form.high, sets: S.form.sets, answers: Object.assign({}, S.form.answers, draft.state.answers) })); S.step = Math.min(draft.step, tabCount()); }
+    const rec = draft ? UI.recDraft(S.form.rec, draft.state.rec) : null;
+    if (draft) { S.form = withAlumni(Object.assign(draft.state, { over18: S.form.over18, hasMore: S.form.hasMore, rowsV: S.form.rowsV, ctV: S.form.ctV, aboutV: S.form.aboutV, education: S.form.education, career: S.form.career, middle: draft.state.middle || S.form.middle, high: draft.state.high || S.form.high, sets: S.form.sets, answers: Object.assign({}, S.form.answers, draft.state.answers) })); if (rec) S.form.rec = rec; S.step = Math.min(draft.step, tabCount()); }
     // 草稿裡有剛傳好、還沒存的照片：小圖照它的公開網址畫回來（S.thumbs 只在記憶體，重新整理就沒了）。
     { const ph = UI.photoAnswer(S.form); if (ph) S.thumbs = { [ph]: supabase.storage.from("people").getPublicUrl(ph).data.publicUrl }; }
     S.view = "form"; render();
+    if (S.form.rec && !Tour.seen(S.uid)) tour();
   } catch (e) {
     console.error("/profile/ 載入失敗：", UI.parseError(e).code);
     S.view = "fail"; S.offline = navigator.onLine === false; render();
@@ -290,6 +297,16 @@ function clearError(name) {
 // 連結本身不出現在路徑裡。傳好了路徑記進答案，按儲存才跟其他答案一起存。只有 BT 管紀錄的人讀得到這個檔。
 // 2027-03-09：「寫回名單」選了照片的那一格（UI.isPhotoAt）不一樣：先跟資料庫要一個一次性的號碼，傳進公開的 people bucket
 // （<名單上這個人>/self-<號碼>.<副檔名>，UI.photoPath），畫一張小圖；按儲存才換掉名單上的照片（save 裡的 rc_public_profile_photo）。
+async function putPhoto(file) {
+  const { data: slot, error: se } = await supabase.rpc("rc_public_photo_slot", { p_token: token() });
+  if (se) throw se;
+  const path = UI.photoPath(slot, file);
+  if (!path) throw new Error("no_path");
+  const { error } = await supabase.storage.from("people").upload(path, file, { upsert: false, contentType: file.type || undefined, cacheControl: "31536000" });
+  if (error) throw error;
+  S.thumbs = Object.assign({}, S.thumbs, { [path]: supabase.storage.from("people").getPublicUrl(path).data.publicUrl });
+  return path;
+}
 async function onFile(el) {
   const qid = el.dataset.fxup, file = el.files && el.files[0]; if (!qid || !file) return;
   const box = el.dataset.fxupbox != null && el.dataset.fxupbox !== "" ? Number(el.dataset.fxupbox) : null;
@@ -305,13 +322,7 @@ async function onFile(el) {
   try {
     let path = "";
     if (UI.isPhotoAt(S.form, qid, box, row)) {
-      const { data: slot, error: se } = await supabase.rpc("rc_public_photo_slot", { p_token: token() });
-      if (se) throw se;
-      path = UI.photoPath(slot, file);
-      if (!path) throw new Error("no_path");
-      const { error } = await supabase.storage.from("people").upload(path, file, { upsert: false, contentType: file.type || undefined, cacheControl: "31536000" });
-      if (error) throw error;
-      S.thumbs = Object.assign({}, S.thumbs, { [path]: supabase.storage.from("people").getPublicUrl(path).data.publicUrl });
+      path = await putPhoto(file);
     } else {
       if (!S.hash) S.hash = await UI.linkHash(token());
       path = UI.filePath(S.form, qid, S.hash, file.name);
@@ -331,9 +342,53 @@ async function onFile(el) {
   S.up = Object.assign({}, S.up); delete S.up[key];
   render();
 }
+// 「我的檔案」換大頭照：跟問卷的照片那一格同一條路（先要號碼、傳進 people、按儲存才換掉名單上的）。
+async function onRecPhoto(el) {
+  const file = el.files && el.files[0]; if (!file) return;
+  sync();
+  const bad = R.photoProblem(file), fail = code => { S.errors = Object.assign({}, S.errors, { "rec.photo": code }); };
+  delete S.errors["rec.photo"];
+  if (bad) { fail(bad); render(); return; }
+  S.up = Object.assign({}, S.up, { rec: true }); render();
+  try {
+    const path = await putPhoto(file);
+    sync(); S.form = Object.assign({}, S.form, { rec: Object.assign({}, S.form.rec, { photo: path }) }); keep();
+  } catch (e) {
+    const code = UI.parseError(e).code; console.error("/profile/ 照片沒傳上去：", code);
+    sync(); fail(code === "too_many" ? "photo_many" : "photo_fail");
+  }
+  S.up = Object.assign({}, S.up); delete S.up.rec; render();
+}
+// 加一筆、拿掉一筆。
+function onRow(b) {
+  sync(); S.ok = "";
+  const [kind, i] = String(b.dataset.recAdd || b.dataset.recDel).split(":"), add = !!b.dataset.recAdd;
+  S.form = Object.assign({}, S.form, { rec: add ? R.addRow(S.form.rec, kind) : R.delRow(S.form.rec, kind, Number(i)) });
+  delete S.errors["rec." + kind]; keep(); render();
+  const to = add ? document.getElementById(`pf-rec-${kind}-${S.form.rec[kind].length - 1}-${kind === "schools" ? "name" : "org"}`) : document.querySelector(`[data-rec-add="${kind}"]`);
+  if (to) to.focus();
+}
+// 導覽（./tour.js）：第一次登入自己跳出來，之後按「怎麼用」。指的都是「我的檔案」那一頁的東西，所以先回到第一頁。
+function tour() {
+  if (S.step !== 1) go(1);
+  const n = [S.form.name_zh, S.form.name_en], name = (isEn() ? n.reverse() : n).map(x => String(x || "").trim()).find(Boolean) || "";
+  Tour.open({ steps: Tour.stepsFor(UI.consentAt(S.form)), en: isEn(), name, onEnd: () => Tour.markSeen(S.uid) });
+}
+async function signOut() {
+  S.left = true; UI.draftClear(token());
+  try { await (await import("../../shared/auth.js")).signOut(); } catch (e) { /* 還是離開 */ }
+  location.replace("../app/?lang=" + (isEn() ? "en" : "zh"));
+}
 // 打字或勾選：讀回狀態、把那一格的錯誤收起來、更新自我介紹的字數、稍後寫草稿。**不重畫**，不然打到一半的那一格會失去游標。
 function onInput(e) {
   const el = e.target; if (!el || !el.closest || !el.closest("#pf-form")) return;
+  if (el.type === "file" && "recPhoto" in el.dataset) { if (e.type === "change") onRecPhoto(el); return; }
+  // 「我的檔案」的學校與工作：一筆好幾格，整頁讀回來。
+  if (/^rec\./.test(el.name || "")) {
+    sync(); const k = el.name.split(".").slice(0, 2).join("."), line = document.getElementById("pf-" + k.replace(".", "-") + "-e");
+    if (S.errors[k]) { delete S.errors[k]; if (line) line.hidden = true; }
+    keepSoon(); return;
+  }
   // 上傳檔案那一格：選好檔案（change）才傳，打字的 input 事件不會從這裡來。
   if (el.type === "file") { if (e.type === "change" && el.dataset.fxup) onFile(el); return; }
   // 一套故事題裡的格子（引擎畫的）：整套讀回來、重算哪幾題藏起來，那一題的錯誤收起來。
@@ -356,8 +411,11 @@ function onInput(e) {
 document.addEventListener("input", onInput);
 document.addEventListener("change", onInput);
 document.addEventListener("click", e => {
-  const b = e.target && e.target.closest && e.target.closest("#pf-root [data-nav],#pf-root [data-go]");
+  const b = e.target && e.target.closest && e.target.closest("#pf-root [data-nav],#pf-root [data-go],#pf-root [data-rec-add],#pf-root [data-rec-del]");
   if (!b || b.disabled) return;
+  if (b.dataset.recAdd || b.dataset.recDel) { onRow(b); return; }
+  if (b.dataset.nav === "signout") { signOut(); return; }
+  if (b.dataset.nav === "tour") { tour(); return; }
   if (b.dataset.nav === "save") save();
   else if (b.dataset.nav === "save-go") save(true);
   // 回去改：回到他剛才那一頁（最後一頁存完才會到「存好了」，所以是最後一頁）。

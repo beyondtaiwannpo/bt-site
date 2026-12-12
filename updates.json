@@ -11,6 +11,23 @@
   ],
   "updates": [
     {
+      "id": "2026-12-12-my-record",
+      "date": "2026-12-12",
+      "kind": "new",
+      "area": {
+        "zh": "我的檔案",
+        "en": "My profile"
+      },
+      "title": {
+        "zh": "從連結進來的人，登入就看到自己的檔案",
+        "en": "People who join by link now see their own record"
+      },
+      "body": {
+        "zh": "講者、mentor 和學員從連結填完、登入之後，會看到自己在名單上的那一份，照片、聯絡方式、學校和工作都能自己改。第一次登入有一段動畫，告訴他哪裡可以改。他們改了，後台的「紀錄」就會跟著更新。",
+        "en": "After filling in a link and signing in, speakers, mentors and students see their own record and can edit their photo, contact details, schools and work. The first sign-in starts with a short animated guide. Whatever they change shows up in Records."
+      }
+    },
+    {
       "id": "2026-12-12-terms",
       "date": "2026-12-12",
       "kind": "new",
