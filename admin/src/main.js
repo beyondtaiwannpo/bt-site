@@ -42,7 +42,7 @@ let S = {
   evTab: null,
   // 講者與報名類型（2026-11-23，2027-01-02-event-speakers-tickets.sql）：evSpeakers、evTickets 是打開的那一場的（undefined 還在載、null 是遷移檔還沒跑、陣列）；
   // evSpUp 講者照片的上傳進度 { id, pct, name }；evSpDraft、evTkDraft 是「加一位」「加一種」填到一半的；evSpFound 從紀錄找到的人（undefined 是還沒找過、null 是沒找成）；evSpQ 找的字。
-  evSpeakers: undefined, evTickets: undefined, evSpUp: null, evSpDraft: null, evTkDraft: null, evSpFound: undefined, evSpQ: "",
+  evSpeakers: undefined, evSpSets: undefined, evTickets: undefined, evSpUp: null, evSpDraft: null, evTkDraft: null, evSpFound: undefined, evSpQ: "",
   // 2026-11-25：evSpLink 是每一位講者的個人連結那一塊讀到哪了（{ 講者 id: "loading" | { err } | rc_person() 回的那一包 }），只在記憶體裡，換一場活動就清掉。
   evSpLink: {},
   // 專案（2026-12-26）：projects 是 projects_list() 回的（undefined 還沒載，null 是遷移檔還沒跑）；pjSel 打開的那一個（id）；pjDraft 開專案填到一半；pjEvDraft 在專案裡開活動填到一半。
@@ -133,7 +133,7 @@ function render() {
     const ev = (S.events || []).find(e => e.slug === S.evSel);
     body = ev ? UI.eventEditHTML(ev, ev.form_id ? (S.forms || []).find(f => f.id === ev.form_id) || null : null, S.evSigned, S.me, S.msg, S.busy, S.venues && S.venues.venues, S.terms, S.evLinks, S.evRc, S.projects,
                 { photos: S.evPhotos, coverUp: S.evUp, photoUp: S.evPhUp, coverLinkOpen: !!S.vnOpen["ev-cover-link"],
-                  tab: S.evTab, speakers: S.evSpeakers, spUp: S.evSpUp, spDraft: S.evSpDraft, spOpen: !!S.vnOpen["ev-sp-new"], spOpenIds: S.evSpOpenIds, canPick: UI.evCanPickPeople(S.me), spFound: S.evSpFound, spQ: S.evSpQ, canLink: UI.evCanManagePeople(S.me), spLink: S.evSpLink,
+                  tab: S.evTab, speakers: S.evSpeakers, spSets: S.evSpSets, spUp: S.evSpUp, spDraft: S.evSpDraft, spOpen: !!S.vnOpen["ev-sp-new"], spOpenIds: S.evSpOpenIds, canPick: UI.evCanPickPeople(S.me), spFound: S.evSpFound, spQ: S.evSpQ, canLink: UI.evCanManagePeople(S.me), spLink: S.evSpLink,
                   tickets: S.evTickets, tkDraft: S.evTkDraft, tkOpen: !!S.vnOpen["ev-tk-new"],
                   prevZh: !!S.vnOpen["ev-bzh-fold"], prevEn: !!S.vnOpen["ev-ben-fold"], events: S.events })
               : UI.emptyHTML(T("ev.notFound"), T("ev.notFoundHint"), { act: "ev-back", label: T("ev.back") });
@@ -503,6 +503,10 @@ async function reloadEventSpeakers(eventId, fresh) {
     for (const r of S.evSpeakers || []) { const o = old.find(x => x.id === r.id); if (o && o.typed && r.id !== fresh) r.typed = o.typed; }
   } catch (e) { S.evSpeakers = old; S.msg = T("err.evSpLoad") + D.says(e); }
 }
+// 這一場的講者卡顯示哪幾套題目（2027-03-20）。載不到就當作遷移檔還沒跑（null），那一塊只印一句話，不擋講者。
+async function reloadEventSpeakerSets(eventId) {
+  try { S.evSpSets = await D.loadEventSpeakerSets(eventId); } catch (e) { S.evSpSets = null; }
+}
 async function reloadEventTickets(eventId, fresh) {
   const old = Array.isArray(S.evTickets) ? S.evTickets : [];
   try {
@@ -745,7 +749,7 @@ async function openTab(t) {
       ev[1] && !S.terms ? (pre ? pre.terms : D.loadTerms()).then(r => { S.terms = r; }).catch(() => { S.terms = []; }) : null]);
     S.evLinks = undefined; S.evRc = undefined; S.evPhotos = undefined; S.evUp = null; S.evPhUp = null; S.vnOpen["ev-cover-link"] = false;
     S.vnOpen["ev-bzh-fold"] = false; S.vnOpen["ev-ben-fold"] = false;   // 說明底下的預覽：每次打開一場活動都是收著的
-    S.evLb = null; S.evSpOpenIds = {}; S.evSpLink = {}; S.evSpeakers = undefined; S.evTickets = undefined; S.evSpUp = null; S.evSpDraft = null; S.evTkDraft = null; S.evSpFound = undefined; S.evSpQ = ""; S.vnOpen["ev-sp-new"] = false; S.vnOpen["ev-tk-new"] = false;
+    S.evLb = null; S.evSpOpenIds = {}; S.evSpLink = {}; S.evSpeakers = undefined; S.evSpSets = undefined; S.evTickets = undefined; S.evSpUp = null; S.evSpDraft = null; S.evTkDraft = null; S.evSpFound = undefined; S.evSpQ = ""; S.vnOpen["ev-sp-new"] = false; S.vnOpen["ev-tk-new"] = false;
     const one = ev[1] && (S.events || []).find(x => x.slug === ev[1]);
     // 2026-11-13：只在紀錄裡的舊活動沒有對外頁、報名、簽到，這裡是空的；直接去它在 Records 的記分卡。
     // 2026-12-09：勾了「對外顯示」的舊活動有對外頁，留在這裡放介紹、封面與照片（2027-02-18-programme-pages.sql）。沒勾的照舊去 Records。
@@ -761,7 +765,7 @@ async function openTab(t) {
     const ended = one.form_id && new Date(one.ends_at || one.starts_at || 0) < new Date();
     await Promise.all([
       D.loadEventLinks(one.id).catch(() => null).then(l => { S.evLinks = l; }),
-      canEd ? Promise.all([reloadEventPhotos(one.id), reloadEventSpeakers(one.id), reloadEventTickets(one.id)]) : null,
+      canEd ? Promise.all([reloadEventPhotos(one.id), reloadEventSpeakers(one.id), reloadEventSpeakerSets(one.id), reloadEventTickets(one.id)]) : null,
       (ended ? D.syncEvent(one.id).catch(() => {}) : Promise.resolve()).then(() => D.loadRecordsCard(one.id)).then(c => { S.evRc = c; }),
     ]);
     if (same()) render();
@@ -1683,6 +1687,22 @@ document.addEventListener("click", async e => {
         S.msg = T(saved ? "msg.evSpConsentOn" : "msg.evSpConsentOff");
       }
     } catch (err) { S.msg = T(act === "ev-sp-show" ? "err.evSpSave" : act === "ev-ph-show" ? "err.evPhSave" : "err.evSave") + D.says(err); }
+    S.busy = false; render(); return;
+  }
+  // 講者卡顯示哪幾套題目（2027-03-20）：勾或取消一格，就把整塊現在勾著的存起來。答了幾題跟著選的變，存完重讀講者。
+  if (act === "ev-sp-set") {
+    const ev = (S.events || []).find(x => x.slug === S.evSel); if (!ev || !S.evSpSets) return;
+    const box = b.closest("[data-sp-sets]"); if (!box) return;
+    const checked = [...box.querySelectorAll('input[data-act="ev-sp-set"]')].filter(x => x.checked).map(x => x.value);
+    const pick = UI.evSpeakerSetsPick(UI.evSpeakerSetValues(S.evSpSets), checked);
+    keepEventTyped();
+    S.busy = true; S.msg = ""; render();
+    try {
+      const saved = await D.setEventSpeakerSets(ev.id, pick);
+      S.evSpSets = Object.assign({}, S.evSpSets, { picked: Array.isArray(saved) ? saved : null });
+      S.msg = T(Array.isArray(saved) ? "msg.evSpSetsSaved" : "msg.evSpSetsAll");
+      await reloadEventSpeakers(ev.id);
+    } catch (err) { S.msg = T("err.evSpSets") + D.says(err); }
     S.busy = false; render(); return;
   }
   if (act === "ev-create") {

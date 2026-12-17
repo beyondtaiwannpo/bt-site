@@ -469,7 +469,7 @@ test("★ 資料層與 main.js：叫的函式名字與參數跟遷移檔一樣�
   assert.match(m, /else if \(act === "ev-sp-del"\) await D\.removeEventFile\(UI\.evStoragePath\(await D\.deleteEventSpeaker\(id\)\)\);/, "拿掉講者，Storage 的檔也刪");
   assert.match(m, /function keepEventTyped\(\) \{\s*keepPanelsTyped\(\);/, "每一條會重畫的路都先把講者與報名類型打到一半的字收起來");
   // 2026-12-11 速度：照片、講者、類型跟連結、同步狀態同一輪問（先畫活動本身）。
-  assert.match(m, /canEd \? Promise\.all\(\[reloadEventPhotos\(one\.id\), reloadEventSpeakers\(one\.id\), reloadEventTickets\(one\.id\)\]\) : null,/);
+  assert.match(m, /canEd \? Promise\.all\(\[reloadEventPhotos\(one\.id\), reloadEventSpeakers\(one\.id\), (reloadEventSpeakerSets\(one\.id\), )?reloadEventTickets\(one\.id\)\]\) : null,/);
 });
 
 test("★ smoke.sh 有跑這一支，反向的斷言都在", () => {

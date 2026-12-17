@@ -8481,5 +8481,79 @@ id2=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${IGD}" 2>&1 || true)
 if echo "${id2}" | grep -q "OVERALL.*PASS" && ! echo "${id2}" | grep -q "|FAIL"; then echo "  ok   重跑一次，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 重跑之後：${id2}" | head -20; fail=$((fail+1)); fi
 chk "重跑之後日期還在" "2026-12-01" "select posted_on::text from public.series_posts where id = '${SD}'"
 echo
+echo "── 每一場活動自己選講者卡上顯示哪幾套題目（2027-03-20-event-speaker-sets.sql）──"
+# Paul 2026-12-17：「different event I might have different set of things I wanna show right?」→「build that under speaker」。
+# 沿用 2027-02-09 那一段的活動（TBEV，代號 tb-smoke）、那位講者（TBP：講者那一套 TBS1 答了 talk_topic 與 first_step，教授那一套 TBS5 答了 prof_now）。
+# 這裡再給他內建六題的一題，再開第二套給講者的題目（ESS，一題 es_q），他也答了。
+ESM=supabase/migrations/2027-03-20-event-speaker-sets.sql
+ESS=e5000000-0000-4000-8000-000000000001
+ESPOL=$(psql -d "${DB}" -X -A -t -q -c "select count(*) from pg_policies where schemaname = 'public'" | tr -d ' \n')
+psql -d "${DB}" -X -q -v ON_ERROR_STOP=1 <<SQL >/dev/null
+insert into public.rc_forms (id, title, intro, kind, lang, status, anonymous, for_labels) values ('${ESS}', '講者第二套', '', 'profile', 'zh', 'open', false, '{speaker}') on conflict (id) do nothing;
+insert into public.rc_questions (form_id, ord, key, label, help, type, options) values ('${ESS}', 1, 'es_q', '第二套的題目', '', 'long', '{}');
+update public.rc_profiles set share_story = true,
+  story = story || '{"es_q":"ES-ANS","highschool":"ES-HS"}'::jsonb,
+  story_q = story_q || jsonb_build_object('es_q', jsonb_build_object('form_id', '${ESS}', 'label', '第二套的題目', 'type', 'long', 'ord', 1))
+ where person_id = '${TBP}';
+update public.event_speakers set consent = true where event_id = '${TBEV}';
+update public.events set status = 'published' where id = '${TBEV}';
+SQL
+ESANS="select coalesce(string_agg(a->>'k', ',' order by a->>'k'), 'none') from jsonb_array_elements(case when jsonb_typeof(public.public_event_extras('tb-smoke')->'speakers'->0->'answers') = 'array' then public.public_event_extras('tb-smoke')->'speakers'->0->'answers' else '[]'::jsonb end) a"
+ESSTORY="select coalesce(public.public_event_extras('tb-smoke')->'speakers'->0->'story'->>'highschool', 'none')"
+ESCNT="select x->>'answered' from jsonb_array_elements(public.event_speakers_list('${TBEV}')) x where x->>'person_id' = '${TBP}'"
+for i in 1 2; do
+  js=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${ESM}" 2>&1 || true)
+  if echo "${js}" | grep -q "OVERALL|||PASS$" && ! echo "${js}" | grep -q "|FAIL"; then echo "  ok   那一支驗收表全 PASS（第 ${i} 次跑）"; pass=$((pass+1)); else echo "  FAIL 那一支第 ${i} 次跑："; echo "${js}" | head -14; fail=$((fail+1)); fi
+done
+chk "沒有任何一條 RLS 政策多出來或少掉" "${ESPOL}" "select count(*) from pg_policies where schemaname = 'public'"
+chk "★ 跑完每一場都是空值（沒選）" "0" "select count(*) from public.events where speaker_sets is not null"
+chkrole anon "" "★ 沒選：跟以前一樣，兩套給講者的答案都在，教授那一題不在" "es_q,first_step,talk_topic" "${ESANS}"
+chkrole anon "" "★ 沒選：內建六題照舊在" "ES-HS" "${ESSTORY}"
+chkas "${PAUL}" "沒選：編輯頁算三題" "3" "${ESCNT}"
+chkas "${PAUL}" "★ 讀：沒選、列出兩套給講者的（不列教授那一套）、每一套幾題" "null|${TBS1}:true|${ESS}:1|false" \
+  "select (j->'picked')::text||'|'||(select string_agg(x->>'id', ',') from jsonb_array_elements(j->'sets') x where x->>'id' = '${TBS1}')||':'||(select (jsonb_array_length(j->'sets') >= 2)::text)||'|'||(select (x->>'id')||':'||(x->>'n') from jsonb_array_elements(j->'sets') x where x->>'id' = '${ESS}')||'|'||(j::text like '%${TBS5}%')::text from public.event_speaker_sets('${TBEV}') j"
+chkas "${PAUL}" "只選講者那一套" "[\"${TBS1}\"]" "select public.set_event_speaker_sets('${TBEV}', array['${TBS1}'])::text"
+chkrole anon "" "★ 只有那一套的答案" "first_step,talk_topic" "${ESANS}"
+chkrole anon "" "★ 沒選內建六題：那一題不回" "none" "${ESSTORY}"
+chkas "${PAUL}" "★ 編輯頁的題數跟著變" "2" "${ESCNT}"
+chkas "${PAUL}" "換成第二套加內建六題（重複的只留一次，照字母排）" "[\"builtin\",\"${ESS}\"]" "select public.set_event_speaker_sets('${TBEV}', array['builtin','${ESS}','${ESS}'])::text"
+chkrole anon "" "★ 只有第二套那一題" "es_q" "${ESANS}"
+chkrole anon "" "★ 內建六題回來了" "ES-HS" "${ESSTORY}"
+chkas "${PAUL}" "讀回來是選的那兩格" "[\"builtin\",\"${ESS}\"]" "select (public.event_speaker_sets('${TBEV}')->'picked')::text"
+chkas "${PAUL}" "一題都不選（空陣列）" "[]" "select public.set_event_speaker_sets('${TBEV}', array[]::text[])::text"
+chkrole anon "" "★ 一題都不選：沒有答案、沒有內建六題" "none|none" "select (${ESANS})||'|'||(${ESSTORY})"
+chkas "${PAUL}" "一題都不選：編輯頁算 0 題" "0" "${ESCNT}"
+chkraise "★ 選教授那一套被擋（bad_speaker_set）" "bad_speaker_set" "perform set_config('test.uid','${PAUL}',true); perform public.set_event_speaker_sets('${TBEV}', array['${TBS5}']);"
+chkraise "★ 亂打的被擋（bad_speaker_set）" "bad_speaker_set" "perform set_config('test.uid','${PAUL}',true); perform public.set_event_speaker_sets('${TBEV}', array['<script>']);"
+chk "擋下來的那幾次什麼都沒改" "{}" "select speaker_sets::text from public.events where id = '${TBEV}'"
+chkraise "★ 不是那一場的編輯者存不了（not_event_editor）" "not_event_editor" "perform set_config('test.uid','${STU}',true); perform public.set_event_speaker_sets('${TBEV}', null);"
+chkraise "★ 不是那一場的編輯者讀不到（not_event_editor）" "not_event_editor" "perform set_config('test.uid','${STU}',true); perform public.event_speaker_sets('${TBEV}');"
+chkraise "★ 沒登入存不了" "permission denied" "set local role anon; perform public.set_event_speaker_sets('${TBEV}', null);"
+chkraise "★ 沒登入讀不到" "permission denied" "set local role anon; perform public.event_speaker_sets('${TBEV}');"
+chkraise "★ 判斷那一支前端叫不到" "permission denied" "set local role authenticated; perform public.event_speaker_q_shown(null, null, null);"
+chkas "${PAUL}" "再選第二套" "[\"${ESS}\"]" "select public.set_event_speaker_sets('${TBEV}', array['${ESS}'])::text"
+psql -d "${DB}" -X -q -c "update public.rc_forms set for_labels = '{professor}' where id = '${ESS}';" >/dev/null
+chkrole anon "" "★ 那一套之後改成只給教授：答案自己從活動頁收起來" "none" "${ESANS}"
+psql -d "${DB}" -X -q -c "update public.rc_forms set for_labels = '{speaker}' where id = '${ESS}';" >/dev/null
+chkas "${PAUL}" "回到全部顯示（空值）" "null" "select coalesce(public.set_event_speaker_sets('${TBEV}', null)::text, 'null')"
+chkrole anon "" "★ 回到跟以前一樣" "es_q,first_step,talk_topic|ES-HS" "select (${ESANS})||'|'||(${ESSTORY})"
+chk "改了記在紀錄的變更裡" "t" "select count(*) >= 4 from public.rc_log where what = 'event_speaker_sets' and ref = '${TBEV}'"
+# ── 破壞測試：有選的那一條拿掉「給講者的」，驗收表要變紅，教授那一題真的會跑出去 ──
+ESBROKEN=$(mktemp)
+sed "/any (p_sets)/s/ and 'speaker' = any (f.for_labels)//" "${ESM}" > "${ESBROKEN}"
+if cmp -s "${ESBROKEN}" "${ESM}"; then echo "  FAIL 破壞測試沒有改到檔（那一行的字變了）"; fail=$((fail+1)); fi
+bk=$(psql -d "${DB}" -X -A -t -q -f "${ESBROKEN}" 2>&1 || true)
+if echo "${bk}" | grep -q "OVERALL.*FAIL" && echo "${bk}" | grep -q "^2|.*|FAIL"; then echo "  ok   ★ 破壞測試：有選的時候不分哪一套，驗收表第 2 列變紅"; pass=$((pass+1)); else echo "  FAIL 破壞測試驗收表沒有變紅：$(echo "${bk}" | head -5)"; fail=$((fail+1)); fi
+psql -d "${DB}" -X -q -c "update public.events set speaker_sets = '{${TBS5}}' where id = '${TBEV}';" >/dev/null
+chkrole anon "" "破壞之後教授那一套的題真的跑到對外頁（first_step 兩套都有，prof_now 只在教授那一套；所以那一道門是有用的）" "first_step,prof_now" "${ESANS}"
+sed "s/^revoke all on function public.event_speaker_q_shown(text\[\], text, text) from public, anon, authenticated;/grant execute on function public.event_speaker_q_shown(text[], text, text) to anon;/" "${ESM}" > "${ESBROKEN}"
+bk=$(psql -d "${DB}" -X -A -t -q -f "${ESBROKEN}" 2>&1 || true)
+if echo "${bk}" | grep -q "OVERALL.*FAIL" && echo "${bk}" | grep -q "^3|.*|FAIL"; then echo "  ok   ★ 破壞測試：判斷那一支開給沒登入的人，驗收表第 3 列變紅"; pass=$((pass+1)); else echo "  FAIL 開給 anon 驗收表沒變紅：$(echo "${bk}" | head -5)"; fail=$((fail+1)); fi
+rm -f "${ESBROKEN}"
+psql -d "${DB}" -X -q -c "revoke all on function public.event_speaker_q_shown(text[], text, text) from public, anon, authenticated; update public.events set speaker_sets = null where id = '${TBEV}';" >/dev/null
+js=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${ESM}" 2>&1 || true)
+if echo "${js}" | grep -q "OVERALL|||PASS$" && ! echo "${js}" | grep -q "|FAIL"; then echo "  ok   ★ 裝回正確的那一版，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 裝回正確版沒過：$(echo "${js}" | head -8)"; fail=$((fail+1)); fi
+chkrole anon "" "裝回去之後教授那一題不在對外頁" "es_q,first_step,talk_topic" "${ESANS}"
+echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi
 exit "$fail"

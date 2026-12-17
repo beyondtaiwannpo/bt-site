@@ -3312,6 +3312,18 @@ Paul 用公開連結開了一個測試帳號，在「設定」刪不掉，畫面
 
 程式：`admin/records/src/ui.js` 的 `personHTML`、`home/src/schedule.js` 的 `draftPack`／`draftUnpack`、`home/src/ui.js` 的 `mtDraftOf`。測試 `test/forget-and-drafts.test.mjs`，資料庫那一半在 `scripts/db/smoke.sh` 最後一段。
 
+## 每一場活動自己選講者卡顯示哪幾套題目（2026-12-17，要先跑一支遷移檔）
+
+Paul 問活動頁講者卡上的題目從哪裡來，接著說：「different event I might have different set of things I wanna show right?」「yeah build that under speaker ok we can choose what set of questions are being shown」。
+
+- **在哪裡選**：後台 → 專案 → 活動 → 那一場 →「講者」分頁，最上面一塊「活動頁上講者卡顯示哪幾套題目」。每一套給講者的題目（「紀錄 → 表單」裡「給哪些人」有勾講者的）一格，最後一格是內建六題（你的故事）。勾或取消馬上存。
+- **全部勾著**就是跟以前一樣：每一套都顯示，之後新開給講者的那一套也會自己出現。**取消了任何一格**，這一場就只顯示勾著的那幾套，之後新開的那一套要回來勾才會出現。一格都不勾，活動頁上的講者卡點不開。
+- **答案是跟著人走的**，講者在自己的檔案寫一次，每一場都從那裡拿；選的只是這一場要拿哪幾套出來。下面每一位講者的「答了幾題」只算勾著的那幾套。
+- **只選得到給講者的那幾套**。教授、招生官這些題目選不到（資料庫擋，`bad_speaker_set`）；一套題目之後改成不給講者，它的答案會自己從每一場活動頁收起來。
+- **資料庫**：`supabase/migrations/2027-03-20-event-speaker-sets.sql`。`events` 多一個欄位 `speaker_sets`（空的就是全部顯示，所以跑完每一場都跟以前一樣），兩支後台用的函式（讀、存，門是這場活動「改」以上），`public_event_extras` 與 `event_speakers_list` 換成看這一欄。沒有動任何一條 RLS 政策，可以重跑，最後一張 PASS 表。⚠ 之後如果重跑 `2027-02-09` 或 `2027-02-10` 那兩支，會把那兩個函式蓋回「全部顯示」，要再跑一次這一支。
+- **沒跑之前**：講者分頁最上面只有一句「要先跑這一支」，其他照舊。
+- 程式：`admin/src/ui.js` 的 `evSpeakerSetsHTML`、`evSpeakerSetsPick`；`admin/src/main.js` 的 `ev-sp-set`。測試 `test/event-speaker-sets.test.mjs`，資料庫那一半在 `scripts/db/smoke.sh` 最後一段（含兩條破壞測試）。
+
 ## 公開校友頁的小卡拿掉了（2026-12-12，沒有動資料庫）
 
 Paul 貼著設定裡「公開校友頁的小卡」那一塊：「take away this, we are not using that anymore」。
@@ -3897,7 +3909,7 @@ Paul 2026-12-03：「I wanted to make… a set of personal profile pages with la
 |---|---|---|
 | 關於我 | 名字、照片、現在的職稱與單位、專長、所在地、自我介紹、聯絡方式、願意的事 | 他在 BT 的活動分享的話，名字、照片、職稱會在那一場的活動頁。其他只有 BT 內部看得到 |
 | 學經歷 | 高中、大學與研究所、以前的工作 | 只有 BT 內部 |
-| 講者的題目 | 給講者的那一套 | **那一場活動頁他那一張卡**（點「看他的經歷」） |
+| 講者的題目 | 給講者的那一套 | **那一場活動頁他那一張卡**（點「看他的經歷」）。每一場顯示哪幾套在那一場的「講者」分頁選，見「每一場活動自己選講者卡顯示哪幾套題目」 |
 | 招生官、教授、Mentor、Mentee 的題目 | 各自那一套 | 只有 BT 內部（BT 可能引用） |
 | 你的故事 | 內建的六題。**一套題目都沒有的人才有這一頁** | 他有分享的話在活動頁，不然只有 BT 內部 |
 

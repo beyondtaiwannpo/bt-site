@@ -2044,6 +2044,32 @@ export function evPeoplePhotoNote(sp) {
   return `<p class="ev-line mini ev-sp-pnote">${T(s.photo_url ? "ev.spPhotoPeopleAlso" : "ev.spPhotoPeople")}</p>`;
 }
 
+// 這一場的講者卡顯示哪幾套題目（2026-12-17，2027-03-20-event-speaker-sets.sql）。
+// Paul：「different event I might have different set of things I wanna show right?」→「build that under speaker」。
+// st 是 event_speaker_sets() 回的：undefined 還在載（不畫）、null 遷移檔還沒跑（一句話）、{ picked, sets }。
+// 一套一格勾選，最後一格是內建六題（"builtin"）。picked 是 null 就是全部勾著。勾或取消馬上存（main.js 的 ev-sp-set）。
+export const EV_SP_BUILTIN = "builtin";
+export function evSpeakerSetsHTML(st, busy) {
+  if (st === undefined) return "";
+  if (!st || !Array.isArray(st.sets)) return `<p class="ev-line mini ev-sp-sets-sql">${T("ev.spSetsNeedsSql")}</p>`;
+  const picked = Array.isArray(st.picked) ? st.picked.map(String) : null, dis = busy ? " disabled" : "";
+  const on = v => picked === null || picked.includes(v);
+  const box = (v, title, note) => `<label class="check"><input type="checkbox" data-act="ev-sp-set" value="${esc(v)}"${on(v) ? " checked" : ""}${dis}><span>${esc(title)}${note ? ` <span class="mini">${esc(note)}</span>` : ""}</span></label>`;
+  const setNote = s => [Number(s.n) === 1 ? T("ev.spSetsN1") : T("ev.spSetsN", { n: Number(s.n) || 0 }), s.lang === "en" ? T("ev.spSetsEn") : "", s.status !== "open" ? T("ev.spSetsShut") : ""].filter(Boolean).join("・");
+  const boxes = st.sets.map(s => box(String(s.id), s.title || T("common.noName"), setNote(s))).join("") + box(EV_SP_BUILTIN, T("ev.spSetsBuiltin"), T("ev.spSetsBuiltinNote"));
+  const none = picked !== null && !evSpeakerSetValues(st).some(v => picked.includes(v));
+  return `<div class="ev-sp-sets" data-sp-sets><b class="ev-sp-sets-h">${T("ev.spSets")}</b><p class="ev-help">${T("ev.spSetsHelp")}</p>${boxes}${none ? `<p class="ev-line mini" role="status">${T("ev.spSetsNone")}</p>` : ""}</div>`;
+}
+// 畫面上有哪幾格（每一套的 id，加內建六題）。
+export function evSpeakerSetValues(st) {
+  return ((st && Array.isArray(st.sets)) ? st.sets.map(s => String(s.id)) : []).concat(EV_SP_BUILTIN);
+}
+// 勾完之後要存什麼：每一格都勾著存 null（全部顯示，之後新開的那一套也算），不然存勾著的那幾格（照畫面的順序）。
+export function evSpeakerSetsPick(all, checked) {
+  const c = new Set((checked || []).map(String));
+  return (all || []).every(v => c.has(String(v))) ? null : (all || []).map(String).filter(v => c.has(v));
+}
+
 // 講者（一場可以好幾位）。speakers 是 event_speakers_list() 回的：undefined 還在載、null 是遷移檔還沒跑、陣列是講者。
 // 讀與寫的門都是「這場活動改得動」，所以只有「看」的人整塊不畫。
 // x.spUp 是照片的上傳進度 { id, pct, name }；x.spDraft 是「加一位」填到一半的 { display_name, subject, school, person_id, from, photo_url, auto }
@@ -2109,7 +2135,7 @@ export function eventSpeakersHTML(e, speakers, canEdit, busy, x) {
   const add = foldHTML("ev-sp-new", T("ev.spNew"), `<div id="ev-sp-new-box" data-ev="${esc(e.id)}">${finder}${picked}${fields(evRowVals({ typed: d }, SP_KEYS), "ev-sp-new")}
       <div class="ev-ph-state">${showBox('id="ev-sp-new-show"', d.show == null ? !d.minor : !!d.show)}</div>
       <div class="ev-acts"><button class="btn sm" data-act="ev-sp-add" data-id="${esc(e.id)}"${dis}>${T("ev.spAdd")}</button></div></div>`, !!o.spOpen);
-  return sectionHTML(head, evPanel("", `${speakers.length ? `<ul class="ev-sp-list">${speakers.map(card).join("")}</ul>` : `<p class="ev-line">${T("ev.spNone")}</p>`}
+  return sectionHTML(head, evPanel("", `${evSpeakerSetsHTML(o.spSets, busy)}${speakers.length ? `<ul class="ev-sp-list">${speakers.map(card).join("")}</ul>` : `<p class="ev-line">${T("ev.spNone")}</p>`}
       ${add}`), { hint: T("ev.spHint"), id: "ev-speakers" });
 }
 // 報名類型（免費的，沒有價錢）。放在「報名與現場」裡、報名表那一塊的下面。tickets 是 event_tickets_list() 回的（undefined、null、陣列，同上）。

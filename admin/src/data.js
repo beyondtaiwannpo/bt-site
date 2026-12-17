@@ -470,6 +470,9 @@ const SAYS = [
   ["event_photos_list", "活動照片的函式還不在資料庫裡，要先跑 2027-01-01-event-photos.sql。", "The event photo functions are not in the database yet. Run 2027-01-01-event-photos.sql first."],
   ["add_event_photo", "活動照片的函式還不在資料庫裡，要先跑 2027-01-01-event-photos.sql。", "The event photo functions are not in the database yet. Run 2027-01-01-event-photos.sql first."],
   // 講者與報名類型（2026-11-23，2027-01-02-event-speakers-tickets.sql）。ticket_full 要排在下面那句 full 前面（誰先被 includes 命中誰贏）。
+  ["bad_speaker_set", "那一套題目不是給講者的，或已經不在了。重新整理再選一次。", "That question set is not for speakers, or no longer exists. Refresh and choose again."],
+  ["too_many_speaker_sets", "一場最多選 20 套。", "An event can show up to 20 sets."],
+  ["set_event_speaker_sets", "選題目的函式還不在資料庫裡，要先跑 2027-03-20-event-speaker-sets.sql。", "The function for choosing question sets is not in the database yet. Run 2027-03-20-event-speaker-sets.sql first."],
   ["speaker_no_name", "講者要有名字。", "A speaker needs a name."],
   ["speaker_name_long", "名字太長了，最多 60 個字。對外只放名字，不放姓。", "That name is too long (60 characters at most). Only the first name goes public."],
   ["too_many_speakers", "一場活動最多放 40 位講者，先拿掉幾位再加。", "An event holds up to 40 speakers. Remove some before adding more."],
@@ -801,6 +804,12 @@ export const findPeople = q => rpcV("rc_find_people", { p_q: q || "" }).then(r =
 export const addRecordsPerson = p => rpcV("rc_save_person", { p_person: null, p });
 export const loadRecordsPerson = id => rpcV("rc_person", { p_person: id });
 export const makeProfileLink = id => rpcV("rc_profile_link", { p_person: id, p_action: "create" });
+// 這一場的講者卡顯示哪幾套題目（2027-03-20-event-speaker-sets.sql，Paul 2026-12-17：「different event I might have different set of things I wanna show」）。
+// 回 { picked, sets }：picked 是 null（沒選，全部顯示）或選了的那幾格（一套題目的 id，或 "builtin" 是內建六題）；
+// sets 是每一套給講者的題目 [{ id, title, lang, status, n }]（n 是短答與長答幾題）。那一支還沒跑回 null。門是這場活動「改」以上。
+export const loadEventSpeakerSets = id => rpcV("event_speaker_sets", { p_event: id }).catch(notYet("event_speaker_sets"));
+// 存。sets 給 null 就是回到全部顯示。回存進去的值（null 或陣列）。
+export const setEventSpeakerSets = (id, sets) => rpcV("set_event_speaker_sets", { p_event: id, p_sets: sets });
 export const loadEventTickets = id => rpcV("event_tickets_list", { p_event: id }).catch(notYet("event_tickets_list"));
 // 加一種（id 給 null）或改一種。p 的鍵：name_zh、name_en、note_zh、note_en、capacity，沒帶的不動。
 export const saveEventTicket = (eventId, id, p) => rpcV("save_event_ticket", { p_event: eventId, p_id: id || null, p });
