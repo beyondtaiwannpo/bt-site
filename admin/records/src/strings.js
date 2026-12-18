@@ -1147,7 +1147,7 @@ export const MINE = {
   "link.picksNew":    { zh: "先照他的標籤勾好了，要多給、少給直接改，再按下面那一顆。", en: "Ticked to match their labels to start with. Change the ticks as you like, then press the button below." },
   "link.picksLive":   { zh: "勾了、取消了就存，連結不變，已經傳給他的照樣能開。", en: "Ticks save as you change them. The link stays the same, so the one you already sent still works." },
   "link.setAuto":     { zh: "照他的標籤自動挑", en: "Pick by their labels" },
-  "link.setBuiltin":  { zh: "內建的六題", en: "The six built-in questions" },
+  "link.setBuiltin":  { zh: "沒有題目", en: "No questions" },
   "link.setGone":     { zh: "一套已經刪掉的題目", en: "A deleted set" },
   "link.usesSet":     { zh: "故事那一步用：{set}", en: "Story step uses: {set}" },
   "link.setHint":     { zh: "題目在「表單 → 個人連結」改。", en: "Edit the questions under Forms → Personal link." },

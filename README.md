@@ -3312,11 +3312,24 @@ Paul 用公開連結開了一個測試帳號，在「設定」刪不掉，畫面
 
 程式：`admin/records/src/ui.js` 的 `personHTML`、`home/src/schedule.js` 的 `draftPack`／`draftUnpack`、`home/src/ui.js` 的 `mtDraftOf`。測試 `test/forget-and-drafts.test.mjs`，資料庫那一半在 `scripts/db/smoke.sh` 最後一段。
 
+## 內建六題從活動頁退場（2026-12-17 稍晚，要先跑一支遷移檔）
+
+Paul 看到講者分頁那一塊還有「內建六題」那一格：「I thought we took the built in 6 questions away」。那六題（高中的你、轉捩點、最難的一刻、會再做一次的決定、17 歲、第一步）
+個人檔案 2026-12-11 起就不畫了，但活動頁還會印以前寫的答案。他在「紀錄 → 表單」把那六題重開成一套給講者的題目（「簡單的問題」，用「放進固定題目」那顆按鈕），之後就照那一套走。
+
+- **活動頁**：講者卡點開只印講者那幾套題目的答案，內建六題不印。只寫過內建六題、沒寫過任何一套的講者，卡片點不開。
+- **後台講者分頁**：「內建六題」那一格拿掉了，只剩每一套給講者的題目。一套都沒有的時候寫一句「在紀錄 → 表單開一套」。
+- **紀錄 → 人 → 個人連結**（還沒跑 2027-03-06 那一支時的舊下拉選單）：「內建的六題」那一個選項拿掉了。
+- **沒有刪的**：以前寫的答案留在資料庫（`rc_profiles.story`），後台一個人的頁面照舊看得到。「放進固定題目」那顆按鈕也留著，開新的一套時還是可以從那六題起手。
+- **資料庫**：`supabase/migrations/2027-03-21-retire-builtin-story.sql`，接在 2027-03-20 那一支後面跑（那一支沒跑會直接停下來）。`public_event_extras` 不再回 `story`；`set_event_speaker_sets` 不再收 `'builtin'`；已經選了內建六題的活動把那一格拿掉。沒有新的表、欄位、RLS 政策。⚠ 之後重跑 2027-03-20 或 2027-02-09，內建六題會回到活動頁，要再跑一次這一支。
+- 程式：`events/src/ui.js` 的 `speakerQA`、`admin/src/ui.js` 的 `evSpeakerSetsHTML`。測試 `test/event-speaker-sets.test.mjs`、`test/event-page.test.mjs`、`test/profile-tabs.test.mjs`；資料庫那一半在 `scripts/db/smoke.sh` 最後一段（含一條破壞測試）。
+
 ## 每一場活動自己選講者卡顯示哪幾套題目（2026-12-17，要先跑一支遷移檔）
 
 Paul 問活動頁講者卡上的題目從哪裡來，接著說：「different event I might have different set of things I wanna show right?」「yeah build that under speaker ok we can choose what set of questions are being shown」。
 
 - **在哪裡選**：後台 → 專案 → 活動 → 那一場 →「講者」分頁，最上面一塊「活動頁上講者卡顯示哪幾套題目」。每一套給講者的題目（「紀錄 → 表單」裡「給哪些人」有勾講者的）一格，最後一格是內建六題（你的故事）。勾或取消馬上存。
+- （2026-12-17 稍晚起沒有「內建六題」那一格了，見上一節。）
 - **全部勾著**就是跟以前一樣：每一套都顯示，之後新開給講者的那一套也會自己出現。**取消了任何一格**，這一場就只顯示勾著的那幾套，之後新開的那一套要回來勾才會出現。一格都不勾，活動頁上的講者卡點不開。
 - **答案是跟著人走的**，講者在自己的檔案寫一次，每一場都從那裡拿；選的只是這一場要拿哪幾套出來。下面每一位講者的「答了幾題」只算勾著的那幾套。
 - **只選得到給講者的那幾套**。教授、招生官這些題目選不到（資料庫擋，`bad_speaker_set`）；一套題目之後改成不給講者，它的答案會自己從每一場活動頁收起來。

@@ -2192,8 +2192,9 @@ export function personLinkHTML(d, S, canEdit) {
     const dis = S.busy ? " disabled" : "";
     // 2027-01-26：故事那一步用哪一套題目。開新的時候挑（預設照他的標籤自己挑）；現在那一條也可以直接換，連結不變。
     const sets = ((S.boot && S.boot.forms) || []).filter(f => f.kind === "profile" && f.status === "open");
-    const cur = state === "live" ? (link.form_id || "builtin") : "";
-    const opts = [["", T("link.setAuto")], ["builtin", T("link.setBuiltin")]].concat(sets.map(f => [f.id, f.title]));
+    // 2026-12-17：「內建的六題」那一個選項拿掉了（那六題 2026-12-11 起個人檔案就不畫了，挑了等於沒有題目）。
+    const cur = state === "live" ? (link.form_id || "") : "";
+    const opts = [["", T("link.setAuto")]].concat(sets.map(f => [f.id, f.title]));
     if (cur && !opts.some(o => o[0] === cur)) opts.push([cur, link.form_title || T("link.setGone")]);
     // 2027-03-06（Paul：「have multiple… showed up and I can tick… right now it's only letting me choose one」）：改成勾的，一條連結可以有好幾套。
     // 每個人都有的那幾套一定在（勾著、不能取消）；其他的先照「他現在會看到的」勾好（還沒開連結、沒勾過的時候就是照標籤算的）。

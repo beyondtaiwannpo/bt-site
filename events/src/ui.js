@@ -334,50 +334,39 @@ export function calendarHTML(e, l, url) {
 // ── 一場活動那一頁 ─────────────────────────────────────────────────────
 // 講者（2027-01-02-event-speakers-tickets.sql；2026-11-25 重做，2027-01-07-speaker-profiles.sql）。
 // Paul：「it says speaker Emily, Yale University. It's not attractive at all. I want people to be able to click it and then see their experience. If they have one」。
-// extras.speakers 是 [{ name, subject, school, photo_url, job?, story? }]：資料庫只回後台勾了「放在對外頁」的，照後台排的順序。
+// extras.speakers 是 [{ name, subject, school, photo_url, job?, answers? }]：資料庫只回後台勾了「放在對外頁」的，照後台排的順序。
 //   job   他現在的職稱與單位。只有他本人在個人連結上勾了「BT 可以公開我的名字、照片跟職稱」才有。
-//   story 他寫的那六題故事 { highschool, turning, … }，只有他勾了「BT 可以引用我寫的故事」才有，而且只有他有寫的那幾題。
-// 一位一張卡：左邊圓的照片，右邊名字、職稱、主題、學校。有故事的那一位整張卡可以點，點了開一格（<dialog>）：照片、名字、六題裡他寫的那幾題。
+//   answers 他在給講者的那幾套題目裡寫的（見下面的 speakerQA），只有他勾了「BT 可以引用我寫的故事」才有。
+// 一位一張卡：左邊圓的照片，右邊名字、職稱、主題、學校。有答案的那一位整張卡可以點，點了開一格（<dialog>）：照片、名字、他寫的那幾題。
 // （2026-12-08 起那顆「看他的經歷」看不到了：按鈕還在 HTML 裡，樣式把它變成蓋住整張卡的一層，所以鍵盤與螢幕報讀照舊。樣式在 events/index.html。）
 // 沒有照片或照片連結壞掉，是一個品牌色的圓加名字的第一個字（照片疊在那個字上面，載不到就自己拿掉）。
-// 只印這六樣，物件裡就算多了別的鍵也不會被印出來；故事只認那六題的代號，每一段字都先 esc()。沒有講者、載不到、函式還不在，回空字串。
-// 六題的題目跟 profile/src/ui.js 的一樣（資料夾之間不互相 import，各一份；test/event-page.test.mjs 逐題比對）。
-export const STORY_KEYS = ["highschool", "turning", "hardest", "decision", "wish17", "first_step"];
-export const STORY_Q = {
-  highschool: ["高中的你是什麼樣子？那時候想成為什麼樣的人？", "What were you like in high school, and what did you want to become then?"],
-  turning:    ["是哪一個轉捩點，讓你走上現在這條路？", "What was the turning point that set you on your current path?"],
-  hardest:    ["最難的一刻是什麼？你怎麼走過來的？", "What was the hardest moment, and how did you get through it?"],
-  decision:   ["有哪一個決定你會再做一次？哪一個你會改？", "What's one decision you'd make again, and one you'd change?"],
-  wish17:     ["你希望 17 歲的時候有人告訴你什麼？", "What do you wish someone had told you at 17?"],
-  first_step: ["如果一個台灣學生想走你這條路，他第一步該做什麼？", "If a Taiwanese student wanted your path, what should they do first?"],
-};
-// 一位講者除了那四樣還有什麼可以給人看：{ job, story: [[代號, 他寫的字]…] }。
+// 只印這幾樣，物件裡就算多了別的鍵也不會被印出來，每一段字都先 esc()。沒有講者、載不到、函式還不在，回空字串。
+// 2026-12-17 稍晚：內建六題（高中的你、轉捩點…）不再印了（Paul：「I thought we took the built in 6 questions away」）。
+// 他把那六題重開成一套給講者的題目，在「紀錄 → 表單」改得動，答案走下面的 answers。資料庫那一半在 2027-03-21-retire-builtin-story.sql。
+// 一位講者除了那四樣還有什麼可以給人看：{ job }。
 export function speakerMore(x) {
-  const job = x && typeof x.job === "string" ? x.job.trim() : "";
-  const st = x && x.story && typeof x.story === "object" && !Array.isArray(x.story) ? x.story : {};
-  return { job, story: STORY_KEYS.filter(k => typeof st[k] === "string" && st[k].trim()).map(k => [k, st[k].trim()]) };
+  return { job: x && typeof x.job === "string" ? x.job.trim() : "" };
 }
 // 2027-02-09：講者那一套題目的答案（個人檔案的「講者的題目」分頁；public_event_extras 的 answers：[{ k, q, a }]，q 是他填的時候問的那一句）。
 // Paul 2026-12-03：「his profile is going to have a tab that says, speaker questions. Whereas that questions can be shown up on our events page.」
-// 那一套的答案排前面；內建六題裡那一套沒問過的接在後面（同一個代號不印兩次）。回 [[題目的 HTML, 答案]…]：資料庫來的題目先 esc()，答案畫的時候再 esc()。
-export function speakerQA(x, li) {
+// 回 [[題目的 HTML, 答案]…]：資料庫來的題目先 esc()，答案畫的時候再 esc()。
+export function speakerQA(x) {
   const str = v => (typeof v === "string" ? v.trim() : "");
   const ans = (x && Array.isArray(x.answers) ? x.answers : []).filter(a => a && str(a.q) && str(a.a)).slice(0, 30);
-  const seen = new Set(ans.map(a => str(a.k)));
-  return ans.map(a => [esc(str(a.q)), str(a.a)]).concat(speakerMore(x).story.filter(([k]) => !seen.has(k)).map(([k, v]) => [STORY_Q[k][li], v]));
+  return ans.map(a => [esc(str(a.q)), str(a.a)]);
 }
 // 講者的照片收兩種：https 的網址（講者卡、名單），或帳號上的大頭照（設定頁存成 data:image 的 jpeg、png、webp，2026-12-03 起資料庫會回）。
 export const SPEAKER_PHOTO_RE = /^(https:\/\/|data:image\/(jpeg|png|webp);base64,)/;
 export function speakersHTML(extras, l) {
   const sp = ((extras && Array.isArray(extras.speakers) && extras.speakers) || []).filter(x => x && String(x.name || "").trim());
   if (!sp.length) return "";
-  const s = T[l === "en" ? "en" : "zh"], li = l === "en" ? 1 : 0;
+  const s = T[l === "en" ? "en" : "zh"];
   const ini = n => (Array.from(String(n).trim())[0] || "").toUpperCase();
   const face = x => `<span class="ev-sp-face"><span aria-hidden="true">${esc(ini(x.name))}</span>${SPEAKER_PHOTO_RE.test(String(x.photo_url || "")) ? `<img src="${esc(x.photo_url)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}</span>`;
   const lines = (x, m) => `<b>${esc(String(x.name).trim())}</b>${m.job ? `<span class="ev-sp-job">${esc(m.job)}</span>` : ""}${x.subject ? `<span>${esc(x.subject)}</span>` : ""}${x.school ? `<span class="ev-sp-school">${esc(x.school)}</span>` : ""}`;
   const dlgs = [];
   const card = (x, i) => {
-    const m = speakerMore(x), qa = speakerQA(x, li), id = `ev-sp-${l === "en" ? "en" : "zh"}-${i}`;
+    const m = speakerMore(x), qa = speakerQA(x), id = `ev-sp-${l === "en" ? "en" : "zh"}-${i}`;
     if (qa.length) dlgs.push(`<dialog class="ev-sp-dlg" id="${id}" aria-label="${esc(String(x.name).trim())}"><button type="button" class="ev-sp-x" data-act="sp-close" aria-label="${s.spClose}">×</button>
         <div class="ev-sp-dh">${face(x)}<span class="ev-sp-t">${lines(x, m)}</span></div>
         <b class="ev-sp-sh">${s.spStory}</b><dl class="ev-sp-story">${qa.map(([q, v]) => `<dt>${q}</dt><dd>${esc(v).replace(/\r?\n/g, "<br>")}</dd>`).join("")}</dl></dialog>`);

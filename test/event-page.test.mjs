@@ -411,20 +411,22 @@ test("★ index.html：說明的樣式、照片那一排、減少動態效果；
 
 // ── 講者可以點開看他的經歷（2026-11-25，2027-01-07-speaker-profiles.sql）──────────
 // Paul：「it says speaker Emily, Yale University. It's not attractive at all. I want people to be able to click it and then see their experience. If they have one」。
-test("★ 講者的經歷：他本人同意的才有職稱與故事；有故事的那一位多一顆按鈕與一格；六題只認代號、每一段都逃脫；題目跟個人連結那一頁一樣", async () => {
-  const PF = await import("../profile/src/ui.js");
-  const src = read("profile/src/ui.js");
-  assert.deepEqual(PUB.STORY_KEYS, PF.STORY_KEYS, "六題的代號與順序跟個人連結那一頁一樣");
-  for (const k of PUB.STORY_KEYS) for (const q of PUB.STORY_Q[k]) assert.ok(src.includes(`"${q}"`), `題目「${q}」跟 profile/src/ui.js 的不一樣`);
+// 2026-12-17 稍晚：內建六題不再印（Paul：「I thought we took the built in 6 questions away」），那一格只印講者那幾套的答案（answers）；
+// 資料庫還回 story 的話也不印（下面 Emily 的 story 那一題「第一步」不能出現）。
+test("★ 講者的經歷：他本人同意的才有職稱與答案；有答案的那一位多一顆按鈕與一格；內建六題不印、每一段都逃脫", async () => {
   const sp = [
     { name: "Emily", subject: "Applying from a public high school", school: "Yale University", photo_url: "https://x/e.jpg", job: "Research Assistant, Yale",
-      story: { highschool: "I was shy.\nThen I was not.", turning: "  ", wish17: "<b>Ask</b> for help.", evil: "not a question", first_step: 7 } },
+      answers: [{ k: "highschool", q: "高中的你是什麼樣子？那時候想成為什麼樣的人？", a: "I was shy.\nThen I was not." }, { k: "turning", q: "轉捩點？", a: "  " },
+        { k: "wish17", q: "你希望 17 歲的時候有人告訴你什麼？", a: "<b>Ask</b> for help." }, { k: "evil", q: "", a: "not a question" }],
+      story: { first_step: "第一步要先問人" } },
     { name: "Eric", subject: "", school: "University of Pennsylvania", photo_url: null, job: "Analyst, Acme" },
     { name: "小安", subject: "心理系", school: "台灣大學", photo_url: null },
   ];
-  assert.deepEqual(PUB.speakerMore(sp[0]), { job: "Research Assistant, Yale", story: [["highschool", "I was shy.\nThen I was not."], ["wish17", "<b>Ask</b> for help."]] }, "只留有寫的、認得的那幾題，照題目的順序");
-  assert.deepEqual(PUB.speakerMore(sp[2]), { job: "", story: [] }); assert.deepEqual(PUB.speakerMore(null), { job: "", story: [] });
-  assert.deepEqual(PUB.speakerMore({ job: 5, story: ["x"] }), { job: "", story: [] }, "形狀不對的當成沒有");
+  assert.deepEqual(PUB.speakerMore(sp[0]), { job: "Research Assistant, Yale" });
+  assert.deepEqual(PUB.speakerMore(sp[2]), { job: "" }); assert.deepEqual(PUB.speakerMore(null), { job: "" });
+  assert.deepEqual(PUB.speakerMore({ job: 5 }), { job: "" }, "形狀不對的當成沒有");
+  assert.equal(PUB.STORY_Q, undefined, "內建六題的題目不在活動頁的程式裡了");
+  assert.equal(PUB.speakersHTML({ speakers: [{ name: "Old", story: { turning: "A" } }] }, "zh").includes("sp-open"), false, "只有內建六題的答案：點不開");
   const h = PUB.speakersHTML({ speakers: sp }, "zh");
   // 卡片：有職稱的印職稱；只有有故事的那一位有按鈕
   assert.match(h, /<li class="has-more"><span class="ev-sp-face">[^]*?<\/span><span class="ev-sp-t"><b>Emily<\/b><span class="ev-sp-job">Research Assistant, Yale<\/span><span>Applying from a public high school<\/span><span class="ev-sp-school">Yale University<\/span><button type="button" class="ev-sp-more" data-act="sp-open" data-dlg="ev-sp-zh-0">看他的經歷 →<\/button><\/span><\/li>/);
@@ -439,10 +441,10 @@ test("★ 講者的經歷：他本人同意的才有職稱與故事；有故事�
   const dlg = h.slice(h.indexOf("<dialog"));
   assert.match(dlg, /^<dialog class="ev-sp-dlg" id="ev-sp-zh-0" aria-label="Emily"><button type="button" class="ev-sp-x" data-act="sp-close" aria-label="關上">×<\/button>/);
   assert.match(dlg, /<b class="ev-sp-sh">他的故事<\/b><dl class="ev-sp-story"><dt>高中的你是什麼樣子？那時候想成為什麼樣的人？<\/dt><dd>I was shy\.<br>Then I was not\.<\/dd><dt>你希望 17 歲的時候有人告訴你什麼？<\/dt><dd>&lt;b&gt;Ask&lt;\/b&gt; for help\.<\/dd><\/dl><\/dialog>$/);
-  assert.doesNotMatch(dlg, /not a question|evil|轉捩點|第一步/, "沒寫的題目與不認得的鍵都不印");
+  assert.doesNotMatch(dlg, /not a question|evil|轉捩點|第一步/, "沒寫的、沒有題目的、內建六題的都不印");
   const en = PUB.speakersHTML({ speakers: sp }, "en");
   assert.match(en, /data-dlg="ev-sp-en-0">Read their story →</); assert.match(en, /<dialog class="ev-sp-dlg" id="ev-sp-en-0"/, "中英兩塊的那一格 id 不一樣，同一頁不會撞");
-  assert.match(en, /<b class="ev-sp-sh">Their story<\/b><dl class="ev-sp-story"><dt>What were you like in high school, and what did you want to become then\?<\/dt>/); assert.match(en, /aria-label="Close"/);
+  assert.match(en, /<b class="ev-sp-sh">Their story<\/b><dl class="ev-sp-story"><dt>高中的你是什麼樣子？/, "題目是他填的時候那一句，不翻譯"); assert.match(en, /aria-label="Close"/);
   // main.js：開、關、點外面關
   const m = read("events/src/main.js");
   assert.match(m, /if \(act === "sp-open"\) \{ const d = document\.getElementById\(b\.dataset\.dlg\); if \(d && d\.showModal\) d\.showModal\(\); return; \}/);
@@ -452,7 +454,7 @@ test("★ 講者的經歷：他本人同意的才有職稱與故事；有故事�
   const sql = read("supabase/migrations/2027-01-07-speaker-profiles.sql").replace(/--[^\n]*/g, "");
   assert.match(sql, /'job', case when pf\.share_profile then nullif\(concat_ws\(', ', nullif\(btrim\(pf\.job_title\), ''\), nullif\(btrim\(pf\.job_org\), ''\)\), ''\) end/);
   assert.match(sql, /'story', case when pf\.share_story then /);
-  assert.deepEqual(sql.match(/k\.key in \(([^)]*)\)/)[1].replace(/'/g, "").split(", "), PUB.STORY_KEYS, "資料庫只放行那六題");
+  assert.deepEqual(sql.match(/k\.key in \(([^)]*)\)/)[1].replace(/'/g, "").split(", "), ["highschool", "turning", "hardest", "decision", "wish17", "first_step"], "（那時候）資料庫只放行那六題");
   assert.match(sql, /where pf\.person_id = s\.person_id and pe\.forgotten_at is null/);
   assert.match(sql, /from event_speakers s where s\.event_id = e\.id and s\.consent/); assert.match(sql, /where e\.slug = p_slug and e\.status = 'published';/);
   const ext = sql.slice(sql.indexOf("function public.public_event_extras"), sql.indexOf("function public.rc_find_people"));

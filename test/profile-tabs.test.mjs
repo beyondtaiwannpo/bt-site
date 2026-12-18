@@ -114,17 +114,17 @@ test("★ main.js：登入的人存完留在原地；拿連結的人往下一頁
   assert.match(main, /if \(S\.self\) try \{ localStorage\.setItem\("bt-lang"/);
 });
 
-test("★ 對外活動頁：講者那一套的答案排前面（帶當時問的那一句），內建六題裡沒被問過的接在後面；每一段都逃脫", () => {
+test("★ 對外活動頁：只印講者那幾套的答案（帶當時問的那一句），內建六題不印；每一段都逃脫", () => {
   const x = { name: "Emily", job: "Engineer",
     answers: [{ k: "talk_topic", q: "你講了什麼？<i>", a: "How I applied.\nTwice." }, { k: "wish17", q: "你希望 17 歲的時候有人告訴你什麼？", a: "<b>Ask</b>" }, { k: "empty", q: "", a: "x" }, { k: "blank", q: "有題目", a: "  " }, "junk"],
     story: { wish17: "<b>Ask</b>", highschool: "I was shy." } };
-  assert.deepEqual(EV.speakerQA(x, 0), [["你講了什麼？&lt;i&gt;", "How I applied.\nTwice."], ["你希望 17 歲的時候有人告訴你什麼？", "<b>Ask</b>"], [EV.STORY_Q.highschool[0], "I was shy."]],
-    "wish17 兩邊都有，只印一次；沒有題目或沒有答案的不印");
-  assert.deepEqual(EV.speakerQA({ name: "Old", story: { turning: "A" } }, 1), [[EV.STORY_Q.turning[1], "A"]], "資料庫還沒回 answers 的時候跟以前一樣");
-  assert.deepEqual(EV.speakerQA({ name: "None" }, 0), []); assert.deepEqual(EV.speakerQA({ answers: "nope" }, 0), []);
+  assert.deepEqual(EV.speakerQA(x), [["你講了什麼？&lt;i&gt;", "How I applied.\nTwice."], ["你希望 17 歲的時候有人告訴你什麼？", "<b>Ask</b>"]],
+    "只印那幾套的答案；內建六題（story）2026-12-17 起不印；沒有題目或沒有答案的不印");
+  assert.deepEqual(EV.speakerQA({ name: "Old", story: { turning: "A" } }), [], "只有內建六題的答案：沒有東西可印");
+  assert.deepEqual(EV.speakerQA({ name: "None" }), []); assert.deepEqual(EV.speakerQA({ answers: "nope" }), []);
   const h = EV.speakersHTML({ speakers: [x, { name: "OnlyAnswers", answers: [{ k: "talk_topic", q: "Q?", a: "A." }] }] }, "zh");
   assert.equal((h.match(/data-act="sp-open"/g) || []).length, 2, "只有那一套的答案、沒有內建題的講者也點得開");
-  assert.match(h, /<dt>你講了什麼？&lt;i&gt;<\/dt><dd>How I applied\.<br>Twice\.<\/dd><dt>你希望 17 歲的時候有人告訴你什麼？<\/dt><dd>&lt;b&gt;Ask&lt;\/b&gt;<\/dd><dt>高中的你是什麼樣子？那時候想成為什麼樣的人？<\/dt><dd>I was shy\.<\/dd>/);
+  assert.match(h, /<dt>你講了什麼？&lt;i&gt;<\/dt><dd>How I applied\.<br>Twice\.<\/dd><dt>你希望 17 歲的時候有人告訴你什麼？<\/dt><dd>&lt;b&gt;Ask&lt;\/b&gt;<\/dd><\/dl>/);
   assert.doesNotMatch(h, /<i>|<b>Ask/);
 });
 

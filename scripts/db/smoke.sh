@@ -8555,5 +8555,35 @@ js=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${ESM}" 2>&1 || true)
 if echo "${js}" | grep -q "OVERALL|||PASS$" && ! echo "${js}" | grep -q "|FAIL"; then echo "  ok   ★ 裝回正確的那一版，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 裝回正確版沒過：$(echo "${js}" | head -8)"; fail=$((fail+1)); fi
 chkrole anon "" "裝回去之後教授那一題不在對外頁" "es_q,first_step,talk_topic" "${ESANS}"
 echo
+echo "── 內建六題從活動頁退場（2027-03-21-retire-builtin-story.sql）──"
+# Paul 2026-12-17：「I thought we took the built in 6 questions away」。沿用上一段的活動（TBEV）與講者（TBP，內建那一題 highschool 寫了 ES-HS）。
+RBM=supabase/migrations/2027-03-21-retire-builtin-story.sql
+RBPOL=$(psql -d "${DB}" -X -A -t -q -c "select count(*) from pg_policies where schemaname = 'public'" | tr -d ' \n')
+psql -d "${DB}" -X -q -c "update public.events set speaker_sets = '{builtin,${ESS}}' where id = '${TBEV}';" >/dev/null
+for i in 1 2; do
+  rb=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${RBM}" 2>&1 || true)
+  if echo "${rb}" | grep -q "OVERALL|||PASS$" && ! echo "${rb}" | grep -q "|FAIL"; then echo "  ok   那一支驗收表全 PASS（第 ${i} 次跑）"; pass=$((pass+1)); else echo "  FAIL 那一支第 ${i} 次跑："; echo "${rb}" | head -12; fail=$((fail+1)); fi
+done
+chk "沒有任何一條 RLS 政策多出來或少掉" "${RBPOL}" "select count(*) from pg_policies where schemaname = 'public'"
+chk "★ 選過內建六題的活動：那一格拿掉，其他選的留著" "{${ESS}}" "select speaker_sets::text from public.events where id = '${TBEV}'"
+chkrole anon "" "★ 有選：內建六題不回，選的那一套照舊" "none|es_q" "select (${ESSTORY})||'|'||(${ESANS})"
+chkas "${PAUL}" "回到全部顯示" "null" "select coalesce(public.set_event_speaker_sets('${TBEV}', null)::text, 'null')"
+chkrole anon "" "★ 沒選：內建六題也不回，兩套給講者的答案照舊" "none|es_q,first_step,talk_topic" "select (${ESSTORY})||'|'||(${ESANS})"
+chk "以前寫的答案沒有刪" "ES-HS" "select story->>'highschool' from public.rc_profiles where person_id = '${TBP}'"
+chkraise "★ 存內建六題被擋（bad_speaker_set）" "bad_speaker_set" "perform set_config('test.uid','${PAUL}',true); perform public.set_event_speaker_sets('${TBEV}', array['builtin']);"
+chkraise "★ 不是那一場的編輯者照舊存不了" "not_event_editor" "perform set_config('test.uid','${STU}',true); perform public.set_event_speaker_sets('${TBEV}', null);"
+chk "擋下來那一次什麼都沒改" "null" "select coalesce(speaker_sets::text, 'null') from public.events where id = '${TBEV}'"
+# ── 破壞測試：把 story 那一條放回去，驗收表第 1 列要變紅 ──
+RBBROKEN=$(mktemp)
+sed "s/^ *-- 2027-03-21：內建六題（story）整個不回了.*/'story', case when pf.share_story then pf.story end,/" "${RBM}" > "${RBBROKEN}"
+if cmp -s "${RBBROKEN}" "${RBM}"; then echo "  FAIL 破壞測試沒有改到檔（那一行的字變了）"; fail=$((fail+1)); fi
+bk=$(psql -d "${DB}" -X -A -t -q -f "${RBBROKEN}" 2>&1 || true)
+if echo "${bk}" | grep -q "OVERALL.*FAIL" && echo "${bk}" | grep -q "^1|.*|FAIL"; then echo "  ok   ★ 破壞測試：內建六題放回活動頁，驗收表第 1 列變紅"; pass=$((pass+1)); else echo "  FAIL 破壞測試驗收表沒有變紅：$(echo "${bk}" | head -5)"; fail=$((fail+1)); fi
+chkrole anon "" "破壞之後內建那一題真的跑到對外頁（所以那一列是有用的）" "ES-HS" "${ESSTORY}"
+rm -f "${RBBROKEN}"
+rb=$(psql -d "${DB}" -X -A -t -q -v ON_ERROR_STOP=1 -f "${RBM}" 2>&1 || true)
+if echo "${rb}" | grep -q "OVERALL|||PASS$" && ! echo "${rb}" | grep -q "|FAIL"; then echo "  ok   ★ 裝回正確的那一版，驗收表全 PASS"; pass=$((pass+1)); else echo "  FAIL 裝回正確版沒過：$(echo "${rb}" | head -8)"; fail=$((fail+1)); fi
+chkrole anon "" "裝回去之後內建那一題不在對外頁" "none" "${ESSTORY}"
+echo
 if [ "$fail" -eq 0 ]; then echo "全部通過（$pass 項）。"; else echo "有 $fail 項沒過（通過 $pass 項）。"; fi
 exit "$fail"

@@ -2047,8 +2047,8 @@ export function evPeoplePhotoNote(sp) {
 // 這一場的講者卡顯示哪幾套題目（2026-12-17，2027-03-20-event-speaker-sets.sql）。
 // Paul：「different event I might have different set of things I wanna show right?」→「build that under speaker」。
 // st 是 event_speaker_sets() 回的：undefined 還在載（不畫）、null 遷移檔還沒跑（一句話）、{ picked, sets }。
-// 一套一格勾選，最後一格是內建六題（"builtin"）。picked 是 null 就是全部勾著。勾或取消馬上存（main.js 的 ev-sp-set）。
-export const EV_SP_BUILTIN = "builtin";
+// 一套一格勾選。picked 是 null 就是全部勾著。勾或取消馬上存（main.js 的 ev-sp-set）。
+// 2026-12-17 稍晚：最後那一格「內建六題」拿掉了（Paul：「I thought we took the built in 6 questions away」，他把那六題重開成一套自己改得動的題目）。
 export function evSpeakerSetsHTML(st, busy) {
   if (st === undefined) return "";
   if (!st || !Array.isArray(st.sets)) return `<p class="ev-line mini ev-sp-sets-sql">${T("ev.spSetsNeedsSql")}</p>`;
@@ -2056,13 +2056,13 @@ export function evSpeakerSetsHTML(st, busy) {
   const on = v => picked === null || picked.includes(v);
   const box = (v, title, note) => `<label class="check"><input type="checkbox" data-act="ev-sp-set" value="${esc(v)}"${on(v) ? " checked" : ""}${dis}><span>${esc(title)}${note ? ` <span class="mini">${esc(note)}</span>` : ""}</span></label>`;
   const setNote = s => [Number(s.n) === 1 ? T("ev.spSetsN1") : T("ev.spSetsN", { n: Number(s.n) || 0 }), s.lang === "en" ? T("ev.spSetsEn") : "", s.status !== "open" ? T("ev.spSetsShut") : ""].filter(Boolean).join("・");
-  const boxes = st.sets.map(s => box(String(s.id), s.title || T("common.noName"), setNote(s))).join("") + box(EV_SP_BUILTIN, T("ev.spSetsBuiltin"), T("ev.spSetsBuiltinNote"));
-  const none = picked !== null && !evSpeakerSetValues(st).some(v => picked.includes(v));
+  const boxes = st.sets.map(s => box(String(s.id), s.title || T("common.noName"), setNote(s))).join("") || `<p class="ev-line mini">${T("ev.spSetsEmpty")}</p>`;
+  const none = picked !== null && st.sets.length > 0 && !evSpeakerSetValues(st).some(v => picked.includes(v));
   return `<div class="ev-sp-sets" data-sp-sets><b class="ev-sp-sets-h">${T("ev.spSets")}</b><p class="ev-help">${T("ev.spSetsHelp")}</p>${boxes}${none ? `<p class="ev-line mini" role="status">${T("ev.spSetsNone")}</p>` : ""}</div>`;
 }
-// 畫面上有哪幾格（每一套的 id，加內建六題）。
+// 畫面上有哪幾格（每一套的 id）。
 export function evSpeakerSetValues(st) {
-  return ((st && Array.isArray(st.sets)) ? st.sets.map(s => String(s.id)) : []).concat(EV_SP_BUILTIN);
+  return (st && Array.isArray(st.sets)) ? st.sets.map(s => String(s.id)) : [];
 }
 // 勾完之後要存什麼：每一格都勾著存 null（全部顯示，之後新開的那一套也算），不然存勾著的那幾格（照畫面的順序）。
 export function evSpeakerSetsPick(all, checked) {
