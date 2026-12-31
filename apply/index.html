@@ -655,6 +655,8 @@ footer.ft{margin-top:clamp(40px,6vh,80px);padding:18px var(--gut) 16px;backgroun
 .ft-base span{margin-right:auto;color:rgba(16,42,134,.72)}
 .ft-base a{font-weight:600;overflow-wrap:anywhere}
 @media (max-width:900px){.ft-base span{flex:0 0 100%}}
+/* 手機上每一條連結按得到的高度至少 44px（2026-12-31）。行距改成 0，頁尾才不會長高太多。電腦照舊兩行。七頁一樣。 */
+@media (max-width:900px){.ft-links,.ft-base{row-gap:0}.ft-home{display:inline-flex;align-items:center;min-height:44px}.ft-base{margin-top:0}.ft-links a,.ft-base a{display:inline-flex;align-items:center;min-height:44px;min-width:44px}}
 
 /* ═════════ 只填一張表的時候（2026-11-23）═════════ */
 /* Paul：在活動頁按「立即報名」，學生要看到的是那一場的報名表，不是整頁「現在開放什麼」。

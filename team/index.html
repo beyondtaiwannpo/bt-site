@@ -494,6 +494,8 @@ footer.ft{margin-top:clamp(40px,6vh,80px);padding:18px var(--gut) 16px;backgroun
 .ft-base span{margin-right:auto;color:rgba(16,42,134,.72)}
 .ft-base a{font-weight:600;overflow-wrap:anywhere}
 @media (max-width:900px){.ft-base span{flex:0 0 100%}}
+/* 手機上每一條連結按得到的高度至少 44px（2026-12-31）。行距改成 0，頁尾才不會長高太多。電腦照舊兩行。七頁一樣。 */
+@media (max-width:900px){.ft-links,.ft-base{row-gap:0}.ft-home{display:inline-flex;align-items:center;min-height:44px}.ft-base{margin-top:0}.ft-links a,.ft-base a{display:inline-flex;align-items:center;min-height:44px;min-width:44px}}
 
 /* ═════════ 照片下面那一塊：現在這個 team 的介紹、固定在做的、這一屆的人（2026-11-22，2026-11-24 改）═════════ */
 /* 六塊都在 HTML 裡。<html data-tm="代號"> 是哪一個，就只出現那一塊（下面那一長串選擇器）；
